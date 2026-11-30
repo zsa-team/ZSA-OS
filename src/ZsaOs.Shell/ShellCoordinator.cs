@@ -3234,7 +3234,7 @@ public sealed class ShellCoordinator : IDisposable
     {
         var url = _economy.GetSnapshot().Settings.BillingServerUrl;
         return string.IsNullOrWhiteSpace(url)
-            ? "https://zsa-os-billing-v8.danyulya2009.workers.dev"
+            ? "https://zsa-os-billing-v8.zsa-os.workers.dev"
             : url.Trim().TrimEnd('/');
     }
 

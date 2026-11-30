@@ -323,7 +323,7 @@ public sealed class ZsaSettings
     public bool CoinFlipRebootEnabled { get; set; } = true;
     public int CoinFlipIntervalMinutes { get; set; } = 10;
     public bool MultiplayerTrollsOptIn { get; set; } = true;
-    public string BillingServerUrl { get; set; } = "https://zsa-os-billing-v8.danyulya2009.workers.dev";
+    public string BillingServerUrl { get; set; } = "https://zsa-os-billing-v8.zsa-os.workers.dev";
     public string VirusTotalApiKey { get; set; } = string.Empty;
     public bool AutoQuarantineLabMode { get; set; } = true;
     public string GitHubRepo { get; set; } = "zsa-team/ZSA-OS";

@@ -94,7 +94,10 @@ public partial class MainWindow : Window
             "3. Wszelkie roszczenia związane z celowym działaniem opisanych powyżej funkcji edukacyjnych, zabezpieczających, aktualizacyjnych i rozrywkowych zostają wyłączone w najszerszym zakresie dopuszczalnym przez prawo polskie.\n\n" +
             "§7. GWARANCJA BEZPIECZEŃSTWA I 100% ODWRACALNOŚCI\n" +
             "1. Instalator NIE formatuje dysku i NIE usuwa plików osobistych użytkownika. Przed wprowadzeniem zmian tworzona jest pełna kopia zapasowa ustawień Windows w %LOCALAPPDATA%\\ZSA_OS\\backup\\.\n" +
-            "2. Całkowite odinstalowanie ZSA OS 9.0 i przywrócenie pierwotnego wyglądu oraz ustawień Windows jest możliwe w dowolnym momencie przez Panel Administratora (2FA) lub Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe).";
+            "2. Całkowite odinstalowanie ZSA OS 9.0 i przywrócenie pierwotnego wyglądu oraz ustawień Windows jest możliwe w dowolnym momencie przez Panel Administratora (skrót Ctrl+Shift+Alt+W + sekwencja 6767 + weryfikacja 2FA Google Authenticator) lub przez Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe).\n\n" +
+            "§8. OCHRONA DANYCH (RODO) I POSTANOWIENIA KOŃCOWE\n" +
+            "1. Przetwarzanie danych technicznych ogranicza się wyłącznie do niezbędnego minimum potrzebnego do synchronizacji profilu, licencji i bezpieczeństwa pracowni (zgodnie z zasadą minimalizacji danych RODO). Użytkownik może w każdej chwili wylogować konto, odłączyć urządzenia lub usunąć aplikację.\n" +
+            "2. Instalując i uruchamiając ZSA OS 9.0, Użytkownik oświadcza, że zapoznał się z powyższą Umową, zrozumiał wszystkie opisane funkcje oraz wyraża na nie pełną i dobrowolną zgodę.";
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
