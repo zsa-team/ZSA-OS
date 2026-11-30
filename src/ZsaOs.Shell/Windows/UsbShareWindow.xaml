@@ -1,0 +1,17 @@
+<Window x:Class="ZsaOs.Shell.Windows.UsbShareWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="ZSA OS 8.0 — Udostępnij na USB"
+        Width="560"
+        Height="400"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="#070E25">
+    <Border BorderBrush="#FA771D" BorderThickness="2" Background="#070E25">
+        <wv2:WebView2 x:Name="WebView" />
+    </Border>
+</Window>

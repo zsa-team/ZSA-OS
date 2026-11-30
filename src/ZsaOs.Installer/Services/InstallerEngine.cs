@@ -1,0 +1,831 @@
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Win32;
+using ZsaOs.Core.Models;
+using ZsaOs.Core.Services;
+using ZsaOs.Core.Windows;
+
+namespace ZsaOs.Installer.Services;
+
+public sealed record InstallProgressReport(int Percent, string Headline, string LogLine);
+
+public sealed class InstallerEngine
+{
+    public const string DefaultGitHubRepo = "zsa-team/ZSA-OS";
+
+    private const string WebView2ClientGuid = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+    private const string WebView2BootstrapperUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
+    private const string DotNet10DesktopRuntimeUrl = "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe";
+
+    private static readonly HttpClient SharedHttpClient = CreateHttpClient();
+
+    public string InstallDirectory { get; }
+    public string BackupDirectory { get; }
+
+    public InstallerEngine()
+    {
+        InstallDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ZSA_OS");
+        BackupDirectory = Path.Combine(InstallDirectory, "backup");
+    }
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient
+        {
+            Timeout = TimeSpan.FromMinutes(5)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Installer/9.0");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return client;
+    }
+
+    public async Task InstallAsync(
+        InstallOptions options,
+        bool installShell,
+        bool installNewsTv,
+        bool installMarketAndGames,
+        IProgress<InstallProgressReport> progress,
+        string? githubRepo = null,
+        CancellationToken cancellationToken = default)
+    {
+        var customization = new WindowsCustomizationService();
+        var repo = string.IsNullOrWhiteSpace(githubRepo) ? DefaultGitHubRepo : githubRepo.Trim();
+
+        Report(progress, 4, "Przygotowywanie środowiska ZSA OS 9.0...",
+            "Formatowanie dysku C:... (ŻART! Tworzymy bezpieczny punkt przywracania Windows)");
+        await Task.Delay(450, cancellationToken);
+
+        Directory.CreateDirectory(InstallDirectory);
+        Directory.CreateDirectory(BackupDirectory);
+
+        // Step A: Microsoft Edge WebView2 Evergreen Runtime check & auto-install
+        await EnsureWebView2RuntimeAsync(progress, cancellationToken);
+
+        // Step B: .NET 10 Desktop Runtime (x64) check & auto-install (non-fatal if self-contained)
+        await EnsureDotNet10DesktopRuntimeAsync(progress, cancellationToken);
+
+        // Backup Windows snapshot
+        Report(progress, 24, "Tworzenie kopii zapasowej Windows...",
+            $"Tworzenie kopii zapasowej w: {BackupDirectory}");
+        await Task.Run(() => customization.CreateBackupSnapshot(BackupDirectory), cancellationToken);
+        Report(progress, 30, "Kopia zapasowa gotowa (100% odwracalna)",
+            "Zapisano oryginalną tapetę, ikony, kursory, dźwięki i wpisy rejestru.");
+        await Task.Delay(300, cancellationToken);
+
+        // Step C: Local offline payload OR GitHub Release download + SHA-256 verification + extraction
+        Report(progress, 34, "Wdrażanie pakietu ZSA OS 9.0 (Build 9026)...",
+            "Sprawdzanie lokalnego pakietu offline lub pobieranie najnowszego wydania z GitHub...");
+        await InstallPayloadAsync(repo, progress, cancellationToken);
+        await Task.Delay(300, cancellationToken);
+
+        Report(progress, 66, "Konfigurowanie modułu ZSA Guardian 9.0 i Kwarantanny...",
+            options.EnableGuardian
+                ? "Konfigurowanie zapory anty-AI (ZSA Guardian 9.0), blokady Torrent, skanera Pobranych i Aktu Oskarżenia..."
+                : "ZSA Guardian 9.0 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
+        await Task.Delay(350, cancellationToken);
+
+        Report(progress, 76, "Nakładanie motywu AT MANS Łomża Edition na Windows...",
+            options.EnableAutostart
+                ? "Aplikowanie tapety, 19 ikon ZSA, kursorów, dźwięków, Autostart 2.0 oraz wpisu Programy i funkcje..."
+                : "Aplikowanie tapety, 19 ikon ZSA, kursorów, dźwięków oraz wpisu Programy i funkcje...");
+        await Task.Run(() => customization.ApplyZsaCustomization(options, InstallDirectory, BackupDirectory), cancellationToken);
+        await Task.Delay(300, cancellationToken);
+
+        Report(progress, 84, "Konfigurowanie ZSA Market, Centrum Trollingu i ZSA Net 9.0...",
+            installMarketAndGames
+                ? "Zatowarowanie ZSA Market, Centrum Trollingu i instalacja 5 legalnych gier ZSA..."
+                : "Konfigurowanie podstawowego modułu ZSA Market...");
+        await Task.Delay(300, cancellationToken);
+
+        // Step D: Shortcuts (Desktop & Start Menu ZSA OS 9.0 ONLY — no Desktop uninstaller shortcut)
+        Report(progress, 90, "Tworzenie skrótów ZSA OS 9.0 na Pulpicie i w Menu Start...",
+            "Tworzenie skrótów „ZSA OS 9.0” oraz czyszczenie starszych skrótów (deinstalator dostępny przez Panel Admina 2FA i Ustawienia Windows)...");
+        await Task.Run(() => CreateShortcuts(installShell, installNewsTv), cancellationToken);
+
+        Report(progress, 96, "Zapisywanie profilu Dziennika ZSA...",
+            "Zapisywanie początkowych ustawień ZsaSettings (WallpaperMode=borderless) w state.json...");
+        await Task.Run(() => SaveInitialSettings(options, installNewsTv), cancellationToken);
+        await Task.Delay(300, cancellationToken);
+
+        Report(progress, 100, "Instalacja ZSA OS 9.0 zakończona pomyślnie",
+            "Gotowe! System ZSA OS 9.0 — AT MANS Łomża Edition jest gotowy do uruchomienia.");
+    }
+
+    public bool TryLaunchZsaOs(out string? errorMessage)
+    {
+        errorMessage = null;
+        var exePath = Path.Combine(InstallDirectory, "ZSA_OS.exe");
+        if (!File.Exists(exePath))
+        {
+            errorMessage = $"Nie znaleziono pliku {exePath}. Sprawdź połączenie z internetem lub zbuduj projekt ZsaOs.Shell.";
+            return false;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exePath,
+                WorkingDirectory = InstallDirectory,
+                UseShellExecute = true
+            });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Nie udało się uruchomić ZSA OS 9.0: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static async Task EnsureWebView2RuntimeAsync(
+        IProgress<InstallProgressReport> progress,
+        CancellationToken cancellationToken)
+    {
+        Report(progress, 8, "Sprawdzanie środowiska Microsoft Edge WebView2...",
+            "Weryfikacja wpisów rejestru Microsoft Edge WebView2 Evergreen Runtime...");
+
+        var detectedVersion = GetInstalledWebView2Version();
+        if (!string.IsNullOrWhiteSpace(detectedVersion))
+        {
+            Report(progress, 14, "Microsoft Edge WebView2 wykryty",
+                $"Wykryto Microsoft Edge WebView2 Runtime w wersji {detectedVersion}.");
+            return;
+        }
+
+        Report(progress, 10, "Pobieranie Microsoft Edge WebView2 Evergreen...",
+            "Brak WebView2 Runtime — pobieranie oficjalnego instalatora Microsoft...");
+
+        var tempInstaller = Path.Combine(Path.GetTempPath(), $"MicrosoftEdgeWebview2Setup_{Guid.NewGuid():N}.exe");
+        try
+        {
+            await DownloadFileAsync(WebView2BootstrapperUrl, tempInstaller, progress: null, cancellationToken);
+            Report(progress, 12, "Instalowanie Microsoft Edge WebView2 (tryb cichy)...",
+                "Uruchamianie MicrosoftEdgeWebview2Setup.exe /silent /install...");
+
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = tempInstaller,
+                Arguments = "/silent /install",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+
+            if (proc is not null)
+            {
+                await proc.WaitForExitAsync(cancellationToken);
+                Report(progress, 14, "Microsoft Edge WebView2 zainstalowany",
+                    proc.ExitCode == 0
+                        ? "Microsoft Edge WebView2 Evergreen Runtime został zainstalowany pomyślnie."
+                        : $"Instalator WebView2 zakończył działanie z kodem {proc.ExitCode} (kontynuacja instalacji).");
+            }
+        }
+        catch (Exception ex)
+        {
+            Report(progress, 14, "Pominięto automatyczną instalację WebView2",
+                $"Ostrzeżenie: nie udało się automatycznie pobrać/zainstalować WebView2 ({ex.Message}). Kontynuowanie...");
+        }
+        finally
+        {
+            TryDeleteFile(tempInstaller);
+        }
+    }
+
+    private static string? GetInstalledWebView2Version()
+    {
+        try
+        {
+            using (var hklmWow = Registry.LocalMachine.OpenSubKey($@"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{WebView2ClientGuid}"))
+            {
+                var pv = hklmWow?.GetValue("pv") as string;
+                if (IsValidRuntimeVersion(pv)) return pv;
+            }
+
+            using (var hklm = Registry.LocalMachine.OpenSubKey($@"SOFTWARE\Microsoft\EdgeUpdate\Clients\{WebView2ClientGuid}"))
+            {
+                var pv = hklm?.GetValue("pv") as string;
+                if (IsValidRuntimeVersion(pv)) return pv;
+            }
+
+            using (var hkcu = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\EdgeUpdate\Clients\{WebView2ClientGuid}"))
+            {
+                var pv = hkcu?.GetValue("pv") as string;
+                if (IsValidRuntimeVersion(pv)) return pv;
+            }
+        }
+        catch
+        {
+            // Registry access fallback
+        }
+
+        return null;
+    }
+
+    private static bool IsValidRuntimeVersion(string? version) =>
+        !string.IsNullOrWhiteSpace(version) && !string.Equals(version.Trim(), "0.0.0.0", StringComparison.Ordinal);
+
+    private static async Task EnsureDotNet10DesktopRuntimeAsync(
+        IProgress<InstallProgressReport> progress,
+        CancellationToken cancellationToken)
+    {
+        Report(progress, 16, "Sprawdzanie .NET 10 Desktop Runtime (x64)...",
+            "Uruchamianie `dotnet --list-runtimes` w poszukiwaniu Microsoft.WindowsDesktop.App 10...");
+
+        bool hasDotNet10 = await Task.Run(IsDotNet10DesktopRuntimeInstalled, cancellationToken);
+        if (hasDotNet10)
+        {
+            Report(progress, 21, ".NET 10 Desktop Runtime (x64) wykryty",
+                "Wykryto zainstalowane środowisko Microsoft.WindowsDesktop.App 10.x.");
+            return;
+        }
+
+        Report(progress, 18, "Pobieranie .NET 10 Desktop Runtime (x64)...",
+            "Nie wykryto Microsoft.WindowsDesktop.App 10. — pobieranie oficjalnego instalatora Microsoft...");
+
+        var tempInstaller = Path.Combine(Path.GetTempPath(), $"windowsdesktop-runtime-10-win-x64_{Guid.NewGuid():N}.exe");
+        try
+        {
+            await DownloadFileAsync(DotNet10DesktopRuntimeUrl, tempInstaller, progress: null, cancellationToken);
+            Report(progress, 20, "Instalowanie .NET 10 Desktop Runtime (x64)...",
+                "Uruchamianie instalatora .NET 10 Desktop Runtime (/install /quiet /norestart)...");
+
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = tempInstaller,
+                Arguments = "/install /quiet /norestart",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+
+            if (proc is not null)
+            {
+                await proc.WaitForExitAsync(cancellationToken);
+                Report(progress, 21, ".NET 10 Desktop Runtime gotowy",
+                    proc.ExitCode == 0 || proc.ExitCode == 3010
+                        ? ".NET 10 Desktop Runtime (x64) został zainstalowany."
+                        : $"Instalator .NET 10 zwrócił kod {proc.ExitCode} (tryb self-contained nadal działa poprawnie).");
+            }
+        }
+        catch (Exception ex)
+        {
+            Report(progress, 21, "Tryb self-contained (.NET 10 opcjonalny)",
+                $"Informacja (niekrytyczna): nie zainstalowano globalnego .NET 10 Desktop Runtime ({ex.Message}). Pakiet self-contained uruchomi się bez niego.");
+        }
+        finally
+        {
+            TryDeleteFile(tempInstaller);
+        }
+    }
+
+    private static bool IsDotNet10DesktopRuntimeInstalled()
+    {
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = "dotnet",
+                Arguments = "--list-runtimes",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+
+            if (proc is null)
+            {
+                return false;
+            }
+
+            var output = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit(5000);
+            return output.Contains("Microsoft.WindowsDesktop.App 10.", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task InstallPayloadAsync(
+        string githubRepo,
+        IProgress<InstallProgressReport> progress,
+        CancellationToken cancellationToken)
+    {
+        var baseDir = AppContext.BaseDirectory;
+
+        // 1. Offline mode: local payload/ folder next to ZSA_OS_Setup.exe
+        var payloadDir = Path.Combine(baseDir, "payload");
+        if (Directory.Exists(payloadDir))
+        {
+            Report(progress, 42, "Tryb offline: kopiowanie lokalnego folderu payload/...",
+                $"Wykryto lokalny pakiet offline: {payloadDir}");
+            int copied = await Task.Run(() => CopyDirectoryRecursive(payloadDir, InstallDirectory), cancellationToken);
+            Report(progress, 60, "Pliki ZSA OS 9.0 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.0 do {InstallDirectory}.");
+            return;
+        }
+
+        // 2. Offline mode: sibling ZSA_OS.exe next to ZSA_OS_Setup.exe
+        var siblingShell = Path.Combine(baseDir, "ZSA_OS.exe");
+        if (File.Exists(siblingShell))
+        {
+            Report(progress, 42, "Tryb offline: kopiowanie plików obok instalatora...",
+                $"Wykryto lokalny plik ZSA_OS.exe w {baseDir}");
+            int copied = await Task.Run(() => CopyDirectoryRecursive(baseDir, InstallDirectory, skipSetupFiles: true), cancellationToken);
+            Report(progress, 60, "Pliki ZSA OS 9.0 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.0 do {InstallDirectory}.");
+            return;
+        }
+
+        // 3. Online mode: fetch latest release from GitHub API
+        try
+        {
+            await DownloadAndExtractFromGitHubAsync(githubRepo, progress, cancellationToken);
+            return;
+        }
+        catch (Exception ex) when (FindDirectoryUpwards(baseDir, "src") is not null)
+        {
+            // Dev-mode fallback when running directly from repository build output without internet / release yet
+            Report(progress, 44, "Tryb deweloperski: kopiowanie lokalnej kompilacji...",
+                $"Nie pobrano wydania online z GitHub ({ex.Message}) — używam lokalnych binariów dev z src/.");
+            int copied = await Task.Run(() => CopyDevBuildOutputs(baseDir, progress), cancellationToken);
+            Report(progress, 60, "Pliki ZSA OS 9.0 skopiowane (tryb dev)",
+                copied > 0
+                    ? $"Skopiowano {copied} plików deweloperskich ZSA OS 9.0 do {InstallDirectory}."
+                    : "Tryb deweloperski: nie wykryto skompilowanego ZSA_OS.exe — zastosowano samą konfigurację.");
+        }
+    }
+
+    private async Task DownloadAndExtractFromGitHubAsync(
+        string githubRepo,
+        IProgress<InstallProgressReport> progress,
+        CancellationToken cancellationToken)
+    {
+        var cleanRepo = githubRepo.Trim().Trim('/');
+        var apiUrl = $"https://api.github.com/repos/{cleanRepo}/releases/latest";
+
+        Report(progress, 36, $"Łączenie z GitHub ({cleanRepo})...",
+            $"Pobieranie metadanych najnowszego wydania z {apiUrl}");
+
+        using var releaseResponse = await SharedHttpClient.GetAsync(apiUrl, cancellationToken);
+        if (!releaseResponse.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"GitHub API zwrócił status {(int)releaseResponse.StatusCode} ({releaseResponse.ReasonPhrase}) dla repozytorium {cleanRepo}.");
+        }
+
+        var releaseJson = await releaseResponse.Content.ReadAsStringAsync(cancellationToken);
+        using var releaseDoc = JsonDocument.Parse(releaseJson);
+        var root = releaseDoc.RootElement;
+
+        var tagName = root.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() ?? "latest" : "latest";
+        string? zipDownloadUrl = null;
+        string? versionJsonUrl = null;
+
+        if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var asset in assetsProp.EnumerateArray())
+            {
+                var name = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                var url = asset.TryGetProperty("browser_download_url", out var urlProp) ? urlProp.GetString() : null;
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+                {
+                    continue;
+                }
+
+                if (string.Equals(name, "ZSA_OS_Release.zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    zipDownloadUrl = url;
+                }
+                else if (string.Equals(name, "version.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    versionJsonUrl = url;
+                }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(zipDownloadUrl))
+        {
+            throw new InvalidOperationException(
+                $"Wydanie {tagName} w repozytorium {cleanRepo} nie zawiera pliku ZSA_OS_Release.zip.");
+        }
+
+        string? expectedSha256 = null;
+        if (!string.IsNullOrWhiteSpace(versionJsonUrl))
+        {
+            try
+            {
+                var versionJson = await SharedHttpClient.GetStringAsync(versionJsonUrl, cancellationToken);
+                using var versionDoc = JsonDocument.Parse(versionJson);
+                if (versionDoc.RootElement.TryGetProperty("sha256", out var shaProp))
+                {
+                    expectedSha256 = shaProp.GetString()?.Trim().ToLowerInvariant();
+                }
+
+                Report(progress, 38, $"Znaleziono wydanie {tagName}",
+                    !string.IsNullOrWhiteSpace(expectedSha256)
+                        ? $"Pobrano manifest version.json (SHA-256: {expectedSha256[..Math.Min(16, expectedSha256.Length)]}...)."
+                        : $"Znaleziono wydanie {tagName} na GitHub.");
+            }
+            catch
+            {
+                Report(progress, 38, $"Znaleziono wydanie {tagName}",
+                    "Nie udało się odczytać version.json — pomijam wstępną sumę SHA-256.");
+            }
+        }
+
+        var tempZipPath = Path.Combine(Path.GetTempPath(), $"ZSA_OS_Release_{Guid.NewGuid():N}.zip");
+        try
+        {
+            Report(progress, 40, $"Pobieranie ZSA_OS_Release.zip ({tagName})...",
+                $"Pobieranie pakietu z {zipDownloadUrl}");
+
+            int lastReportedPercent = 40;
+            await DownloadFileAsync(
+                zipDownloadUrl,
+                tempZipPath,
+                (downloadedBytes, totalBytes) =>
+                {
+                    if (totalBytes.HasValue && totalBytes.Value > 0)
+                    {
+                        double ratio = Math.Clamp((double)downloadedBytes / totalBytes.Value, 0.0, 1.0);
+                        int mappedPercent = 40 + (int)(ratio * 15.0);
+                        if (mappedPercent > lastReportedPercent)
+                        {
+                            lastReportedPercent = mappedPercent;
+                            double dlMb = downloadedBytes / (1024.0 * 1024.0);
+                            double totMb = totalBytes.Value / (1024.0 * 1024.0);
+                            Report(progress, mappedPercent,
+                                $"Pobieranie ZSA OS {tagName}: {dlMb:F1} / {totMb:F1} MB",
+                                $"Pobrano {dlMb:F1} MB z {totMb:F1} MB ({ratio * 100:F0}%)...");
+                        }
+                    }
+                },
+                cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                Report(progress, 56, "Weryfikacja integralności SHA-256...",
+                    "Obliczanie sumy kontrolnej SHA-256 pobranego archiwum ZSA_OS_Release.zip...");
+                var actualSha256 = await ComputeSha256HexAsync(tempZipPath, cancellationToken);
+                if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException(
+                        $"Niezgodność sumy kontrolnej SHA-256! Oczekiwano: {expectedSha256}, otrzymano: {actualSha256}.");
+                }
+
+                Report(progress, 57, "Suma kontrolna SHA-256 zweryfikowana",
+                    $"Integralność pakietu potwierdzona (SHA-256 OK: {actualSha256[..16]}...).");
+            }
+
+            Report(progress, 58, "Rozpakowywanie pakietu ZSA OS 9.0...",
+                $"Rozpakowywanie ZSA_OS_Release.zip do {InstallDirectory}...");
+            await Task.Run(() => ZipFile.ExtractToDirectory(tempZipPath, InstallDirectory, overwriteFiles: true), cancellationToken);
+
+            Report(progress, 62, $"Pakiet ZSA OS ({tagName}) zainstalowany",
+                $"Rozpakowano wydanie {tagName} do {InstallDirectory}.");
+        }
+        finally
+        {
+            TryDeleteFile(tempZipPath);
+        }
+    }
+
+    private static async Task DownloadFileAsync(
+        string url,
+        string destinationPath,
+        Action<long, long?>? progress,
+        CancellationToken cancellationToken)
+    {
+        using var response = await SharedHttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var totalBytes = response.Content.Headers.ContentLength;
+        await using var sourceStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+
+        var buffer = new byte[81920];
+        long totalRead = 0;
+        int bytesRead;
+        while ((bytesRead = await sourceStream.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+            totalRead += bytesRead;
+            progress?.Invoke(totalRead, totalBytes);
+        }
+    }
+
+    private static async Task<string> ComputeSha256HexAsync(string filePath, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        var hashBytes = await SHA256.HashDataAsync(stream, cancellationToken);
+        return Convert.ToHexString(hashBytes).ToLowerInvariant();
+    }
+
+    private int CopyDevBuildOutputs(string baseDir, IProgress<InstallProgressReport> progress)
+    {
+        int totalCopied = 0;
+        var srcRoot = FindDirectoryUpwards(baseDir, "src");
+        if (srcRoot is null)
+        {
+            return 0;
+        }
+
+        var repoRoot = Directory.GetParent(srcRoot)?.FullName;
+
+        var shellOut = FindBuildOutput(Path.Combine(srcRoot, "ZsaOs.Shell"), "ZSA_OS.exe");
+        if (shellOut is not null)
+        {
+            Report(progress, 48, "Kopiowanie powłoki ZSA_OS.exe...",
+                $"Znaleziono pakiet dev powłoki: {shellOut}");
+            totalCopied += CopyDirectoryRecursive(shellOut, InstallDirectory);
+        }
+
+        var uninstallerOut = FindBuildOutput(Path.Combine(srcRoot, "ZsaOs.Uninstaller"), "ZSA_OS_Uninstaller.exe");
+        if (uninstallerOut is not null)
+        {
+            Report(progress, 52, "Kopiowanie modułu ZSA_OS_Uninstaller.exe...",
+                $"Kopiowanie modułu przywracania Windows z: {uninstallerOut}");
+            totalCopied += CopyDirectoryRecursive(uninstallerOut, InstallDirectory);
+        }
+
+        var wwwrootSrc = Path.Combine(srcRoot, "ZsaOs.Shell", "wwwroot");
+        if (Directory.Exists(wwwrootSrc))
+        {
+            totalCopied += CopyDirectoryRecursive(wwwrootSrc, Path.Combine(InstallDirectory, "wwwroot"));
+        }
+
+        var shellAssetsSrc = Path.Combine(srcRoot, "ZsaOs.Shell", "assets");
+        if (Directory.Exists(shellAssetsSrc))
+        {
+            totalCopied += CopyDirectoryRecursive(shellAssetsSrc, Path.Combine(InstallDirectory, "assets"));
+        }
+
+        if (repoRoot is not null)
+        {
+            var assetsSrc = Path.Combine(repoRoot, "assets");
+            if (Directory.Exists(assetsSrc))
+            {
+                Report(progress, 56, "Kopiowanie zasobów graficznych i dźwiękowych...",
+                    "Kopiowanie tapet, 19 ikon ZSA, kursorów i efektów dźwiękowych...");
+                totalCopied += CopyDirectoryRecursive(assetsSrc, Path.Combine(InstallDirectory, "assets"));
+            }
+
+            var parentWorkspace = Directory.GetParent(repoRoot)?.FullName;
+            if (parentWorkspace is not null)
+            {
+                var iconsSrc = Path.Combine(parentWorkspace, "icons");
+                var iconsDest = Path.Combine(InstallDirectory, "assets", "icons");
+                if (Directory.Exists(iconsSrc) && (!Directory.Exists(iconsDest) || !Directory.EnumerateFiles(iconsDest, "*.ico").Any()))
+                {
+                    totalCopied += CopyDirectoryRecursive(iconsSrc, iconsDest);
+                }
+            }
+        }
+
+        return totalCopied;
+    }
+
+    private void SaveInitialSettings(InstallOptions options, bool installNewsTv)
+    {
+        var statePath = Path.Combine(InstallDirectory, "state.json");
+        var store = new StateStore(statePath);
+        var state = store.Load();
+
+        if (!string.IsNullOrWhiteSpace(options.UserName))
+        {
+            state.UserName = options.UserName.Trim();
+        }
+
+        state.Settings.BootExamEnabled = options.EnableBootExam;
+        state.Settings.GuardianEnabled = options.EnableGuardian;
+        state.Settings.AutostartEnabled = options.EnableAutostart;
+        state.Settings.SoundEnabled = options.ApplySounds;
+        state.Settings.OnlineRssEnabled = installNewsTv;
+        state.Settings.WallpaperMode = "borderless";
+
+        store.Save(state);
+    }
+
+    private void CreateShortcuts(bool installShell, bool installNewsTv)
+    {
+        var desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var programsDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        var startMenuDir = Path.Combine(programsDir, "ZSA OS 9.0");
+        Directory.CreateDirectory(startMenuDir);
+
+        // Clean up legacy shortcuts (including any old Desktop "Przywróć zwykły Windows.lnk")
+        CleanupLegacyShortcuts(desktopDir, programsDir);
+
+        var shellExe = Path.Combine(InstallDirectory, "ZSA_OS.exe");
+        var appIcon = Path.Combine(InstallDirectory, "assets", "icons", "app.ico");
+
+        var shellDesc = installNewsTv
+            ? "Uruchom ZSA OS 9.0 — AT MANS Łomża Edition (ZSA 24 TV + Powłoka)"
+            : "Uruchom ZSA OS 9.0 — AT MANS Łomża Edition";
+
+        if (installShell)
+        {
+            CreateShortcutViaPowerShell(
+                Path.Combine(desktopDir, "ZSA OS 9.0.lnk"),
+                shellExe,
+                InstallDirectory,
+                shellDesc,
+                File.Exists(appIcon) ? appIcon : shellExe);
+
+            CreateShortcutViaPowerShell(
+                Path.Combine(startMenuDir, "ZSA OS 9.0.lnk"),
+                shellExe,
+                InstallDirectory,
+                shellDesc,
+                File.Exists(appIcon) ? appIcon : shellExe);
+        }
+
+        // Note: Intentionally do NOT place "Przywróć zwykły Windows.lnk" on the Desktop.
+        // Uninstaller remains accessible via Admin Panel 2FA and Windows "Apps & Features".
+    }
+
+    private static void CleanupLegacyShortcuts(string desktopDir, string programsDir)
+    {
+        var legacyVersions = new[] { "4", "5", "6", "7", "8" };
+        var staleFiles = new List<string>
+        {
+            Path.Combine(desktopDir, "Przywróć zwykły Windows.lnk")
+        };
+        var staleDirs = new List<string>();
+
+        foreach (var major in legacyVersions)
+        {
+            var verLabel = $"ZSA OS {major}.0";
+            var legacyDir = Path.Combine(programsDir, verLabel);
+            staleDirs.Add(legacyDir);
+            staleFiles.Add(Path.Combine(desktopDir, $"{verLabel}.lnk"));
+            staleFiles.Add(Path.Combine(legacyDir, $"{verLabel}.lnk"));
+            staleFiles.Add(Path.Combine(legacyDir, "Przywróć zwykły Windows.lnk"));
+        }
+
+        foreach (var path in staleFiles)
+        {
+            TryDeleteFile(path);
+        }
+
+        foreach (var dir in staleDirs)
+        {
+            try
+            {
+                if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                {
+                    Directory.Delete(dir, recursive: false);
+                }
+            }
+            catch
+            {
+                // Non-fatal
+            }
+        }
+    }
+
+    private static void CreateShortcutViaPowerShell(
+        string shortcutPath,
+        string targetPath,
+        string workingDirectory,
+        string description,
+        string iconLocation)
+    {
+        try
+        {
+            string Esc(string s) => s.Replace("'", "''");
+            var script =
+                "$ws = New-Object -ComObject WScript.Shell; " +
+                $"$sc = $ws.CreateShortcut('{Esc(shortcutPath)}'); " +
+                $"$sc.TargetPath = '{Esc(targetPath)}'; " +
+                $"$sc.WorkingDirectory = '{Esc(workingDirectory)}'; " +
+                $"$sc.Description = '{Esc(description)}'; " +
+                $"$sc.IconLocation = '{Esc(iconLocation)},0'; " +
+                "$sc.Save()";
+
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{script}\"",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+            proc?.WaitForExit(5000);
+        }
+        catch
+        {
+            // Non-fatal in restricted environments
+        }
+    }
+
+    private static int CopyDirectoryRecursive(string sourceDir, string destinationDir, bool skipSetupFiles = false)
+    {
+        int count = 0;
+        var srcFull = Path.GetFullPath(sourceDir).TrimEnd(Path.DirectorySeparatorChar);
+        var dstFull = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar);
+        if (string.Equals(srcFull, dstFull, StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        Directory.CreateDirectory(destinationDir);
+
+        foreach (var file in Directory.GetFiles(sourceDir))
+        {
+            var fileName = Path.GetFileName(file);
+            if (skipSetupFiles && fileName.StartsWith("ZSA_OS_Setup", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var destFile = Path.Combine(destinationDir, fileName);
+            try
+            {
+                File.Copy(file, destFile, overwrite: true);
+                count++;
+            }
+            catch
+            {
+                // Skip locked or transient files gracefully
+            }
+        }
+
+        foreach (var subDir in Directory.GetDirectories(sourceDir))
+        {
+            var dirName = Path.GetFileName(subDir);
+            if (string.Equals(dirName, "backup", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            count += CopyDirectoryRecursive(subDir, Path.Combine(destinationDir, dirName), skipSetupFiles);
+        }
+
+        return count;
+    }
+
+    private static string? FindDirectoryUpwards(string startDir, string targetFolderName)
+    {
+        var current = new DirectoryInfo(startDir);
+        for (int i = 0; i < 8 && current is not null; i++)
+        {
+            if (string.Equals(current.Name, targetFolderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return current.FullName;
+            }
+
+            var candidate = Path.Combine(current.FullName, targetFolderName);
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            current = current.Parent;
+        }
+
+        return null;
+    }
+
+    private static string? FindBuildOutput(string projectDir, string expectedExe)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(projectDir, "bin", "Release", "net10.0-windows", "win-x64", "publish"),
+            Path.Combine(projectDir, "bin", "Release", "net10.0-windows"),
+            Path.Combine(projectDir, "bin", "Debug", "net10.0-windows")
+        };
+
+        return candidates.FirstOrDefault(dir => File.Exists(Path.Combine(dir, expectedExe)));
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Non-fatal
+        }
+    }
+
+    private static void Report(IProgress<InstallProgressReport> progress, int percent, string headline, string logLine)
+    {
+        progress.Report(new InstallProgressReport(percent, headline, logLine));
+    }
+}

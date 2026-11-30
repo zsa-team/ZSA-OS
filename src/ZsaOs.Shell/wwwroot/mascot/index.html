@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pan ZSA • Asystent Pulpitu</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <style>
+    body {
+      background: transparent !important;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+      user-select: none;
+    }
+
+    .mascot-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      background: rgba(14, 19, 30, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--zsa-radius-md);
+      padding: 10px 14px;
+      max-width: 260px;
+      color: var(--zsa-text);
+      font-size: 0.8rem;
+      font-weight: 500;
+      line-height: 1.4;
+      box-shadow: var(--zsa-shadow);
+      position: relative;
+      margin-bottom: 14px;
+      transition: all 0.24s var(--zsa-ease);
+      animation: bubble-pop 0.26s var(--zsa-ease);
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 7px solid rgba(14, 19, 30, 0.96);
+    }
+
+    .bubble-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.65rem;
+      color: var(--zsa-orange-light);
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .bubble-close {
+      cursor: pointer;
+      color: var(--zsa-text-muted);
+      font-size: 0.75rem;
+      padding: 0 4px;
+    }
+
+    .bubble-close:hover {
+      color: #FF3B30;
+    }
+
+    @keyframes bubble-pop {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Mascot Character */
+    .mascot-avatar {
+      width: 110px;
+      height: 110px;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6));
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .mascot-avatar:hover {
+      transform: scale(1.08) translateY(-4px);
+    }
+
+    .mascot-avatar:active {
+      transform: scale(0.95);
+    }
+
+    .mascot-avatar.hop {
+      animation: mascot-hop 0.5s ease;
+    }
+
+    @keyframes mascot-hop {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-16px) rotate(4deg); }
+      70% { transform: translateY(0) rotate(-2deg); }
+    }
+
+    /* Antenna Waving */
+    .antenna-group {
+      transform-origin: 50px 30px;
+      animation: antenna-wave 3s ease-in-out infinite;
+    }
+
+    @keyframes antenna-wave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    /* Beacon Pulse */
+    .beacon-light {
+      animation: beacon-glow 1.5s infinite;
+    }
+
+    @keyframes beacon-glow {
+      0%, 100% { fill: #FA771D; filter: drop-shadow(0 0 2px #FA771D); }
+      50% { fill: #FF9838; filter: drop-shadow(0 0 8px #FF9838); }
+    }
+  </style>
+</head>
+<body>
+  <div class="mascot-container" id="mascot-container">
+    <!-- Speech Bubble -->
+    <div class="speech-bubble" id="speech-bubble">
+      <div class="bubble-header">
+        <span>PAN ZSA • ASYSTENT</span>
+        <span class="bubble-close" id="bubble-close" title="Zamknij dymek">✕</span>
+      </div>
+      <div class="bubble-text" id="bubble-text">
+        Cześć! Jestem Pan ZSA. Pamiętaj: Ctrl+S to Twój jedyny prawdziwy przyjaciel!
+      </div>
+    </div>
+
+    <!-- Animated SVG Mascot Character -->
+    <svg class="mascot-avatar" id="mascot-avatar" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Antenna -->
+      <g class="antenna-group">
+        <line x1="50" y1="28" x2="50" y2="12" stroke="#FA771D" stroke-width="3" stroke-linecap="round" />
+        <circle cx="50" cy="9" r="5" class="beacon-light" fill="#FA771D" />
+      </g>
+
+      <!-- Monitor Chassis -->
+      <rect x="18" y="26" width="64" height="52" rx="12" fill="#0D1E4F" stroke="#FA771D" stroke-width="3.5" />
+      
+      <!-- Screen Bezel -->
+      <rect x="25" y="33" width="50" height="38" rx="7" fill="#070E25" stroke="#13329A" stroke-width="2" />
+
+      <!-- Eyes & Expressions Container -->
+      <g id="mascot-eyes">
+        <!-- Default: Normal Happy Glow Eyes -->
+        <circle class="eye left-eye" cx="39" cy="50" r="4.5" fill="#00FF66" />
+        <circle class="eye right-eye" cx="61" cy="50" r="4.5" fill="#00FF66" />
+        <!-- Smile -->
+        <path id="mascot-mouth" d="M 43 59 Q 50 65 57 59" stroke="#00FF66" stroke-width="2" stroke-linecap="round" fill="none" />
+      </g>
+
+      <!-- Mascot Mechanical Feet -->
+      <rect x="29" y="80" width="12" height="6" rx="3" fill="#FA771D" />
+      <rect x="59" y="80" width="12" height="6" rx="3" fill="#FA771D" />
+      <path d="M 44 78 L 44 83 L 56 83 L 56 78 Z" fill="#0D1E4F" />
+    </svg>
+  </div>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const idleQuotes = [
+        'Pamiętaj: Ctrl+S to Twój jedyny prawdziwy przyjaciel przed sprawdzianem!',
+        'Czy wiesz, że 99% błędów w kodzie leży między krzesłem a klawiaturą?',
+        'Nie zamykaj reklam tak szybko, dyrekcja ZSA na to patrzy!',
+        'Egzamin INF.03 zbliża się wielkimi krokami. Masz już zainstalowany Apache?',
+        'W razie wątpliwości zrestartuj ZSA OS. To zawsze działa (czasami).',
+        'Podpisz kontrakt lojalnościowy ZSA, a dostaniesz darmowy pączek w bufecie!',
+        'Dziś w bufecie: pączki o smaku zapomnianego średnika w PHP!',
+        'Masz już ZSA Premium? Złoty kursor dodaje +10 do celności klikania!'
+      ];
+
+      const bubbleEl = document.getElementById('speech-bubble');
+      const bubbleTextEl = document.getElementById('bubble-text');
+      const bubbleCloseEl = document.getElementById('bubble-close');
+      const mascotAvatar = document.getElementById('mascot-avatar');
+      const eyesGroup = document.getElementById('mascot-eyes');
+
+      let currentMood = 'normal';
+      let idleTimer = null;
+
+      function setMood(mood) {
+        currentMood = mood || 'normal';
+        if (!eyesGroup) return;
+
+        if (mood === 'angry') {
+          eyesGroup.innerHTML = `
+            <path d="M33 46 L45 52" stroke="#FF3B30" stroke-width="3" stroke-linecap="round"/>
+            <path d="M67 46 L55 52" stroke="#FF3B30" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="39" cy="53" r="3.5" fill="#FF3B30"/>
+            <circle cx="61" cy="53" r="3.5" fill="#FF3B30"/>
+            <path d="M 43 63 Q 50 57 57 63" stroke="#FF3B30" stroke-width="2" stroke-linecap="round" fill="none"/>
+          `;
+        } else if (mood === 'happy') {
+          eyesGroup.innerHTML = `
+            <path d="M34 52 Q39 44 44 52" stroke="#F5C542" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M56 52 Q61 44 66 52" stroke="#F5C542" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M 42 58 Q 50 67 58 58 Z" fill="#F5C542"/>
+          `;
+        } else if (mood === 'shocked') {
+          eyesGroup.innerHTML = `
+            <circle cx="39" cy="50" r="6" fill="#00FF66"/>
+            <circle cx="39" cy="50" r="2" fill="#070E25"/>
+            <circle cx="61" cy="50" r="6" fill="#00FF66"/>
+            <circle cx="61" cy="50" r="2" fill="#070E25"/>
+            <ellipse cx="50" cy="62" rx="4" ry="6" fill="#00FF66"/>
+          `;
+        } else {
+          // Normal
+          eyesGroup.innerHTML = `
+            <circle class="eye left-eye" cx="39" cy="50" r="4.5" fill="#00FF66"/>
+            <circle class="eye right-eye" cx="61" cy="50" r="4.5" fill="#00FF66"/>
+            <path d="M 43 59 Q 50 65 57 59" stroke="#00FF66" stroke-width="2" stroke-linecap="round" fill="none"/>
+          `;
+        }
+      }
+
+      function say(text, mood) {
+        if (!bubbleEl || !bubbleTextEl) return;
+        bubbleTextEl.textContent = text;
+        bubbleEl.style.display = 'block';
+        bubbleEl.style.animation = 'none';
+        void bubbleEl.offsetWidth;
+        bubbleEl.style.animation = 'bubble-pop 0.3s ease';
+        setMood(mood || 'normal');
+      }
+
+      function hop() {
+        if (!mascotAvatar) return;
+        mascotAvatar.classList.remove('hop');
+        void mascotAvatar.offsetWidth;
+        mascotAvatar.classList.add('hop');
+        if (window.ZsaBridge) {
+          window.ZsaBridge.playSound('bell');
+        }
+      }
+
+      function triggerRandomQuote() {
+        hop();
+        const q = idleQuotes[Math.floor(Math.random() * idleQuotes.length)];
+        const moods = ['normal', 'happy', 'shocked'];
+        const m = moods[Math.floor(Math.random() * moods.length)];
+        say(q, m);
+      }
+
+      // Click Mascot
+      mascotAvatar.addEventListener('click', () => {
+        triggerRandomQuote();
+      });
+
+      // Close Bubble
+      bubbleCloseEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        bubbleEl.style.display = 'none';
+      });
+
+      // Periodic Idle Talk (every 30s)
+      setInterval(() => {
+        triggerRandomQuote();
+      }, 30000);
+
+      // Bridge Listeners
+      if (window.ZsaBridge) {
+        window.ZsaBridge.on('mascot_say', (payload) => {
+          if (!payload) return;
+          hop();
+          say(payload.text || 'ZSA OS czuwa!', payload.mood || 'normal');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

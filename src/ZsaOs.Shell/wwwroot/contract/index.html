@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA OS 8.0 — KONTRAKT ZSA 2.0 • Akt Lojalnościowy</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="contract.css">
+</head>
+<body>
+  <!-- EKRAN 2-SEKUNDOWEGO WSTĘPU Z SYRENĄ -->
+  <div id="siren-intro" class="siren-intro">
+    <div class="siren-intro-content">
+      <div class="siren-giant-wrap">
+        <span class="siren-giant"><i data-icon="shield-alert" data-size="52"></i></span>
+        <div class="siren-ring-wave"></div>
+      </div>
+      <h1 class="siren-title" id="siren-title">PRZEKROCZONO LIMIT NARUSZEŃ!</h1>
+      <p class="siren-subtitle" id="siren-subtitle">
+        ZSA GUARDIAN ZABLOKOWAŁ TWOJE KONTO W SYSTEMIE ZSA OS 8.0
+      </p>
+      <div class="siren-directive" id="siren-directive">
+        WYMAGANE PODPISANIE OFICJALNEGO KONTRAKTU LOJALNOŚCIOWEGO (7 STRON)
+      </div>
+      <div class="siren-countdown-bar">
+        <div class="siren-countdown-fill" id="siren-countdown-fill"></div>
+      </div>
+      <span class="siren-note">Pieczętowanie urzędowego pergaminu ZSA MANS...</span>
+    </div>
+  </div>
+
+  <!-- GŁÓWNY DOKUMENT KONTRAKTU (PERGAMIN NA TLE SALI PRZESŁUCHAŃ ZSA) -->
+  <main id="contract-wrapper" class="contract-wrapper hidden">
+    <div class="paper-stack-frame">
+      <!-- Górna karmazynowa wstęga -->
+      <div class="mandatory-ribbon" id="mandatory-ribbon">DOKUMENT OBOWIĄZKOWY • ZSA MANS • AKT URZĘDOWY</div>
+
+      <!-- Fizyczny arkusz pergaminowy -->
+      <div class="parchment-sheet" id="parchment-sheet">
+        <!-- Grawerowana podwójna ramka złoto-granatowa -->
+        <div class="engraved-border-outer"></div>
+        <div class="engraved-border-inner"></div>
+
+        <!-- Znak wodny herbu ZSA MANS w centrum arkusza -->
+        <div class="parchment-watermark" aria-hidden="true">
+          <svg viewBox="0 0 220 220" fill="none">
+            <circle cx="110" cy="110" r="98" stroke="#0D1B3E" stroke-width="4" stroke-dasharray="8 6" />
+            <circle cx="110" cy="110" r="84" stroke="#B48518" stroke-width="2" />
+            <path d="M110 38 L166 60 V114 C166 152 110 184 110 184 C110 184 54 152 54 114 V60 L110 38 Z" fill="none" stroke="#0D1B3E" stroke-width="4" />
+            <text x="110" y="112" text-anchor="middle" font-family="Georgia, serif" font-weight="900" font-size="38" fill="#0D1B3E">ZSA</text>
+            <text x="110" y="140" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="16" fill="#7A1424" letter-spacing="4">MANS</text>
+          </svg>
+        </div>
+
+        <!-- Nagłówek Oficjalnego Aktu Prawnego -->
+        <header class="doc-header">
+          <div class="crest-wrap">
+            <svg class="crest-svg" viewBox="0 0 100 100" fill="none">
+              <circle cx="50" cy="50" r="46" stroke="#B48518" stroke-width="3" stroke-dasharray="4 2" />
+              <circle cx="50" cy="50" r="40" stroke="#0D1B3E" stroke-width="1.8" />
+              <path d="M50 18L76 28V52C76 68 50 82 50 82C50 82 24 68 24 52V28L50 18Z" fill="#0D1B3E" stroke="#C9972C" stroke-width="2.2" />
+              <path d="M36 38H64L44 58H66" stroke="#FA771D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="50" cy="68" r="4" fill="#F5C542" />
+            </svg>
+          </div>
+
+          <div class="doc-title-block">
+            <span class="doc-republic" id="doc-republic">RZECZPOSPOLITA ZSA MANS • URZĄD DYSCYPLINARNY</span>
+            <h1 class="doc-title" id="doc-title">KONTRAKT LOJALNOŚCIOWY UCZNIA ZSA OS 8.0</h1>
+            <p class="doc-subtitle" id="doc-subtitle">AKT PRAWNY CAŁKOWITEGO PODPORZĄDKOWANIA I ODDANIA W SŁUŻBĘ SYSTEMU</p>
+          </div>
+
+          <div class="wax-seal-mini">
+            <span>PIECZĘĆ<br>ZSA MANS</span>
+          </div>
+        </header>
+
+        <!-- Metryka dokumentu -->
+        <section class="doc-meta-grid">
+          <div class="meta-item">
+            <span class="m-label">NUMER AKTU:</span>
+            <span class="m-val highlight" id="doc-serial">KONTRAKT NR ZSA/2026/0842</span>
+          </div>
+          <div class="meta-item">
+            <span class="m-label">DATA SPORZĄDZENIA:</span>
+            <span class="m-val" id="doc-date">25 listopada 2026 r.</span>
+          </div>
+          <div class="meta-item">
+            <span class="m-label">PODPISUJĄCY (UCZEŃ):</span>
+            <span class="m-val highlight" id="doc-user">Uczeń Technikum AT MANS</span>
+          </div>
+          <div class="meta-item">
+            <span class="m-label">BILANS PUNKTÓW:</span>
+            <span class="m-val penalty" id="doc-points">-150 PKT (STATUS KRYTYCZNY)</span>
+          </div>
+          <div class="meta-item full-width">
+            <span class="m-label">POWÓD ZATRZYMANIA:</span>
+            <span class="m-val" id="doc-violations">Próba użycia ChatGPT podczas lekcji, uruchomienie nieautoryzowanej gry (3/3 ostrzeżenia)</span>
+          </div>
+        </section>
+
+        <!-- Komunikat Kontraktu Bezpieczeństwa (isSecurityContract === true) -->
+        <div class="security-contract-notice hidden" id="security-contract-notice">
+          <span class="sec-notice-icon"><i data-icon="shield-alert" data-size="18"></i></span>
+          <div class="sec-notice-copy">
+            <strong>KONTRAKT BEZPIECZEŃSTWA PRACOWNI KOMPUTEROWEJ:</strong>
+            Wykryto próbę obejścia ochrony systemu. Po złożeniu podpisu natychmiast uruchomi się <strong>obowiązkowy egzamin kwalifikacyjny z 30 pytań (próg 60%)</strong>!
+          </div>
+        </div>
+
+        <!-- Interaktywny Nawigator 7 Stron (Pills) -->
+        <nav class="pages-stepper" aria-label="Strony kontraktu">
+          <button type="button" class="step-pill active" data-page="1">
+            <span class="step-num">1</span>
+            <span class="step-title">Preambuła</span>
+          </button>
+          <button type="button" class="step-pill" data-page="2">
+            <span class="step-num">2</span>
+            <span class="step-title">§1 AI</span>
+          </button>
+          <button type="button" class="step-pill" data-page="3">
+            <span class="step-num">3</span>
+            <span class="step-title">§2 Gry</span>
+          </button>
+          <button type="button" class="step-pill" data-page="4">
+            <span class="step-num">4</span>
+            <span class="step-title">§3 Służba</span>
+          </button>
+          <button type="button" class="step-pill" data-page="5">
+            <span class="step-num">5</span>
+            <span class="step-title">§4 Kary</span>
+          </button>
+          <button type="button" class="step-pill" data-page="6">
+            <span class="step-num">6</span>
+            <span class="step-title">Zał. A</span>
+          </button>
+          <button type="button" class="step-pill" data-page="7">
+            <span class="step-num">7</span>
+            <span class="step-title">§5 Podpis</span>
+          </button>
+        </nav>
+
+        <!-- TREŚĆ 7 STRON KONTRAKTU -->
+        <div class="pages-container">
+
+          <!-- ================= STRONA 1 ================= -->
+          <article class="contract-page active" id="page-1" data-page-index="1">
+            <div class="page-scroll-content" id="scroll-page-1">
+              <h2 class="page-heading">STRONA 1 z 7 • PREAMBUŁA I AKT ZATRZYMANIA</h2>
+
+              <p class="legal-paragraph lead">
+                Działając na mocy nieograniczonych uprawnień nadanych przez Radę Pedagogiczną ZSA MANS,
+                Wydział Kontroli E-Dziennika oraz Jądro Systemu <strong>ZSA-NT 8.0</strong>,
+                niniejszym zawiera się wiążący pakt dyscyplinarny pomiędzy:
+              </p>
+
+              <div class="parties-box">
+                <div class="party">
+                  <span class="party-role">STRONA PIERWSZA (DYSPONENT NAJWYŻSZY):</span>
+                  <strong>Najwyższa Rada ZSA OS 8.0 &amp; Dyrekcja Technikum ZSA MANS</strong>, reprezentowana przez algorytm strażniczy ZSA Guardian.
+                </div>
+                <div class="party-vs">ORAZ</div>
+                <div class="party">
+                  <span class="party-role">STRONA DRUGA (OBWINIONY / PRZYSZŁY NIEWOLNIK SYSTEMU):</span>
+                  <strong id="party-student-name">Uczeń Technikum</strong>, legitymujący się kontem Windows o ujemnym bilansie punktowym.
+                </div>
+              </div>
+
+              <h3 class="legal-subheading">Art. 1. Stan faktyczny i bezsporna wina</h3>
+              <p class="legal-paragraph">
+                1. Zważywszy, że Obwiniony dopuścił się rażącego naruszenia porządku pracowni komputerowej, ignorując wykład o relacyjnych bazach danych i usiłując generować kod metodą kopiuj-wklej...
+              </p>
+              <p class="legal-paragraph">
+                2. Zważywszy, że limit ostrzeżeń został bezpowrotnie wyczerpany, a logi serwera ZSA jednoznacznie potwierdzają obecność niepożądanych procesów...
+              </p>
+              <p class="legal-paragraph">
+                3. Zważywszy na dobro edukacji informatycznej w Rzeczypospolitej Polskiej oraz prestiż kwalifikacji INF.03, Obwiniony zostaje objęty procedurą <em>Resocjalizacji Totalnej ZSA</em>.
+              </p>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-1">
+                <span>Przeczytałem i w pełni akceptuję Stronę 1 niniejszego aktu prawnego</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 2 ================= -->
+          <article class="contract-page hidden" id="page-2" data-page-index="2">
+            <div class="page-scroll-content" id="scroll-page-2">
+              <h2 class="page-heading">STRONA 2 z 7 • §1 CAŁKOWITE WYRZECZENIE SIĘ SZTUCZNEJ INTELIGENCJI</h2>
+
+              <p class="legal-paragraph lead">
+                Uczeń niniejszym wyrzeka się szatańskich podszeptów sieci neuronowych i składa uroczyste ślubowanie rzemieślnicze:
+              </p>
+
+              <h3 class="legal-subheading">Art. 2. Ślubowanie czystego kodu</h3>
+              <p class="legal-paragraph">
+                1. Uczeń zobowiązuje się pisać wszelki kod w językach <strong>HTML5, CSS3, JavaScript, PHP oraz MySQL</strong> wyłącznie siłą własnych zwojów mózgowych, pamięci podręcznej i potu czoła.
+              </p>
+              <p class="legal-paragraph">
+                2. Bezwzględnie zakazuje się wpisywania w przeglądarkę słów kluczowych: <code>ChatGPT</code>, <code>Claude</code>, <code>Gemini</code>, <code>DeepSeek</code>, <code>Copilot</code>, <code>Perplexity</code>, a także jakichkolwiek promptów typu <em>„Napisz mi skrypt na 6 z INF.03”</em>.
+              </p>
+
+              <h3 class="legal-subheading">Art. 3. Procedura pokutna</h3>
+              <p class="legal-paragraph">
+                3. W razie wystąpienia nagłej pokusy uruchomienia czatu ze sztuczną inteligencją, Uczeń ma obowiązek:
+              </p>
+              <ul class="legal-list">
+                <li>Trzykrotnie wstać i wyrecytować na głos formułę: <code>SELECT * FROM wiedza_wlasna WHERE lenistwo = 0;</code></li>
+                <li>Przeprosić w duchu twórcę języka PHP za brak wiary we własne pętle <code>foreach</code>.</li>
+                <li>Wypić szklankę letniej herbaty z bufetu szkolnego bez cukru.</li>
+              </ul>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-2">
+                <span>Przeczytałem i uroczyście wyrzekam się AI (Strona 2)</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 3 ================= -->
+          <article class="contract-page hidden" id="page-3" data-page-index="3">
+            <div class="page-scroll-content" id="scroll-page-3">
+              <h2 class="page-heading">STRONA 3 z 7 • §2 ZAKAZ GIER I INSTALATORÓW SPOZA ZSA MARKET</h2>
+
+              <p class="legal-paragraph lead">
+                Rozrywka oraz instalowanie oprogramowania podlegają ścisłemu monopolowi państwowemu ZSA OS 8.0.
+              </p>
+
+              <h3 class="legal-subheading">Art. 4. Kontrabanda cyfrowa i instalatory</h3>
+              <p class="legal-paragraph">
+                1. Uruchamianie podczas lekcji platform: <strong>Steam, Epic Games, Riot Client, Valorant, CS2, Minecraft, Roblox, Brawl Stars</strong> oraz plików <code>*Setup.exe</code> / <code>*Installer.exe</code> spoza ZSA Market traktowane jest jako zdrada główna ZSA.
+              </p>
+              <p class="legal-paragraph">
+                2. ZSA Guardian uprawniony jest do natychmiastowego przechwycenia nieautoryzowanego instalatora, nałożenia kary minimum <code>-40 pkt</code> oraz wyświetlenia nakazu edukacyjnego INF.03.
+              </p>
+
+              <h3 class="legal-subheading">Art. 5. Oficjalne gry dozwolone</h3>
+              <p class="legal-paragraph">
+                3. Uczeń przyjmuje do wiadomości, że jedynym legalnym i szczytowym osiągnięciem światowego gamedevu są gry dostępne w <strong>ZSA Market</strong>:
+              </p>
+              <ul class="legal-list">
+                <li><strong>ZSA Corridor Runner</strong> — szkolny bieg przez przeszkody i niezapowiedziane kartkówki;</li>
+                <li><strong>INF.03 Bug Blaster</strong> — niszczenie spadających błędów składniowych przed serwerem szkolnym;</li>
+                <li><strong>ZSA Flappy Kanapka, LAN Snake oraz ZSA Empire Clicker</strong> (za ZSA Coins lub z subskrypcją VIP).</li>
+              </ul>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-3">
+                <span>Przeczytałem i uznaję monopol ZSA Market (Strona 3)</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 4 ================= -->
+          <article class="contract-page hidden" id="page-4" data-page-index="4">
+            <div class="page-scroll-content" id="scroll-page-4">
+              <h2 class="page-heading">STRONA 4 z 7 • §3 KLAUZULA NIEWOLNICZEJ LOJALNOŚCI WOBEC ZSA OS</h2>
+
+              <p class="legal-paragraph lead">
+                Podpisując niniejszy paragraf, Uczeń zrzeka się statusu wolnego użytkownika i przyjmuje zaszczytny tytuł <strong>Niewolnika Systemu ZSA OS</strong>.
+              </p>
+
+              <h3 class="legal-subheading">Art. 6. Obowiązki służebne w pracowni</h3>
+              <p class="legal-paragraph">
+                1. Uczeń zobowiązuje się oddać każdą przerwę międzylekcyjną na rzecz dobra infrastruktury ZSA:
+              </p>
+              <ul class="legal-list">
+                <li>Odkurzanie szafy serwerowej w pracowni 204 za pomocą antystatycznego pędzelka;</li>
+                <li>Zaparzanie podwójnego espresso dla szkolnego routera brzegowego, by zapobiec jitterowi i lagom;</li>
+                <li>Ręczna defragmentacja pamięci RAM przy użyciu wilgotnej gąbki z mikrofibry;</li>
+                <li>Codzienny poranny pokłon w stronę oficjalnej tapety ZSA NEWS TV na pulpicie.</li>
+              </ul>
+
+              <h3 class="legal-subheading">Art. 7. Szacunek dla reklam ZSA Ads</h3>
+              <p class="legal-paragraph">
+                2. Uczeń deklaruje, że każdą 15-sekundową reklamę sponsora ZSA OS obejrzy w pełnym skupieniu, z uśmiechem na twarzy i bez prób zamykania okna przed końcem odliczania.
+              </p>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-4">
+                <span>Przeczytałem i przyjmuję obowiązki służebne ZSA (Strona 4)</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 5 ================= -->
+          <article class="contract-page hidden" id="page-5" data-page-index="5">
+            <div class="page-scroll-content" id="scroll-page-5">
+              <h2 class="page-heading">STRONA 5 z 7 • §4 SYSTEM KAR, EGZAMINÓW INF.03 I PRĘGIERZA ZSA NEWS</h2>
+
+              <p class="legal-paragraph lead">
+                Przejrzystość dyscyplinarna wymaga poddania się publicznemu osądowi całej społeczności szkolnej ZSA MANS.
+              </p>
+
+              <h3 class="legal-subheading">Art. 8. Brama startowa i egzaminy INF.03</h3>
+              <p class="legal-paragraph">
+                1. Każde uruchomienie komputera z systemem ZSA OS skutkować będzie przymusowym rozwiązaniem testu kwalifikacyjnego INF.03 z progiem zdawalności minimum 60%.
+              </p>
+
+              <h3 class="legal-subheading">Art. 9. Transmisja w ZSA NEWS TV 2.0</h3>
+              <p class="legal-paragraph">
+                2. Uczeń wyraża bezterminową zgodę na publikowanie jego przewinień, liczby ujemnych punktów oraz faktu podpisania kontraktu na pasku informacyjnym <strong>ZSA NEWS TV</strong> oraz w segmencie <em>Kronika ZSA Guardian</em>.
+              </p>
+              <p class="legal-paragraph">
+                3. Dane Ucznia zostaną włączone do dorocznego <em>„Raportu Podpisanych Kontraktów ZSA 2026”</em> jako przestroga dla przyszłych roczników technikum.
+              </p>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-5">
+                <span>Przeczytałem i zgadzam się na emisję w ZSA NEWS TV (Strona 5)</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 6: ZAŁĄCZNIK A ================= -->
+          <article class="contract-page hidden" id="page-6" data-page-index="6">
+            <div class="page-scroll-content" id="scroll-page-6">
+              <h2 class="page-heading">STRONA 6 z 7 • ZAŁĄCZNIK A: OFICJALNY TARYFIKATOR ODRABIANIA &amp; KOD UCZNIA</h2>
+
+              <p class="legal-paragraph lead">
+                Niniejszy załącznik określa urzędowy przelicznik prac społecznych na rzecz odzyskania dodatniego bilansu punktów w Dzienniku ZSA:
+              </p>
+
+              <table class="tariff-table">
+                <thead>
+                  <tr>
+                    <th>Czynność Resocjalizacyjna</th>
+                    <th>Wymagany Nakład</th>
+                    <th>Nagroda</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Rozwiązanie testu INF.03 bez użycia AI (wynik ≥ 80%)</td>
+                    <td>1 egzamin w ZSA OS</td>
+                    <td class="t-plus">+30 PKT</td>
+                  </tr>
+                  <tr>
+                    <td>Ukończenie Kwestu Wykupienia (3 reklamy + 3 newsy + test)</td>
+                    <td>Pełny cykl</td>
+                    <td class="t-plus">Pass 60 min</td>
+                  </tr>
+                  <tr>
+                    <td>Wypolerowanie ekranu monitora w Pracowni 204</td>
+                    <td>2 przerwy</td>
+                    <td class="t-plus">+15 PKT</td>
+                  </tr>
+                  <tr>
+                    <td>Polecenie ZSA OS 8.0 koledze przez pendrive (Ambasador)</td>
+                    <td>1 pendrive</td>
+                    <td class="t-plus">+30 ZSA Coins</td>
+                  </tr>
+                  <tr>
+                    <td>Próba uruchomienia nieautoryzowanego instalatora .exe</td>
+                    <td>Naruszenie!</td>
+                    <td class="t-minus">-40 PKT</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- Generowany Kod Kreskowy Niewolnika ZSA -->
+              <div class="barcode-card">
+                <div class="barcode-card-header">
+                  <span>IDENTYFIKATOR EWIDENCYJNY NIEWOLNIKA ZSA</span>
+                  <span class="barcode-class">KLASA DYSCYPLINARNA: A-2026</span>
+                </div>
+                <div class="barcode-svg-wrap" id="barcode-svg-wrap">
+                  <!-- SVG barcode generated dynamically by JS -->
+                </div>
+                <div class="barcode-code-text" id="barcode-code-text">ZSA-SLAVE-2026-0842</div>
+              </div>
+            </div>
+
+            <div class="page-ack-bar">
+              <label class="ack-checkbox-label">
+                <input type="checkbox" class="page-ack-chk" id="ack-page-6">
+                <span>Zapoznałem się z Taryfikatorem i przyjmuję mój Kod Kreskowy ZSA (Strona 6)</span>
+              </label>
+            </div>
+          </article>
+
+          <!-- ================= STRONA 7: §5 PODPIS ================= -->
+          <article class="contract-page hidden" id="page-7" data-page-index="7">
+            <div class="page-scroll-content" id="scroll-page-7">
+              <h2 class="page-heading">STRONA 7 z 7 • §5 OŚWIADCZENIE KOŃCOWE I PODPIS WŁASNORĘCZNY</h2>
+
+              <p class="legal-paragraph lead">
+                Zaznacz wszystkie 3 obowiązkowe oświadczenia, wybierz atrament pióra i złóż czytelny podpis myszą:
+              </p>
+
+              <!-- 3 Wymagane Checkboxy -->
+              <div class="final-checkboxes-box">
+                <label class="final-checkbox-label">
+                  <input type="checkbox" class="final-chk" id="final-chk-1">
+                  <span>Potwierdzam, że podpisuję ten kontrakt z własnej, nieprzymuszonej (prawie) woli, będąc w pełni władz umysłowych.</span>
+                </label>
+
+                <label class="final-checkbox-label">
+                  <input type="checkbox" class="final-chk" id="final-chk-2">
+                  <span>Zobowiązuję się nie omijać ani nie zamykać reklam sponsorowanych ZSA przed upływem 15 sekund.</span>
+                </label>
+
+                <label class="final-checkbox-label">
+                  <input type="checkbox" class="final-chk" id="final-chk-3">
+                  <span>Przyjmuję z dumą status Niewolnika ZSA do czasu pełnego odrobienia punktów ujemnych w Dzienniku.</span>
+                </label>
+              </div>
+
+              <!-- Interaktywny 540x185 Canvas Signature Pad z 3 piórami -->
+              <div class="signature-section">
+                <div class="sig-toolbar">
+                  <div class="pen-selector" role="group" aria-label="Wybór atramentu">
+                    <span class="pen-sel-label">PIÓRO:</span>
+                    <button type="button" class="pen-btn active" data-color="#0F172A" title="Czarny Atrament">
+                      <span class="pen-dot" style="background:#0F172A"></span>
+                      <span>Czarny Atrament</span>
+                    </button>
+                    <button type="button" class="pen-btn" data-color="#13329A" title="Granatowe Pióro Dyrektora">
+                      <span class="pen-dot" style="background:#13329A"></span>
+                      <span>Pióro Dyrektora</span>
+                    </button>
+                    <button type="button" class="pen-btn" data-color="#B91C1C" title="Czerwony Tusz Karny">
+                      <span class="pen-dot" style="background:#B91C1C"></span>
+                      <span>Tusz Karny</span>
+                    </button>
+                  </div>
+
+                  <button type="button" class="btn-clear-sig" id="btn-clear-sig">Wyczyść podpis ↺</button>
+                </div>
+
+                <div class="canvas-wrap" id="canvas-wrap">
+                  <canvas id="signature-canvas" width="540" height="185"></canvas>
+                  <div class="sig-baseline-guide">Czytelny podpis własnoręczny Ucznia / Niewolnika ZSA</div>
+
+                  <!-- Cząsteczki pyłu po uderzeniu pieczęci -->
+                  <div class="stamp-particles" id="stamp-particles"></div>
+
+                  <!-- 3D Karmazynowa Pieczęć Lakowa ze Wstęgą -->
+                  <div class="wax-stamp-3d hidden" id="stamp-approved">
+                    <div class="wax-ribbon left"></div>
+                    <div class="wax-ribbon right"></div>
+                    <div class="wax-disc">
+                      <div class="wax-disc-inner">
+                        <span class="wax-stars">★ ★ ★</span>
+                        <span class="wax-main">ZATWIERDZONO</span>
+                        <span class="wax-sub">KONTRAKT ZSA • 2026</span>
+                        <span class="wax-serial" id="stamp-serial">ZSA/2026/0842</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Komunikat walidatora podpisu -->
+                <div class="sig-feedback-box hidden" id="sig-feedback-box">
+                  <span class="sig-feedback-icon"><i data-icon="alert" data-size="16"></i></span>
+                  <span class="sig-feedback-msg" id="sig-feedback-msg">Proszę złożyć czytelny podpis!</span>
+                </div>
+              </div>
+
+              <!-- Przycisk Złożenia Kontraktu -->
+              <div class="final-submit-wrap">
+                <button type="button" class="btn-submit-contract" id="btn-submit-contract" disabled>
+                  <span class="pen-icon"><i data-icon="pen" data-size="17"></i></span>
+                  <span class="submit-btn-text">PODPISUJĘ KONTRAKT I WRACAM DO SŁUŻBY ZSA</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- Dolny pasek nawigacji stron -->
+        <footer class="doc-footer-nav">
+          <button type="button" class="nav-btn prev" id="btn-prev-page" disabled>
+            ← Poprzednia strona
+          </button>
+
+          <div class="page-indicator">
+            Strona <strong id="current-page-num">1</strong> z <strong>7</strong>
+          </div>
+
+          <button type="button" class="nav-btn next" id="btn-next-page" disabled>
+            Następna strona →
+          </button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="contract.js"></script>
+</body>
+</html>

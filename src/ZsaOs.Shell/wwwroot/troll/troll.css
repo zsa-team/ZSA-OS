@@ -1,0 +1,629 @@
+/* ==========================================================================
+   ZSA OS 8.0 — ZSA Trolling Overlay Engine (troll.css)
+   Covers: fps_1, meme_5m, mega_snake, hell_schedule, click_monetize,
+   upside_down, black_mono
+   ========================================================================== */
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #070A12;
+  color: var(--zsa-text);
+  font-family: var(--zsa-font);
+}
+
+body.mode-transparent {
+  background: rgba(5, 8, 15, 0.28);
+}
+
+.troll-root,
+.troll-view {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.troll-view.hidden,
+.hidden {
+  display: none !important;
+}
+
+/* ==================== SHARED HUD BAR ==================== */
+.troll-hud-bar {
+  position: fixed;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(11, 16, 28, 0.92);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.troll-hud-bar.static-hud {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  flex-shrink: 0;
+}
+
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #EF4444;
+  box-shadow: 0 0 12px #EF4444;
+  animation: zsa-pulse-dot 1s infinite;
+}
+
+.hud-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FCA5A5;
+}
+
+.hud-sender {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--zsa-text-muted);
+}
+
+.hud-timer {
+  font-family: var(--zsa-font-mono);
+  font-size: 1rem;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #FEF08A;
+}
+
+.hud-cta {
+  padding: 6px 12px;
+  font-size: 0.76rem;
+}
+
+/* ==================== DESKTOP EFFECTS (fps_1, upside_down, black_mono) ==================== */
+.desktop-effect-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #060910;
+}
+
+.desktop-effect-canvas.flipped-180 {
+  transform: rotate(180deg);
+}
+
+.desktop-effect-canvas.black-mono-filter {
+  filter: grayscale(100%) contrast(1.48) brightness(0.72);
+}
+
+.mono-film-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.78) 100%);
+}
+
+body.mode-black-mono .troll-hud-bar {
+  background: rgba(8, 8, 8, 0.95);
+  border-color: rgba(255, 255, 255, 0.45);
+  filter: grayscale(100%);
+}
+
+/* ==================== MODE 2: MEME 5M ==================== */
+.meme-stage {
+  width: 100%;
+  height: 100%;
+  padding: 18px 24px;
+  background: radial-gradient(circle at 50% 25%, #1A1228 0%, #090C13 68%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.meme-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.meme-image {
+  max-width: min(92vw, 960px);
+  max-height: calc(100vh - 235px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 2px solid rgba(234, 179, 8, 0.65);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+  background: #0E131E;
+}
+
+.meme-caption-box {
+  text-align: center;
+  max-width: 780px;
+}
+
+.meme-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #FDE047;
+  margin-bottom: 3px;
+}
+
+.meme-caption {
+  font-size: 0.9rem;
+  color: var(--zsa-text-muted);
+}
+
+.meme-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-ultra-immunity {
+  padding: 12px 26px;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+/* ==================== MODE 3: MEGA SNAKE ==================== */
+.snake-stage {
+  width: 100%;
+  height: 100%;
+  padding: 16px 24px;
+  background: radial-gradient(circle at 50% 20%, #101A2D 0%, #070A12 72%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.snake-stat-pill {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.78rem;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-text-muted);
+}
+
+.snake-stat-pill strong {
+  color: #FDE047;
+}
+
+.snake-event-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.5);
+  color: #FED7AA;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.snake-event-banner.chaos {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: #EF4444;
+  color: #FEF08A;
+  animation: zsa-shake 0.35s ease;
+}
+
+.snake-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+#snake-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  background: #0B1120;
+  border: 2px solid rgba(234, 179, 8, 0.5);
+  border-radius: 12px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+}
+
+.snake-fake-alarm {
+  position: absolute;
+  inset: 0;
+  background: rgba(153, 27, 27, 0.86);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: #FFFFFF;
+  pointer-events: none;
+  animation: bomb-flash 0.45s ease-in-out infinite alternate;
+}
+
+.snake-fake-alarm h3 {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #FDE047;
+}
+
+@keyframes bomb-flash {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}
+
+.snake-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--zsa-text-muted);
+}
+
+/* ==================== MODE 4: HELL SCHEDULE ==================== */
+.hell-survey-stage {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 20%, #1F1221 0%, #090C13 68%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.hell-survey-card {
+  width: 100%;
+  max-width: 680px;
+  background: var(--zsa-surface);
+  border: 1px solid rgba(234, 179, 8, 0.42);
+  border-radius: 16px;
+  padding: 28px 30px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hell-survey-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: #FDE047;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.hell-survey-title {
+  font-size: 1.42rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.hell-survey-sub {
+  font-size: 0.85rem;
+  color: var(--zsa-text-muted);
+}
+
+.subject-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subject-chip {
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--zsa-border-hover);
+  background: var(--zsa-chrome);
+  color: var(--zsa-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.subject-chip:hover {
+  border-color: var(--zsa-gold);
+}
+
+.subject-chip.selected {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: #EF4444;
+  color: #FEF08A;
+}
+
+.survey-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.survey-field label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--zsa-text-muted);
+}
+
+.hell-reason-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--zsa-chrome);
+  border: 1px solid var(--zsa-border-hover);
+  color: var(--zsa-text);
+  font-family: var(--zsa-font);
+  font-size: 0.88rem;
+  resize: vertical;
+  outline: none;
+  user-select: text;
+}
+
+.hell-reason-input:focus {
+  border-color: var(--zsa-gold);
+}
+
+.btn-submit-survey {
+  padding: 12px 18px;
+  font-size: 0.92rem;
+}
+
+/* Phase 2: Hell Timetable */
+.hell-timetable-stage {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #1B090C 0%, #090C13 40%);
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hell-tt-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.35);
+  border: 1.5px solid #EF4444;
+}
+
+.hell-tt-kicker {
+  display: block;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #FCA5A5;
+}
+
+.hell-tt-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #FEF08A;
+  margin: 2px 0;
+}
+
+.hell-tt-reason {
+  font-size: 0.8rem;
+  color: #FEE2E2;
+}
+
+.hell-tt-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(14, 19, 30, 0.95);
+}
+
+.hell-tt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.hell-tt-table th {
+  position: sticky;
+  top: 0;
+  background: #7F1D1D;
+  color: #FEF08A;
+  font-weight: 800;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 2px solid #EF4444;
+  z-index: 2;
+}
+
+.hell-tt-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.hell-tt-table tr:nth-child(even) td {
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.hell-tt-nr {
+  font-family: var(--zsa-font-mono);
+  font-weight: 800;
+  color: #FCA5A5;
+  width: 38px;
+}
+
+.hell-tt-time {
+  font-family: var(--zsa-font-mono);
+  color: var(--zsa-text-muted);
+  white-space: nowrap;
+  width: 110px;
+}
+
+.hell-tt-cell {
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.hell-tt-cell small {
+  display: block;
+  font-size: 0.66rem;
+  color: #FCA5A5;
+  font-weight: 600;
+}
+
+/* ==================== MODE 5: CLICK MONETIZE ==================== */
+.click-chaser-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.35), rgba(9, 12, 19, 0.62));
+}
+
+.click-hint-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: rgba(254, 240, 138, 0.55);
+  pointer-events: none;
+  padding: 16px 24px;
+  border: 1px dashed rgba(234, 179, 8, 0.35);
+  border-radius: 14px;
+  background: rgba(9, 12, 19, 0.55);
+}
+
+.click-popups-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.blik-popup {
+  position: absolute;
+  width: 270px;
+  background: #131926;
+  border: 2px solid #EAB308;
+  border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+  overflow: hidden;
+  animation: pop-in 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.75); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.blik-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: linear-gradient(90deg, #CA8A04 0%, #EA580C 100%);
+  color: #090C13;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.blik-popup-close {
+  background: rgba(9, 12, 19, 0.2);
+  border: none;
+  color: #090C13;
+  font-weight: 900;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.blik-popup-body {
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blik-popup-title {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #FDE047;
+}
+
+.blik-popup-text {
+  font-size: 0.75rem;
+  color: var(--zsa-text-muted);
+  line-height: 1.35;
+}
+
+.blik-popup-btn {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 0.76rem;
+}

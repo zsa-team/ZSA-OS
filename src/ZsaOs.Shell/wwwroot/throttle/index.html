@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA SpeedThrottle™ — Ograniczenie Planu Free</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="throttle.css">
+</head>
+<body>
+  <main class="throttle-shell">
+    <div class="throttle-card">
+      <!-- Header -->
+      <header class="throttle-header">
+        <div class="throttle-brand">
+          <div class="throttle-icon-wrap">
+            <i data-icon="gauge" data-size="22"></i>
+          </div>
+          <div>
+            <span class="throttle-kicker">ZSA OS 8.0 • KONTROLA PRZEPUSTOWOŚCI</span>
+            <h1 class="throttle-title">ZSA SPEEDTHROTTLE™</h1>
+          </div>
+        </div>
+        <span class="free-speed-tag tabular-nums" id="speed-tag">LIMIT: 56 KBPS</span>
+      </header>
+
+      <!-- Target Resource Info -->
+      <section class="resource-banner">
+        <span class="resource-type-pill" id="resource-type-pill">APLIKACJA</span>
+        <div class="resource-meta">
+          <div class="resource-label">Otwierany zasób w trybie Free:</div>
+          <div class="resource-name" id="resource-name">Notatnik_INF03.txt</div>
+        </div>
+      </section>
+
+      <!-- Stalling Progress Section -->
+      <section class="progress-section">
+        <div class="progress-top-row">
+          <span class="queue-status" id="queue-status">Pozycja w kolejce Free: #318...</span>
+          <span class="progress-pct tabular-nums" id="progress-pct">0.0%</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="progress-sub-row tabular-nums">
+          <span id="eta-label">Szacowany czas oczekiwania: 9s</span>
+          <span class="wasted-pill">
+            <i data-icon="clock" data-size="13"></i>
+            <span>Stracono bez Premium: <strong id="wasted-seconds-val">0s</strong></span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Mini Free vs Premium Comparison -->
+      <section class="compare-grid">
+        <div class="compare-col free">
+          <div class="compare-head">
+            <i data-icon="ban" data-size="15"></i>
+            <span>PLAN FREE (AKTUALNY)</span>
+          </div>
+          <ul>
+            <li>Kolejka priorytetowa: <strong>#318</strong></li>
+            <li>Prędkość dysku: <strong>Dyskietka 1.44 MB</strong></li>
+            <li>Otwieranie plików: <strong>6–12 sekund czekania</strong></li>
+          </ul>
+        </div>
+        <div class="compare-col premium">
+          <div class="compare-head">
+            <i data-icon="crown" data-size="15"></i>
+            <span>ZSA PREMIUM (-40% ROCZNIE)</span>
+          </div>
+          <ul>
+            <li>Kolejka: <strong>0 ms • Natychmiastowy start</strong></li>
+            <li>Prędkość: <strong>Pełne NVMe + VIP TURBO</strong></li>
+            <li>Dodatkowo: <strong>ZERO reklam i trollingów</strong></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Primary Gold Upsell CTA -->
+      <footer class="throttle-footer">
+        <button type="button" class="btn-instant-premium" id="btn-instant-premium">
+          <i data-icon="crown" data-size="18"></i>
+          <span>Otwórz NATYCHMIAST — ZSA Premium (-40% na rok)</span>
+        </button>
+        <p class="throttle-footnote">
+          Użyj kodu <code>ZSA2026</code> w ZSA Market po dodatkowe -20% rabatu. Zasób otworzy się automatycznie po osiągnięciu 100%.
+        </p>
+      </footer>
+    </div>
+  </main>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="throttle.js"></script>
+</body>
+</html>

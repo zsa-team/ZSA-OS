@@ -1,0 +1,378 @@
+<Window x:Class="ZsaOs.Shell.Windows.ZsaBrowserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Przeglądarka ZSA Net 8.0"
+        Width="1240"
+        Height="800"
+        MinWidth="860"
+        MinHeight="560"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#070E25">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="38"
+                            ResizeBorderThickness="6"
+                            CornerRadius="0"
+                            GlassFrameThickness="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="BrowserCaptionBtn" TargetType="Button">
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BrowserCloseBtn" TargetType="Button" BasedOn="{StaticResource BrowserCaptionBtn}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E11D48" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ToolbarNavBtn" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Background" Value="#142347" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#263B6B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="6"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E3566" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FA771D" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BookmarkBtn" TargetType="Button">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Background" Value="#122042" />
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="BorderBrush" Value="#233763" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E3566" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FA771D" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#263B6B" BorderThickness="1" Background="#070E25">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Title Bar -->
+            <Border Grid.Row="0" Background="#050B1C" BorderBrush="#1C2E56" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource IconGlobe}" Stroke="#FA771D" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="Przeglądarka ZSA Net 8.0"
+                                   Foreground="#F8FAFC"
+                                   FontFamily="Segoe UI"
+                                   FontSize="12.5"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                        <Border x:Name="TierBadge"
+                                Margin="10,0,0,0"
+                                Padding="8,2"
+                                CornerRadius="9"
+                                Background="#26FA771D"
+                                BorderBrush="#FA771D"
+                                BorderThickness="1"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="TierBadgeText"
+                                       Text="PLAN FREE • OCHRONA GUARDIAN"
+                                       Foreground="#FDBA74"
+                                       FontFamily="Segoe UI"
+                                       FontSize="10"
+                                       FontWeight="Bold" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Style="{StaticResource BrowserCaptionBtn}" ToolTip="Minimalizuj" Click="MinimizeButton_Click">
+                            <Viewbox Width="13" Height="13">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconMinimize}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Style="{StaticResource BrowserCaptionBtn}" ToolTip="Maksymalizuj / Przywróć" Click="MaximizeButton_Click">
+                            <Viewbox Width="13" Height="13">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="MaximizeIconPath" Data="{StaticResource IconMaximize}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Style="{StaticResource BrowserCloseBtn}" ToolTip="Zamknij ZSA Net 8.0" Click="CloseButton_Click">
+                            <Viewbox Width="13" Height="13">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconClose}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Navigation & Address Toolbar -->
+            <Border Grid.Row="1" Background="#0A142E" BorderBrush="#1C2E56" BorderThickness="0,0,0,1" Padding="10,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnBack" Style="{StaticResource ToolbarNavBtn}" ToolTip="Wstecz" Click="BackButton_Click">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconArrowLeft}" Stroke="#E2E8F0" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button x:Name="BtnForward" Style="{StaticResource ToolbarNavBtn}" ToolTip="Dalej" Click="ForwardButton_Click">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconArrowRight}" Stroke="#E2E8F0" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button x:Name="BtnReload" Style="{StaticResource ToolbarNavBtn}" ToolTip="Odśwież" Click="ReloadButton_Click">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconRefresh}" Stroke="#E2E8F0" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button x:Name="BtnHome" Style="{StaticResource ToolbarNavBtn}" ToolTip="Strona startowa ZSA Net" Click="HomeButton_Click">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconHome}" Stroke="#FA771D" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Margin="6,0" CornerRadius="6" Background="#070E25" BorderBrush="#263B6B" BorderThickness="1">
+                        <TextBox x:Name="AddressBox"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="#F8FAFC"
+                                 CaretBrush="#FA771D"
+                                 FontFamily="Segoe UI"
+                                 FontSize="12.5"
+                                 Padding="10,4"
+                                 VerticalContentAlignment="Center"
+                                 KeyDown="AddressBox_KeyDown" />
+                    </Border>
+
+                    <Button Grid.Column="2"
+                            Content="Przejdź"
+                            Height="28"
+                            Padding="14,0"
+                            Background="#FA771D"
+                            Foreground="#FFFFFF"
+                            BorderThickness="0"
+                            FontFamily="Segoe UI"
+                            FontSize="12"
+                            FontWeight="Bold"
+                            Cursor="Hand"
+                            Click="GoButton_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#EA580C" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Bookmarks Bar -->
+            <Border Grid.Row="2" Background="#081026" BorderBrush="#19294E" BorderThickness="0,0,0,1" Padding="10,4">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="ZAKŁADKI:" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource BookmarkBtn}" Content="Librus" Tag="https://portal.librus.pl" Click="Bookmark_Click" />
+                    <Button Style="{StaticResource BookmarkBtn}" Content="ZSA Łomża" Tag="https://mans.edu.pl" Click="Bookmark_Click" />
+                    <Button Style="{StaticResource BookmarkBtn}" Content="Google" Tag="https://www.google.com" Click="Bookmark_Click" />
+                    <Button Style="{StaticResource BookmarkBtn}" Content="Wikipedia" Tag="https://pl.wikipedia.org" Click="Bookmark_Click" />
+                    <Button Style="{StaticResource BookmarkBtn}" Content="INF.03" Tag="https://cke.gov.pl" Click="Bookmark_Click" />
+                </StackPanel>
+            </Border>
+
+            <!-- Persistent Free-Tier Top Ad Banner (hidden when IsPremium) -->
+            <Border x:Name="FreeAdBanner"
+                    Grid.Row="3"
+                    Background="#1F1508"
+                    BorderBrush="#D97706"
+                    BorderThickness="0,0,0,1"
+                    Padding="12,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#FA771D" CornerRadius="4" Padding="6,2" Margin="0,0,10,0">
+                            <TextBlock Text="REKLAMA FREE" Foreground="#FFFFFF" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" />
+                        </Border>
+                        <TextBlock Text="Przeglądasz sieć w wolnym planie Free (56 kbps). Użyj kodu ZSA2026 w ZSA Market i odblokuj ZSA Premium (-40% rocznie) bez reklam!"
+                                   Foreground="#FDE68A"
+                                   FontFamily="Segoe UI"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Content="Wyłącz reklamy (Premium)"
+                            Margin="12,0,0,0"
+                            Padding="12,4"
+                            Background="#F59E0B"
+                            Foreground="#111827"
+                            BorderThickness="0"
+                            FontFamily="Segoe UI"
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Cursor="Hand"
+                            Click="UpgradeBanner_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#FBBF24" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- WebView2 Host + Toast Overlay -->
+            <Grid Grid.Row="4">
+                <wv2:WebView2 x:Name="BrowserWebView" />
+
+                <Border x:Name="ToastBanner"
+                        Visibility="Collapsed"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Center"
+                        Margin="20,0,20,20"
+                        Padding="14,8"
+                        CornerRadius="8"
+                        Background="#EB1E1117"
+                        BorderBrush="#F43F5E"
+                        BorderThickness="1">
+                    <TextBlock x:Name="ToastBannerText"
+                               Foreground="#FFE4E6"
+                               FontFamily="Segoe UI"
+                               FontSize="12"
+                               FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

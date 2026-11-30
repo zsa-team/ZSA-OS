@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA OS 7.0 // CTRL+ALT+ENTER // PROTOKÓŁ PRZEŁAMANIA</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="event.css">
+</head>
+<body class="event-body" data-act="intro">
+  <!-- Ambient Cyber-Void Code Particle Canvas (lives behind Acts I-IV) -->
+  <canvas id="void-canvas" class="layer-canvas void-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle CRT Scanline & Vignette Overlay -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Emergency Escape Toast (ESC x3 within 2s) -->
+  <div id="esc-toast" class="esc-toast" role="status" aria-live="polite" hidden>
+    <span class="esc-dot"></span>
+    <span id="esc-toast-text">ESC 1/3 — naciśnij jeszcze 2x w ciągu 2s, aby aktywować wyjście awaryjne</span>
+  </div>
+
+  <!-- Emergency Exit Curtain -->
+  <div id="emergency-curtain" class="emergency-curtain" hidden>
+    <div class="emergency-box">
+      <div class="emergency-tag">[ SYGNAŁ PRZERWANIA // ESC x3 ]</div>
+      <h2>WYJŚCIE AWARYJNE AKTYWOWANE</h2>
+      <p>Zamykanie sesji zsa-root://override i przywracanie pulpitu ZSA OS 7.0...</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       ACT I — LIVE DESKTOP FREEZE, GLITCHES, CRACKS & 3D SHATTERING GLASS
+       =================================================================== -->
+  <section id="act-intro" class="act-layer act-intro is-active" aria-label="Intro Przełamania">
+    <canvas id="shatter-canvas" class="layer-canvas shatter-canvas"></canvas>
+    <div class="intro-hud">
+      <div id="intro-signal-tag" class="intro-signal-tag" hidden>
+        <span class="pulse-dot"></span>
+        <span>PRZECHWYTYWANIE PULPITU // HAKER_M.SYS</span>
+      </div>
+      <button type="button" id="btn-skip-intro" class="btn-skip-intro" hidden>
+        <span>[ Pomiń intro ]</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       PERSISTENT TOP BAR (visible during Acts II, III, IV)
+       =================================================================== -->
+  <header id="event-topbar" class="event-topbar" hidden>
+    <div class="topbar-left">
+      <div class="link-badge">
+        <span class="pulse-dot emerald"></span>
+        <span class="mono-strong">zsa-root://override</span>
+      </div>
+      <span class="topbar-sep">//</span>
+      <span class="topbar-channel">KANAŁ: <strong>HAKER M.</strong></span>
+    </div>
+
+    <div class="topbar-center">
+      <span class="hud-chip" id="hud-user-chip">OPERATOR: UCZEŃ</span>
+      <span class="hud-chip chip-accent" id="hud-endings-chip">ZAKOŃCZENIA: 0/4</span>
+      <span class="hud-chip chip-status" id="hud-shield-chip" hidden>TARCZA +25 HP</span>
+      <span class="hud-chip chip-secret" id="hud-log-chip" hidden>LOG #042: ODSZYFROWANY</span>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" id="btn-replay-intro" class="topbar-btn" title="Odtwórz ponownie efekt rozbicia ekranu">
+        <i data-icon="refresh" data-size="14"></i>
+        <span>Intro</span>
+      </button>
+      <button type="button" id="btn-sound-toggle" class="topbar-btn is-on" title="Przełącz dźwięk syntezatora">
+        <i data-icon="volume" data-size="14"></i>
+        <span id="sound-toggle-label">DŹWIĘK: WŁ</span>
+      </button>
+      <span class="esc-hint-chip" title="Naciśnij ESC 3 razy w ciągu 2 sekund">ESC x3: WYJŚCIE</span>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       ACT II — ENCRYPTED BREACH FROM HAKER M. & INTERACTIVE ROOT CONSOLE
+       =================================================================== -->
+  <main id="act-console" class="act-layer act-console" hidden>
+    <div class="console-grid">
+      <!-- Left Primary Pane: Haker M. Comms + Interactive Terminal -->
+      <section class="terminal-panel">
+        <div class="hacker-banner">
+          <div class="hacker-avatar" aria-hidden="true">
+            <svg viewBox="0 0 80 80" class="hacker-svg">
+              <defs>
+                <linearGradient id="hmGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#34D399"/>
+                  <stop offset="100%" stop-color="#22D3EE"/>
+                </linearGradient>
+              </defs>
+              <polygon points="40,4 74,22 74,58 40,76 6,58 6,22" fill="#071319" stroke="url(#hmGrad)" stroke-width="1.8"/>
+              <path d="M22 58 L26 30 L40 16 L54 30 L58 58" fill="#0A1E24" stroke="#34D399" stroke-width="1.6"/>
+              <polygon points="28,36 52,36 48,48 32,48" fill="#04070D" stroke="#22D3EE" stroke-width="1.3"/>
+              <line x1="33" y1="42" x2="38" y2="42" stroke="#34D399" stroke-width="2.4"/>
+              <line x1="42" y1="42" x2="47" y2="42" stroke="#34D399" stroke-width="2.4"/>
+              <path d="M30 56 L40 50 L50 56" fill="none" stroke="#10B981" stroke-width="1.5"/>
+              <line x1="12" y1="26" x2="68" y2="26" stroke="#22D3EE" stroke-opacity="0.22" stroke-width="1"/>
+              <line x1="12" y1="52" x2="68" y2="52" stroke="#34D399" stroke-opacity="0.22" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="hacker-meta">
+            <div class="hacker-title-row">
+              <span class="hacker-name">HAKER M.</span>
+              <span class="hacker-tag">ROOT_OVERRIDE // SZYFROWANIE AES-603</span>
+              <div id="hacker-eq" class="hacker-eq" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <p id="hacker-speech" class="hacker-speech">Nawiązywanie połączenia z węzłem AT MANS...</p>
+          </div>
+        </div>
+
+        <div class="terminal-window">
+          <div class="terminal-chrome">
+            <span class="term-dots"><i></i><i></i><i></i></span>
+            <span class="term-title">POWŁOKA SYSTEMOWA // zsa-root@mans — AT MANS ŁOMŻA</span>
+            <span class="term-hint">TAB: autouzupełnianie | ENTER: wykonaj</span>
+          </div>
+
+          <div id="terminal-output" class="terminal-output" role="log" aria-live="polite"></div>
+
+          <form id="terminal-form" class="terminal-input-row" autocomplete="off">
+            <label for="terminal-input" class="terminal-prompt">zsa-root@mans:~$</label>
+            <input
+              id="terminal-input"
+              class="terminal-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Wpisz komendę (np. scan --mans) lub kliknij kartę po prawej..."
+            >
+            <button type="submit" class="terminal-submit">WYKONAJ</button>
+          </form>
+        </div>
+
+        <!-- Inline Shield Overclock Calibration Drawer (shown during overclock --shield) -->
+        <div id="overclock-drawer" class="overclock-drawer" hidden>
+          <div class="overclock-head">
+            <span class="overclock-badge">[ KALIBRACJA TARCZY // OVERCLOCK ]</span>
+            <span class="overclock-desc">Zatrzymaj impuls w zielonym sektorze, aby podbić Integralność (+25 HP i +1 Kawę)!</span>
+          </div>
+          <div class="overclock-track">
+            <div class="overclock-zone"></div>
+            <div id="overclock-cursor" class="overclock-cursor"></div>
+          </div>
+          <div class="overclock-actions">
+            <button type="button" id="btn-overclock-lock" class="cyber-btn cyber-btn-emerald">ZATRZYMAJ IMPULS [SPACJA]</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Tactical Command Action Cards & Mission Map -->
+      <aside class="command-deck">
+        <div class="deck-section">
+          <div class="deck-header">
+            <span class="deck-kicker">ETAP 01 // REKONESANS I WYŁOM</span>
+            <span id="deck-progress-tag" class="deck-tag">ZAPORA 603: AKTYWNA</span>
+          </div>
+
+          <div class="cmd-cards" id="cmd-cards-recon">
+            <button type="button" class="cmd-card" data-cmd="scan --mans" id="card-scan">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">scan --mans</span>
+                <span class="cmd-state" id="state-scan">GOTOWE</span>
+              </div>
+              <div class="cmd-title">Skanuj węzły sieci AT MANS</div>
+              <div class="cmd-desc">Wykrywa anomalie Sali 603, Serwerownię oraz ukryte logi systemowe.</div>
+            </button>
+
+            <button type="button" class="cmd-card card-secret" data-cmd="decrypt --log042" id="card-decrypt">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">decrypt --log042</span>
+                <span class="cmd-state" id="state-decrypt">TAJNY TROP</span>
+              </div>
+              <div class="cmd-title">Odszyfruj Ukryty Log #042</div>
+              <div class="cmd-desc">Sprawdź powiązanie między Agentem P. i Mister W. (odblokowuje 3. ścieżkę).</div>
+            </button>
+
+            <button type="button" class="cmd-card card-buff" data-cmd="overclock --shield" id="card-overclock">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">overclock --shield</span>
+                <span class="cmd-state" id="state-overclock">+25 HP / +1 KAWA</span>
+              </div>
+              <div class="cmd-title">Podkręć Tarczę Integralności</div>
+              <div class="cmd-desc">Szybka kalibracja impulsu zwiększająca Max HP oraz zapas Kawy przed walką.</div>
+            </button>
+
+            <button type="button" class="cmd-card card-danger" data-cmd="breach --room603" id="card-breach">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">breach --room603</span>
+                <span class="cmd-state" id="state-breach">MINI-BOSS</span>
+              </div>
+              <div class="cmd-title">Przełam Zaporę Sali 603</div>
+              <div class="cmd-desc">Starcie z Mister E. (Firewall Sali 603). Otwiera drogę do finału.</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="deck-section" id="deck-section-raids">
+          <div class="deck-header">
+            <span class="deck-kicker">ETAP 02 // CELE FINAŁOWE</span>
+            <span id="deck-raids-lock" class="deck-tag tag-locked">WYMAGANE: BREACH 603</span>
+          </div>
+
+          <div class="cmd-cards" id="cmd-cards-raids">
+            <button type="button" class="cmd-card card-cult is-locked" data-cmd="raid --agent-p" id="card-agent-p">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">raid --agent-p</span>
+                <span class="cmd-state" id="state-agent-p">ZABLOKOWANE</span>
+              </div>
+              <div class="cmd-title">Finał A: AGENT P.</div>
+              <div class="cmd-desc">Wielki Mistrz Kultu Sali 603. Obal rytuał niezapowiedzianych kartkówek.</div>
+            </button>
+
+            <button type="button" class="cmd-card card-architect is-locked" data-cmd="raid --mister-w" id="card-mister-w">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">raid --mister-w</span>
+                <span class="cmd-state" id="state-mister-w">ZABLOKOWANE</span>
+              </div>
+              <div class="cmd-title">Finał B: MISTER W.</div>
+              <div class="cmd-desc">Najwyższy Architekt ZSA-NT 7.0. Przejmij Rdzeń i odblokuj motyw Matrix.</div>
+            </button>
+
+            <button type="button" class="cmd-card card-zero is-locked" data-cmd="execute --protocol-zero" id="card-protocol-zero">
+              <div class="cmd-card-top">
+                <span class="cmd-syntax">execute --protocol-zero</span>
+                <span class="cmd-state" id="state-protocol-zero">WYMAGA LOG #042</span>
+              </div>
+              <div class="cmd-title">SEKRETNY FINAŁ: PROTOCOL ZERO</div>
+              <div class="cmd-desc">Podwójny hack Rdzenia i Pieczęci u boku Hakera M. Najwyższe nagrody.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini Node Telemetry Status -->
+        <div class="node-status-strip">
+          <div class="node-pill" id="node-pill-603">
+            <span class="node-code">S.603</span>
+            <span class="node-val">NIEZNANY</span>
+          </div>
+          <div class="node-pill" id="node-pill-core">
+            <span class="node-code">RDZEŃ</span>
+            <span class="node-val">NIEZNANY</span>
+          </div>
+          <div class="node-pill" id="node-pill-log">
+            <span class="node-code">LOG#042</span>
+            <span class="node-val">UKRYTY</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       ACT III — CYBER-BOSS ARENA & INTERACTIVE COMBAT MINI-GAMES
+       =================================================================== -->
+  <section id="act-battle" class="act-layer act-battle" hidden>
+    <div id="arena-frame" class="arena-frame">
+      <!-- Phase Transition Dramatic Banner -->
+      <div id="phase-banner" class="phase-banner" hidden>
+        <div class="phase-banner-kicker" id="phase-banner-kicker">ESKALACJA SYSTEMU</div>
+        <div class="phase-banner-title" id="phase-banner-title">FAZA 2 // RYTUAŁ KARTKÓWKI</div>
+      </div>
+
+      <!-- Top Combat HUD: Boss Integrity vs Player Integrity -->
+      <div class="battle-hud">
+        <div class="hud-combatant hud-boss">
+          <div class="combatant-top">
+            <div>
+              <div class="combatant-kicker" id="boss-kicker">FIREWALL SALI 603</div>
+              <h2 class="combatant-name" id="boss-name">MISTER E.</h2>
+            </div>
+            <div class="combatant-badges">
+              <span class="phase-pill" id="boss-phase-pill">FAZA 1/2</span>
+              <span class="status-pill" id="boss-status-pill" hidden>OGŁUSZONY</span>
+            </div>
+          </div>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar-track boss-track">
+              <div id="boss-hp-trail" class="hp-bar-trail"></div>
+              <div id="boss-hp-fill" class="hp-bar-fill boss-fill"></div>
+            </div>
+            <div class="hp-numbers tabular-nums">
+              <span id="boss-phase-name">Kontrola Kieszeni i Telefonów</span>
+              <strong id="boss-hp-text">100 / 100 HP</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-vs-core">
+          <div class="vs-label">STARCIE</div>
+          <div class="turn-indicator" id="turn-indicator">TWOJA TURA</div>
+        </div>
+
+        <div class="hud-combatant hud-player">
+          <div class="combatant-top">
+            <div>
+              <div class="combatant-kicker" id="player-kicker">OPERATOR ROOT // AT MANS</div>
+              <h2 class="combatant-name" id="player-name">UCZEŃ</h2>
+            </div>
+            <div class="combatant-badges">
+              <span class="charge-pill tabular-nums" id="player-charge-pill">PRZECIĄŻENIE: 0%</span>
+              <span class="patch-pill tabular-nums" id="player-patch-pill">KAWA: x2</span>
+            </div>
+          </div>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar-track player-track">
+              <div id="player-hp-trail" class="hp-bar-trail"></div>
+              <div id="player-hp-fill" class="hp-bar-fill player-fill"></div>
+            </div>
+            <div class="hp-numbers tabular-nums">
+              <span id="player-status-note">Integralność połączenia stabilna</span>
+              <strong id="player-hp-text">100 / 100 HP</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Arena Stage: Boss Avatar + Taunt + Floating FX -->
+      <div class="arena-stage" id="arena-stage">
+        <div class="arena-grid-floor" aria-hidden="true"></div>
+        <div id="damage-layer" class="damage-layer" aria-hidden="true"></div>
+
+        <div class="boss-stage-center">
+          <div id="boss-avatar-wrap" class="boss-avatar-wrap"></div>
+
+          <div class="boss-dialogue-box">
+            <div class="dialogue-speaker" id="dialogue-speaker">[ MISTER E. ]</div>
+            <p class="dialogue-text" id="dialogue-text">Telefon do kieszeni albo natychmiastowe wylogowanie z pracowni!</p>
+          </div>
+        </div>
+
+        <!-- Live Combat Feed (Compact Side Log) -->
+        <aside class="combat-log-card">
+          <div class="combat-log-head">LOG TELEMETRII WALKI</div>
+          <div id="combat-log" class="combat-log"></div>
+        </aside>
+      </div>
+
+      <!-- Bottom Interactive Deck: Either 4 Action Buttons OR Active Mini-Game Panel -->
+      <div class="combat-controls-wrap">
+        <!-- Action Menu -->
+        <div id="combat-actions" class="combat-actions">
+          <button type="button" class="action-card act-exploit" id="btn-move-exploit">
+            <div class="action-head">
+              <span class="action-key">1</span>
+              <span class="action-tag">TIMING</span>
+            </div>
+            <div class="action-name">ATAK EXPLOITEM</div>
+            <div class="action-desc">Traf w złoty punkt na pasku: 35 DMG krytyk / 20 DMG trafienie.</div>
+          </button>
+
+          <button type="button" class="action-card act-decrypt" id="btn-move-decrypt">
+            <div class="action-head">
+              <span class="action-key">2</span>
+              <span class="action-tag">OGŁUSZENIE</span>
+            </div>
+            <div class="action-name">PRZEŁAMANIE SZYFRU</div>
+            <div class="action-desc">Zneutralizuj czerwone węzły w 4s: 28 DMG i ogłusza bossa na 1 turę.</div>
+          </button>
+
+          <button type="button" class="action-card act-trivia" id="btn-move-trivia">
+            <div class="action-head">
+              <span class="action-key">3</span>
+              <span class="action-tag">INF.03 / ZSA</span>
+            </div>
+            <div class="action-name">KONTRATAK WIEDZĄ</div>
+            <div class="action-desc">Szybka odpowiedź w 8s zadaje 30 DMG i regeneruje +10 HP osłony.</div>
+          </button>
+
+          <button type="button" class="action-card act-heal" id="btn-move-heal">
+            <div class="action-head">
+              <span class="action-key">4</span>
+              <span class="action-tag" id="heal-count-tag">POZOSTAŁO: 2</span>
+            </div>
+            <div class="action-name">LECZENIE / KAWA</div>
+            <div class="action-desc">Wstrzykuje dawkę kofeiny z bufetu AT MANS: przywraca +25 HP.</div>
+          </button>
+        </div>
+
+        <!-- Mini-Game 1: Timing Exploit Bar -->
+        <div id="mg-timing" class="minigame-panel" hidden>
+          <div class="mg-header">
+            <div>
+              <span class="mg-badge badge-cyan">MINI-GRA // ATAK EXPLOITEM</span>
+              <h3 class="mg-title">Wstrzyknij pakiet w ZŁOTY punkt krytyczny!</h3>
+            </div>
+            <span class="mg-hint" id="mg-timing-bonus">Złoto: 35 DMG | Zieleń: 20 DMG</span>
+          </div>
+          <div class="timing-rail" id="timing-rail">
+            <div class="timing-zone-good" id="timing-zone-good"></div>
+            <div class="timing-zone-crit" id="timing-zone-crit"></div>
+            <div class="timing-cursor" id="timing-cursor"></div>
+          </div>
+          <div class="mg-footer">
+            <button type="button" id="btn-timing-strike" class="cyber-btn cyber-btn-cyan">
+              WSTRZYKNIJ EXPLOIT [SPACJA / KLIK]
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini-Game 2: Firewall Node Decryptor -->
+        <div id="mg-nodes" class="minigame-panel" hidden>
+          <div class="mg-header">
+            <div>
+              <span class="mg-badge badge-crimson">MINI-GRA // PRZEŁAMANIE SZYFRU</span>
+              <h3 class="mg-title">Kliknij wszystkie CZERWONE węzły zagrożenia przed upływem czasu!</h3>
+            </div>
+            <div class="mg-timer-wrap tabular-nums">
+              <span id="mg-nodes-count">0 / 5</span>
+              <span class="mg-timer-val" id="mg-nodes-time">4.0s</span>
+            </div>
+          </div>
+          <div class="mg-timer-bar">
+            <div id="mg-nodes-bar" class="mg-timer-fill"></div>
+          </div>
+          <div id="nodes-grid" class="nodes-grid"></div>
+        </div>
+
+        <!-- Mini-Game 3: INF.03 / ZSA Counter-Firewall Trivia (Attack & Boss Reflect) -->
+        <div id="mg-trivia" class="minigame-panel" hidden>
+          <div class="mg-header">
+            <div>
+              <span class="mg-badge badge-amber" id="mg-trivia-badge">KONTRATAK WIEDZĄ // INF.03</span>
+              <h3 class="mg-title" id="mg-trivia-question">Ładowanie pytania...</h3>
+            </div>
+            <div class="mg-timer-wrap tabular-nums">
+              <span id="mg-trivia-mode">ODBICIE ATAKU</span>
+              <span class="mg-timer-val" id="mg-trivia-time">8.0s</span>
+            </div>
+          </div>
+          <div class="mg-timer-bar">
+            <div id="mg-trivia-bar" class="mg-timer-fill amber-fill"></div>
+          </div>
+          <div id="trivia-options" class="trivia-options"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini-Boss Victory Modal (Mister E. Defeated -> Return to Console) -->
+    <div id="mister-e-victory-modal" class="modal-backdrop" hidden>
+      <div class="victory-card">
+        <div class="victory-kicker">[ ZAPORA SALI 603 ZŁAMANA ]</div>
+        <h2>MISTER E. ZNEUTRALIZOWANY!</h2>
+        <p id="mister-e-victory-copy">
+          Zapora Sali 603 padła. Mister E. odłożył dziennik i z podziwem kiwnął głową.
+          Haker M. otworzył dostęp do głównych węzłów finałowych — wróć do konsoli root i wybierz swój cel!
+        </p>
+        <div class="victory-unlocks">
+          <span class="unlock-pill">ODBLOKOWANO: raid --agent-p</span>
+          <span class="unlock-pill">ODBLOKOWANO: raid --mister-w</span>
+          <span class="unlock-pill pill-secret" id="mister-e-secret-pill" hidden>ODBLOKOWANO: execute --protocol-zero</span>
+        </div>
+        <button type="button" id="btn-back-to-console" class="cyber-btn cyber-btn-emerald">
+          WRÓĆ DO KONSOLI HAKERA M.
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       ACT IV — 4 CINEMATIC UNLOCKABLE ENDINGS (EPILOGUE CARD)
+       =================================================================== -->
+  <section id="act-epilogue" class="act-layer act-epilogue" hidden>
+    <div id="epilogue-card" class="epilogue-card" data-ending="wyzwoliciel_603">
+      <div class="epilogue-top-accent"></div>
+
+      <div class="epilogue-header">
+        <div id="epilogue-crest" class="epilogue-crest" aria-hidden="true"></div>
+        <div class="epilogue-heading-meta">
+          <div class="epilogue-badge-row">
+            <span id="epilogue-type-badge" class="epilogue-badge">ZAKOŃCZENIE ODBLOKOWANE</span>
+            <span id="epilogue-counter-badge" class="epilogue-counter tabular-nums">Zakończenia: 1/4</span>
+          </div>
+          <h1 id="epilogue-title" class="epilogue-title">WYZWOLICIEL SALI 603</h1>
+          <div id="epilogue-subtitle" class="epilogue-subtitle">Kult Agenta P. rozwiązany // Pokój dla 3B AT Prog</div>
+        </div>
+      </div>
+
+      <p id="epilogue-story" class="epilogue-story"></p>
+
+      <div class="epilogue-news-strip">
+        <span class="news-label">ZSA 24 // PASEK PILNY</span>
+        <span id="epilogue-news-text" class="news-text">PILNE: ...</span>
+      </div>
+
+      <div class="epilogue-rewards-section">
+        <div class="section-mini-label">PRZYZNANE NAGRODY SYSTEMOWE</div>
+        <div id="epilogue-rewards" class="epilogue-rewards tabular-nums"></div>
+      </div>
+
+      <div class="epilogue-gallery-section">
+        <div class="section-mini-label">MATRYCA ZAKOŃCZEŃ (CTRL+ALT+ENTER)</div>
+        <div id="epilogue-slots" class="epilogue-slots"></div>
+      </div>
+
+      <div class="epilogue-actions">
+        <button type="button" id="btn-play-another" class="cyber-btn cyber-btn-cyan">
+          <i data-icon="terminal" data-size="16"></i>
+          <span>Zagraj inną ścieżką</span>
+        </button>
+        <button type="button" id="btn-close-event" class="cyber-btn cyber-btn-emerald">
+          <i data-icon="arrow-right" data-size="16"></i>
+          <span>Wróć do ZSA OS</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="event.js"></script>
+</body>
+</html>

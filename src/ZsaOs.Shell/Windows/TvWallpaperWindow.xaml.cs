@@ -1,0 +1,490 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using ZsaOs.Core.Models;
+using ZsaOs.Core.Windows;
+using ZsaOs.Shell.Infrastructure;
+
+namespace ZsaOs.Shell.Windows;
+
+public partial class TvWallpaperWindow : Window
+{
+    private readonly Action<BridgeIncomingMessage> _onBridgeMessage;
+    private readonly Func<ZsaStateSnapshot> _getSnapshot;
+    private readonly DispatcherTimer _bottomKeepTimer;
+
+    private WebView2 _activeWebView;
+    private string _currentMode = "borderless";
+    private IntPtr _attachedHostHwnd = IntPtr.Zero;
+    private bool _isBorderlessActive;
+    private bool _ready;
+    private bool _modeAppliedAfterLoad;
+    private bool _isClosed;
+    private bool _allowClose;
+    private bool _isRecovering;
+    private int _recoveryAttempts;
+
+    public bool IsBrokenOrClosed => _isClosed || !IsLoaded;
+
+    public TvWallpaperWindow(Action<BridgeIncomingMessage> onBridgeMessage, Func<ZsaStateSnapshot> getSnapshot)
+    {
+        InitializeComponent();
+        _activeWebView = WebView;
+        _onBridgeMessage = onBridgeMessage;
+        _getSnapshot = getSnapshot;
+        _currentMode = NormalizeMode(_getSnapshot().Settings.WallpaperMode);
+
+        Left = 0;
+        Top = 0;
+        Width = SystemParameters.PrimaryScreenWidth;
+        Height = SystemParameters.PrimaryScreenHeight;
+
+        _bottomKeepTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(2500)
+        };
+        _bottomKeepTimer.Tick += (_, _) =>
+        {
+            if (_isBorderlessActive && IsVisible && !_isClosed)
+            {
+                SendToBottom();
+            }
+        };
+
+        // Keep window unobtrusive while WebView2 boots, then finalize mode AFTER WebView2 initializes
+        WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
+        Closing += (_, e) =>
+        {
+            if (!_allowClose) e.Cancel = true;
+        };
+        SourceInitialized += (_, _) => PreparePreInitStyles();
+        Loaded += async (_, _) => await InitWebViewAsync(_activeWebView);
+        Closed += (_, _) =>
+        {
+            _isClosed = true;
+            _bottomKeepTimer.Stop();
+        };
+    }
+
+    public void ForceClose()
+    {
+        _allowClose = true;
+        Close();
+    }
+
+    private void PreparePreInitStyles()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            if (!string.Equals(_currentMode, "window", StringComparison.OrdinalIgnoreCase))
+            {
+                var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+                long flags = ShellWin32.WS_EX_TOOLWINDOW | ShellWin32.WS_EX_NOACTIVATE;
+                if (string.Equals(_currentMode, "borderless", StringComparison.OrdinalIgnoreCase))
+                {
+                    flags |= ShellWin32.WS_EX_TRANSPARENT;
+                }
+                ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE, exStyle | flags);
+                SendToBottom();
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("TvWallpaper", "Błąd przygotowania stylów okna przed inicjalizacją WebView2.", ex);
+        }
+    }
+
+    private async Task InitWebViewAsync(WebView2 targetWebView)
+    {
+        try
+        {
+            await WebViewHostHelper.InitializeAsync(
+                targetWebView,
+                "tv/index.html",
+                msg => _onBridgeMessage(msg),
+                transparentBackground: false,
+                onNavigationCompleted: () =>
+                {
+                    if (_isClosed) return;
+                    _ready = true;
+                    _recoveryAttempts = 0;
+                    var snapshot = _getSnapshot();
+                    PushState(snapshot);
+
+                    if (snapshot.CurrentNews is not null)
+                    {
+                        PushNews(snapshot.CurrentNews, snapshot.YearlyContractStats);
+                    }
+
+                    if (!_modeAppliedAfterLoad)
+                    {
+                        _modeAppliedAfterLoad = true;
+                        ApplyWallpaperMode(snapshot.Settings.WallpaperMode);
+                    }
+                    else if (_isBorderlessActive)
+                    {
+                        SendToBottom();
+                    }
+                });
+
+            if (targetWebView.CoreWebView2 is not null)
+            {
+                targetWebView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogError("TvWallpaper", "Błąd inicjalizacji WebView2 w TvWallpaperWindow.", ex);
+            _ = RecoverWebViewAsync(rebuildControl: true);
+        }
+    }
+
+    private void OnWebViewProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        if (_isClosed) return;
+
+        ZsaLogger.LogError(
+            "TvWallpaper",
+            $"Awaria lub zawieszenie procesu WebView2 (Kind={e.ProcessFailedKind}, Reason={e.Reason}). Automatyczne odzyskiwanie za 1s.");
+
+        _ready = false;
+        bool mustRebuild = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+        _ = RecoverWebViewAsync(rebuildControl: mustRebuild);
+    }
+
+    private async Task RecoverWebViewAsync(bool rebuildControl)
+    {
+        if (_isClosed || _isRecovering) return;
+        _isRecovering = true;
+
+        try
+        {
+            _recoveryAttempts++;
+            int delayMs = Math.Min(1000 * _recoveryAttempts, 5000);
+            await Task.Delay(delayMs).ConfigureAwait(false);
+            if (_isClosed) return;
+
+            await Dispatcher.InvokeAsync(async () =>
+            {
+                if (_isClosed) return;
+
+                try
+                {
+                    if (!rebuildControl && _activeWebView.CoreWebView2 is not null)
+                    {
+                        ZsaLogger.LogInfo("TvWallpaper", "Ponowne ładowanie tv/index.html po awarii renderera WebView2.");
+                        _activeWebView.CoreWebView2.Navigate($"https://{WebViewHostHelper.LocalHost}/tv/index.html");
+                        return;
+                    }
+                }
+                catch (Exception reloadEx)
+                {
+                    ZsaLogger.LogWarn("TvWallpaper", "Bezpośrednie przeładowanie WebView2 nie powiodło się — odbudowuję kontrolkę.", reloadEx);
+                }
+
+                // Full control rebuild fallback
+                try
+                {
+                    RootGrid.Children.Clear();
+                    try
+                    {
+                        _activeWebView.Dispose();
+                    }
+                    catch
+                    {
+                        // Ignore dispose error on crashed WebView2
+                    }
+
+                    var freshWebView = new WebView2();
+                    _activeWebView = freshWebView;
+                    RootGrid.Children.Add(freshWebView);
+                    await InitWebViewAsync(freshWebView);
+                    ZsaLogger.LogInfo("TvWallpaper", "Odbudowano kontrolkę WebView2 i wznowiono transmisję ZSA 24 TV.");
+                }
+                catch (Exception rebuildEx)
+                {
+                    ZsaLogger.LogError("TvWallpaper", "Nie udało się odbudować WebView2 podczas odzyskiwania.", rebuildEx);
+                }
+            });
+        }
+        finally
+        {
+            _isRecovering = false;
+        }
+    }
+
+    public void ReassertCurrentMode()
+    {
+        ApplyWallpaperMode(_currentMode);
+    }
+
+    /// <summary>
+    /// Applies or switches the Live TV wallpaper hosting mode live at runtime ("borderless", "workerw", or "window").
+    /// Default mode is "borderless" (100% deadlock-free, click-through, never attaches input queue to explorer.exe).
+    /// </summary>
+    public void ApplyWallpaperMode(string? requestedMode)
+    {
+        _currentMode = NormalizeMode(requestedMode);
+
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            // Always detach cleanly from any previous WorkerW / Progman parent first
+            DetachFromDesktopHost(hwnd);
+
+            if (string.Equals(_currentMode, "window", StringComparison.OrdinalIgnoreCase))
+            {
+                ApplyFloatingWindowMode(hwnd);
+                return;
+            }
+
+            if (string.Equals(_currentMode, "workerw", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryAttachToDesktopHost(hwnd))
+                {
+                    return;
+                }
+            }
+
+            // Default "borderless" OR automatic fallback when WorkerW is invisible/unavailable
+            ApplyBorderlessDesktopMode(hwnd);
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogError("TvWallpaper", $"Błąd podczas ustawiania trybu tapety '{_currentMode}'. Przełączam na tryb borderless.", ex);
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                ApplyBorderlessDesktopMode(hwnd);
+            }
+        }
+    }
+
+    private void DetachFromDesktopHost(IntPtr hwnd)
+    {
+        _bottomKeepTimer.Stop();
+        _isBorderlessActive = false;
+
+        if (_attachedHostHwnd != IntPtr.Zero)
+        {
+            Win32Native.SetParent(hwnd, IntPtr.Zero);
+            var style = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_STYLE);
+            style = (style & ~ShellWin32.WS_CHILD) | ShellWin32.WS_POPUP;
+            ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_STYLE, style);
+            ShellWin32.SetWindowPos(
+                hwnd,
+                IntPtr.Zero,
+                0,
+                0,
+                0,
+                0,
+                ShellWin32.SWP_NOMOVE | ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOZORDER | ShellWin32.SWP_FRAMECHANGED | ShellWin32.SWP_NOACTIVATE);
+            _attachedHostHwnd = IntPtr.Zero;
+        }
+    }
+
+    private bool TryAttachToDesktopHost(IntPtr hwnd)
+    {
+        var host = Win32Native.FindDesktopWallpaperHost();
+        ZsaLogger.LogInfo("TvWallpaper", $"FindDesktopWallpaperHost: {host.DiagnosticInfo}");
+
+        if (host.HostHwnd == IntPtr.Zero)
+        {
+            ZsaLogger.LogWarn("TvWallpaper", "Brak widocznego hosta WorkerW/Progman — automatyczny powrót do trybu borderless.");
+            return false;
+        }
+
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        ShowInTaskbar = false;
+
+        var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+        exStyle &= ~ShellWin32.WS_EX_TRANSPARENT;
+        ShellWin32.SetWindowLong(
+            hwnd,
+            ShellWin32.GWL_EXSTYLE,
+            exStyle | ShellWin32.WS_EX_TOOLWINDOW | ShellWin32.WS_EX_NOACTIVATE);
+
+        var style = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_STYLE);
+        style = (style & ~ShellWin32.WS_POPUP & ~ShellWin32.WS_CAPTION & ~ShellWin32.WS_THICKFRAME) | ShellWin32.WS_CHILD;
+        ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_STYLE, style);
+
+        if (Win32Native.SetParent(hwnd, host.HostHwnd) == IntPtr.Zero)
+        {
+            ZsaLogger.LogWarn("TvWallpaper", $"SetParent do 0x{host.HostHwnd:X} zwrócił 0 — automatyczny powrót do trybu borderless.");
+            style = (style & ~ShellWin32.WS_CHILD) | ShellWin32.WS_POPUP;
+            ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_STYLE, style);
+            return false;
+        }
+
+        _attachedHostHwnd = host.HostHwnd;
+
+        var (scaleX, scaleY) = GetDpiScale();
+        int pxW = (int)Math.Round(SystemParameters.PrimaryScreenWidth * scaleX);
+        int pxH = (int)Math.Round(SystemParameters.PrimaryScreenHeight * scaleY);
+
+        if (host.IsWin11RaisedMode && host.ShellDefViewHwnd != IntPtr.Zero)
+        {
+            Win32Native.SetWindowPos(
+                hwnd,
+                host.ShellDefViewHwnd,
+                0,
+                0,
+                pxW,
+                pxH,
+                Win32Native.SWP_NOACTIVATE | Win32Native.SWP_SHOWWINDOW);
+            ZsaLogger.LogInfo("TvWallpaper", $"Podpięto ZSA 24 TV w trybie Win11 Raised za SHELLDLL_DefView (0x{host.ShellDefViewHwnd:X}), {pxW}x{pxH}px.");
+        }
+        else
+        {
+            Win32Native.SetWindowPos(
+                hwnd,
+                IntPtr.Zero,
+                0,
+                0,
+                pxW,
+                pxH,
+                Win32Native.SWP_NOACTIVATE | Win32Native.SWP_SHOWWINDOW);
+            ZsaLogger.LogInfo("TvWallpaper", $"Podpięto ZSA 24 TV w trybie klasycznego WorkerW (0x{host.HostHwnd:X}), {pxW}x{pxH}px.");
+        }
+
+        return true;
+    }
+
+    private void ApplyBorderlessDesktopMode(IntPtr hwnd)
+    {
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        ShowInTaskbar = false;
+
+        var style = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_STYLE);
+        style = (style & ~ShellWin32.WS_CHILD & ~ShellWin32.WS_CAPTION & ~ShellWin32.WS_THICKFRAME) | ShellWin32.WS_POPUP;
+        ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_STYLE, style);
+
+        // Click-through, non-activating, hidden from Alt+Tab — 100% deadlock-free desktop wallpaper
+        var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+        ShellWin32.SetWindowLong(
+            hwnd,
+            ShellWin32.GWL_EXSTYLE,
+            exStyle | ShellWin32.WS_EX_TOOLWINDOW | ShellWin32.WS_EX_NOACTIVATE | ShellWin32.WS_EX_TRANSPARENT);
+
+        Left = 0;
+        Top = 0;
+        Width = SystemParameters.PrimaryScreenWidth;
+        Height = SystemParameters.PrimaryScreenHeight;
+
+        _isBorderlessActive = true;
+        SendToBottom();
+        _bottomKeepTimer.Start();
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono tryb Borderless Desktop (click-through, HWND_BOTTOM, {Width:0}x{Height:0}).");
+    }
+
+    private void ApplyFloatingWindowMode(IntPtr hwnd)
+    {
+        _isBorderlessActive = false;
+        _bottomKeepTimer.Stop();
+
+        var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+        exStyle &= ~(ShellWin32.WS_EX_TOOLWINDOW | ShellWin32.WS_EX_NOACTIVATE | ShellWin32.WS_EX_TRANSPARENT);
+        ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE, exStyle);
+
+        WindowStyle = WindowStyle.SingleBorderWindow;
+        ResizeMode = ResizeMode.CanResize;
+        ShowInTaskbar = true;
+
+        Width = 960;
+        Height = 540;
+        Left = Math.Max(40, (SystemParameters.PrimaryScreenWidth - Width) / 2);
+        Top = Math.Max(40, (SystemParameters.PrimaryScreenHeight - Height - 48) / 2);
+
+        if (!IsVisible)
+        {
+            Show();
+        }
+        WebViewHostHelper.ForceBringToFront(this);
+        ZsaLogger.LogInfo("TvWallpaper", "Przełączono ZSA 24 TV na tryb pływającego okna (960x540).");
+    }
+
+    private void SendToBottom()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            ShellWin32.SetWindowPos(
+                hwnd,
+                ShellWin32.HWND_BOTTOM,
+                0,
+                0,
+                0,
+                0,
+                ShellWin32.SWP_NOMOVE | ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOACTIVATE);
+        }
+        catch
+        {
+            // Ignore transient Z-order failures
+        }
+    }
+
+    private (double X, double Y) GetDpiScale()
+    {
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is not null)
+        {
+            var m = source.CompositionTarget.TransformToDevice;
+            return (m.M11, m.M22);
+        }
+        return (1.0, 1.0);
+    }
+
+    private static string NormalizeMode(string? mode)
+    {
+        return (mode ?? "borderless").Trim().ToLowerInvariant() switch
+        {
+            "workerw" => "workerw",
+            "window" => "window",
+            _ => "borderless"
+        };
+    }
+
+    public void PushState(ZsaStateSnapshot snapshot)
+    {
+        if (!_ready || _isClosed) return;
+        WebViewHostHelper.PostMessage(_activeWebView, "state_update", WebViewHostHelper.BuildFrontendStatePayload(snapshot));
+    }
+
+    public void PushNews(NewsItem news, YearlyContractStats stats)
+    {
+        if (!_ready || _isClosed) return;
+        var payload = new
+        {
+            title = news.Title,
+            category = news.Category,
+            source = news.Source,
+            isFiction = news.IsFiction,
+            isLiveEvent = news.IsLiveEvent,
+            sceneHint = string.IsNullOrWhiteSpace(news.SceneHint) ? "studio" : news.SceneHint,
+            locationTag = string.IsNullOrWhiteSpace(news.LocationTag) ? "ŁOMŻA • STUDIO ZSA24" : news.LocationTag,
+            interviewQuote = news.InterviewQuote ?? string.Empty,
+            interviewSpeaker = news.InterviewSpeaker ?? string.Empty,
+            tickerText = $"{news.Category}: {news.Title}",
+            contractStats = stats
+        };
+        WebViewHostHelper.PostMessage(_activeWebView, "news_push", payload);
+    }
+
+    public void NotifyContractSigned(YearlyContractStats stats)
+    {
+        if (!_ready || _isClosed) return;
+        WebViewHostHelper.PostMessage(_activeWebView, "contract_signed_event", new { stats });
+    }
+}

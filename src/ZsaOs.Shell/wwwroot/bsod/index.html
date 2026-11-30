@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA OS 7.0 • Ekran Błędu i Aktualizacji</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: var(--zsa-font);
+      background: #000000;
+      color: #FFFFFF;
+    }
+
+    .stage-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-left: clamp(40px, 10vw, 160px);
+      padding-right: clamp(40px, 10vw, 160px);
+      transition: opacity 0.22s ease;
+    }
+
+    .stage-screen.hidden {
+      display: none;
+    }
+
+    /* ==================== MODE A: CLASSIC ZSA 7.0 ORANGE BSOD ==================== */
+    .bsod-screen.mode-orange {
+      background: linear-gradient(135deg, #EA580C 0%, #C2410C 55%, #9A3412 100%);
+    }
+
+    /* ==================== MODE B STAGE 1: AUTHENTIC WINDOWS BLUE BSOD ==================== */
+    .bsod-screen.mode-blue {
+      background: #0078D7;
+    }
+
+    .bsod-emoticon {
+      font-size: clamp(4.8rem, 9.5vw, 8.6rem);
+      font-weight: 300;
+      margin-bottom: 24px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .bsod-heading {
+      font-size: clamp(1.35rem, 2.5vw, 2.2rem);
+      font-weight: 400;
+      line-height: 1.32;
+      margin-bottom: 22px;
+      max-width: 920px;
+    }
+
+    .bsod-progress {
+      font-size: clamp(1.15rem, 2vw, 1.7rem);
+      font-weight: 400;
+      margin-bottom: 38px;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .bsod-footer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      max-width: 860px;
+    }
+
+    .bsod-qr-card {
+      background: #FFFFFF;
+      padding: 9px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+    }
+
+    .bsod-qr-svg {
+      width: 104px;
+      height: 104px;
+    }
+
+    .bsod-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(0.78rem, 1.15vw, 0.96rem);
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.45;
+    }
+
+    .bsod-details strong {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .btn-dismiss-bsod {
+      margin-top: 34px;
+      background: #090C13;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 12px 26px;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.18s var(--zsa-ease);
+      width: fit-content;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+
+    .btn-dismiss-bsod.hidden {
+      display: none;
+    }
+
+    .btn-dismiss-bsod:hover {
+      background: #131926;
+      transform: translateY(-1px);
+    }
+
+    .key-badge {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--zsa-font-mono);
+      font-size: 0.88rem;
+    }
+
+    /* ==================== STAGE 2: FULL BLACKOUT & ZSA MANS UEFI BIOS v7.0 ==================== */
+    .blackout-screen {
+      background: #000000;
+      padding: 0;
+    }
+
+    .uefi-screen {
+      background: #03050A;
+      color: #E2E8F0;
+      font-family: var(--zsa-font-mono);
+      justify-content: flex-start;
+      padding: clamp(28px, 6vh, 64px) clamp(32px, 8vw, 110px);
+    }
+
+    .uefi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #F97316;
+      padding-bottom: 14px;
+      margin-bottom: 26px;
+    }
+
+    .uefi-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .uefi-logo-box {
+      background: #F97316;
+      color: #03050A;
+      font-weight: 900;
+      font-size: 1.15rem;
+      padding: 6px 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .uefi-title {
+      font-size: clamp(1.05rem, 2vw, 1.45rem);
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.06em;
+    }
+
+    .uefi-build {
+      font-size: 0.82rem;
+      color: #94A3B8;
+    }
+
+    .uefi-post-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: clamp(0.86rem, 1.35vw, 1.05rem);
+      line-height: 1.5;
+    }
+
+    .post-line {
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .post-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .post-ok {
+      color: #22C55E;
+      font-weight: 700;
+    }
+
+    .post-accent {
+      color: #F97316;
+      font-weight: 700;
+    }
+
+    .uefi-footer {
+      margin-top: auto;
+      padding-top: 22px;
+      border-top: 1px solid #1E293B;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #64748B;
+    }
+
+    /* ==================== STAGE 3: WINDOWS / ZSA UPDATE SPINNING RING ==================== */
+    .update-screen {
+      background: #05080F;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+    }
+
+    .update-brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 36px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #94A3B8;
+      text-transform: uppercase;
+    }
+
+    .update-brand-mark span {
+      background: #F97316;
+      color: #05080F;
+      padding: 3px 9px;
+      font-weight: 900;
+      border-radius: 3px;
+      letter-spacing: 0.08em;
+    }
+
+    .boot-spinner {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      border-top-color: #38BDF8;
+      border-right-color: #F97316;
+      animation: update-spin 0.95s linear infinite;
+      margin-bottom: 30px;
+    }
+
+    @keyframes update-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .update-title {
+      font-size: clamp(1.25rem, 2.3vw, 1.85rem);
+      font-weight: 400;
+      color: #F8FAFC;
+      margin-bottom: 10px;
+    }
+
+    .update-percent-row {
+      font-size: clamp(1.15rem, 2vw, 1.55rem);
+      font-weight: 600;
+      color: #38BDF8;
+      margin-bottom: 14px;
+    }
+
+    .update-sub {
+      font-size: 0.96rem;
+      color: #94A3B8;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <!-- ======================================================================
+       STAGE 1: BSOD SCREEN (DUAL MODE: ORANGE ZSA OR WINDOWS BLUE #0078D7)
+       ====================================================================== -->
+  <section class="stage-screen bsod-screen mode-orange" id="stage-bsod">
+    <div class="bsod-emoticon" id="bsod-emoticon">:( ZSA</div>
+
+    <div class="bsod-heading" id="bsod-heading">
+      Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 7.0).
+    </div>
+
+    <div class="bsod-progress tabular-nums" id="bsod-progress-wrap">
+      <span id="bsod-progress-label">Zbieramy informacje o braku zaangażowania</span> (<span id="bsod-percent">0</span>% ukończono)...
+    </div>
+
+    <div class="bsod-footer-wrap">
+      <div class="bsod-qr-card">
+        <svg class="bsod-qr-svg" viewBox="0 0 100 100">
+          <rect x="5" y="5" width="28" height="28" fill="#070E25" />
+          <rect x="9" y="9" width="20" height="20" fill="#FFFFFF" />
+          <rect x="13" y="13" width="12" height="12" fill="#070E25" />
+
+          <rect x="67" y="5" width="28" height="28" fill="#070E25" />
+          <rect x="71" y="9" width="20" height="20" fill="#FFFFFF" />
+          <rect x="75" y="13" width="12" height="12" fill="#070E25" />
+
+          <rect x="5" y="67" width="28" height="28" fill="#070E25" />
+          <rect x="9" y="71" width="20" height="20" fill="#FFFFFF" />
+          <rect x="13" y="75" width="12" height="12" fill="#070E25" />
+
+          <rect x="40" y="8" width="6" height="6" fill="#070E25" />
+          <rect x="50" y="18" width="6" height="6" fill="#070E25" />
+          <rect x="42" y="28" width="6" height="6" fill="#070E25" />
+          <rect x="8" y="42" width="6" height="6" fill="#070E25" />
+          <rect x="18" y="52" width="6" height="6" fill="#070E25" />
+          <rect x="28" y="40" width="6" height="6" fill="#070E25" />
+          <rect x="72" y="42" width="6" height="6" fill="#070E25" />
+          <rect x="82" y="52" width="6" height="6" fill="#070E25" />
+          <rect x="40" y="72" width="6" height="6" fill="#070E25" />
+          <rect x="52" y="82" width="6" height="6" fill="#070E25" />
+          <rect x="62" y="70" width="6" height="6" fill="#070E25" />
+
+          <circle id="qr-center-circle" cx="50" cy="50" r="14" fill="#F97316" />
+          <text x="50" y="54" font-family="'Segoe UI', sans-serif" font-weight="900" font-size="10" fill="#FFFFFF" text-anchor="middle">ZSA</text>
+        </svg>
+      </div>
+
+      <div class="bsod-details">
+        <div id="bsod-info-line1">Aby dowiedzieć się więcej o tym problemie, odwiedź szkolny bufet lub panel: <strong>https://zsa.local/hub</strong></div>
+        <div id="bsod-info-line2">Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 7.0.</div>
+        <div style="margin-top: 6px;">Kod zatrzymania: <strong id="bsod-stop-code">ZSA_CRITICAL_BRAK_KAWY_I_NAUKI</strong></div>
+        <div>Co uległo awarii: <strong id="bsod-fault-module">inf03_wiedza_praktyczna.sys</strong></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-dismiss-bsod" id="btn-dismiss-bsod">
+      <span>Wróć do pulpitu ZSA OS 7.0</span>
+      <span class="key-badge">ESC</span>
+    </button>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 2A: BRIEF BLACKOUT TRANSITION
+       ====================================================================== -->
+  <section class="stage-screen blackout-screen hidden" id="stage-blackout" aria-hidden="true"></section>
+
+  <!-- ======================================================================
+       STAGE 2B: ZSA MANS UEFI BIOS v7.0 POST SCREEN
+       ====================================================================== -->
+  <section class="stage-screen uefi-screen hidden" id="stage-uefi">
+    <div class="uefi-header">
+      <div class="uefi-brand">
+        <div class="uefi-logo-box">ZSA</div>
+        <div class="uefi-title">ZSA MANS UEFI BIOS v7.0</div>
+      </div>
+      <div class="uefi-build">AT MANS ŁOMŻA • FIRMWARE BUILD 7026.01</div>
+    </div>
+
+    <div class="uefi-post-lines" id="uefi-post-lines">
+      <div class="post-line" id="post-1">CPU: <span class="post-accent">Intel/AMD ZSA-Certified</span> (INF.03 Virtualization: Enabled) ..... <span class="post-ok">[OK]</span></div>
+      <div class="post-line" id="post-2">RAM: <span class="post-accent">100% INF.03 Ready</span> (BufetFS Cache Check) ...................... <span class="post-ok">[OK]</span></div>
+      <div class="post-line" id="post-3">Sala 603 Rigor Module: <span class="post-ok">OK</span> (Mister E. Security Enclave Active) ...... <span class="post-ok">[OK]</span></div>
+      <div class="post-line" id="post-4">Guardian Hardware Watchdog v7.0 .................................... <span class="post-ok">[OK]</span></div>
+      <div class="post-line" id="post-5" style="margin-top: 10px; color: #38BDF8;">Booting ZSA-NT 7.0 Kernel...</div>
+    </div>
+
+    <div class="uefi-footer">
+      <span>Press DEL to enter ZSA Setup (LOCKED BY GUARDIAN 7.0)</span>
+      <span>ACPI 7.0 • SECURE BOOT: ZSA MANS</span>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       STAGE 3: SIMULATED WINDOWS / ZSA UPDATE CONFIGURATION SCREEN
+       ====================================================================== -->
+  <section class="stage-screen update-screen hidden" id="stage-update">
+    <div class="update-brand-mark">
+      <span>ZSA OS</span>
+      <div>AKTUALIZACJA SYSTEMU</div>
+    </div>
+
+    <div class="boot-spinner" aria-hidden="true"></div>
+
+    <h1 class="update-title" id="update-config-title">Konfigurowanie bardzo ważnej aktualizacji ZSA OS 7.0.1</h1>
+    <div class="update-percent-row tabular-nums"><span id="update-percent">0</span>% ukończono</div>
+    <p class="update-sub" id="update-config-sub">
+      Nie wyłączaj komputera. To potrwa tylko chwilę...
+    </p>
+  </section>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const dom = {
+        stageBsod: document.getElementById('stage-bsod'),
+        stageBlackout: document.getElementById('stage-blackout'),
+        stageUefi: document.getElementById('stage-uefi'),
+        stageUpdate: document.getElementById('stage-update'),
+        emoticon: document.getElementById('bsod-emoticon'),
+        heading: document.getElementById('bsod-heading'),
+        progressLabel: document.getElementById('bsod-progress-label'),
+        percent: document.getElementById('bsod-percent'),
+        qrCenterCircle: document.getElementById('qr-center-circle'),
+        infoLine1: document.getElementById('bsod-info-line1'),
+        infoLine2: document.getElementById('bsod-info-line2'),
+        stopCode: document.getElementById('bsod-stop-code'),
+        faultModule: document.getElementById('bsod-fault-module'),
+        btnDismiss: document.getElementById('btn-dismiss-bsod'),
+        updateConfigTitle: document.getElementById('update-config-title'),
+        updatePercent: document.getElementById('update-percent'),
+        postLines: [
+          document.getElementById('post-1'),
+          document.getElementById('post-2'),
+          document.getElementById('post-3'),
+          document.getElementById('post-4'),
+          document.getElementById('post-5')
+        ]
+      };
+
+      let currentMode = 'orange';
+      let activeTimers = [];
+      let activeIntervals = [];
+      let rebootSent = false;
+
+      function clearAllSchedulers() {
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers = [];
+        activeIntervals.forEach((id) => clearInterval(id));
+        activeIntervals = [];
+      }
+
+      function showOnlyStage(stageEl) {
+        [dom.stageBsod, dom.stageBlackout, dom.stageUefi, dom.stageUpdate].forEach((el) => {
+          if (el) el.classList.toggle('hidden', el !== stageEl);
+        });
+      }
+
+      function startOrangeMode(opts) {
+        clearAllSchedulers();
+        currentMode = 'orange';
+        showOnlyStage(dom.stageBsod);
+
+        dom.stageBsod.classList.remove('mode-blue');
+        dom.stageBsod.classList.add('mode-orange');
+        if (dom.emoticon) dom.emoticon.textContent = ':( ZSA';
+        if (dom.heading) {
+          dom.heading.textContent = 'Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 7.0).';
+        }
+        if (dom.progressLabel) dom.progressLabel.textContent = 'Zbieramy informacje o braku zaangażowania';
+        if (dom.qrCenterCircle) dom.qrCenterCircle.setAttribute('fill', '#F97316');
+        if (dom.infoLine1) dom.infoLine1.innerHTML = 'Aby dowiedzieć się więcej o tym problemie, odwiedź szkolny bufet lub panel: <strong>https://zsa.local/hub</strong>';
+        if (dom.infoLine2) dom.infoLine2.textContent = 'Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 7.0.';
+        if (dom.stopCode) dom.stopCode.textContent = (opts && opts.stopCode) || 'ZSA_CRITICAL_BRAK_KAWY_I_NAUKI';
+        if (dom.faultModule) dom.faultModule.textContent = (opts && opts.faultModule) || 'inf03_wiedza_praktyczna.sys';
+        if (dom.btnDismiss) dom.btnDismiss.classList.remove('hidden');
+
+        let percent = 0;
+        if (dom.percent) dom.percent.textContent = '0';
+
+        const iv = setInterval(() => {
+          if (percent < 100) {
+            const step = Math.floor(Math.random() * 8) + 2;
+            percent = Math.min(100, percent + step);
+            if (dom.percent) dom.percent.textContent = String(percent);
+          } else {
+            clearInterval(iv);
+          }
+        }, 350);
+        activeIntervals.push(iv);
+      }
+
+      function emitRebootReady(realReboot) {
+        if (rebootSent) return;
+        rebootSent = true;
+        if (window.ZsaBridge) {
+          window.ZsaBridge.send('bsod_reboot_ready', { realReboot: Boolean(realReboot) });
+        }
+      }
+
+      function startUpdateRebootSequence(payload) {
+        clearAllSchedulers();
+        currentMode = 'update_reboot';
+        rebootSent = false;
+
+        const opts = payload || {};
+        const version = opts.version || '7.0.1';
+        const realWindowsReboot = Boolean(opts.realWindowsReboot);
+        const stopCode = opts.stopCode || 'ZSA_VERY_IMPORTANT_UPDATE_CRITICAL';
+        const faultModule = opts.faultModule || 'mister_e_603_rigor.sys';
+
+        // STAGE 1 (0 - 5.5s): Authentic Windows #0078D7 Blue BSOD
+        showOnlyStage(dom.stageBsod);
+        dom.stageBsod.classList.remove('mode-orange');
+        dom.stageBsod.classList.add('mode-blue');
+        if (dom.emoticon) dom.emoticon.textContent = ':(';
+        if (dom.heading) {
+          dom.heading.textContent = 'Twój komputer napotkał problem podczas Bardzo Ważnej Aktualizacji ZSA OS 7.0 i wymaga ponownego uruchomienia.';
+        }
+        if (dom.progressLabel) dom.progressLabel.textContent = 'Zbieramy tylko niektóre informacje o błędach, a następnie ponownie uruchomimy komputer';
+        if (dom.qrCenterCircle) dom.qrCenterCircle.setAttribute('fill', '#0078D7');
+        if (dom.infoLine1) dom.infoLine1.innerHTML = 'Więcej informacji o tym problemie i możliwych poprawkach znajdziesz w panelu <strong>ZSA OS 7.0</strong>.';
+        if (dom.infoLine2) dom.infoLine2.textContent = 'Jeśli skontaktujesz się z pomocą techniczną sali 603, podaj następujące informacje:';
+        if (dom.stopCode) dom.stopCode.textContent = stopCode;
+        if (dom.faultModule) dom.faultModule.textContent = faultModule;
+        if (dom.btnDismiss) dom.btnDismiss.classList.add('hidden');
+        if (dom.percent) dom.percent.textContent = '0';
+
+        const stage1Ms = 5500;
+        const stage1Start = Date.now();
+        const bsodIv = setInterval(() => {
+          const elapsed = Date.now() - stage1Start;
+          const pct = Math.min(100, Math.floor((elapsed / (stage1Ms - 300)) * 100));
+          if (dom.percent) dom.percent.textContent = String(pct);
+          if (pct >= 100) clearInterval(bsodIv);
+        }, 90);
+        activeIntervals.push(bsodIv);
+
+        // End of Stage 1 (5.5s)
+        activeTimers.push(setTimeout(() => {
+          if (dom.percent) dom.percent.textContent = '100';
+
+          if (realWindowsReboot) {
+            emitRebootReady(true);
+            return;
+          }
+
+          // STAGE 2 (1.5s total): Brief Blackout -> Crisp ZSA MANS UEFI BIOS v7.0 POST Screen
+          showOnlyStage(dom.stageBlackout);
+          dom.postLines.forEach((line) => {
+            if (line) line.classList.remove('visible');
+          });
+
+          activeTimers.push(setTimeout(() => {
+            showOnlyStage(dom.stageUefi);
+            dom.postLines.forEach((line, idx) => {
+              activeTimers.push(setTimeout(() => {
+                if (line) line.classList.add('visible');
+              }, idx * 210));
+            });
+          }, 260));
+
+          // STAGE 3 (4.5s): Dark Windows/ZSA Spinning Boot Ring + Update Config 0% -> 100%
+          activeTimers.push(setTimeout(() => {
+            showOnlyStage(dom.stageUpdate);
+            if (dom.updateConfigTitle) {
+              dom.updateConfigTitle.textContent = `Konfigurowanie bardzo ważnej aktualizacji ZSA OS ${version}`;
+            }
+            if (dom.updatePercent) dom.updatePercent.textContent = '0';
+
+            const stage3Ms = 4500;
+            const stage3Start = Date.now();
+            const updIv = setInterval(() => {
+              const elapsed = Date.now() - stage3Start;
+              const pct = Math.min(100, Math.floor((elapsed / (stage3Ms - 250)) * 100));
+              if (dom.updatePercent) dom.updatePercent.textContent = String(pct);
+              if (pct >= 100) clearInterval(updIv);
+            }, 75);
+            activeIntervals.push(updIv);
+
+            activeTimers.push(setTimeout(() => {
+              if (dom.updatePercent) dom.updatePercent.textContent = '100';
+              emitRebootReady(false);
+            }, stage3Ms));
+          }, 1500));
+        }, stage1Ms));
+      }
+
+      function dismissBsod() {
+        if (currentMode !== 'orange') return;
+        clearAllSchedulers();
+        if (window.ZsaBridge) {
+          window.ZsaBridge.send('bsod_dismiss', {});
+          window.ZsaBridge.send('close_window', {});
+        }
+        try {
+          window.close();
+        } catch (e) {}
+      }
+
+      if (dom.btnDismiss) {
+        dom.btnDismiss.addEventListener('click', dismissBsod);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.shiftKey && e.altKey && (e.key === 'W' || e.key === 'w')) {
+          e.preventDefault();
+          clearAllSchedulers();
+          if (window.ZsaBridge) {
+            window.ZsaBridge.send('open_app', { app: 'emergency_exit' });
+            window.ZsaBridge.send('close_window', {});
+          }
+          return;
+        }
+        if (currentMode === 'orange' && (e.key === 'Escape' || e.key === 'Esc')) {
+          dismissBsod();
+        }
+      });
+
+      if (window.ZsaBridge) {
+        window.ZsaBridge.on('bsod_init', (payload) => {
+          if (!payload) return;
+          if (payload.mode === 'update_reboot') {
+            startUpdateRebootSequence(payload);
+          } else {
+            startOrangeMode(payload);
+          }
+        });
+      }
+
+      // Default to classic Orange BSOD until bsod_init specifies otherwise
+      startOrangeMode({});
+    })();
+  </script>
+</body>
+</html>

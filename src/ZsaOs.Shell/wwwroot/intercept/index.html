@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA GUARDIAN 7.0 • Przechwycono Instalator</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <style>
+    body {
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(220, 38, 38, 0.14) 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 90%, rgba(249, 115, 22, 0.1) 0%, transparent 45%),
+        var(--zsa-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .intercept-window {
+      width: 100%;
+      max-width: 660px;
+      background: var(--zsa-surface);
+      border: 1px solid rgba(220, 38, 38, 0.52);
+      border-radius: 14px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(239, 68, 68, 0.15);
+      overflow: hidden;
+      position: relative;
+      animation: zsa-panel-in 0.25s var(--zsa-ease);
+    }
+
+    .intercept-header {
+      background: var(--zsa-chrome);
+      border-bottom: 1px solid var(--zsa-border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+    }
+
+    .intercept-header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #EF4444, #F97316);
+    }
+
+    .ih-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--zsa-text);
+    }
+
+    .ih-title i { color: #F87171; }
+
+    .ih-badge {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #FCA5A5;
+      font-family: var(--zsa-font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .intercept-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--zsa-chrome);
+      border: 1px solid var(--zsa-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .shield-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: var(--zsa-orange-subtle);
+      border: 1px solid rgba(249, 115, 22, 0.32);
+      color: var(--zsa-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-copy h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--zsa-text);
+      margin-bottom: 4px;
+    }
+
+    .hero-copy p {
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--zsa-text-muted);
+    }
+
+    .target-highlight {
+      color: var(--zsa-orange-light);
+      font-weight: 700;
+      font-family: var(--zsa-font-mono);
+    }
+
+    .parody-setup-box {
+      background: var(--zsa-chrome);
+      border: 1px solid var(--zsa-border);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+
+    .setup-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--zsa-text);
+      margin-bottom: 8px;
+    }
+
+    .setup-top-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .setup-top-label i { color: var(--zsa-info); }
+
+    .setup-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .setup-bar-fill {
+      width: 12%;
+      height: 100%;
+      background: var(--zsa-orange);
+      border-radius: 999px;
+      transition: width 0.4s var(--zsa-ease);
+    }
+
+    .setup-status {
+      font-family: var(--zsa-font-mono);
+      font-size: 0.74rem;
+      color: var(--zsa-text-muted);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 12px;
+    }
+
+    .penalty-card {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+
+    .penalty-lbl {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #FCA5A5;
+      letter-spacing: 0.06em;
+    }
+
+    .penalty-val {
+      font-family: var(--zsa-font-mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #F87171;
+    }
+
+    .strikes-card {
+      background: var(--zsa-chrome);
+      border: 1px solid var(--zsa-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .strikes-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--zsa-text);
+    }
+
+    .strikes-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .strikes-bar-fill {
+      height: 100%;
+      width: 66%;
+      background: linear-gradient(90deg, var(--zsa-orange), var(--zsa-danger));
+      transition: width 0.35s var(--zsa-ease);
+    }
+
+    .strikes-note {
+      font-size: 0.7rem;
+      color: var(--zsa-text-muted);
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-full { grid-column: span 2; }
+
+    .action-btn {
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-family: var(--zsa-font);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.18s var(--zsa-ease);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn.market { background: var(--zsa-orange); color: #FFFFFF; }
+    .action-btn.market:hover { background: var(--zsa-orange-light); }
+
+    .action-btn.quest { background: var(--zsa-surface-elevated); color: var(--zsa-text); border-color: var(--zsa-border-hover); }
+    .action-btn.quest:hover { background: var(--zsa-surface-hover); }
+
+    .action-btn.dismiss { background: transparent; border-color: var(--zsa-border); color: var(--zsa-text-muted); }
+    .action-btn.dismiss:hover { background: var(--zsa-chrome); color: var(--zsa-text); }
+  </style>
+</head>
+<body>
+  <main class="intercept-window">
+    <header class="intercept-header">
+      <div class="ih-title">
+        <i data-icon="shield-alert" data-size="18"></i>
+        <span>ZSA GUARDIAN 7.0 • PRZECHWYCONO INSTALATOR</span>
+      </div>
+      <span class="ih-badge" id="proc-badge">Setup.exe</span>
+    </header>
+
+    <div class="intercept-body">
+      <section class="hero-row">
+        <div class="shield-box">
+          <i data-icon="shield" data-size="28"></i>
+        </div>
+        <div class="hero-copy">
+          <h1>ZSA OS 7.0 Setup Takeover — Kontrola Oprogramowania</h1>
+          <p id="intercept-message">
+            Zamiast <span class="target-highlight" id="target-name-text">NieznanyInstalator.exe</span> zalecamy oficjalny ekosystem <strong>ZSA OS 7.0</strong> oraz naukę do <strong>INF.03</strong>.
+          </p>
+        </div>
+      </section>
+
+      <section class="parody-setup-box">
+        <div class="setup-top-row">
+          <span class="setup-top-label">
+            <i data-icon="download" data-size="14"></i>
+            <span>Instalator Zastępczy ZSA OS 7.0</span>
+          </span>
+          <span class="tabular-nums" id="setup-pct">15%</span>
+        </div>
+        <div class="setup-bar-track">
+          <div class="setup-bar-fill" id="setup-bar-fill"></div>
+        </div>
+        <div class="setup-status" id="setup-status">Wstrzymywanie nieautoryzowanego kreatora instalacji...</div>
+      </section>
+
+      <section class="stats-row">
+        <div class="penalty-card tabular-nums">
+          <span class="penalty-lbl">KARA DYSCYPLINARNA</span>
+          <div class="penalty-val" id="penalty-val">-40 PKT</div>
+        </div>
+
+        <div class="strikes-card">
+          <div class="strikes-head tabular-nums">
+            <span>OSTRZEŻENIA ZSA GUARDIAN</span>
+            <span id="strikes-count-text">2 / 3</span>
+          </div>
+          <div class="strikes-bar-track">
+            <div class="strikes-bar-fill" id="strikes-bar-fill"></div>
+          </div>
+          <span class="strikes-note">Po osiągnięciu limitu ostrzeżeń wymagane będzie podpisanie Kontraktu ZSA.</span>
+        </div>
+      </section>
+
+      <section class="actions-row">
+        <button type="button" class="action-btn market" id="btn-open-market">
+          <i data-icon="market" data-size="15"></i>
+          <span>Otwórz legalny ZSA Market</span>
+        </button>
+        <button type="button" class="action-btn quest" id="btn-open-quest">
+          <i data-icon="unlock" data-size="15"></i>
+          <span>Kwest Odblokowania (60 min)</span>
+        </button>
+        <button type="button" class="action-btn dismiss btn-full" id="btn-dismiss">
+          Zrozumiałem, wracam do ZSA OS
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="intercept.js"></script>
+</body>
+</html>

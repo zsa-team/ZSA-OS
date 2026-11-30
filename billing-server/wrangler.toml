@@ -1,0 +1,19 @@
+name = "zsa-os-billing-v8"
+main = "worker.js"
+compatibility_date = "2026-01-15"
+
+# Przestrzeń nazw Cloudflare KV dla licencji, urządzeń i kolejki trollingów.
+# Utwórz ją poleceniem: npx wrangler kv namespace create ZSA_KV
+[[kv_namespaces]]
+binding = "ZSA_KV"
+id = "755d4981ec114e459e357371d232d410"
+
+[vars]
+ENVIRONMENT = "production"
+PROMO_CODE = "ZSA2026"
+
+# Sekrety NIGDY nie mogą trafić do tego pliku ani do repozytorium Git!
+# Ustaw je wyłącznie przez Cloudflare Wrangler Secrets:
+#   npx wrangler secret put STRIPE_WEBHOOK_SECRET
+#   npx wrangler secret put ZSA_ECDSA_PRIVATE_KEY_PEM
+#   npx wrangler secret put ZSA_ECDSA_PUBLIC_KEY_PEM

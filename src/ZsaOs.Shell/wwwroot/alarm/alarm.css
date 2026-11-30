@@ -1,0 +1,1118 @@
+/* ==========================================================================
+   ZSA OS 7.0 — Police Detention Intro + Official Legal Indictment (alarm.css)
+   Matches ContractLockoutWindow archival ivory parchment aesthetic
+   ========================================================================== */
+
+:root {
+  --paper-ivory: #FAF6EE;
+  --paper-parchment: #F3ECE0;
+  --paper-edge: #E5DAC6;
+  --ink-primary: #111827;
+  --ink-secondary: #374151;
+  --ink-muted: #6B7280;
+  --seal-crimson: #B91C1C;
+  --seal-crimson-dark: #7F1D1D;
+  --police-red: #DC2626;
+  --police-blue: #2563EB;
+  --legal-serif: 'Georgia', 'Cambria', 'Times New Roman', serif;
+}
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(220, 38, 38, 0.16) 0%, transparent 45%),
+    radial-gradient(ellipse at 82% 12%, rgba(37, 99, 235, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, #0C1220 0%, #050811 72%, #02040A 100%);
+  color: var(--ink-primary);
+  font-family: var(--zsa-font);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  position: relative;
+}
+
+.detention-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  z-index: 0;
+}
+
+/* ==========================================================================
+   PHASE 1: POLICE DETENTION INTRO (0 - 1.9s, SKIPPABLE ON CLICK)
+   ========================================================================== */
+.detention-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #04060D;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.34s var(--zsa-ease), transform 0.34s var(--zsa-ease);
+}
+
+.detention-intro.fade-out {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.detention-intro.hidden {
+  display: none;
+}
+
+/* Alternating Rotating/Sweeping Crimson & Cobalt Siren Perimeter Glow */
+.siren-sweep-border {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 85px rgba(220, 38, 38, 0.72),
+    inset 0 0 18px rgba(220, 38, 38, 0.95);
+  animation: siren-perimeter-alt 0.52s ease-in-out infinite alternate;
+}
+
+@keyframes siren-perimeter-alt {
+  0% {
+    box-shadow:
+      inset 0 0 95px rgba(220, 38, 38, 0.78),
+      inset 0 0 18px rgba(220, 38, 38, 0.95);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 95px rgba(37, 99, 235, 0.78),
+      inset 0 0 18px rgba(37, 99, 235, 0.95);
+  }
+}
+
+.siren-red-glow,
+.siren-blue-glow {
+  position: absolute;
+  width: 65vw;
+  height: 65vw;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.siren-red-glow {
+  left: -20vw;
+  top: -18vh;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.58) 0%, transparent 68%);
+  animation: siren-flash-red 0.52s linear infinite alternate;
+}
+
+.siren-blue-glow {
+  right: -20vw;
+  bottom: -18vh;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.58) 0%, transparent 68%);
+  animation: siren-flash-blue 0.52s linear infinite alternate;
+}
+
+@keyframes siren-flash-red {
+  0% { opacity: 0.95; transform: scale(1.06) translateX(0); }
+  100% { opacity: 0.14; transform: scale(0.92) translateX(40px); }
+}
+
+@keyframes siren-flash-blue {
+  0% { opacity: 0.14; transform: scale(0.92) translateX(-40px); }
+  100% { opacity: 0.95; transform: scale(1.06) translateX(0); }
+}
+
+.telemetry-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  top: -8px;
+  background: linear-gradient(90deg, transparent, #DC2626 22%, #F8FAFC 50%, #2563EB 78%, transparent);
+  box-shadow: 0 0 22px rgba(248, 250, 252, 0.75);
+  animation: detention-scan 0.95s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes detention-scan {
+  0% { top: 0%; opacity: 0.95; }
+  100% { top: 100%; opacity: 0.35; }
+}
+
+.camera-flash-layer {
+  position: absolute;
+  inset: 0;
+  background: #FFFFFF;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.camera-flash-layer.flash {
+  animation: mugshot-shutter 0.42s ease-out forwards;
+}
+
+@keyframes mugshot-shutter {
+  0% { opacity: 0.96; }
+  18% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.intro-hud {
+  position: relative;
+  z-index: 10;
+  width: min(680px, 92vw);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: #F8FAFC;
+}
+
+.intro-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.intro-rec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(220, 38, 38, 0.22);
+  border: 1px solid rgba(220, 38, 38, 0.75);
+  color: #FECACA;
+  padding: 5px 12px;
+  border-radius: 4px;
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #EF4444;
+  animation: zsa-pulse-dot 0.6s infinite;
+}
+
+.intro-telemetry-code {
+  color: #93C5FD;
+  background: rgba(37, 99, 235, 0.18);
+  border: 1px solid rgba(37, 99, 235, 0.5);
+  padding: 5px 12px;
+  border-radius: 4px;
+}
+
+.intro-viewfinder {
+  position: relative;
+  padding: 36px 28px;
+  background: rgba(9, 12, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.vf-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(248, 250, 252, 0.7);
+  border-style: solid;
+}
+.vf-corner.tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+.vf-corner.tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+.vf-corner.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+.vf-corner.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+
+.intro-siren-emblem {
+  width: 74px;
+  height: 74px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(37, 99, 235, 0.25));
+  border: 1.5px solid rgba(248, 250, 252, 0.24);
+  color: #FCA5A5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: siren-icon-pulse 0.52s ease-in-out infinite alternate;
+}
+
+@keyframes siren-icon-pulse {
+  0% { color: #F87171; box-shadow: 0 0 24px rgba(220, 38, 38, 0.55); }
+  100% { color: #60A5FA; box-shadow: 0 0 24px rgba(37, 99, 235, 0.55); }
+}
+
+.intro-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #E2E8F0;
+  letter-spacing: 0.06em;
+}
+
+/* Slamming Red-Bordered Detention Stamp */
+.detention-stamp {
+  opacity: 0;
+  transform: scale(2.15) rotate(-9deg);
+  border: 4px solid #DC2626;
+  background: rgba(127, 29, 29, 0.26);
+  color: #FEF2F2;
+  padding: 12px 26px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4), 0 12px 32px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: none;
+}
+
+.detention-stamp.slammed {
+  animation: stamp-slam 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: scale(2.2) rotate(-12deg); }
+  65% { opacity: 1; transform: scale(0.95) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-3.5deg); }
+}
+
+.stamp-main {
+  font-size: clamp(1.15rem, 2.8vw, 1.72rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #FEE2E2;
+  text-shadow: 0 0 16px rgba(220, 38, 38, 0.8);
+}
+
+.stamp-sub {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #FCA5A5;
+}
+
+.intro-bottom-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.intro-progress-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.intro-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #DC2626 0%, #F97316 50%, #2563EB 100%);
+  transition: width 0.08s linear;
+}
+
+.intro-skip-hint {
+  font-size: 0.76rem;
+  color: #94A3B8;
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   PHASE 2: OBSIDIAN DETENTION FRAME + IVORY LEGAL COURT PAPER
+   ========================================================================== */
+.detention-frame {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 860px;
+  background: #0B101B;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 0 14px 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  animation: zsa-panel-in 0.32s var(--zsa-ease);
+}
+
+.detention-frame.hidden {
+  display: none;
+}
+
+/* Subtle Animated Red/Blue Police Light Bar at Top Edge */
+.police-lightbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -14px 12px;
+  padding: 6px 14px;
+  background: #060911;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.plb-segment {
+  height: 6px;
+  border-radius: 999px;
+}
+
+.plb-segment.red {
+  background: #DC2626;
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.85);
+  animation: plb-red 0.9s ease-in-out infinite alternate;
+}
+
+.plb-segment.blue {
+  background: #2563EB;
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.85);
+  animation: plb-blue 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes plb-red {
+  0% { opacity: 1; }
+  100% { opacity: 0.24; }
+}
+
+@keyframes plb-blue {
+  0% { opacity: 0.24; }
+  100% { opacity: 1; }
+}
+
+.plb-center-cap {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #CBD5E1;
+  white-space: nowrap;
+}
+
+/* Stacked Paper Shadow Effect */
+.court-paper-stack {
+  position: relative;
+}
+
+.court-paper-stack::before {
+  content: '';
+  position: absolute;
+  inset: 4px -3px -5px 5px;
+  background: #DDD2BC;
+  border-radius: 6px;
+  z-index: 0;
+}
+
+/* Crisp Ivory / Parchment Legal Court Paper */
+.indictment-sheet {
+  position: relative;
+  z-index: 2;
+  border-radius: 6px;
+  padding: 8px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(17, 24, 39, 0.015) 0px,
+      rgba(17, 24, 39, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.72) 0%, transparent 55%),
+    linear-gradient(172deg, var(--paper-ivory) 0%, var(--paper-parchment) 100%);
+  box-shadow:
+    inset 0 0 32px rgba(139, 107, 52, 0.14),
+    0 12px 30px rgba(0, 0, 0, 0.48);
+  color: var(--ink-primary);
+}
+
+.legal-double-border {
+  border: 2px solid #2C3444;
+  outline: 1px solid rgba(185, 28, 28, 0.45);
+  outline-offset: -6px;
+  padding: 16px 18px 14px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+/* Official Court Header */
+.court-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #1F2937;
+}
+
+.court-crest {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #B91C1C, #7F1D1D);
+  border: 2px solid #D4A94E;
+  color: #FEF3C7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(127, 29, 29, 0.35);
+  flex-shrink: 0;
+}
+
+.court-republic {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #7F1D1D;
+  text-transform: uppercase;
+}
+
+.court-doc-title {
+  font-family: var(--legal-serif);
+  font-size: 1.52rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0F172A;
+  line-height: 1.1;
+  margin: 2px 0;
+}
+
+.court-doc-sub {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #4B5563;
+}
+
+.court-meta-box {
+  background: rgba(17, 24, 39, 0.045);
+  border: 1px solid rgba(17, 24, 39, 0.22);
+  border-radius: 4px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 196px;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+}
+
+.meta-k {
+  color: #6B7280;
+  font-weight: 700;
+}
+
+.meta-v {
+  color: #111827;
+  font-weight: 800;
+}
+
+.classification-badge {
+  margin-top: 3px;
+  text-align: center;
+  background: #B91C1C;
+  color: #FEF2F2;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+/* Dossier Main Grid */
+.dossier-grid {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* Suspect Mugshot Card */
+.mugshot-card {
+  background: #EFE7D8;
+  border: 1.5px solid #374151;
+  border-radius: 4px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mugshot-frame {
+  position: relative;
+  border: 1.5px solid #1F2937;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #E8E1D3;
+}
+
+.mugshot-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mugshot-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-15deg);
+  border: 3px solid rgba(185, 28, 28, 0.88);
+  color: rgba(185, 28, 28, 0.9);
+  background: rgba(250, 246, 238, 0.72);
+  font-family: var(--zsa-font-mono);
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 3px 10px;
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.3);
+}
+
+.mugshot-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suspect-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-bottom: 1px dashed rgba(55, 65, 81, 0.25);
+  padding-bottom: 4px;
+}
+
+.suspect-field.contraband {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sf-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #6B7280;
+}
+
+.sf-value {
+  font-family: var(--legal-serif);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sf-code {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #991B1B;
+  background: rgba(185, 28, 28, 0.1);
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  padding: 3px 6px;
+  border-radius: 3px;
+  word-break: break-word;
+}
+
+/* Right Charges Column */
+.charges-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.section-legal-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--legal-serif);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7F1D1D;
+  border-bottom: 1.5px solid rgba(127, 29, 29, 0.35);
+  padding-bottom: 5px;
+}
+
+.primary-charge-card {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  border-left: 4px solid #B91C1C;
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+
+.charge-article-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.charge-article {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #991B1B;
+}
+
+.charge-severity {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(185, 28, 28, 0.12);
+  color: #991B1B;
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.charge-title {
+  font-family: var(--legal-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+
+.charge-desc {
+  font-size: 0.78rem;
+  color: #374151;
+  line-height: 1.42;
+}
+
+/* Recidivism Record */
+.recidivism-box {
+  flex: 1;
+  background: rgba(17, 24, 39, 0.035);
+  border: 1px solid rgba(55, 65, 81, 0.25);
+  border-radius: 4px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recidivism-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recidivism-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1F2937;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recidivism-count {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #7F1D1D;
+  background: rgba(185, 28, 28, 0.1);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.sins-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 132px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.sin-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.74rem;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.56);
+  border-left: 2.5px solid #991B1B;
+  border-radius: 2px;
+}
+
+.sin-item.satirical {
+  border-left-color: #B45309;
+  font-style: italic;
+}
+
+.sin-time {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  color: #6B7280;
+  white-space: nowrap;
+}
+
+.sin-text {
+  color: #1F2937;
+  line-height: 1.3;
+}
+
+.sin-delta {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #B91C1C;
+  white-space: nowrap;
+}
+
+.broadcast-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  color: #374151;
+}
+
+.bs-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #DC2626;
+  flex-shrink: 0;
+  animation: zsa-pulse-dot 1.2s infinite;
+}
+
+/* ==========================================================================
+   VERDICT FOOTER (WAX SEAL + STRIKES + QUEST TRACKER)
+   ========================================================================== */
+.verdict-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1.05fr;
+  gap: 12px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1.5px solid rgba(31, 41, 55, 0.35);
+}
+
+.wax-seal-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wax-seal {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #DC2626 0%, #B91C1C 58%, #7F1D1D 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.25),
+    inset 0 -4px 10px rgba(69, 10, 10, 0.65),
+    0 5px 14px rgba(127, 29, 29, 0.42);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-6deg);
+}
+
+.wax-seal-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(254, 226, 226, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #FEF2F2;
+  line-height: 1.05;
+}
+
+.wax-top {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #FECACA;
+}
+
+.wax-val {
+  font-size: 1.05rem;
+  font-weight: 900;
+  margin: 2px 0;
+}
+
+.wax-bot {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #FDE68A;
+}
+
+/* Strikes Box */
+.verdict-strikes-box {
+  background: rgba(17, 24, 39, 0.04);
+  border: 1px solid rgba(55, 65, 81, 0.22);
+  border-radius: 4px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vs-label {
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #4B5563;
+}
+
+.vs-counter {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.strikes-bars {
+  display: flex;
+  gap: 6px;
+}
+
+.strike-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(17, 24, 39, 0.14);
+  border-radius: 2px;
+  transition: background-color 0.25s ease;
+}
+
+.strike-bar.active {
+  background: #D97706;
+}
+
+.strike-bar.active.danger {
+  background: #B91C1C;
+}
+
+.strikes-warning-note {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #92400E;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.28;
+}
+
+/* Compact Quest Tracker */
+.verdict-quest-box {
+  background: rgba(17, 24, 39, 0.04);
+  border: 1px solid rgba(55, 65, 81, 0.22);
+  border-radius: 4px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vq-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #1F2937;
+}
+
+.quest-status-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: rgba(180, 83, 9, 0.14);
+  color: #92400E;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+}
+
+.vq-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.vq-step {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(55, 65, 81, 0.18);
+  border-radius: 3px;
+  padding: 5px 6px;
+}
+
+.vq-step-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.64rem;
+  color: #4B5563;
+  margin-bottom: 4px;
+}
+
+.vq-step-top strong {
+  color: #111827;
+  font-weight: 800;
+}
+
+.vq-step-top strong.exam-status {
+  color: #B91C1C;
+}
+
+.vq-step-top strong.exam-status.passed {
+  color: #15803D;
+}
+
+.vq-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(17, 24, 39, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vq-fill {
+  height: 100%;
+  background: #D97706;
+  transition: width 0.3s ease;
+}
+
+.vq-fill.exam {
+  background: #B91C1C;
+}
+
+.vq-fill.exam.passed {
+  background: #15803D;
+}
+
+/* Action Buttons */
+.court-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-court {
+  padding: 10px 10px;
+  border-radius: 6px;
+  font-family: var(--zsa-font);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid transparent;
+  transition: transform 0.15s var(--zsa-ease), background-color 0.15s ease, border-color 0.15s ease;
+  text-align: center;
+}
+
+.btn-court:active {
+  transform: scale(0.98);
+}
+
+.btn-quest {
+  background: #B91C1C;
+  color: #FFFFFF;
+  border-color: #991B1B;
+}
+.btn-quest:hover { background: #991B1B; }
+
+.btn-games {
+  background: #1E293B;
+  color: #F8FAFC;
+  border-color: #0F172A;
+}
+.btn-games:hover { background: #0F172A; }
+
+.btn-market {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #D97706;
+}
+.btn-market:hover { background: #FDE68A; }
+
+.btn-dismiss {
+  background: rgba(255, 255, 255, 0.72);
+  color: #1F2937;
+  border-color: #6B7280;
+}
+.btn-dismiss:hover {
+  background: #FFFFFF;
+  border-color: #111827;
+}
+
+/* Custom subtle light scrollbar for parchment sins list */
+.sins-list::-webkit-scrollbar-thumb {
+  background: rgba(127, 29, 29, 0.25);
+}
+
+@media (max-width: 760px) {
+  .court-header { grid-template-columns: 1fr; text-align: center; }
+  .court-crest { margin: 0 auto; }
+  .dossier-grid { grid-template-columns: 1fr; }
+  .verdict-grid { grid-template-columns: 1fr; }
+  .court-actions { grid-template-columns: repeat(2, 1fr); }
+}

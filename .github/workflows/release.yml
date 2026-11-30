@@ -1,0 +1,168 @@
+name: Build & Publish ZSA OS Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v9.0.0)'
+        required: true
+        default: 'v9.0.0'
+      release_notes:
+        description: 'Optional release notes summary'
+        required: false
+        default: 'Automatyczne wydanie ZSA OS z GitHub Actions.'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Test & Publish (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure fallback icons path for legacy csproj references
+        shell: pwsh
+        run: |
+          $parentIcons = Join-Path (Split-Path $PWD -Parent) "icons"
+          if (-not (Test-Path $parentIcons) -and (Test-Path "assets\icons")) {
+            New-Item -ItemType Directory -Path $parentIcons -Force | Out-Null
+            Copy-Item -Path "assets\icons\*" -Destination $parentIcons -Recurse -Force
+          }
+
+      - name: Restore & Build ZsaOs.sln (Release)
+        shell: pwsh
+        run: |
+          dotnet restore ZsaOs.sln
+          dotnet build ZsaOs.sln -c Release --no-restore
+
+      - name: Run Unit Tests
+        shell: pwsh
+        run: |
+          dotnet test ZsaOs.sln -c Release --no-build --verbosity normal
+
+      - name: Publish ZsaOs.Shell & ZsaOs.Uninstaller payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $payloadDir = "release-staging/payload"
+          $artifactsDir = "release-artifacts"
+          New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
+          New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+          dotnet publish src/ZsaOs.Shell/ZsaOs.Shell.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=false `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o $payloadDir
+
+          dotnet publish src/ZsaOs.Uninstaller/ZsaOs.Uninstaller.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=false `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o $payloadDir
+
+          # Remove debug symbols and XML documentation from payload
+          Get-ChildItem -Path $payloadDir -Include *.pdb,*.xml -Recurse | Remove-Item -Force
+
+          $zipPath = Join-Path $artifactsDir "ZSA_OS_Release.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path "$payloadDir/*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+      - name: Publish ZsaOs.Installer (Single-File Self-Contained EXE)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installerDir = "release-staging/installer"
+          $artifactsDir = "release-artifacts"
+          New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
+
+          dotnet publish src/ZsaOs.Installer/ZsaOs.Installer.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o $installerDir
+
+          Copy-Item -Path "$installerDir/ZSA_OS_Setup.exe" -Destination "$artifactsDir/ZSA_OS_Setup.exe" -Force
+
+      - name: Compute SHA-256 & Generate version.json
+        id: version_meta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "${{ inputs.tag }}"
+          } else {
+            "${{ github.ref_name }}"
+          }
+
+          $version = $tag.TrimStart('v', 'V')
+          $repo = "${{ github.repository }}"
+          $zipPath = "release-artifacts/ZSA_OS_Release.zip"
+          $sha256 = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $downloadUrl = "https://github.com/$repo/releases/download/$tag/ZSA_OS_Release.zip"
+          $publishedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+          $releaseNotes = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.release_notes }}") {
+            "${{ inputs.release_notes }}"
+          } else {
+            "ZSA OS $version — AT MANS Łomża Edition. Zawiera ZSA_OS_Release.zip oraz instalator ZSA_OS_Setup.exe."
+          }
+
+          $manifest = [ordered]@{
+            version      = $version
+            tag          = $tag
+            downloadUrl  = $downloadUrl
+            sha256       = $sha256
+            releaseNotes = $releaseNotes
+            publishedAt  = $publishedAt
+          }
+
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "release-artifacts/version.json" -Encoding UTF8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha256=$sha256" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          Write-Host "Generated version.json:"
+          Get-Content "release-artifacts/version.json"
+
+      - name: Create GitHub Release & Upload Artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version_meta.outputs.tag }}
+          name: ZSA OS ${{ steps.version_meta.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## ZSA OS ${{ steps.version_meta.outputs.version }} — AT MANS Łomża Edition
+
+            ### Pliki do pobrania
+            - **`ZSA_OS_Setup.exe`** — pojedynczy, samodzielny instalator online/offline (automatycznie instaluje WebView2, sprawdza .NET 10, pobiera pakiet i weryfikuje SHA-256).
+            - **`ZSA_OS_Release.zip`** — pakiet binarny (`ZSA_OS.exe` + `ZSA_OS_Uninstaller.exe` + zasoby).
+            - **`version.json`** — manifest aktualizacji i suma kontrolna SHA-256.
+
+            **SHA-256 (`ZSA_OS_Release.zip`):** `${{ steps.version_meta.outputs.sha256 }}`
+          files: |
+            release-artifacts/ZSA_OS_Setup.exe
+            release-artifacts/ZSA_OS_Release.zip
+            release-artifacts/version.json

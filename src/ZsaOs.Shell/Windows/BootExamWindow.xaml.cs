@@ -1,0 +1,254 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
+using ZsaOs.Core.Content;
+using ZsaOs.Core.Models;
+using ZsaOs.Shell.Infrastructure;
+
+namespace ZsaOs.Shell.Windows;
+
+public sealed record ExamCompletionPayload(
+    string Subject,
+    int Score,
+    int Total,
+    bool Passed,
+    bool IsBootGate,
+    bool IsRedemption);
+
+public partial class BootExamWindow : Window
+{
+    private readonly int _questionCount;
+    private readonly string? _forcedSubject;
+    private readonly bool _isBootGate;
+    private readonly bool _isRedemption;
+    private readonly bool _skipSplash;
+    private readonly string _examReason;
+    private readonly Action<ExamCompletionPayload> _onExamCompleted;
+    private readonly Action<Action> _onRequestHintAd;
+    private readonly Action<Action>? _onRequestSkipAd;
+    private readonly Action<string> _onPlaySound;
+    private readonly Action _onEmergencyExit;
+    private readonly Func<ZsaStateSnapshot> _getSnapshot;
+    private readonly Action<string>? _onOpenApp;
+
+    private List<ExamQuestion>? _preselectedQuestions;
+    private bool _allowClose;
+
+    public BootExamWindow(
+        int questionCount,
+        string? forcedSubject,
+        bool isBootGate,
+        bool isRedemption,
+        Action<ExamCompletionPayload> onExamCompleted,
+        Action<Action> onRequestHintAd,
+        Action<string> onPlaySound,
+        Action onEmergencyExit,
+        Func<ZsaStateSnapshot> getSnapshot,
+        bool skipSplash = false,
+        string examReason = "",
+        List<ExamQuestion>? preselectedQuestions = null,
+        Action<Action>? onRequestSkipAd = null,
+        Action<string>? onOpenApp = null)
+    {
+        InitializeComponent();
+        _questionCount = Math.Clamp(questionCount, 1, 30);
+        _forcedSubject = forcedSubject;
+        _isBootGate = isBootGate;
+        _isRedemption = isRedemption;
+        _skipSplash = skipSplash;
+        _examReason = examReason?.Trim() ?? string.Empty;
+        _preselectedQuestions = preselectedQuestions is { Count: > 0 } ? preselectedQuestions.ToList() : null;
+        _onExamCompleted = onExamCompleted;
+        _onRequestHintAd = onRequestHintAd;
+        _onRequestSkipAd = onRequestSkipAd;
+        _onPlaySound = onPlaySound;
+        _onEmergencyExit = onEmergencyExit;
+        _getSnapshot = getSnapshot;
+        _onOpenApp = onOpenApp;
+
+        WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
+
+        Loaded += async (_, _) => await InitWebViewAsync();
+        Closing += OnWindowClosing;
+        PreviewKeyDown += (_, e) =>
+        {
+            if (WindowLockHelper.IsOwnerEmergencyShortcut(e))
+            {
+                e.Handled = true;
+                _onEmergencyExit();
+            }
+        };
+    }
+
+    private async Task InitWebViewAsync()
+    {
+        try
+        {
+            await WebViewHostHelper.InitializeAsync(
+                WebView,
+                "exam/index.html",
+                HandleMessage,
+                transparentBackground: false,
+                onNavigationCompleted: () =>
+                {
+                    PushState(_getSnapshot());
+                    SendFreshExam();
+                });
+        }
+        catch
+        {
+            // Never trap user if WebView2 fails to initialize
+            ForceClose();
+        }
+    }
+
+    public void SendFreshExam()
+    {
+        string subject;
+        List<ExamQuestion> questions;
+
+        if (_preselectedQuestions is { Count: > 0 })
+        {
+            questions = _preselectedQuestions;
+            subject = !string.IsNullOrWhiteSpace(_forcedSubject)
+                ? _forcedSubject!
+                : questions[0].Subject;
+            _preselectedQuestions = null;
+        }
+        else
+        {
+            (subject, questions) = ExamBank.GetRandomExam(_questionCount, _forcedSubject);
+        }
+
+        string title;
+        if (_isRedemption)
+        {
+            title = "EGZAMIN ODKUPIENIA • PRZEPUSTKA 60 MIN";
+        }
+        else if (_isBootGate)
+        {
+            title = "BRAMKA STARTOWA ZSA OS 8.0";
+        }
+        else if (!string.IsNullOrWhiteSpace(_examReason))
+        {
+            title = $"TEST OKRESOWY ZSA OS 8.0 • {subject}";
+        }
+        else
+        {
+            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 8.0 • {subject}";
+        }
+
+        var snapshot = _getSnapshot();
+        WebViewHostHelper.PostMessage(WebView, "exam_init", new
+        {
+            subject,
+            title,
+            passThreshold = _isRedemption ? 0.5 : 0.6,
+            isBootGate = _isBootGate,
+            isRedemption = _isRedemption,
+            skipSplash = _skipSplash,
+            examReason = _examReason,
+            isPremium = snapshot.IsPremium,
+            isUltra = snapshot.IsUltra,
+            questions
+        });
+    }
+
+    public void PushState(ZsaStateSnapshot snapshot)
+    {
+        WebViewHostHelper.PostMessage(WebView, "state_update", WebViewHostHelper.BuildFrontendStatePayload(snapshot));
+    }
+
+    public void GrantHint()
+    {
+        WebViewHostHelper.PostMessage(WebView, "exam_hint_granted", new { });
+    }
+
+    public void GrantSkip()
+    {
+        WebViewHostHelper.PostMessage(WebView, "exam_skip_granted", new { });
+    }
+
+    public void ForceClose()
+    {
+        _allowClose = true;
+        Close();
+    }
+
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (!_allowClose && _isBootGate)
+        {
+            e.Cancel = true;
+        }
+    }
+
+    private void HandleMessage(BridgeIncomingMessage msg)
+    {
+        switch (msg.Type)
+        {
+            case "get_state":
+                PushState(_getSnapshot());
+                break;
+
+            case "play_sound":
+                _onPlaySound(WebViewHostHelper.GetString(msg.Payload, "name"));
+                break;
+
+            case "exam_request_hint_ad":
+                _onRequestHintAd(() => Dispatcher.Invoke(GrantHint));
+                break;
+
+            case "exam_request_skip_ad":
+                if (_onRequestSkipAd is not null)
+                {
+                    _onRequestSkipAd(() => Dispatcher.Invoke(GrantSkip));
+                }
+                else
+                {
+                    _onRequestHintAd(() => Dispatcher.Invoke(GrantSkip));
+                }
+                break;
+
+            case "exam_completed":
+                var payload = new ExamCompletionPayload(
+                    Subject: WebViewHostHelper.GetString(msg.Payload, "subject", "INF.03"),
+                    Score: WebViewHostHelper.GetInt(msg.Payload, "score"),
+                    Total: WebViewHostHelper.GetInt(msg.Payload, "total", _questionCount),
+                    Passed: WebViewHostHelper.GetBool(msg.Payload, "passed"),
+                    IsBootGate: WebViewHostHelper.GetBool(msg.Payload, "isBootGate", _isBootGate),
+                    IsRedemption: WebViewHostHelper.GetBool(msg.Payload, "isRedemption", _isRedemption));
+
+                _onExamCompleted(payload);
+
+                if (payload.Passed)
+                {
+                    ForceClose();
+                }
+                else
+                {
+                    SendFreshExam();
+                }
+                break;
+
+            case "open_app":
+                var app = WebViewHostHelper.GetString(msg.Payload, "app");
+                if (string.Equals(app, "emergency_exit", StringComparison.OrdinalIgnoreCase))
+                {
+                    _onEmergencyExit();
+                }
+                else if (!string.IsNullOrWhiteSpace(app))
+                {
+                    _onOpenApp?.Invoke(app);
+                }
+                break;
+
+            case "close_window":
+                if (!_isBootGate || _allowClose)
+                {
+                    ForceClose();
+                }
+                break;
+        }
+    }
+}

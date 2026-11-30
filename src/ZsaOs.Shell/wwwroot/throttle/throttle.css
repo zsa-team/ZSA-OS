@@ -1,0 +1,292 @@
+/* ==========================================================================
+   ZSA OS 8.0 — ZSA SpeedThrottle™ Loading Paywall (throttle.css)
+   ========================================================================== */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 10%, #171E30 0%, #090C13 65%);
+  color: var(--zsa-text);
+  font-family: var(--zsa-font);
+}
+
+.throttle-shell {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.throttle-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--zsa-surface);
+  border: 1px solid rgba(234, 179, 8, 0.34);
+  border-radius: 16px;
+  padding: 24px 26px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: zsa-panel-in 0.28s var(--zsa-ease);
+}
+
+.throttle-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.throttle-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.throttle-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.42);
+  color: #FB923C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.throttle-kicker {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--zsa-text-dim);
+}
+
+.throttle-title {
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: var(--zsa-text);
+}
+
+.free-speed-tag {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #FCA5A5;
+  white-space: nowrap;
+}
+
+/* Target Resource */
+.resource-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--zsa-chrome);
+  border: 1px solid var(--zsa-border);
+}
+
+.resource-type-pill {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #7DD3FC;
+  flex-shrink: 0;
+}
+
+.resource-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.resource-label {
+  font-size: 0.72rem;
+  color: var(--zsa-text-dim);
+}
+
+.resource-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--zsa-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Progress Section */
+.progress-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.progress-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.queue-status {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #FEF08A;
+}
+
+.progress-pct {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--zsa-orange-light);
+}
+
+.progress-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid var(--zsa-border);
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EA580C 0%, #F97316 55%, #EAB308 100%);
+  transition: width 0.12s linear;
+}
+
+.progress-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--zsa-text-muted);
+  flex-wrap: wrap;
+}
+
+.wasted-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #FCA5A5;
+  font-weight: 600;
+}
+
+.wasted-pill strong {
+  color: #FDE047;
+  font-family: var(--zsa-font-mono);
+}
+
+/* Compare Grid */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.compare-col {
+  border-radius: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--zsa-border);
+  background: var(--zsa-chrome);
+}
+
+.compare-col.free {
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.compare-col.premium {
+  background: linear-gradient(155deg, rgba(234, 179, 8, 0.12) 0%, rgba(19, 25, 38, 0.95) 100%);
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.compare-col.free .compare-head { color: #FCA5A5; }
+.compare-col.premium .compare-head { color: #FDE047; }
+
+.compare-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--zsa-text-muted);
+}
+
+.compare-col strong {
+  color: var(--zsa-text);
+}
+
+/* Footer CTA */
+.throttle-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.btn-instant-premium {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #FACC15 0%, #CA8A04 100%);
+  color: #090C13;
+  font-family: var(--zsa-font);
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.34);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.btn-instant-premium:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.throttle-footnote {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--zsa-text-dim);
+}
+
+.throttle-footnote code {
+  background: rgba(234, 179, 8, 0.14);
+  color: #FDE047;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--zsa-font-mono);
+  font-weight: 800;
+}

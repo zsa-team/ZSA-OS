@@ -1,0 +1,343 @@
+/* ==========================================================================
+   ZSA OS 8.0 — Shared Design System & Surface Hierarchy (zsa-theme.css)
+   Modern obsidian-slate desktop OS palette with refined hairlines,
+   intentional Signal Orange & Gold accents, and hardware-accelerated motion.
+   ========================================================================== */
+
+:root {
+  /* Core OS Surface Hierarchy */
+  --zsa-canvas: #090C13;
+  --zsa-chrome: #0E131E;
+  --zsa-surface: #131926;
+  --zsa-surface-hover: #1A2234;
+  --zsa-surface-elevated: #1E273B;
+
+  /* Backwards-compatible aliases */
+  --zsa-navy-deep: #090C13;
+  --zsa-navy: #0E131E;
+  --zsa-navy-accent: #1A2234;
+  --zsa-navy-light: #243049;
+
+  /* Hairlines & Subtle Glass */
+  --zsa-border: rgba(255, 255, 255, 0.08);
+  --zsa-border-hover: rgba(255, 255, 255, 0.16);
+  --zsa-border-glass: rgba(255, 255, 255, 0.10);
+  --zsa-glass: rgba(14, 19, 30, 0.86);
+  --zsa-glass-card: rgba(19, 25, 38, 0.92);
+  --zsa-glass-topbar: rgba(14, 19, 30, 0.94);
+
+  /* Intentional Accents */
+  --zsa-orange: #F97316;
+  --zsa-orange-light: #FB923C;
+  --zsa-orange-dark: #EA580C;
+  --zsa-orange-glow: rgba(249, 115, 22, 0.28);
+  --zsa-orange-subtle: rgba(249, 115, 22, 0.12);
+
+  --zsa-gold: #EAB308;
+  --zsa-gold-light: #FACC15;
+  --zsa-gold-glow: rgba(234, 179, 8, 0.25);
+
+  --zsa-matrix: #22C55E;
+  --zsa-matrix-bg: #060D08;
+
+  /* Text Hierarchy */
+  --zsa-text: #F1F5F9;
+  --zsa-text-muted: #94A3B8;
+  --zsa-text-dim: #64748B;
+  --zsa-text-dark: #090C13;
+
+  /* Semantic Status */
+  --zsa-danger: #EF4444;
+  --zsa-success: #22C55E;
+  --zsa-warning: #F59E0B;
+  --zsa-info: #38BDF8;
+
+  /* Radii */
+  --zsa-radius-sm: 8px;
+  --zsa-radius-md: 12px;
+  --zsa-radius-lg: 16px;
+  --zsa-radius-full: 9999px;
+
+  /* Shadows & Motion */
+  --zsa-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
+  --zsa-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.26);
+  --zsa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Typography */
+  --zsa-font: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --zsa-font-mono: 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* Refined VIP Gold Theme */
+body.theme-gold {
+  --zsa-canvas: #0D0B08;
+  --zsa-chrome: #13100B;
+  --zsa-surface: #1A1610;
+  --zsa-surface-hover: #231E15;
+  --zsa-surface-elevated: #2C261A;
+
+  --zsa-navy-deep: #0D0B08;
+  --zsa-navy: #13100B;
+  --zsa-navy-accent: #231E15;
+
+  --zsa-orange: #EAB308;
+  --zsa-orange-light: #FACC15;
+  --zsa-orange-dark: #CA8A04;
+  --zsa-orange-glow: rgba(234, 179, 8, 0.26);
+  --zsa-orange-subtle: rgba(234, 179, 8, 0.12);
+
+  --zsa-border: rgba(234, 179, 8, 0.16);
+  --zsa-border-hover: rgba(234, 179, 8, 0.32);
+  --zsa-text: #FAF6ED;
+  --zsa-text-muted: #B8AE99;
+  --zsa-text-dim: #7C7362;
+  --zsa-glass: rgba(19, 16, 11, 0.9);
+  --zsa-glass-card: rgba(26, 22, 16, 0.94);
+}
+
+/* Refined Matrix Phosphor Theme */
+body.theme-matrix {
+  --zsa-canvas: #060D08;
+  --zsa-chrome: #09130C;
+  --zsa-surface: #0D1A11;
+  --zsa-surface-hover: #122418;
+  --zsa-surface-elevated: #17301F;
+
+  --zsa-navy-deep: #060D08;
+  --zsa-navy: #09130C;
+  --zsa-navy-accent: #122418;
+
+  --zsa-orange: #22C55E;
+  --zsa-orange-light: #4ADE80;
+  --zsa-orange-dark: #16A34A;
+  --zsa-orange-glow: rgba(34, 197, 94, 0.26);
+  --zsa-orange-subtle: rgba(34, 197, 94, 0.12);
+
+  --zsa-border: rgba(34, 197, 94, 0.16);
+  --zsa-border-hover: rgba(34, 197, 94, 0.32);
+  --zsa-text: #E2FBE9;
+  --zsa-text-muted: #7EB892;
+  --zsa-text-dim: #4C7D5E;
+  --zsa-glass: rgba(9, 19, 12, 0.92);
+  --zsa-glass-card: rgba(13, 26, 17, 0.95);
+}
+
+/* Global Reset & Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--zsa-font);
+  background-color: var(--zsa-canvas);
+  color: var(--zsa-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Crisp SVG Icon Alignment */
+.zsa-svg-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+[data-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+/* Tabular Numerals Helper */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined Minimal Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--zsa-radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--zsa-orange);
+  outline-offset: 2px;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Surface Card */
+.zsa-card {
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-radius: var(--zsa-radius-md);
+  box-shadow: var(--zsa-shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s var(--zsa-ease), background-color 0.2s var(--zsa-ease);
+}
+
+/* Refined Badges */
+.zsa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--zsa-radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--zsa-orange-subtle);
+  color: var(--zsa-orange-light);
+  border: 1px solid rgba(249, 115, 22, 0.28);
+}
+
+.zsa-badge-live {
+  background: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.zsa-badge-gold {
+  background: rgba(234, 179, 8, 0.14);
+  color: var(--zsa-gold-light);
+  border-color: rgba(234, 179, 8, 0.35);
+}
+
+.zsa-badge-fiction {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--zsa-text-muted);
+  border-color: var(--zsa-border);
+}
+
+/* Buttons */
+.zsa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: var(--zsa-radius-sm);
+  font-family: var(--zsa-font);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s var(--zsa-ease), background-color 0.18s var(--zsa-ease), border-color 0.18s var(--zsa-ease), box-shadow 0.18s var(--zsa-ease);
+  border: 1px solid transparent;
+  outline: none;
+}
+
+.zsa-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.zsa-btn-primary {
+  background: var(--zsa-orange);
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px var(--zsa-orange-glow);
+}
+
+.zsa-btn-primary:hover:not(:disabled) {
+  background: var(--zsa-orange-light);
+  box-shadow: 0 4px 16px var(--zsa-orange-glow);
+}
+
+.zsa-btn-outline,
+.zsa-btn-secondary {
+  background: var(--zsa-surface);
+  color: var(--zsa-text);
+  border-color: var(--zsa-border);
+}
+
+.zsa-btn-outline:hover:not(:disabled),
+.zsa-btn-secondary:hover:not(:disabled) {
+  background: var(--zsa-surface-hover);
+  border-color: var(--zsa-border-hover);
+}
+
+.zsa-btn-gold {
+  background: linear-gradient(135deg, #EAB308 0%, #CA8A04 100%);
+  color: #090C13;
+  font-weight: 700;
+  box-shadow: 0 2px 12px var(--zsa-gold-glow);
+}
+
+.zsa-btn-gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, #FACC15 0%, #EAB308 100%);
+  box-shadow: 0 4px 18px var(--zsa-gold-glow);
+}
+
+.zsa-btn-danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.zsa-btn-danger:hover:not(:disabled) {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-color: #EF4444;
+}
+
+/* Hardware-Accelerated Micro-Animations */
+@keyframes zsa-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zsa-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+@keyframes zsa-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes zsa-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes zsa-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes zsa-scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(1000%); }
+}

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Przeglądarka ZSA Net 8.0 — Portal Startowy</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="browser.css">
+</head>
+<body>
+  <div class="browser-app" id="browser-app">
+    <!-- Top Free-Tier Monetization Leaderboard Banner (Hidden on Premium/ULTRA) -->
+    <div class="free-leaderboard" id="free-leaderboard">
+      <div class="lb-left">
+        <span class="lb-speed-pill">
+          <i data-icon="gauge" data-size="14"></i>
+          <span>Prędkość Free: 56 kbps</span>
+        </span>
+        <span class="lb-copy">
+          Ulepsz do <strong>ZSA Premium (-40% rocznie)</strong> — ZERO reklam i tryb VIP TURBO!
+        </span>
+        <button type="button" class="lb-promo-chip" id="btn-copy-promo" title="Kliknij, aby skopiować kod">
+          <i data-icon="key" data-size="12"></i>
+          <span>KOD: ZSA2026 (-20%)</span>
+        </button>
+      </div>
+      <button type="button" class="zsa-btn zsa-btn-gold lb-cta" id="btn-top-upgrade">
+        <i data-icon="crown" data-size="15"></i>
+        <span>Aktywuj ZSA Premium</span>
+      </button>
+    </div>
+
+    <!-- Main 3-Column Portal Grid (Collapses cleanly to 1 centered column on VIP TURBO) -->
+    <div class="portal-layout" id="portal-layout">
+      <!-- Left Sponsor Card (Free Tier Only) -->
+      <aside class="sponsor-column free-only" id="sponsor-slot-left" aria-label="Sponsor ZSA">
+        <!-- Populated by browser.js from ad_slots or defaults -->
+      </aside>
+
+      <!-- Center Portal Core -->
+      <main class="portal-center">
+        <header class="portal-hero">
+          <div class="portal-brand-row">
+            <div class="brand-emblem">
+              <i data-icon="globe" data-size="24"></i>
+            </div>
+            <div>
+              <h1 class="portal-title">ZSA NET <span class="gold-accent">8.0</span></h1>
+              <p class="portal-subtitle">OFICJALNA PRZEGLĄDARKA EKOSYSTEMU ZSA OS 8.0 • AT MANS ŁOMŻA</p>
+            </div>
+          </div>
+
+          <div class="tier-pill" id="tier-pill">
+            <i data-icon="wifi" data-size="14"></i>
+            <span id="tier-pill-text">PLAN FREE • 56 KBPS • REKLAMY AKTYWNE</span>
+          </div>
+        </header>
+
+        <!-- Search Box (DuckDuckGo / Google) -->
+        <section class="search-card">
+          <div class="engine-tabs" role="tablist" aria-label="Wyszukiwarka">
+            <button type="button" class="engine-tab active" data-engine="ddg">
+              <i data-icon="shield-check" data-size="14"></i>
+              <span>DuckDuckGo</span>
+            </button>
+            <button type="button" class="engine-tab" data-engine="google">
+              <i data-icon="search" data-size="14"></i>
+              <span>Google</span>
+            </button>
+          </div>
+
+          <form class="search-form" id="search-form">
+            <span class="search-input-icon"><i data-icon="search" data-size="18"></i></span>
+            <input
+              type="text"
+              id="search-input"
+              class="search-input"
+              placeholder="Wpisz frazę lub adres URL (np. dokumentacja PHP, CKE INF.03)..."
+              autocomplete="off"
+            />
+            <button type="submit" class="zsa-btn zsa-btn-primary search-submit">
+              <span>Szukaj</span>
+              <i data-icon="arrow-right" data-size="15"></i>
+            </button>
+          </form>
+        </section>
+
+        <!-- Quick Bookmarks -->
+        <section class="portal-section">
+          <div class="section-head">
+            <h2 class="section-title">SZYBKIE ZAKŁADKI</h2>
+            <span class="section-hint">ZSA Guardian 8.0 • Biała Lista Pracowni</span>
+          </div>
+          <div class="bookmarks-grid" id="bookmarks-grid">
+            <!-- Rendered by browser.js -->
+          </div>
+        </section>
+
+        <!-- Promoted Tiles (Free Tier Only) -->
+        <section class="portal-section free-only" id="promoted-section">
+          <div class="section-head">
+            <h2 class="section-title">POLECANE W EKOSYSTEMIE ZSA</h2>
+            <span class="promo-tag">SPONSOROWANE</span>
+          </div>
+          <div class="promoted-grid" id="promoted-tiles-grid">
+            <!-- Rendered by browser.js -->
+          </div>
+        </section>
+
+        <!-- VIP TURBO Status Card (Shown ONLY when state.isPremium === true) -->
+        <section class="vip-turbo-panel hidden" id="vip-turbo-panel">
+          <div class="vip-turbo-icon"><i data-icon="crown" data-size="24"></i></div>
+          <div class="vip-turbo-copy">
+            <h3>TRYB VIP TURBO AKTYWNY</h3>
+            <p>Wszystkie banery reklamowe, kafelki sponsorowane oraz kolejki SpeedThrottle zostały całkowicie usunięte. Korzystasz z pełnej prędkości ZSA Net 8.0.</p>
+          </div>
+          <span class="vip-turbo-badge">ZERO REKLAM</span>
+        </section>
+      </main>
+
+      <!-- Right Sponsor Card (Free Tier Only) -->
+      <aside class="sponsor-column free-only" id="sponsor-slot-right" aria-label="Sponsor ZSA">
+        <!-- Populated by browser.js from ad_slots or defaults -->
+      </aside>
+    </div>
+
+    <!-- Copy Toast -->
+    <div class="portal-toast" id="portal-toast">Skopiowano kod promocyjny ZSA2026!</div>
+  </div>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="browser.js"></script>
+</body>
+</html>

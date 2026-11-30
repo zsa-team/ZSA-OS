@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA OS 9.0 — Panel Administratora &amp; Kontrola Floty</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="zsa-admin-body">
+  <!-- =========================================================================
+       VIEW 1: 2FA LOGIN GATE (shown when !state.isAdminSessionActive)
+       NEVER embeds any TOTP secret or QR code in frontend!
+       ========================================================================= -->
+  <div id="admin-login-view" class="admin-login-screen">
+    <div class="admin-login-card">
+      <div class="admin-login-top">
+        <div class="admin-shield-badge">
+          <i data-icon="shield" data-size="28"></i>
+        </div>
+        <div class="admin-eyebrow">ZSA OS 9.0 • STREFA ADMINISTRATORA</div>
+        <h1>Weryfikacja 2FA Administratora</h1>
+        <p class="admin-login-sub">
+          Wpisz 6-cyfrowy jednorazowy kod z aplikacji <strong>Google Authenticator</strong>.
+          Sesja administratora działa wyłącznie w pamięci RAM i wygasa automatycznie po 15 minutach.
+        </p>
+      </div>
+
+      <form id="admin-login-form" class="admin-login-form" autocomplete="off">
+        <label class="admin-field-label" for="admin-totp-input">Kod Google Authenticator (6 cyfr)</label>
+        <div class="totp-input-wrap">
+          <input
+            id="admin-totp-input"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            placeholder="000000"
+            class="totp-code-input tabular-nums"
+            autocomplete="one-time-code"
+            autofocus
+          >
+        </div>
+
+        <div id="admin-auth-feedback" class="admin-auth-feedback" style="display: none;" role="alert"></div>
+
+        <button id="btn-admin-login-submit" type="submit" class="zsa-btn zsa-btn-primary admin-login-btn">
+          <i data-icon="lock" data-size="16"></i>
+          <span>Zaloguj do Panelu Admina</span>
+        </button>
+      </form>
+
+      <div class="admin-login-footer">
+        <div class="admin-sec-pill">
+          <i data-icon="shield-check" data-size="14"></i>
+          <span>Ochrona anty-replay &amp; limit 5 prób / 15 min (Cloudflare Worker)</span>
+        </div>
+        <button id="btn-gate-close" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+          <i data-icon="x" data-size="14"></i>
+          <span>Zamknij okno</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       VIEW 2: AUTHENTICATED ADMIN PANEL (shown when state.isAdminSessionActive)
+       ========================================================================= -->
+  <div id="admin-panel-view" class="admin-shell" style="display: none;">
+    <!-- TOP BAR -->
+    <header class="admin-topbar">
+      <div class="admin-topbar-brand">
+        <div class="admin-brand-icon">
+          <i data-icon="shield" data-size="18"></i>
+        </div>
+        <div>
+          <div class="admin-brand-title">ZSA OS 9.0 — Panel Administratora</div>
+          <div class="admin-brand-sub">AT MANS Łomża • Kontrola Floty &amp; Podpisane Pakiety ECDSA</div>
+        </div>
+      </div>
+
+      <div class="admin-topbar-right">
+        <div id="admin-countdown-badge" class="admin-countdown-badge tabular-nums" title="Pozostały czas sesji administratora (RAM)">
+          <i data-icon="clock" data-size="14"></i>
+          <span>Sesja: <strong id="admin-countdown-text">15:00</strong></span>
+        </div>
+        <button id="btn-admin-logout" type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm">
+          <i data-icon="lock" data-size="14"></i>
+          <span>Wyloguj admina</span>
+        </button>
+        <button id="btn-admin-close" type="button" class="admin-icon-btn" title="Zamknij okno" aria-label="Zamknij">
+          <i data-icon="x" data-size="16"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ULTRA TEMP NOTICE BANNER -->
+    <div class="admin-ultra-notice">
+      <i data-icon="crown" data-size="15"></i>
+      <span><strong>Tryb ULTRA aktywny tymczasowo</strong> — automatyczne wylogowanie po 15 min lub blokadzie/wyłączeniu PC. Stan nie jest zapisywany na dysku.</span>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="admin-tabs-bar" role="tablist">
+      <button type="button" class="admin-tab-btn active" data-admin-tab="fleet" role="tab" aria-selected="true">
+        <i data-icon="monitor" data-size="15"></i>
+        <span>Użytkownicy online (Flota)</span>
+        <span id="fleet-online-pill" class="admin-tab-pill tabular-nums">0 online</span>
+      </button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="grants" role="tab" aria-selected="false">
+        <i data-icon="key" data-size="15"></i>
+        <span>Wydaj pakiet / subskrypcję (ECDSA)</span>
+      </button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="system" role="tab" aria-selected="false">
+        <i data-icon="settings" data-size="15"></i>
+        <span>System lokalny &amp; Bezpieczeństwo</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="admin-content">
+      <!-- =====================================================================
+           TAB 1: UŻYTKOWNICY ONLINE (FLEET)
+           ===================================================================== -->
+      <section id="admin-tab-fleet" class="admin-pane active">
+        <div class="fleet-toolbar">
+          <div class="fleet-stats-strip tabular-nums">
+            <div class="fleet-stat-chip online">
+              <span class="dot"></span>
+              <span>Online: <strong id="fleet-stat-online">0</strong></span>
+            </div>
+            <div class="fleet-stat-chip">
+              <span>Wszystkie PC: <strong id="fleet-stat-total">0</strong></span>
+            </div>
+            <div class="fleet-stat-chip target">
+              <i data-icon="zap" data-size="13"></i>
+              <span>Cel komend: <strong id="fleet-selected-target-label">WSZYSTKIE PC (ALL)</strong></span>
+            </div>
+          </div>
+
+          <div class="fleet-toolbar-actions">
+            <input id="fleet-search-input" type="text" class="admin-input admin-input-sm" placeholder="Szukaj komputera lub ucznia...">
+            <button id="btn-fleet-select-all" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+              <i data-icon="globe" data-size="14"></i>
+              <span>Cel: ALL PCs</span>
+            </button>
+            <button id="btn-fleet-refresh" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+              <i data-icon="refresh" data-size="14"></i>
+              <span>Odśwież flotę</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="fleet-layout">
+          <!-- LEFT: LIVE DEVICES TABLE -->
+          <div class="admin-card fleet-table-card">
+            <div class="admin-card-head">
+              <h3><i data-icon="monitor" data-size="15"></i> Stanowiska ZSA OS w sieci</h3>
+              <span id="fleet-last-updated" class="admin-muted tabular-nums">Oczekiwanie na dane...</span>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Komputer</th>
+                    <th>Uczeń</th>
+                    <th>Aktywna app</th>
+                    <th>Plan</th>
+                    <th>Pkt</th>
+                    <th>Strajki</th>
+                    <th>Akcja</th>
+                  </tr>
+                </thead>
+                <tbody id="fleet-devices-tbody">
+                  <tr>
+                    <td colspan="8" class="admin-empty-cell">Kliknij „Odśwież flotę”, aby pobrać listę stanowisk online.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- RIGHT: COMMAND CENTER (PER-PC / ALL-PCs) -->
+          <div class="fleet-actions-col">
+            <!-- 1. TROLLING (12 v8 trolls) -->
+            <div class="admin-card">
+              <div class="admin-card-head">
+                <h3><i data-icon="flame" data-size="15"></i> Trolling zdalny (12 trybów v8)</h3>
+              </div>
+              <div class="admin-form-row">
+                <select id="cmd-troll-select" class="admin-select"></select>
+                <button id="btn-cmd-troll" type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm">
+                  <i data-icon="flame" data-size="14"></i>
+                  <span>Wyślij troll</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. POMOC / POWIADOMIENIE -->
+            <div class="admin-card">
+              <div class="admin-card-head">
+                <h3><i data-icon="message" data-size="15"></i> Pomoc / Powiadomienie na ekran</h3>
+              </div>
+              <div class="admin-form-stack">
+                <input id="cmd-msg-text" type="text" class="admin-input" placeholder="Wpisz treść komunikatu dla ucznia lub całej pracowni...">
+                <div class="admin-btn-row">
+                  <button id="btn-cmd-message" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+                    <i data-icon="bell" data-size="14"></i>
+                    <span>Wyślij powiadomienie</span>
+                  </button>
+                  <button id="btn-cmd-help" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                    <i data-icon="shield-check" data-size="14"></i>
+                    <span>Wyślij pomoc (admin_help)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. OTWÓRZ APLIKACJĘ / URL -->
+            <div class="admin-card">
+              <div class="admin-card-head">
+                <h3><i data-icon="external-link" data-size="15"></i> Otwórz aplikację lub URL</h3>
+              </div>
+              <div class="admin-form-stack">
+                <div class="admin-form-row">
+                  <select id="cmd-open-preset" class="admin-select">
+                    <option value="exam">Egzamin (exam)</option>
+                    <option value="schedule">Plan lekcji (schedule)</option>
+                    <option value="flashcards">Fiszkownik INF.03 (flashcards)</option>
+                    <option value="market">ZSA Market (market)</option>
+                    <option value="librus">Librus Synergia (librus)</option>
+                    <option value="custom">Własny adres https://...</option>
+                  </select>
+                  <button id="btn-cmd-open" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+                    <i data-icon="play" data-size="14"></i>
+                    <span>Otwórz</span>
+                  </button>
+                </div>
+                <input id="cmd-open-url" type="url" class="admin-input" placeholder="https://..." style="display: none;">
+              </div>
+            </div>
+
+            <!-- 4. ZEZWÓL (WSZYSTKO OK) + REKLAMA + OTA -->
+            <div class="admin-card">
+              <div class="admin-card-head">
+                <h3><i data-icon="check-circle" data-size="15"></i> Zezwól (Wszystko OK) &amp; Szybkie akcje</h3>
+              </div>
+              <div class="admin-allow-row">
+                <button type="button" class="zsa-btn zsa-btn-success zsa-btn-sm btn-cmd-allow" data-minutes="15">
+                  <i data-icon="check" data-size="13"></i>
+                  <span>Zezwól 15 min</span>
+                </button>
+                <button type="button" class="zsa-btn zsa-btn-success zsa-btn-sm btn-cmd-allow" data-minutes="30">
+                  <i data-icon="check" data-size="13"></i>
+                  <span>Zezwól 30 min</span>
+                </button>
+                <button type="button" class="zsa-btn zsa-btn-success zsa-btn-sm btn-cmd-allow" data-minutes="45">
+                  <i data-icon="check" data-size="13"></i>
+                  <span>Zezwól 45 min</span>
+                </button>
+              </div>
+              <div class="admin-btn-row" style="margin-top: 10px;">
+                <button id="btn-cmd-ad" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                  <i data-icon="tv" data-size="14"></i>
+                  <span>Wyświetl reklamę</span>
+                </button>
+                <button id="btn-cmd-ota" type="button" class="zsa-btn zsa-btn-gold zsa-btn-sm">
+                  <i data-icon="download" data-size="14"></i>
+                  <span>Wymuś aktualizację OTA</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 2: WYDAJ PAKIET / SUBSKRYPCJĘ (ECDSA-SIGNED GRANT)
+           ===================================================================== -->
+      <section id="admin-tab-grants" class="admin-pane">
+        <div class="ecdsa-info-banner">
+          <div class="ecdsa-icon">
+            <i data-icon="shield-check" data-size="22"></i>
+          </div>
+          <div>
+            <h3>Kryptograficzne podpisywanie pakietów ECDSA P-256 (Cloudflare Workers)</h3>
+            <p>
+              Każdy pakiet wydany z tego formularza jest podpisywany kluczem prywatnym <strong>ECDSA P-256 (SHA-256)</strong>
+              na serwerze Cloudflare i weryfikowany lokalnie przez <code>LicenseService</code> z ochroną anty-replay (<code>AppliedGrantIds</code>).
+              Uczniowie nie mogą sfałszować ani powtórnie użyć żadnego pakietu — nawet po edycji plików lokalnych.
+            </p>
+          </div>
+        </div>
+
+        <div class="grant-grid">
+          <form id="admin-grant-form" class="admin-card grant-form-card">
+            <div class="admin-card-head">
+              <h3><i data-icon="gift" data-size="15"></i> Formularz wydania podpisanego pakietu</h3>
+            </div>
+
+            <div class="grant-fields">
+              <label class="admin-field">
+                <span>Komputer docelowy (Device ID lub ALL)</span>
+                <select id="grant-target-select" class="admin-select">
+                  <option value="ALL">WSZYSTKIE KOMPUTERY (ALL)</option>
+                </select>
+              </label>
+
+              <label class="admin-field">
+                <span>Typ pakietu (grantType)</span>
+                <select id="grant-type-select" class="admin-select">
+                  <option value="monthly">PREMIUM Miesięczny (monthly)</option>
+                  <option value="annual">PREMIUM Roczny (annual)</option>
+                  <option value="ultra_monthly">ZSA ULTRA Miesięczny (ultra_monthly)</option>
+                  <option value="ultra_annual">ZSA ULTRA Roczny (ultra_annual)</option>
+                  <option value="troll_one">Kredyt Trolling 1 PC (troll_one)</option>
+                  <option value="troll_all">Kredyt Trolling ALL PCs (troll_all)</option>
+                  <option value="coins">ZSA Coins (coins)</option>
+                  <option value="ai_pass">Przepustka AI (ai_pass)</option>
+                  <option value="games_pass">Przepustka Gry (games_pass)</option>
+                </select>
+              </label>
+
+              <label class="admin-field">
+                <span>Ilość (amount — np. 500 dla Coins, 1 dla subskrypcji)</span>
+                <input id="grant-amount-input" type="number" min="1" max="100000" value="1" class="admin-input tabular-nums">
+              </label>
+
+              <label class="admin-field">
+                <span>Czas trwania (durationMinutes)</span>
+                <select id="grant-duration-select" class="admin-select tabular-nums">
+                  <option value="15">15 minut (15)</option>
+                  <option value="60">1 godzina (60)</option>
+                  <option value="1440">1 dzień (1440)</option>
+                  <option value="10080">7 dni (10080)</option>
+                  <option value="43200" selected>30 dni (43200)</option>
+                </select>
+              </label>
+
+              <label class="admin-field grant-field-full">
+                <span>Powód wydania (widoczny w historii zakupów ucznia)</span>
+                <input id="grant-reason-input" type="text" class="admin-input" placeholder="np. Nagroda za projekt INF.03 / Konkurs AT MANS" value="Pakiet administracyjny ZSA OS">
+              </label>
+            </div>
+
+            <div class="grant-submit-row">
+              <button id="btn-grant-submit" type="submit" class="zsa-btn zsa-btn-gold">
+                <i data-icon="key" data-size="15"></i>
+                <span>Podpisz ECDSA i wyślij pakiet</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- RECENT ADMIN LOG -->
+          <div class="admin-card grant-log-card">
+            <div class="admin-card-head">
+              <h3><i data-icon="activity" data-size="15"></i> Dziennik operacji sesji</h3>
+              <button id="btn-clear-log" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">Wyczyść</button>
+            </div>
+            <div id="admin-activity-log" class="admin-activity-log">
+              <div class="admin-log-empty">Brak wykonanych operacji w tej sesji.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 3: SYSTEM LOKALNY & BEZPIECZEŃSTWO
+           ===================================================================== -->
+      <section id="admin-tab-system" class="admin-pane">
+        <div class="system-actions-grid">
+          <div class="admin-card sys-action-card">
+            <div class="sys-action-icon orange"><i data-icon="monitor" data-size="22"></i></div>
+            <h4>Wyjdź do Windowsa</h4>
+            <p>Bezpiecznie zamyka nakładkę ZSA OS 9.0 i przywraca standardowy pulpit Explorer na tym stanowisku.</p>
+            <button id="btn-sys-exit-windows" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+              <i data-icon="external-link" data-size="14"></i>
+              <span>Wyjdź do Windowsa</span>
+            </button>
+          </div>
+
+          <div class="admin-card sys-action-card">
+            <div class="sys-action-icon danger"><i data-icon="trash" data-size="22"></i></div>
+            <h4>Uruchom deinstalator (Przywróć Windows)</h4>
+            <p>Uruchamia <code>ZSA_OS_Uninstaller.exe</code> w celu usunięcia harmonogramów, autostartu i pełnego przywrócenia Windows.</p>
+            <button id="btn-sys-uninstaller" type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm">
+              <i data-icon="shield-alert" data-size="14"></i>
+              <span>Uruchom deinstalator</span>
+            </button>
+          </div>
+
+          <div class="admin-card sys-action-card">
+            <div class="sys-action-icon gold"><i data-icon="download" data-size="22"></i></div>
+            <h4>Aktualizacja GitHub OTA</h4>
+            <p>Sprawdza najnowsze wydanie ZSA OS na GitHub Releases i weryfikuje podpis SHA-256 paczki aktualizacyjnej.</p>
+            <button id="btn-sys-check-ota" type="button" class="zsa-btn zsa-btn-gold zsa-btn-sm">
+              <i data-icon="refresh" data-size="14"></i>
+              <span>Sprawdź aktualizację GitHub OTA teraz</span>
+            </button>
+          </div>
+
+          <div class="admin-card sys-action-card">
+            <div class="sys-action-icon info"><i data-icon="shield" data-size="22"></i></div>
+            <h4>Cichy panel nauczyciela (/teacher)</h4>
+            <p>Otwiera webowy dashboard Veyon / Teacher Alerts na Cloudflare Worker (PIN nauczyciela lub TOTP Admina).</p>
+            <button id="btn-sys-open-teacher" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+              <i data-icon="external-link" data-size="14"></i>
+              <span>Otwórz cichy panel nauczyciela (/teacher)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SETTINGS FORM -->
+        <form id="admin-settings-form" class="admin-card sys-settings-card">
+          <div class="admin-card-head">
+            <h3><i data-icon="sliders" data-size="15"></i> Konfiguracja OTA &amp; Cichego Panelu Nauczyciela</h3>
+          </div>
+
+          <div class="sys-settings-grid">
+            <label class="admin-field">
+              <span>Repozytorium GitHub OTA (<code>GitHubRepo</code>)</span>
+              <input id="set-github-repo" type="text" class="admin-input" placeholder="np. owner/zsa-os">
+            </label>
+
+            <label class="admin-field">
+              <span>Hasło zezwolenia Veyon (<code>VeyonApprovalKeyword</code>)</span>
+              <input id="set-veyon-keyword" type="text" class="admin-input" placeholder="np. Wszystko OK">
+            </label>
+
+            <label class="admin-field sys-field-full">
+              <span>Webhook nauczyciela / alertów (<code>TeacherWebhookUrl</code>)</span>
+              <input id="set-teacher-webhook" type="url" class="admin-input" placeholder="https://zsa-os-billing-v8.danyulya2009.workers.dev/api/teacher/alert">
+            </label>
+          </div>
+
+          <div class="sys-settings-footer">
+            <span class="admin-muted">Zmiany zapisywane są natychmiast w konfiguracji lokalnej ZSA OS 9.0.</span>
+            <button id="btn-sys-save-settings" type="submit" class="zsa-btn zsa-btn-primary">
+              <i data-icon="check" data-size="15"></i>
+              <span>Zapisz ustawienia bezpieczeństwa</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="admin-toast-container" class="admin-toast-container"></div>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="../shared/zsa-icons.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

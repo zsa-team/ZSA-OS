@@ -1,0 +1,33 @@
+<Window x:Class="ZsaOs.Shell.Windows.TrollOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="ZSA Trolling Engine 8.0"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowState="Maximized"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="#070E25">
+    <Grid>
+        <wv2:WebView2 x:Name="TrollWebView" />
+
+        <Border x:Name="AltF4Toast"
+                Visibility="Collapsed"
+                VerticalAlignment="Top"
+                HorizontalAlignment="Center"
+                Margin="0,56,0,0"
+                Padding="14,7"
+                CornerRadius="8"
+                Background="#E81E1117"
+                BorderBrush="#F43F5E"
+                BorderThickness="1">
+            <TextBlock x:Name="AltF4ToastText"
+                       Text="ALT+F4 zablokowane! Odblokuj w ZSA Premium (-40% rocznie)."
+                       Foreground="#FFE4E6"
+                       FontFamily="Segoe UI"
+                       FontSize="12"
+                       FontWeight="SemiBold" />
+        </Border>
+    </Grid>
+</Window>

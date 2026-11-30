@@ -1,0 +1,226 @@
+/* ==========================================================================
+   ZSA OS 8.0 — 10-Min 33.3% Reboot Coin-Flip (coinflip.css)
+   Dramatic 3D CSS spinning coin (Crimson Skull vs Emerald Shield)
+   ========================================================================== */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #1A1F33 0%, #090C13 65%, #04060B 100%);
+  color: var(--zsa-text);
+  font-family: var(--zsa-font);
+}
+
+.coin-stage {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.coin-card {
+  width: 100%;
+  max-width: 540px;
+  background: var(--zsa-surface);
+  border: 1px solid rgba(234, 179, 8, 0.34);
+  border-radius: 18px;
+  padding: 26px 28px;
+  text-align: center;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.coin-card.outcome-reboot {
+  border-color: rgba(239, 68, 68, 0.8);
+  box-shadow: 0 24px 72px rgba(220, 38, 38, 0.35);
+}
+
+.coin-card.outcome-safe {
+  border-color: rgba(34, 197, 94, 0.72);
+  box-shadow: 0 24px 72px rgba(22, 163, 74, 0.28);
+}
+
+.coin-kicker {
+  display: block;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--zsa-gold-light);
+  margin-bottom: 4px;
+}
+
+.coin-title {
+  font-size: 1.42rem;
+  font-weight: 800;
+  color: var(--zsa-text);
+  margin-bottom: 6px;
+}
+
+.coin-sub {
+  font-size: 0.84rem;
+  color: var(--zsa-text-muted);
+  line-height: 1.42;
+}
+
+.coin-sub strong {
+  color: #FCA5A5;
+}
+
+.flip-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #FCA5A5;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.flip-progress-pill.hidden {
+  display: none;
+}
+
+/* ==================== 3D SPINNING COIN ==================== */
+.coin-3d-viewport {
+  width: 210px;
+  height: 210px;
+  perspective: 1100px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+.coin-3d-shadow {
+  position: absolute;
+  bottom: -14px;
+  width: 140px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, transparent 72%);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.coin-3d {
+  width: 192px;
+  height: 192px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg) rotateX(8deg);
+  transition: transform 2.4s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px;
+  box-shadow:
+    inset 0 4px 16px rgba(255, 255, 255, 0.24),
+    inset 0 -8px 20px rgba(0, 0, 0, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.coin-front {
+  background: radial-gradient(circle at 30% 25%, #22C55E 0%, #15803D 52%, #052E16 100%);
+  border: 5px solid #EAB308;
+  transform: rotateY(0deg);
+}
+
+.coin-back {
+  background: radial-gradient(circle at 30% 25%, #EF4444 0%, #991B1B 52%, #450A0A 100%);
+  border: 5px solid #F59E0B;
+  transform: rotateY(180deg);
+}
+
+.coin-rim {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px dashed rgba(254, 240, 138, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px;
+}
+
+.coin-icon-svg {
+  color: #FEF9C3;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.coin-face-label {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #FFFFFF;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.coin-face-sub {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FEF08A;
+}
+
+/* Verdict Box */
+.verdict-box {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--zsa-chrome);
+  border: 1px solid var(--zsa-border);
+}
+
+.verdict-status {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--zsa-gold-light);
+  margin-bottom: 4px;
+}
+
+.coin-card.outcome-reboot .verdict-status {
+  color: #F87171;
+}
+
+.coin-card.outcome-safe .verdict-status {
+  color: #4ADE80;
+}
+
+.verdict-detail {
+  font-size: 0.8rem;
+  color: var(--zsa-text-muted);
+}
+
+.coin-footer {
+  width: 100%;
+}
+
+.btn-disable-coinflip {
+  width: 100%;
+  padding: 11px 16px;
+}

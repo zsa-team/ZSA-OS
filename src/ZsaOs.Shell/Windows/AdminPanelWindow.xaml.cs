@@ -1,0 +1,544 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Input;
+using ZsaOs.Core.Models;
+using ZsaOs.Core.Services;
+using ZsaOs.Shell.Infrastructure;
+
+namespace ZsaOs.Shell.Windows;
+
+/// <summary>
+/// ZSA OS 9.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants).
+/// Hosts wwwroot/admin/index.html inside WebView2.
+/// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
+/// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.
+/// </summary>
+public partial class AdminPanelWindow : Window
+{
+    private static readonly HttpClient SharedHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(12)
+    };
+
+    private readonly EconomyService _economy;
+    private readonly Func<ZsaStateSnapshot> _getSnapshot;
+    private readonly Func<string?> _getAdminToken;
+    private readonly Action<string?> _setAdminToken;
+    private readonly Action _onStateChanged;
+    private readonly Action _onExitWindows;
+    private readonly Action _onLaunchUninstaller;
+    private readonly Action _onCheckOta;
+    private readonly Action<string> _onOpenExternalUrl;
+    private readonly Action<JsonElement> _onSaveAdminSettings;
+
+    private bool _ready;
+    private bool _initializing;
+
+    public AdminPanelWindow(
+        EconomyService economy,
+        Func<ZsaStateSnapshot> getSnapshot,
+        Func<string?> getAdminToken,
+        Action<string?> setAdminToken,
+        Action onStateChanged,
+        Action onExitWindows,
+        Action onLaunchUninstaller,
+        Action onCheckOta,
+        Action<string> onOpenExternalUrl,
+        Action<JsonElement> onSaveAdminSettings)
+    {
+        InitializeComponent();
+
+        _economy = economy;
+        _getSnapshot = getSnapshot;
+        _getAdminToken = getAdminToken;
+        _setAdminToken = setAdminToken;
+        _onStateChanged = onStateChanged;
+        _onExitWindows = onExitWindows;
+        _onLaunchUninstaller = onLaunchUninstaller;
+        _onCheckOta = onCheckOta;
+        _onOpenExternalUrl = onOpenExternalUrl;
+        _onSaveAdminSettings = onSaveAdminSettings;
+
+        // Allowed to close normally via close button or Esc
+        WindowLockHelper.AttachAltF4Blocker(this, allowCloseCheck: () => true);
+
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
+
+        Loaded += async (_, _) => await InitWebViewAsync();
+    }
+
+    private async Task InitWebViewAsync()
+    {
+        if (_initializing || _ready) return;
+        _initializing = true;
+
+        try
+        {
+            await WebViewHostHelper.InitializeAsync(
+                WebView,
+                "admin/index.html",
+                msg => _ = HandleAdminBridgeMessageAsync(msg),
+                transparentBackground: false,
+                onNavigationCompleted: () =>
+                {
+                    _ready = true;
+                    LoadingOverlay.Visibility = Visibility.Collapsed;
+                    PushState(_getSnapshot());
+                    if (_economy.IsAdminSessionActive && !string.IsNullOrWhiteSpace(_getAdminToken()))
+                    {
+                        _ = RefreshDevicesAsync();
+                    }
+                });
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogError("AdminPanel", "Błąd inicjalizacji WebView2 dla AdminPanelWindow.", ex);
+            LoadingOverlay.Visibility = Visibility.Collapsed;
+        }
+        finally
+        {
+            _initializing = false;
+        }
+    }
+
+    public void PushState(ZsaStateSnapshot snapshot)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "state_update", WebViewHostHelper.BuildFrontendStatePayload(snapshot)));
+    }
+
+    public void PushToast(string message, bool isError = false)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "toast", new { message, isError }));
+    }
+
+    private string GetBillingBaseUrl()
+    {
+        var url = _getSnapshot().Settings.BillingServerUrl;
+        return string.IsNullOrWhiteSpace(url)
+            ? "https://zsa-os-billing-v8.danyulya2009.workers.dev"
+            : url.Trim().TrimEnd('/');
+    }
+
+    private async Task HandleAdminBridgeMessageAsync(BridgeIncomingMessage msg)
+    {
+        try
+        {
+            switch (msg.Type.Trim().ToLowerInvariant())
+            {
+                case "get_state":
+                    PushState(_getSnapshot());
+                    break;
+
+                case "close_window":
+                    _ = Dispatcher.BeginInvoke(Close);
+                    break;
+
+                case "admin_login":
+                {
+                    string code = WebViewHostHelper.GetString(msg.Payload, "code").Trim();
+                    await HandleAdminLoginAsync(code);
+                    break;
+                }
+
+                case "admin_logout":
+                    await HandleAdminLogoutAsync();
+                    break;
+
+                case "admin_refresh_devices":
+                    await RefreshDevicesAsync();
+                    break;
+
+                case "admin_send_command":
+                    await HandleAdminSendCommandAsync(msg.Payload);
+                    break;
+
+                case "admin_grant":
+                    await HandleAdminGrantAsync(msg.Payload);
+                    break;
+
+                case "admin_exit_windows":
+                    if (EnsureAdminAuthorized("Wyjście do Windowsa"))
+                    {
+                        _ = Dispatcher.BeginInvoke(_onExitWindows);
+                    }
+                    break;
+
+                case "admin_launch_uninstaller":
+                    if (EnsureAdminAuthorized("Uruchomienie deinstalatora"))
+                    {
+                        _ = Dispatcher.BeginInvoke(_onLaunchUninstaller);
+                    }
+                    break;
+
+                case "admin_check_ota":
+                    if (EnsureAdminAuthorized("Sprawdzanie aktualizacji OTA"))
+                    {
+                        _ = Dispatcher.BeginInvoke(_onCheckOta);
+                    }
+                    break;
+
+                case "admin_save_settings":
+                    if (EnsureAdminAuthorized("Zapis ustawień administratora"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            _onSaveAdminSettings(msg.Payload);
+                            PushState(_getSnapshot());
+                        });
+                    }
+                    break;
+
+                case "open_external_url":
+                {
+                    string url = WebViewHostHelper.GetString(msg.Payload, "url");
+                    if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        _ = Dispatcher.BeginInvoke(() => _onOpenExternalUrl(url));
+                    }
+                    break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", $"Błąd obsługi wiadomości bridge '{msg.Type}'.", ex);
+            PushToast($"Błąd operacji administratora: {ex.Message}", isError: true);
+        }
+    }
+
+    private bool EnsureAdminAuthorized(string actionLabel)
+    {
+        if (_economy.IsAdminSessionActive && !string.IsNullOrWhiteSpace(_getAdminToken()))
+        {
+            return true;
+        }
+
+        PushToast($"{actionLabel} wymaga aktywnej sesji 2FA administratora.", isError: true);
+        return false;
+    }
+
+    private async Task HandleAdminLoginAsync(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || code.Length != 6)
+        {
+            PostAuthResult(false, null, "Wpisz 6-cyfrowy kod z Google Authenticator.");
+            return;
+        }
+
+        try
+        {
+            var baseUrl = GetBillingBaseUrl();
+            var reqJson = JsonSerializer.Serialize(new { code }, ZsaJsonOptions.Default);
+            using var content = new StringContent(reqJson, Encoding.UTF8, "application/json");
+            using var resp = await SharedHttp.PostAsync($"{baseUrl}/api/admin/login", content).ConfigureAwait(false);
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+            var root = doc.RootElement;
+
+            bool ok = resp.IsSuccessStatusCode &&
+                      root.TryGetProperty("ok", out var okProp) &&
+                      okProp.ValueKind == JsonValueKind.True;
+
+            if (!ok)
+            {
+                string errMsg = root.TryGetProperty("error", out var errProp) && errProp.ValueKind == JsonValueKind.String
+                    ? errProp.GetString() ?? "Nieprawidłowy kod 2FA."
+                    : $"Błąd logowania 2FA (HTTP {(int)resp.StatusCode}).";
+                PostAuthResult(false, null, errMsg);
+                return;
+            }
+
+            string token = root.TryGetProperty("token", out var tokProp) && tokProp.ValueKind == JsonValueKind.String
+                ? tokProp.GetString() ?? string.Empty
+                : string.Empty;
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                PostAuthResult(false, null, "Serwer nie zwrócił tokena sesji administratora.");
+                return;
+            }
+
+            DateTimeOffset expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+            if (root.TryGetProperty("expiresAtUtc", out var expProp) &&
+                expProp.ValueKind == JsonValueKind.String &&
+                DateTimeOffset.TryParse(expProp.GetString(), out var parsedExp))
+            {
+                // Enforce strict maximum 15-minute admin session ceiling
+                var maxCeiling = DateTimeOffset.UtcNow.AddMinutes(15);
+                expiresAt = parsedExp < maxCeiling ? parsedExp : maxCeiling;
+            }
+
+            _setAdminToken(token);
+            _economy.ActivateAdminSession(expiresAt);
+
+            ZsaLogger.LogInfo("AdminPanel", $"Zalogowano administratora 2FA (sesja RAM wygasa {expiresAt:HH:mm:ss}Z).");
+
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                _onStateChanged();
+                PostAuthResult(true, expiresAt, "Zalogowano jako Administrator (Tryb ULTRA 15 min).");
+            });
+
+            await RefreshDevicesAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", "Błąd logowania 2FA administratora.", ex);
+            PostAuthResult(false, null, $"Błąd połączenia z serwerem 2FA: {ex.Message}");
+        }
+    }
+
+    private async Task HandleAdminLogoutAsync()
+    {
+        var token = _getAdminToken();
+        _setAdminToken(null);
+        _economy.RevokeAdminSession();
+
+        // Best-effort remote token revocation
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            try
+            {
+                var baseUrl = GetBillingBaseUrl();
+                using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/admin/logout");
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var _ = await SharedHttp.SendAsync(req).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best effort only; local RAM session is already revoked
+            }
+        }
+
+        ZsaLogger.LogInfo("AdminPanel", "Wylogowano administratora i wyczyszczono token RAM.");
+
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            _onStateChanged();
+            Close();
+        });
+    }
+
+    private async Task RefreshDevicesAsync()
+    {
+        var token = _getAdminToken();
+        if (string.IsNullOrWhiteSpace(token) || !_economy.IsAdminSessionActive)
+        {
+            return;
+        }
+
+        try
+        {
+            var baseUrl = GetBillingBaseUrl();
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/admin/devices");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var resp = await SharedHttp.SendAsync(req).ConfigureAwait(false);
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _setAdminToken(null);
+                _economy.RevokeAdminSession();
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    _onStateChanged();
+                    PostAuthResult(false, null, "Sesja administratora wygasła. Zaloguj się ponownie.");
+                });
+                return;
+            }
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                PushToast($"Nie udało się pobrać listy stanowisk (HTTP {(int)resp.StatusCode}).", isError: true);
+                return;
+            }
+
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+            var clonedRoot = doc.RootElement.Clone();
+
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                if (!_ready) return;
+                // Push both event names for maximum compatibility with admin.js
+                WebViewHostHelper.PostMessage(WebView, "admin_devices_data", clonedRoot);
+                WebViewHostHelper.PostMessage(WebView, "admin_devices_update", clonedRoot);
+            });
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", "Błąd pobierania listy urządzeń floty.", ex);
+            PushToast($"Błąd sieci przy pobieraniu floty: {ex.Message}", isError: true);
+        }
+    }
+
+    private async Task HandleAdminSendCommandAsync(JsonElement payload)
+    {
+        var token = _getAdminToken();
+        if (string.IsNullOrWhiteSpace(token) || !_economy.IsAdminSessionActive)
+        {
+            PostCommandResult(false, "Brak aktywnej sesji administratora 2FA.");
+            return;
+        }
+
+        try
+        {
+            string targetDeviceId = WebViewHostHelper.GetString(payload, "targetDeviceId", "ALL");
+            string commandType = WebViewHostHelper.GetString(payload, "commandType");
+            object cmdPayload = payload.TryGetProperty("payload", out var nested) ? nested.Clone() : new { };
+
+            var baseUrl = GetBillingBaseUrl();
+            var bodyJson = JsonSerializer.Serialize(new
+            {
+                targetDeviceId,
+                commandType,
+                payload = cmdPayload
+            }, ZsaJsonOptions.Default);
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/admin/command");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            req.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+
+            using var resp = await SharedHttp.SendAsync(req).ConfigureAwait(false);
+            var respText = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (resp.IsSuccessStatusCode)
+            {
+                PostCommandResult(true, $"Komenda '{commandType}' wysłana do {targetDeviceId}.");
+            }
+            else
+            {
+                PostCommandResult(false, $"Serwer odrzucił komendę (HTTP {(int)resp.StatusCode}): {ExtractError(respText)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            PostCommandResult(false, $"Błąd wysyłania komendy: {ex.Message}");
+        }
+    }
+
+    private async Task HandleAdminGrantAsync(JsonElement payload)
+    {
+        var token = _getAdminToken();
+        if (string.IsNullOrWhiteSpace(token) || !_economy.IsAdminSessionActive)
+        {
+            PostGrantResult(false, "Brak aktywnej sesji administratora 2FA.");
+            return;
+        }
+
+        try
+        {
+            string targetDeviceId = WebViewHostHelper.GetString(payload, "targetDeviceId", "ALL");
+            string grantType = WebViewHostHelper.GetString(payload, "grantType", "monthly");
+            int amount = Math.Max(1, WebViewHostHelper.GetInt(payload, "amount", 1));
+            int durationMinutes = Math.Max(1, WebViewHostHelper.GetInt(payload, "durationMinutes", 43200));
+            string reason = WebViewHostHelper.GetString(payload, "reason", "Pakiet administracyjny ZSA OS");
+
+            var baseUrl = GetBillingBaseUrl();
+            var bodyJson = JsonSerializer.Serialize(new
+            {
+                targetDeviceId,
+                grantType,
+                amount,
+                durationMinutes,
+                reason
+            }, ZsaJsonOptions.Default);
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/admin/grant");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            req.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+
+            using var resp = await SharedHttp.SendAsync(req).ConfigureAwait(false);
+            var respText = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (resp.IsSuccessStatusCode)
+            {
+                PostGrantResult(true, $"Podpisany pakiet ECDSA '{grantType}' (x{amount}) wysłany do {targetDeviceId}.");
+            }
+            else
+            {
+                PostGrantResult(false, $"Serwer odrzucił grant (HTTP {(int)resp.StatusCode}): {ExtractError(respText)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            PostGrantResult(false, $"Błąd wydawania grantu ECDSA: {ex.Message}");
+        }
+    }
+
+    private void PostAuthResult(bool ok, DateTimeOffset? expiresAtUtc, string message)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_ready) return;
+            var iso = expiresAtUtc?.ToUniversalTime().ToString("O");
+            WebViewHostHelper.PostMessage(WebView, "admin_auth_result", new
+            {
+                ok,
+                success = ok,
+                expiresAtUtc = iso,
+                expiresAt = iso,
+                message
+            });
+        });
+    }
+
+    private void PostCommandResult(bool success, string message)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_ready) return;
+            WebViewHostHelper.PostMessage(WebView, "admin_command_result", new { success, ok = success, message });
+        });
+    }
+
+    private void PostGrantResult(bool success, string message)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_ready) return;
+            WebViewHostHelper.PostMessage(WebView, "admin_grant_result", new { success, ok = success, message });
+        });
+    }
+
+    private static string ExtractError(string rawJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(rawJson);
+            if (doc.RootElement.TryGetProperty("error", out var err) && err.ValueKind == JsonValueKind.String)
+            {
+                return err.GetString() ?? rawJson;
+            }
+        }
+        catch
+        {
+            // Ignore parse error
+        }
+        return rawJson.Length > 120 ? rawJson[..120] : rawJson;
+    }
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+}

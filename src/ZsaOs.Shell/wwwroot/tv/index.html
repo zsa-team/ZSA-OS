@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZSA 24 • AT MANS w Łomży • Telewizja Informacyjna Na Żywo</title>
+  <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <!-- ======================================================================
+       MAIN FULL-BLEED 16:9 BROADCAST STAGE (SAFE ABOVE 56PX TASKBAR ZONE)
+       ====================================================================== -->
+  <main class="broadcast-stage" id="broadcast-stage">
+    <div class="scene-viewport" id="scene-viewport">
+
+      <!-- ==================================================================
+           SCENE 1: STUDIO GŁÓWNE ZSA 24 (ŁOMŻA • AT MANS)
+           ================================================================== -->
+      <section class="tv-scene active" id="scene-studio" data-scene="studio">
+        <!-- 60fps Architectural Studio Background Canvas -->
+        <canvas class="scene-canvas" id="studio-canvas"></canvas>
+
+        <!-- Architectural Studio Depth Walls & Vertical Light Columns -->
+        <div class="studio-architecture" aria-hidden="true">
+          <div class="studio-col c1"></div>
+          <div class="studio-col c2"></div>
+          <div class="studio-col c3"></div>
+          <div class="studio-col c4"></div>
+          <div class="studio-horizon-band"></div>
+          <div class="studio-newsroom-glass">
+            <div class="newsroom-ribbon">ZSA 24 • SERWIS INFORMACYJNY • ZSA OS 8.0 • STUDIO GŁÓWNE ŁOMŻA AT MANS • TRANSMISJA HD</div>
+          </div>
+        </div>
+
+        <!-- Subtle Ken Burns Camera Layer -->
+        <div class="studio-camera-rig">
+          <!-- LEFT-CENTER: REFINED VECTOR NEWS ANCHOR -->
+          <div class="studio-anchor-wrap">
+            <svg class="anchor-svg expr-normal" id="studio-anchor-svg" viewBox="0 0 460 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="st-suit" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1E2B48"/>
+                  <stop offset="55%" stop-color="#10192D"/>
+                  <stop offset="100%" stop-color="#090F1E"/>
+                </linearGradient>
+                <linearGradient id="st-lapel" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#253659"/>
+                  <stop offset="100%" stop-color="#131E36"/>
+                </linearGradient>
+                <linearGradient id="st-tie" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F97316"/>
+                  <stop offset="100%" stop-color="#B9380C"/>
+                </linearGradient>
+                <linearGradient id="st-skin" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F3C9A8"/>
+                  <stop offset="100%" stop-color="#DCA37C"/>
+                </linearGradient>
+                <linearGradient id="st-hair" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#2C3444"/>
+                  <stop offset="100%" stop-color="#111622"/>
+                </linearGradient>
+                <linearGradient id="st-desk-top" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#182644"/>
+                  <stop offset="50%" stop-color="#243863"/>
+                  <stop offset="100%" stop-color="#14203A"/>
+                </linearGradient>
+                <linearGradient id="st-desk-front" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0E172C"/>
+                  <stop offset="100%" stop-color="#060B17"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Breathing Upper Body -->
+              <g class="anchor-body-group">
+                <!-- Shoulders & Tailored Suit Jacket -->
+                <path d="M98 378 C102 292 142 256 230 256 C318 256 358 292 362 378 Z" fill="url(#st-suit)" stroke="#293C64" stroke-width="1.5"/>
+                <!-- Subtle Shoulder Highlights -->
+                <path d="M126 286 C150 268 184 260 202 259" stroke="#3B5387" stroke-width="1.5" opacity="0.55" fill="none"/>
+                <path d="M334 286 C310 268 276 260 258 259" stroke="#3B5387" stroke-width="1.5" opacity="0.55" fill="none"/>
+                <!-- Crisp Newsroom White Shirt -->
+                <polygon points="198,256 230,334 262,256" fill="#F8FAFC"/>
+                <polygon points="198,256 218,274 205,279" fill="#E2E8F0"/>
+                <polygon points="262,256 242,274 255,279" fill="#E2E8F0"/>
+                <!-- Suit Lapels -->
+                <polygon points="192,256 230,338 170,318 180,264" fill="url(#st-lapel)" stroke="#334873" stroke-width="1"/>
+                <polygon points="268,256 230,338 290,318 280,264" fill="url(#st-lapel)" stroke="#334873" stroke-width="1"/>
+                <!-- Pocket Square -->
+                <polygon points="292,312 314,307 316,315 294,318" fill="#F8FAFC"/>
+                <!-- ZSA Orange Broadcast Tie -->
+                <polygon points="222,268 238,268 235,282 225,282" fill="#EA580C"/>
+                <polygon points="225,282 235,282 242,350 230,368 218,350" fill="url(#st-tie)"/>
+                <line x1="227" y1="286" x2="233" y2="286" stroke="#FDBA74" stroke-width="1.2" opacity="0.55"/>
+                <!-- Subtle Metallic Lapel Pin -->
+                <rect x="274" y="294" width="12" height="7" fill="#F97316"/>
+                <rect x="286" y="294" width="7" height="7" fill="#F8FAFC"/>
+                <!-- Broadcast Clip-On Lavalier Mic -->
+                <rect x="218" y="316" width="5" height="9" rx="1" fill="#0F172A" stroke="#64748B" stroke-width="0.9"/>
+
+                <!-- Neck -->
+                <rect x="211" y="220" width="38" height="42" rx="12" fill="#D59B74"/>
+                <path d="M211 236 Q230 248 249 236 L249 224 L211 224 Z" fill="#C48760" opacity="0.55"/>
+
+                <!-- Head Group -->
+                <g class="anchor-head-group">
+                  <!-- Ears -->
+                  <ellipse cx="176" cy="174" rx="9" ry="16" fill="#E0A880"/>
+                  <ellipse cx="284" cy="174" rx="9" ry="16" fill="#E0A880"/>
+                  <!-- Clear Coiled IFB Broadcast Earpiece -->
+                  <path d="M286 180 C294 190 291 206 278 220" stroke="#94A3B8" stroke-width="2" stroke-dasharray="3 2" fill="none"/>
+                  <circle cx="283" cy="177" r="3.2" fill="#CBD5E1"/>
+
+                  <!-- Structured Jaw & Face -->
+                  <path d="M180 144 C180 100 280 100 280 144 L277 188 C275 220 253 238 230 238 C207 238 185 220 183 188 Z" fill="url(#st-skin)"/>
+
+                  <!-- Sharp Groomed News Anchor Hair -->
+                  <path d="M176 154 C172 104 202 82 236 84 C268 86 286 108 284 152 C276 129 262 117 232 118 C204 119 186 129 176 154 Z" fill="url(#st-hair)"/>
+                  <path d="M196 102 C218 92 246 95 264 108" stroke="#475569" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+
+                  <!-- Eyebrows (expression driven) -->
+                  <path class="brow brow-left" d="M195 150 Q208 145 220 149" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+                  <path class="brow brow-right" d="M240 149 Q252 145 265 150" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+
+                  <!-- Eyes + Blink -->
+                  <g class="eyes-group">
+                    <ellipse cx="208" cy="165" rx="9.5" ry="6.2" fill="#FFFFFF"/>
+                    <ellipse cx="252" cy="165" rx="9.5" ry="6.2" fill="#FFFFFF"/>
+                    <circle class="pupil" cx="209" cy="165" r="4.1" fill="#0F172A"/>
+                    <circle class="pupil" cx="253" cy="165" r="4.1" fill="#0F172A"/>
+                    <circle cx="210.5" cy="163.5" r="1.4" fill="#FFFFFF"/>
+                    <circle cx="254.5" cy="163.5" r="1.4" fill="#FFFFFF"/>
+                  </g>
+
+                  <!-- Slim Rectangular Broadcast Glasses -->
+                  <rect x="192" y="156" width="32" height="19" rx="2" fill="rgba(248, 250, 252, 0.06)" stroke="#1E293B" stroke-width="2.2"/>
+                  <rect x="236" y="156" width="32" height="19" rx="2" fill="rgba(248, 250, 252, 0.06)" stroke="#1E293B" stroke-width="2.2"/>
+                  <line x1="224" y1="164" x2="236" y2="164" stroke="#1E293B" stroke-width="2.2"/>
+                  <line x1="181" y1="163" x2="192" y2="163" stroke="#1E293B" stroke-width="2"/>
+                  <line x1="268" y1="163" x2="279" y2="163" stroke="#1E293B" stroke-width="2"/>
+
+                  <!-- Nose -->
+                  <path d="M230 166 L227 187 L235 188" stroke="#BC8059" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+                  <!-- Mouth Group -->
+                  <g class="mouth-group">
+                    <path class="mouth-idle" d="M214 205 Q230 211 246 205" stroke="#7C3A2D" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <path class="mouth-serious" d="M215 207 L245 206" stroke="#7C3A2D" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <path class="mouth-amused" d="M213 205 Q232 214 249 201" stroke="#7C3A2D" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <ellipse class="mouth-shocked" cx="230" cy="207" rx="7.5" ry="6.5" fill="#631D1D" stroke="#7C3A2D" stroke-width="2"/>
+                    <!-- Talking Cycle Mouth -->
+                    <ellipse class="mouth-talk" cx="230" cy="206" rx="11.5" ry="6" fill="#631D1D" stroke="#7C3A2D" stroke-width="1.8"/>
+                    <path class="mouth-teeth" d="M221 203.5 Q230 205 239 203.5" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                </g>
+
+                <!-- Subtle Script Hand Resting Near Desk -->
+                <g class="anchor-hand-group">
+                  <path d="M312 326 C332 334 344 348 338 366 L304 368 L298 342 Z" fill="#131E36"/>
+                  <rect x="296" y="346" width="54" height="32" rx="1" transform="rotate(-7 296 346)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+                  <line x1="304" y1="355" x2="340" y2="350" stroke="#F97316" stroke-width="2"/>
+                  <line x1="305" y1="362" x2="338" y2="357" stroke="#94A3B8" stroke-width="1.4"/>
+                  <ellipse cx="305" cy="364" rx="10" ry="8" fill="#E8B892"/>
+                </g>
+              </g>
+
+              <!-- SLEEK CURVED GLASS BROADCAST ANCHOR DESK -->
+              <g class="studio-desk">
+                <!-- Glass Top Slab -->
+                <path d="M6 368 Q230 352 454 368 L442 388 Q230 374 18 388 Z" fill="url(#st-desk-top)" stroke="#47669E" stroke-width="1.4"/>
+                <!-- Crisp Orange Specular Trim -->
+                <path d="M18 387 Q230 373 442 387" stroke="#F97316" stroke-width="3" fill="none"/>
+                <!-- Desk Body -->
+                <path d="M18 388 Q230 374 442 388 L434 480 L26 480 Z" fill="url(#st-desk-front)"/>
+                <!-- Architectural Metal Lines -->
+                <line x1="120" y1="383" x2="116" y2="480" stroke="#1E293B" stroke-width="1.2"/>
+                <line x1="340" y1="383" x2="344" y2="480" stroke="#1E293B" stroke-width="1.2"/>
+                <!-- Desk Channel Emblem -->
+                <rect x="174" y="408" width="68" height="30" fill="#F97316"/>
+                <rect x="242" y="408" width="44" height="30" fill="#F8FAFC"/>
+                <text x="208" y="429" text-anchor="middle" font-family="Bahnschrift, 'Segoe UI', sans-serif" font-weight="800" font-size="18" fill="#060B17" letter-spacing="1.5">ZSA</text>
+                <text x="264" y="429" text-anchor="middle" font-family="Bahnschrift, 'Segoe UI', sans-serif" font-weight="800" font-size="18" fill="#060B17">24</text>
+
+                <!-- Studio Ceramic Mug -->
+                <g transform="translate(64, 344)">
+                  <rect x="0" y="6" width="22" height="21" rx="1" fill="#1E293B" stroke="#64748B" stroke-width="1.2"/>
+                  <path d="M22 10 H27 V21 H22" stroke="#64748B" stroke-width="1.4" fill="none"/>
+                  <rect x="4" y="13" width="14" height="5" fill="#F97316"/>
+                  <path class="mug-steam" d="M7 3 Q9 -1 7 -5 M14 3 Q16 -1 14 -5" stroke="rgba(248,250,252,0.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+                </g>
+
+                <!-- Low-Profile Gooseneck Broadcast Mic -->
+                <path d="M150 366 Q158 336 178 330" stroke="#64748B" stroke-width="2" fill="none"/>
+                <rect x="176" y="325" width="12" height="7" rx="1" transform="rotate(-14 176 325)" fill="#0F172A" stroke="#94A3B8" stroke-width="1"/>
+                <circle cx="182" cy="328" r="1.8" fill="#DC2626" class="tally-blink"/>
+
+                <!-- Newsroom Laptop / Teleprompter Control -->
+                <polygon points="354,366 402,366 394,342 362,342" fill="#0F172A" stroke="#475569" stroke-width="1.2"/>
+                <rect x="373" y="351" width="10" height="5" fill="#F97316"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- RIGHT: OVER-THE-SHOULDER (OTS) BROADCAST TOPIC GRAPHIC CARD -->
+          <aside class="studio-ots-card" id="studio-ots-card">
+            <div class="ots-topbar">
+              <span class="ots-kicker" id="ots-kicker">TEMAT DNIA</span>
+              <span class="ots-channel-mini">ZSA 24 • ŁOMŻA</span>
+            </div>
+            <div class="ots-visual" id="ots-visual">
+              <!-- Dynamic Crisp Broadcast SVG Graphic Injected by JS -->
+            </div>
+            <div class="ots-footer">
+              <div class="ots-title" id="ots-title">SERWIS INFORMACYJNY AT MANS ŁOMŻA</div>
+              <div class="ots-lead" id="ots-lead">Redakcja ZSA 24 monitoruje pracownie 606, 509, 308, strefę 603 oraz bufet AT MANS.</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 2: RELACJA NA ŻYWO — KORYTARZ VI PIĘTRO (AT MANS ŁOMŻA)
+           DOORS LABELED 606, 603, 509, 308
+           ================================================================== -->
+      <section class="tv-scene" id="scene-corridor" data-scene="corridor">
+        <div class="field-camera-rig">
+          <!-- Illustrated Perspective School Hallway -->
+          <svg class="backdrop-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cor-wall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#141F33"/>
+                <stop offset="100%" stop-color="#0B1220"/>
+              </linearGradient>
+              <linearGradient id="cor-floor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E293B"/>
+                <stop offset="100%" stop-color="#0F172A"/>
+              </linearGradient>
+              <linearGradient id="cor-ceil" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0B1324"/>
+                <stop offset="100%" stop-color="#17233B"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Ceiling & Floor Perspective -->
+            <rect width="1280" height="720" fill="#0B1220"/>
+            <polygon points="0,0 1280,0 820,255 460,255" fill="url(#cor-ceil)"/>
+            <polygon points="0,720 1280,720 820,460 460,460" fill="url(#cor-floor)"/>
+            <!-- Left & Right Perspective Walls -->
+            <polygon points="0,0 460,255 460,460 0,720" fill="url(#cor-wall)"/>
+            <polygon points="1280,0 820,255 820,460 1280,720" fill="#101A2E"/>
+            <!-- Distant Back Wall -->
+            <rect x="460" y="255" width="360" height="205" fill="#0D1628" stroke="#1E293B" stroke-width="2"/>
+            <!-- Floor Marker Banner on Back Wall -->
+            <rect x="528" y="262" width="224" height="20" fill="#0F172A" stroke="#F97316" stroke-width="1"/>
+            <text x="640" y="276" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#F97316" letter-spacing="2">AT MANS ŁOMŻA • VI PIĘTRO</text>
+            <!-- Back Window / Daylight Glow -->
+            <rect x="550" y="290" width="180" height="106" fill="#1E3A5F" stroke="#334155" stroke-width="3"/>
+            <line x1="640" y1="290" x2="640" y2="396" stroke="#0F172A" stroke-width="4"/>
+            <line x1="550" y1="342" x2="730" y2="342" stroke="#0F172A" stroke-width="4"/>
+
+            <!-- Perspective Floor Tiles -->
+            <line x1="460" y1="460" x2="0" y2="720" stroke="#334155" stroke-width="1.5"/>
+            <line x1="550" y1="460" x2="280" y2="720" stroke="#334155" stroke-width="1"/>
+            <line x1="640" y1="460" x2="640" y2="720" stroke="#334155" stroke-width="1"/>
+            <line x1="730" y1="460" x2="1000" y2="720" stroke="#334155" stroke-width="1"/>
+            <line x1="820" y1="460" x2="1280" y2="720" stroke="#334155" stroke-width="1.5"/>
+            <line x1="360" y1="518" x2="920" y2="518" stroke="#334155" stroke-width="1"/>
+            <line x1="220" y1="595" x2="1060" y2="595" stroke="#334155" stroke-width="1"/>
+
+            <!-- Ceiling Fluorescent Light Panels -->
+            <polygon points="555,222 725,222 740,236 540,236" fill="#E2E8F0" opacity="0.85"/>
+            <polygon points="500,152 780,152 806,174 474,174" fill="#F8FAFC" opacity="0.92" class="fluor-flicker"/>
+            <polygon points="410,55 870,55 916,92 364,92" fill="#F8FAFC" opacity="0.95"/>
+
+            <!-- Left Wall Lockers Row (Foreground) -->
+            <g class="hall-lockers">
+              <polygon points="24,242 118,270 118,648 24,704" fill="#1E3A5F" stroke="#0F172A" stroke-width="2"/>
+              <polygon points="118,270 194,292 194,606 118,648" fill="#1A3354" stroke="#0F172A" stroke-width="2"/>
+              <line x1="44" y1="282" x2="94" y2="296" stroke="#0F172A" stroke-width="3"/>
+              <line x1="44" y1="294" x2="94" y2="308" stroke="#0F172A" stroke-width="3"/>
+              <line x1="134" y1="302" x2="176" y2="314" stroke="#0F172A" stroke-width="2.5"/>
+              <rect x="96" y="438" width="8" height="24" fill="#94A3B8"/>
+              <rect x="174" y="426" width="7" height="20" fill="#94A3B8"/>
+            </g>
+
+            <!-- Left Classroom Door 606 (Main Programming Lab) -->
+            <polygon points="214,264 316,288 316,544 214,598" fill="#334155" stroke="#0F172A" stroke-width="2.5"/>
+            <polygon points="232,286 298,302 298,378 232,390" fill="#475569" opacity="0.58"/>
+            <rect x="234" y="232" width="60" height="24" fill="#F97316"/>
+            <text x="264" y="250" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="16" fill="#060B17">606</text>
+
+            <!-- Left Distant Classroom Door 509 -->
+            <polygon points="342,292 424,308 424,482 342,526" fill="#2A374C" stroke="#0F172A" stroke-width="2"/>
+            <polygon points="356,310 408,320 408,376 356,386" fill="#475569" opacity="0.48"/>
+            <rect x="352" y="266" width="54" height="22" fill="#3B82F6"/>
+            <text x="379" y="282" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="14" fill="#F8FAFC">509</text>
+
+            <!-- Right Distant Classroom Door 308 -->
+            <polygon points="856,308 938,292 938,526 856,482" fill="#2A374C" stroke="#0F172A" stroke-width="2"/>
+            <polygon points="872,320 924,310 924,386 872,376" fill="#475569" opacity="0.48"/>
+            <rect x="870" y="266" width="54" height="22" fill="#3B82F6"/>
+            <text x="897" y="282" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="14" fill="#F8FAFC">308</text>
+
+            <!-- Right Foreground Classroom Door 603 (Strict Mister E. Warning Trim) -->
+            <polygon points="962,286 1068,262 1068,600 962,542" fill="#2A1E28" stroke="#DC2626" stroke-width="2.5"/>
+            <polygon points="980,302 1048,286 1048,390 980,378" fill="#7F1D1D" opacity="0.55"/>
+            <rect x="984" y="232" width="60" height="24" fill="#DC2626"/>
+            <text x="1014" y="250" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="16" fill="#F8FAFC">603</text>
+
+            <!-- School Noticeboard Right -->
+            <polygon points="1096,216 1236,178 1236,368 1096,386" fill="#0F172A" stroke="#475569" stroke-width="4"/>
+            <polygon points="1110,234 1166,220 1166,292 1110,300" fill="#F8FAFC" opacity="0.88"/>
+            <polygon points="1174,216 1224,202 1224,282 1174,290" fill="#F97316" opacity="0.88"/>
+            <polygon points="1112,312 1220,296 1220,348 1112,360" fill="#CBD5E1" opacity="0.72"/>
+
+            <!-- Animated Walking Student Silhouettes in Hallway -->
+            <g class="hall-walker walker-1">
+              <circle cx="0" cy="390" r="14" fill="#060B17"/>
+              <path d="M-18 410 C-18 402 18 402 18 410 L22 486 L-22 486 Z" fill="#091121"/>
+              <rect x="-26" y="416" width="14" height="38" rx="3" fill="#EA580C"/>
+              <rect x="-13" y="486" width="10" height="52" fill="#060B17"/>
+              <rect x="3" y="486" width="10" height="52" fill="#060B17"/>
+            </g>
+            <g class="hall-walker walker-2">
+              <circle cx="0" cy="404" r="12" fill="#0B1324"/>
+              <path d="M-15 420 C-15 414 15 414 15 420 L18 478 L-18 478 Z" fill="#131F36"/>
+              <rect x="12" y="424" width="12" height="32" rx="2" fill="#3B82F6"/>
+              <rect x="-10" y="478" width="8" height="42" fill="#0B1324"/>
+              <rect x="2" y="478" width="8" height="42" fill="#0B1324"/>
+            </g>
+            <g class="hall-walker walker-3">
+              <circle cx="0" cy="378" r="16" fill="#050A14"/>
+              <path d="M-20 400 C-20 390 20 390 20 400 L25 496 L-25 496 Z" fill="#0B1324"/>
+              <rect x="16" y="408" width="16" height="44" rx="3" fill="#475569"/>
+              <rect x="-15" y="496" width="11" height="60" fill="#050A14"/>
+              <rect x="4" y="496" width="11" height="60" fill="#050A14"/>
+            </g>
+          </svg>
+
+          <!-- Foreground Field Correspondent with ZSA 24 Cube Mic -->
+          <div class="field-reporter-wrap">
+            <svg class="reporter-svg talking" viewBox="0 0 380 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g class="reporter-body">
+                <!-- Tailored Charcoal Blazer -->
+                <path d="M74 440 C80 330 120 278 200 278 C280 278 320 330 326 440 Z" fill="#151E30" stroke="#334155" stroke-width="1.5"/>
+                <polygon points="170,278 200,358 230,278" fill="#F1F5F9"/>
+                <polygon points="164,278 200,362 146,342 154,288" fill="#1E293B"/>
+                <polygon points="236,278 200,362 254,342 246,288" fill="#1E293B"/>
+                <!-- Press Lanyard / Badge -->
+                <line x1="180" y1="286" x2="196" y2="380" stroke="#F97316" stroke-width="3"/>
+                <line x1="220" y1="286" x2="204" y2="380" stroke="#F97316" stroke-width="3"/>
+                <rect x="184" y="378" width="32" height="22" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+                <rect x="184" y="378" width="32" height="7" fill="#DC2626"/>
+
+                <!-- Neck -->
+                <rect x="182" y="236" width="36" height="46" rx="10" fill="#DFAA84"/>
+
+                <!-- Head -->
+                <g class="reporter-head">
+                  <ellipse cx="152" cy="190" rx="8" ry="14" fill="#E0AA84"/>
+                  <ellipse cx="248" cy="190" rx="8" ry="14" fill="#E0AA84"/>
+                  <!-- IFB Earpiece -->
+                  <path d="M150 196 C142 210 146 226 162 238" stroke="#CBD5E1" stroke-width="1.8" stroke-dasharray="3 2"/>
+                  <!-- Face -->
+                  <path d="M156 156 C156 116 244 116 244 156 L242 200 C240 230 220 246 200 246 C180 246 160 230 158 200 Z" fill="#F2C9A8"/>
+                  <!-- Hair (styled correspondent cut) -->
+                  <path d="M151 174 C148 112 178 96 206 98 C236 100 254 120 250 174 C244 142 230 128 200 130 C174 131 159 144 151 174 Z" fill="#2A1F1B"/>
+                  <!-- Eyebrows -->
+                  <path d="M170 166 Q181 162 191 166" stroke="#2A1F1B" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M209 166 Q219 162 230 166" stroke="#2A1F1B" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Eyes -->
+                  <g class="eyes-group">
+                    <ellipse cx="181" cy="180" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <ellipse cx="219" cy="180" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <circle cx="182" cy="180" r="3.6" fill="#0F172A"/>
+                    <circle cx="220" cy="180" r="3.6" fill="#0F172A"/>
+                    <circle cx="183.5" cy="178.5" r="1.3" fill="#FFFFFF"/>
+                    <circle cx="221.5" cy="178.5" r="1.3" fill="#FFFFFF"/>
+                  </g>
+                  <!-- Nose -->
+                  <path d="M200 182 L198 200 L204 201" stroke="#C58860" stroke-width="2" stroke-linecap="round"/>
+                  <!-- Speaking Mouth -->
+                  <ellipse class="rep-mouth-talk" cx="200" cy="217" rx="9.5" ry="5" fill="#6F1D1B" stroke="#8C3F30" stroke-width="1.6"/>
+                </g>
+
+                <!-- Hand Holding ZSA 24 Cube Microphone -->
+                <g class="reporter-mic-hand">
+                  <path d="M110 388 L142 356 L160 374 L132 420 Z" fill="#151E30"/>
+                  <circle cx="146" cy="356" r="13" fill="#ECC09C"/>
+                  <!-- Mic Handle -->
+                  <rect x="148" y="294" width="10" height="72" transform="rotate(14 148 294)" fill="#0F172A" stroke="#475569" stroke-width="1"/>
+                  <!-- Foam Windscreen -->
+                  <ellipse cx="163" cy="280" rx="14" ry="18" transform="rotate(14 163 280)" fill="#1E293B"/>
+                  <!-- Crisp ZSA 24 Broadcast Mic Flag Cube -->
+                  <g transform="translate(136, 294) rotate(14)">
+                    <rect x="0" y="0" width="44" height="34" fill="#F97316" stroke="#060B17" stroke-width="2"/>
+                    <rect x="0" y="20" width="44" height="14" fill="#060B17"/>
+                    <text x="22" y="15" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#060B17">ZSA</text>
+                    <text x="22" y="31" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#F8FAFC">24</text>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Satellite Feed Micro-Glitch Strip -->
+        <div class="sat-glitch-bar" aria-hidden="true"></div>
+        <!-- Top-Right Live Feed Technical Bug -->
+        <div class="scene-feed-bug">
+          <span class="feed-live-tag">NA ŻYWO</span>
+          <span class="feed-loc-tag" id="corridor-feed-loc">ŁOMŻA • KORYTARZ VI PIĘTRO</span>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 3: RELACJA NA ŻYWO — BUFET AT MANS ŁOMŻA
+           ================================================================== -->
+      <section class="tv-scene" id="scene-cafeteria" data-scene="cafeteria">
+        <div class="field-camera-rig">
+          <svg class="backdrop-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="caf-wall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E1815"/>
+                <stop offset="100%" stop-color="#0F0D0C"/>
+              </linearGradient>
+              <radialGradient id="paczek-spot" cx="50%" cy="30%" r="60%">
+                <stop offset="0%" stop-color="rgba(251, 191, 36, 0.34)"/>
+                <stop offset="100%" stop-color="rgba(251, 191, 36, 0)"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Tiled Cafeteria Back Wall -->
+            <rect width="1280" height="720" fill="url(#caf-wall)"/>
+            <g stroke="#29221E" stroke-width="1" opacity="0.7">
+              <line x1="0" y1="120" x2="1280" y2="120"/>
+              <line x1="0" y1="200" x2="1280" y2="200"/>
+              <line x1="0" y1="280" x2="1280" y2="280"/>
+              <line x1="0" y1="360" x2="1280" y2="360"/>
+              <line x1="160" y1="0" x2="160" y2="420"/>
+              <line x1="320" y1="0" x2="320" y2="420"/>
+              <line x1="480" y1="0" x2="480" y2="420"/>
+              <line x1="640" y1="0" x2="640" y2="420"/>
+              <line x1="800" y1="0" x2="800" y2="420"/>
+              <line x1="960" y1="0" x2="960" y2="420"/>
+              <line x1="1120" y1="0" x2="1120" y2="420"/>
+            </g>
+
+            <!-- Mounted School Cafeteria Menu Board -->
+            <g transform="translate(88, 92)">
+              <rect x="0" y="0" width="440" height="236" fill="#0B111E" stroke="#475569" stroke-width="5"/>
+              <rect x="0" y="0" width="440" height="38" fill="#F97316"/>
+              <text x="20" y="26" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="19" fill="#060B17" letter-spacing="1.4">BUFET AT MANS ŁOMŻA • CENNIK</text>
+
+              <text x="22" y="76" font-family="Consolas, monospace" font-weight="700" font-size="18" fill="#F8FAFC">PĄCZEK Z RÓŻĄ</text>
+              <text x="418" y="76" text-anchor="end" font-family="Consolas, monospace" font-weight="700" font-size="18" fill="#F97316" id="caf-paczek-price">6.50 ZSA</text>
+              <line x1="22" y1="90" x2="418" y2="90" stroke="#1E293B" stroke-width="1.5"/>
+
+              <text x="22" y="124" font-family="Consolas, monospace" font-weight="700" font-size="18" fill="#F8FAFC">ZAPIEKANKA SER</text>
+              <rect x="336" y="105" width="82" height="24" fill="#DC2626"/>
+              <text x="377" y="122" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="15" fill="#F8FAFC">BRAK</text>
+              <line x1="22" y1="138" x2="418" y2="138" stroke="#1E293B" stroke-width="1.5"/>
+
+              <text x="22" y="172" font-family="Consolas, monospace" font-weight="700" font-size="18" fill="#F8FAFC">KAWA 500%</text>
+              <text x="418" y="172" text-anchor="end" font-family="Consolas, monospace" font-weight="700" font-size="18" fill="#FBBF24">GORĄCA • 3.50</text>
+              <line x1="22" y1="186" x2="418" y2="186" stroke="#1E293B" stroke-width="1.5"/>
+
+              <text x="22" y="216" font-family="Consolas, monospace" font-weight="700" font-size="16" fill="#94A3B8">DROŻDŻÓWKA Z BUDYNIEM</text>
+              <text x="418" y="216" text-anchor="end" font-family="Consolas, monospace" font-weight="700" font-size="16" fill="#EF4444">WYPRZEDANE</text>
+            </g>
+
+            <!-- Espresso / Coffee Machine on Back Counter -->
+            <g transform="translate(570, 232)">
+              <rect x="0" y="24" width="136" height="126" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+              <rect x="14" y="40" width="108" height="30" fill="#0F172A"/>
+              <circle cx="34" cy="55" r="5" fill="#DC2626"/>
+              <circle cx="54" cy="55" r="5" fill="#22C55E"/>
+              <rect x="28" y="88" width="80" height="46" fill="#0B1220"/>
+              <rect x="56" y="106" width="24" height="26" fill="#F8FAFC"/>
+              <path class="caf-steam" d="M62 100 Q65 92 62 84 M74 100 Q77 92 74 84" stroke="#CBD5E1" stroke-width="2" fill="none"/>
+            </g>
+
+            <!-- Cafeteria Counter Base -->
+            <rect x="0" y="424" width="1280" height="296" fill="#161B26"/>
+            <rect x="0" y="410" width="1280" height="18" fill="#334155"/>
+
+            <!-- Glass Pastry Display Case with ONE LONE SHINING PĄCZEK -->
+            <g transform="translate(150, 344)">
+              <polygon points="0,78 286,78 264,0 22,0" fill="rgba(226, 232, 240, 0.08)" stroke="#94A3B8" stroke-width="2.5"/>
+              <rect x="24" y="4" width="238" height="8" fill="#FBBF24" opacity="0.6"/>
+              <!-- Spotlight Cone -->
+              <polygon points="90,12 196,12 240,76 46,76" fill="url(#paczek-spot)"/>
+              <!-- Serving Tray -->
+              <ellipse cx="143" cy="68" rx="68" ry="8" fill="#CBD5E1"/>
+              <!-- The Lone Pączek -->
+              <g class="lone-paczek">
+                <ellipse cx="143" cy="55" rx="34" ry="20" fill="#B45309"/>
+                <ellipse cx="143" cy="52" rx="33" ry="14" fill="#D97706"/>
+                <ellipse cx="143" cy="48" rx="28" ry="9" fill="#F59E0B"/>
+                <!-- Icing Drizzle -->
+                <path d="M122 46 Q132 39 143 44 Q154 39 164 46 Q154 52 143 50 Q132 52 122 46 Z" fill="#F8FAFC" opacity="0.92"/>
+                <!-- Vector Shine Rays -->
+                <line x1="143" y1="18" x2="143" y2="28" stroke="#FDE047" stroke-width="2" class="paczek-sparkle"/>
+                <line x1="108" y1="28" x2="116" y2="34" stroke="#FDE047" stroke-width="2" class="paczek-sparkle"/>
+                <line x1="178" y1="28" x2="170" y2="34" stroke="#FDE047" stroke-width="2" class="paczek-sparkle"/>
+              </g>
+              <!-- Price Tag Inside Display -->
+              <rect x="206" y="48" width="54" height="22" fill="#060B17" stroke="#F97316" stroke-width="1.5"/>
+              <text x="233" y="63" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#F97316">OSTATNI</text>
+            </g>
+
+            <!-- Animated Hungry Student Queue Silhouettes -->
+            <g class="caf-queue-group">
+              <g class="queue-student qs-1" transform="translate(86, 444)">
+                <circle cx="0" cy="0" r="19" fill="#060B17"/>
+                <path d="M-24 24 C-24 16 24 16 24 24 L28 140 L-28 140 Z" fill="#0B1324"/>
+              </g>
+              <g class="queue-student qs-2" transform="translate(200, 452)">
+                <circle cx="0" cy="0" r="18" fill="#091121"/>
+                <path d="M-22 22 C-22 14 22 14 22 22 L26 140 L-26 140 Z" fill="#101B32"/>
+              </g>
+              <g class="queue-student qs-3" transform="translate(314, 446)">
+                <circle cx="0" cy="0" r="19" fill="#060B17"/>
+                <path d="M-24 24 C-24 16 24 16 24 24 L28 140 L-28 140 Z" fill="#0B1324"/>
+              </g>
+              <g class="queue-student qs-4" transform="translate(432, 456)">
+                <circle cx="0" cy="0" r="18" fill="#0A1224"/>
+                <path d="M-22 22 C-22 14 22 14 22 22 L26 140 L-26 140 Z" fill="#121E36"/>
+              </g>
+              <g class="queue-student qs-5" transform="translate(550, 448)">
+                <circle cx="0" cy="0" r="19" fill="#060B17"/>
+                <path d="M-24 24 C-24 16 24 16 24 24 L28 140 L-28 140 Z" fill="#0B1324"/>
+              </g>
+            </g>
+          </svg>
+
+          <!-- Foreground Field Correspondent (Cafeteria Crisis) -->
+          <div class="field-reporter-wrap">
+            <svg class="reporter-svg talking" viewBox="0 0 380 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g class="reporter-body">
+                <!-- Deep Navy Trench/Blazer -->
+                <path d="M74 440 C80 330 120 278 200 278 C280 278 320 330 326 440 Z" fill="#101C36" stroke="#334155" stroke-width="1.5"/>
+                <polygon points="170,278 200,358 230,278" fill="#F8FAFC"/>
+                <polygon points="194,292 206,292 210,362 200,376 190,362" fill="#DC2626"/>
+                <polygon points="164,278 200,362 146,342 154,288" fill="#17284B"/>
+                <polygon points="236,278 200,362 254,342 246,288" fill="#17284B"/>
+                <!-- Neck -->
+                <rect x="182" y="236" width="36" height="46" rx="10" fill="#E3B18D"/>
+                <g class="reporter-head">
+                  <ellipse cx="152" cy="190" rx="8" ry="14" fill="#E3B18D"/>
+                  <ellipse cx="248" cy="190" rx="8" ry="14" fill="#E3B18D"/>
+                  <path d="M156 156 C156 116 244 116 244 156 L242 200 C240 230 220 246 200 246 C180 246 160 230 158 200 Z" fill="#F5CEAE"/>
+                  <path d="M152 164 C150 108 184 96 208 98 C236 100 250 118 248 164 C240 138 228 126 200 126 C174 126 160 138 152 164 Z" fill="#3B2A1E"/>
+                  <path d="M170 165 Q181 160 191 165" stroke="#2D2016" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M209 165 Q219 160 230 165" stroke="#2D2016" stroke-width="3" stroke-linecap="round"/>
+                  <g class="eyes-group">
+                    <ellipse cx="181" cy="179" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <ellipse cx="219" cy="179" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <circle cx="182" cy="179" r="3.6" fill="#0F172A"/>
+                    <circle cx="220" cy="179" r="3.6" fill="#0F172A"/>
+                    <circle cx="183.5" cy="177.5" r="1.3" fill="#FFFFFF"/>
+                    <circle cx="221.5" cy="177.5" r="1.3" fill="#FFFFFF"/>
+                  </g>
+                  <path d="M200 182 L198 200 L204 201" stroke="#C58860" stroke-width="2" stroke-linecap="round"/>
+                  <ellipse class="rep-mouth-talk" cx="200" cy="217" rx="9.5" ry="5" fill="#6F1D1B" stroke="#8C3F30" stroke-width="1.6"/>
+                </g>
+                <g class="reporter-mic-hand">
+                  <path d="M110 388 L142 356 L160 374 L132 420 Z" fill="#101C36"/>
+                  <circle cx="146" cy="356" r="13" fill="#ECC09C"/>
+                  <rect x="148" y="294" width="10" height="72" transform="rotate(14 148 294)" fill="#0F172A" stroke="#475569" stroke-width="1"/>
+                  <ellipse cx="163" cy="280" rx="14" ry="18" transform="rotate(14 163 280)" fill="#1E293B"/>
+                  <g transform="translate(136, 294) rotate(14)">
+                    <rect x="0" y="0" width="44" height="34" fill="#F97316" stroke="#060B17" stroke-width="2"/>
+                    <rect x="0" y="20" width="44" height="14" fill="#060B17"/>
+                    <text x="22" y="15" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#060B17">ZSA</text>
+                    <text x="22" y="31" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#F8FAFC">24</text>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="sat-glitch-bar" aria-hidden="true"></div>
+        <div class="scene-feed-bug">
+          <span class="feed-live-tag">NA ŻYWO</span>
+          <span class="feed-loc-tag" id="cafeteria-feed-loc">ŁOMŻA • BUFET AT MANS</span>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 4: RELACJA NA ŻYWO — PRACOWNIA 606 • 3B AT PROG (ID: lab204 + alias lab606)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-lab204" data-scene="lab204">
+        <div class="field-camera-rig">
+          <!-- Dark Lab Architecture + Network Rack + Smoking Printer -->
+          <svg class="backdrop-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <rect width="1280" height="720" fill="#070D19"/>
+            <!-- Back Acoustic Wall -->
+            <rect x="0" y="0" width="1280" height="440" fill="#0B1324"/>
+            <rect x="0" y="440" width="1280" height="280" fill="#060A14"/>
+
+            <!-- Classroom Signboard (Pracownia 606 • 3B AT Prog, also linked to s. 509 & s. 308) -->
+            <rect x="46" y="74" width="320" height="38" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+            <rect x="46" y="74" width="8" height="38" fill="#F97316"/>
+            <text x="66" y="99" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="18" fill="#F8FAFC" letter-spacing="1">PRACOWNIA 606 • 3B AT PROG</text>
+            <rect x="46" y="114" width="320" height="20" fill="#132140"/>
+            <text x="66" y="128" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#94A3B8">AT MANS ŁOMŻA • WĘZEŁ: S. 606 / S. 509 / S. 308</text>
+
+            <!-- Network Switch Rack Cabinet (Left Wall) -->
+            <g transform="translate(54, 152)">
+              <rect x="0" y="0" width="142" height="286" fill="#0F172A" stroke="#334155" stroke-width="2.5"/>
+              <rect x="10" y="14" width="122" height="34" fill="#1E293B"/>
+              <rect x="10" y="58" width="122" height="34" fill="#1E293B"/>
+              <rect x="10" y="102" width="122" height="34" fill="#1E293B"/>
+              <rect x="10" y="146" width="122" height="58" fill="#111827"/>
+              <!-- Blinking Rack LEDs -->
+              <circle cx="24" cy="31" r="3" fill="#22C55E" class="led-blink-1"/>
+              <circle cx="36" cy="31" r="3" fill="#22C55E" class="led-blink-2"/>
+              <circle cx="48" cy="31" r="3" fill="#F97316" class="led-blink-3"/>
+              <circle cx="60" cy="31" r="3" fill="#22C55E" class="led-blink-1"/>
+              <circle cx="72" cy="31" r="3" fill="#DC2626" class="led-blink-2"/>
+              <circle cx="84" cy="31" r="3" fill="#22C55E" class="led-blink-3"/>
+              <circle cx="24" cy="75" r="3" fill="#F97316" class="led-blink-2"/>
+              <circle cx="36" cy="75" r="3" fill="#22C55E" class="led-blink-3"/>
+              <circle cx="48" cy="75" r="3" fill="#22C55E" class="led-blink-1"/>
+              <circle cx="60" cy="75" r="3" fill="#F97316" class="led-blink-2"/>
+              <circle cx="24" cy="119" r="3" fill="#22C55E" class="led-blink-3"/>
+              <circle cx="36" cy="119" r="3" fill="#DC2626" class="led-blink-1"/>
+              <!-- Orange Cat 6A Patch Cables -->
+              <path d="M96 31 C118 31 118 75 96 75" stroke="#F97316" stroke-width="2" fill="none"/>
+              <path d="M104 75 C124 75 124 119 104 119" stroke="#38BDF8" stroke-width="2" fill="none"/>
+              <text x="71" y="238" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#94A3B8">MANS-SW-606</text>
+              <text x="71" y="254" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#64748B">LINK: 509 / 308</text>
+            </g>
+
+            <!-- Overworked Laser Printer with Rising Smoke Wisps -->
+            <g transform="translate(226, 326)">
+              <!-- Rising Smoke -->
+              <path class="printer-smoke s1" d="M58 6 Q48 -18 62 -38 Q74 -58 58 -80" stroke="#94A3B8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.28"/>
+              <path class="printer-smoke s2" d="M84 4 Q96 -20 82 -44 Q70 -66 86 -90" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.22"/>
+              <path class="printer-smoke s3" d="M70 10 Q66 -12 76 -34 Q82 -52 70 -72" stroke="#64748B" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.32"/>
+              <!-- Printer Body -->
+              <rect x="0" y="18" width="136" height="68" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+              <rect x="20" y="6" width="96" height="14" fill="#334155"/>
+              <rect x="24" y="64" width="88" height="22" fill="#0F172A"/>
+              <rect x="34" y="68" width="68" height="8" fill="#F8FAFC"/>
+              <!-- Error LED -->
+              <circle cx="116" cy="34" r="4" fill="#DC2626" class="tally-blink"/>
+              <text x="68" y="106" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#EF4444">DRUKARKA 606: BRAK A4</text>
+            </g>
+
+            <!-- Workstation Desk Rows (Monitors rendered live on #lab-canvas!) -->
+            <rect x="210" y="424" width="760" height="16" fill="#1E293B"/>
+            <rect x="394" y="256" width="210" height="132" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+            <rect x="486" y="388" width="26" height="36" fill="#1E293B"/>
+            <text x="499" y="246" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#F97316">ST-606-A • DESKTOP / WEB</text>
+            <rect x="636" y="256" width="210" height="132" fill="#0F172A" stroke="#334155" stroke-width="4"/>
+            <rect x="728" y="388" width="26" height="36" fill="#1E293B"/>
+            <text x="741" y="246" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#38BDF8">ST-509/308 • SQL / MOBILE</text>
+          </svg>
+
+          <!-- 60fps Live Scrolling Code Canvas Mapped Onto Lab Monitors -->
+          <canvas class="scene-canvas lab-code-canvas" id="lab-canvas"></canvas>
+
+          <!-- Foreground Field Correspondent (Pracownia 606) -->
+          <div class="field-reporter-wrap">
+            <svg class="reporter-svg talking" viewBox="0 0 380 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g class="reporter-body">
+                <path d="M74 440 C80 330 120 278 200 278 C280 278 320 330 326 440 Z" fill="#151E30" stroke="#334155" stroke-width="1.5"/>
+                <polygon points="170,278 200,358 230,278" fill="#F1F5F9"/>
+                <polygon points="194,292 206,292 210,362 200,376 190,362" fill="#F97316"/>
+                <polygon points="164,278 200,362 146,342 154,288" fill="#1E293B"/>
+                <polygon points="236,278 200,362 254,342 246,288" fill="#1E293B"/>
+                <rect x="182" y="236" width="36" height="46" rx="10" fill="#DFAA84"/>
+                <g class="reporter-head">
+                  <ellipse cx="152" cy="190" rx="8" ry="14" fill="#E0AA84"/>
+                  <ellipse cx="248" cy="190" rx="8" ry="14" fill="#E0AA84"/>
+                  <path d="M156 156 C156 116 244 116 244 156 L242 200 C240 230 220 246 200 246 C180 246 160 230 158 200 Z" fill="#F2C9A8"/>
+                  <path d="M151 170 C148 112 178 96 206 98 C236 100 254 120 250 170 C244 140 230 128 200 130 C174 131 159 144 151 170 Z" fill="#1E293B"/>
+                  <path d="M170 166 Q181 162 191 166" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M209 166 Q219 162 230 166" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                  <g class="eyes-group">
+                    <ellipse cx="181" cy="180" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <ellipse cx="219" cy="180" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                    <circle cx="182" cy="180" r="3.6" fill="#0F172A"/>
+                    <circle cx="220" cy="180" r="3.6" fill="#0F172A"/>
+                  </g>
+                  <rect x="167" y="172" width="28" height="16" rx="2" fill="none" stroke="#0F172A" stroke-width="2"/>
+                  <rect x="205" y="172" width="28" height="16" rx="2" fill="none" stroke="#0F172A" stroke-width="2"/>
+                  <line x1="195" y1="179" x2="205" y2="179" stroke="#0F172A" stroke-width="2"/>
+                  <path d="M200 182 L198 200 L204 201" stroke="#C58860" stroke-width="2" stroke-linecap="round"/>
+                  <ellipse class="rep-mouth-talk" cx="200" cy="217" rx="9.5" ry="5" fill="#6F1D1B" stroke="#8C3F30" stroke-width="1.6"/>
+                </g>
+                <g class="reporter-mic-hand">
+                  <path d="M110 388 L142 356 L160 374 L132 420 Z" fill="#151E30"/>
+                  <circle cx="146" cy="356" r="13" fill="#ECC09C"/>
+                  <rect x="148" y="294" width="10" height="72" transform="rotate(14 148 294)" fill="#0F172A" stroke="#475569" stroke-width="1"/>
+                  <ellipse cx="163" cy="280" rx="14" ry="18" transform="rotate(14 163 280)" fill="#1E293B"/>
+                  <g transform="translate(136, 294) rotate(14)">
+                    <rect x="0" y="0" width="44" height="34" fill="#F97316" stroke="#060B17" stroke-width="2"/>
+                    <rect x="0" y="20" width="44" height="14" fill="#060B17"/>
+                    <text x="22" y="15" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#060B17">ZSA</text>
+                    <text x="22" y="31" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#F8FAFC">24</text>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="sat-glitch-bar" aria-hidden="true"></div>
+        <div class="scene-feed-bug">
+          <span class="feed-live-tag">NA ŻYWO</span>
+          <span class="feed-loc-tag" id="lab204-feed-loc">ŁOMŻA • PRACOWNIA 606 • 3B AT PROG</span>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 5: WYWIAD NA ŻYWO (SPLIT-SCREEN: 3B AT PROG ŁOMŻA)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-interview" data-scene="interview">
+        <div class="interview-world-bg" aria-hidden="true"></div>
+
+        <div class="interview-grid-stage">
+          <div class="split-frames">
+            <!-- LEFT FRAME: STUDIO ANCHOR CLOSE-UP -->
+            <div class="split-box split-studio">
+              <div class="split-box-header">
+                <span class="split-tag-accent">STUDIO • ZSA 24</span>
+                <span class="split-tag-meta">ŁOMŻA • AT MANS</span>
+              </div>
+              <div class="split-box-body">
+                <svg class="split-anchor-svg" viewBox="0 0 360 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="360" height="300" fill="#0B1326"/>
+                  <rect x="0" y="0" width="360" height="300" fill="url(#st-desk-front)" opacity="0.5"/>
+                  <line x1="60" y1="0" x2="60" y2="300" stroke="#1E3A8A" stroke-width="1" opacity="0.25"/>
+                  <line x1="300" y1="0" x2="300" y2="300" stroke="#1E3A8A" stroke-width="1" opacity="0.25"/>
+                  <g class="anchor-body-group">
+                    <path d="M56 300 C64 232 108 202 180 202 C252 202 296 232 304 300 Z" fill="#131E36" stroke="#2D426E" stroke-width="1.5"/>
+                    <polygon points="150,202 180,276 210,202" fill="#F8FAFC"/>
+                    <polygon points="173,216 187,216 192,286 180,300 168,286" fill="#F97316"/>
+                    <rect x="163" y="166" width="34" height="40" rx="10" fill="#D59B74"/>
+                    <g class="split-anchor-nod">
+                      <path d="M132 104 C132 60 228 60 228 104 L225 148 C222 178 202 194 180 194 C158 194 138 178 135 148 Z" fill="#F2C7A5"/>
+                      <path d="M128 114 C124 66 154 46 186 48 C218 50 234 72 232 114 C224 92 210 80 182 81 C154 82 138 92 128 114 Z" fill="#1E2636"/>
+                      <path d="M148 112 Q160 107 171 111" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+                      <path d="M189 111 Q200 107 212 112" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+                      <g class="eyes-group">
+                        <ellipse cx="160" cy="126" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                        <ellipse cx="200" cy="126" rx="8.5" ry="5.5" fill="#FFFFFF"/>
+                        <!-- Looking slightly right toward guest -->
+                        <circle cx="163" cy="126" r="3.8" fill="#0F172A"/>
+                        <circle cx="203" cy="126" r="3.8" fill="#0F172A"/>
+                      </g>
+                      <rect x="145" y="117" width="30" height="17" rx="2" fill="none" stroke="#1E293B" stroke-width="2"/>
+                      <rect x="185" y="117" width="30" height="17" rx="2" fill="none" stroke="#1E293B" stroke-width="2"/>
+                      <line x1="175" y1="124" x2="185" y2="124" stroke="#1E293B" stroke-width="2"/>
+                      <path d="M180 128 L178 147 L185 148" stroke="#BC8059" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M167 166 Q180 171 193 166" stroke="#7C3A2D" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <!-- RIGHT FRAME: ANONYMOUS PIXELATED STUDENT + VOICE MODULATOR -->
+            <div class="split-box split-guest">
+              <div class="split-box-header guest-hdr">
+                <span class="split-tag-live">POŁĄCZENIE NA ŻYWO • 3B AT PROG</span>
+                <span class="split-tag-meta">MODULATOR GŁOSU: ON</span>
+              </div>
+              <div class="split-box-body guest-body">
+                <!-- Heavily Pixelated / Mosaic Blurred Silhouette -->
+                <svg class="anon-silhouette-svg" viewBox="0 0 360 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="anon-backlit" cx="50%" cy="46%" r="55%">
+                      <stop offset="0%" stop-color="#1E3A5F" stop-opacity="0.55"/>
+                      <stop offset="100%" stop-color="#050912" stop-opacity="1"/>
+                    </radialGradient>
+                  </defs>
+                  <rect width="360" height="300" fill="url(#anon-backlit)"/>
+                  <!-- Backlit Hooded Student Silhouette -->
+                  <path d="M68 300 C74 226 112 194 180 194 C248 194 286 226 292 300 Z" fill="#070B14" stroke="#1E293B" stroke-width="1.5"/>
+                  <ellipse cx="180" cy="126" rx="52" ry="62" fill="#070B14"/>
+                  <!-- Mosaic Censorship Blocks Over Face -->
+                  <g class="mosaic-grid">
+                    <rect x="134" y="80" width="23" height="23" fill="#1E293B" opacity="0.88"/>
+                    <rect x="157" y="80" width="23" height="23" fill="#334155" opacity="0.82"/>
+                    <rect x="180" y="80" width="23" height="23" fill="#0F172A" opacity="0.9"/>
+                    <rect x="203" y="80" width="23" height="23" fill="#1E293B" opacity="0.85"/>
+
+                    <rect x="134" y="103" width="23" height="23" fill="#475569" opacity="0.86"/>
+                    <rect x="157" y="103" width="23" height="23" fill="#64748B" opacity="0.78"/>
+                    <rect x="180" y="103" width="23" height="23" fill="#334155" opacity="0.88"/>
+                    <rect x="203" y="103" width="23" height="23" fill="#475569" opacity="0.8"/>
+
+                    <rect x="134" y="126" width="23" height="23" fill="#334155" opacity="0.85"/>
+                    <rect x="157" y="126" width="23" height="23" fill="#94A3B8" opacity="0.72"/>
+                    <rect x="180" y="126" width="23" height="23" fill="#64748B" opacity="0.82"/>
+                    <rect x="203" y="126" width="23" height="23" fill="#1E293B" opacity="0.88"/>
+
+                    <rect x="134" y="149" width="23" height="23" fill="#0F172A" opacity="0.9"/>
+                    <rect x="157" y="149" width="23" height="23" fill="#475569" opacity="0.82"/>
+                    <rect x="180" y="149" width="23" height="23" fill="#334155" opacity="0.86"/>
+                    <rect x="203" y="149" width="23" height="23" fill="#0F172A" opacity="0.9"/>
+                  </g>
+                  <!-- Privacy Mask Reticle Frame -->
+                  <rect x="130" y="76" width="100" height="100" stroke="#F97316" stroke-width="1.5" stroke-dasharray="6 4" fill="none"/>
+                </svg>
+
+                <!-- Live Voice-Modulator Waveform Canvas -->
+                <div class="voice-modulator-bar">
+                  <span class="vm-label">AUDIO MOD</span>
+                  <canvas id="voice-mod-canvas" width="240" height="36"></canvas>
+                </div>
+
+                <!-- Crisp Identity Protection Plate -->
+                <div class="guest-id-strip" id="interview-speaker">UCZEŃ 3B AT PROG (ŁOMŻA) • GŁOS I WIZERUNEK ZMIENIONE</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DRAMATIC LIVE QUOTE CAPTION BOX -->
+          <div class="interview-quote-box">
+            <div class="quote-accent-tag">CYTAT NA ŻYWO</div>
+            <blockquote class="quote-text" id="interview-quote">„W pracowni 606 na localhost wszystko działało, ale gdy na Librusie wyskoczyło zastępstwo w sali 603, cała klasa zamilkła!”</blockquote>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 6: MONITORING SZKOLNY (CAM-606 / CAM-603 • AT MANS ŁOMŻA)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-cctv" data-scene="cctv">
+        <!-- Monochrome Green-Tinted Night-Vision Scene -->
+        <svg class="backdrop-svg cctv-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1280" height="720" fill="#041009"/>
+          <!-- High-Angle Room Geometry -->
+          <polygon points="0,0 1280,0 1280,290 0,340" fill="#071B0F"/>
+          <polygon points="0,340 1280,290 1280,720 0,720" fill="#05130B"/>
+          <line x1="0" y1="340" x2="1280" y2="290" stroke="#14532D" stroke-width="2"/>
+
+          <!-- High-Angle Computer Desk & Chair -->
+          <polygon points="180,380 780,348 840,510 150,558" fill="#0B2917" stroke="#166534" stroke-width="2"/>
+          <!-- Glowing PC Monitor on Desk -->
+          <g transform="translate(380, 240)">
+            <polygon points="0,12 220,0 228,136 8,148" fill="#051A0E" stroke="#22C55E" stroke-width="3"/>
+            <polygon points="10,22 210,12 216,126 16,136" fill="#0D3B20"/>
+            <!-- Suspected AI / Game Window Block -->
+            <rect x="34" y="34" width="152" height="76" fill="#166534" opacity="0.8"/>
+            <line x1="46" y1="54" x2="162" y2="50" stroke="#86EFAC" stroke-width="3"/>
+            <line x1="46" y1="68" x2="140" y2="65" stroke="#86EFAC" stroke-width="2"/>
+            <line x1="46" y1="82" x2="152" y2="79" stroke="#86EFAC" stroke-width="2"/>
+            <rect x="96" y="142" width="30" height="24" fill="#14532D"/>
+          </g>
+
+          <!-- Animated Student Silhouette Typing at PC -->
+          <g class="cctv-suspect">
+            <!-- Chair Back -->
+            <ellipse cx="448" cy="492" rx="64" ry="86" fill="#06190E" stroke="#15803D" stroke-width="2"/>
+            <!-- Head & Shoulders (back/three-quarter CCTV view) -->
+            <path d="M376 544 C382 442 422 406 476 406 C530 406 566 442 574 544 Z" fill="#092414" stroke="#22C55E" stroke-width="1.5"/>
+            <circle cx="476" cy="368" r="38" fill="#0B2D19" stroke="#22C55E" stroke-width="1.5"/>
+            <!-- Typing Arms -->
+            <path class="cctv-arm-l" d="M400 444 L444 402" stroke="#15803D" stroke-width="16" stroke-linecap="round"/>
+            <path class="cctv-arm-r" d="M550 444 L516 400" stroke="#15803D" stroke-width="16" stroke-linecap="round"/>
+          </g>
+
+          <!-- Crimson Guardian Detection Tracking Reticle -->
+          <g class="cctv-reticle" transform="translate(348, 214)">
+            <path d="M0 32 V0 H32" stroke="#EF4444" stroke-width="4" fill="none"/>
+            <path d="M276 0 H308 V32" stroke="#EF4444" stroke-width="4" fill="none"/>
+            <path d="M0 248 V280 H32" stroke="#EF4444" stroke-width="4" fill="none"/>
+            <path d="M276 280 H308 V248" stroke="#EF4444" stroke-width="4" fill="none"/>
+            <rect x="6" y="6" width="296" height="268" stroke="#EF4444" stroke-width="1" stroke-dasharray="8 6" fill="rgba(220, 38, 38, 0.08)"/>
+            <line x1="154" y1="124" x2="154" y2="156" stroke="#EF4444" stroke-width="2"/>
+            <line x1="138" y1="140" x2="170" y2="140" stroke="#EF4444" stroke-width="2"/>
+          </g>
+        </svg>
+
+        <!-- Static Grain + Scanlines Canvas -->
+        <canvas class="scene-canvas cctv-noise-canvas" id="cctv-canvas"></canvas>
+        <div class="cctv-vignette" aria-hidden="true"></div>
+
+        <!-- CCTV Corner Brackets & OSD -->
+        <div class="cctv-osd">
+          <div class="cctv-corner tl"></div>
+          <div class="cctv-corner tr"></div>
+          <div class="cctv-corner bl"></div>
+          <div class="cctv-corner br"></div>
+
+          <div class="cctv-top-right">
+            <div class="cctv-rec-row">
+              <span class="cctv-rec-dot"></span>
+              <span>REC</span>
+              <span class="cctv-cam-id" id="cctv-cam-id">CAM-606 • PRACOWNIA PROGRAMOWANIA</span>
+            </div>
+            <div class="cctv-timecode" id="cctv-timecode">2026-11-26 12:00:00.000</div>
+          </div>
+
+          <div class="cctv-detection-banner" id="cctv-detection-banner">
+            <span class="cctv-det-kicker">DETEKCJA GUARDIAN 3.0 • AT MANS ŁOMŻA • PEWNOŚĆ 99.6%</span>
+            <span class="cctv-det-target" id="cctv-det-target">WYKRYTO NIEAUTORYZOWANE AI / GRĘ PRZEGLĄDARKOWĄ</span>
+          </div>
+
+          <!-- Timestamped Guardian Incident Log -->
+          <aside class="cctv-log-panel">
+            <div class="cctv-log-header">REJESTR ZDARZEŃ GUARDIAN • ŁOMŻA</div>
+            <ul class="cctv-log-list" id="cctv-log-list">
+              <!-- Populated dynamically by JS -->
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 7: PROGNOZA SZKOLNA (AT MANS W ŁOMŻY — REAL FLOORS & ROOMS)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-weather" data-scene="weather">
+        <div class="weather-studio-stage">
+          <div class="weather-header-bar">
+            <div class="weather-title-group">
+              <span class="weather-kicker">STUDIO METEO ZSA 24 • ŁOMŻA</span>
+              <h2 class="weather-heading">PROGNOZA ATMOSFERYCZNA • AT MANS W ŁOMŻY</h2>
+            </div>
+            <div class="weather-alert-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polygon points="12 2 22 20 2 20"/>
+                <line x1="12" y1="9" x2="12" y2="14"/>
+                <circle cx="12" cy="17.5" r="0.8" fill="currentColor"/>
+              </svg>
+              <span>ALERT 3. STOPNIA: FRONT RYGORU NA VI PIĘTRZE (S. 603)</span>
+            </div>
+          </div>
+
+          <div class="weather-main-grid">
+            <!-- Architectural Vector AT MANS Łomża Floorplan -->
+            <div class="weather-map-panel">
+              <svg class="weather-map-svg" viewBox="0 0 760 410" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="760" height="410" fill="#081122"/>
+                <!-- Subtle Map Coordinate Grid -->
+                <g stroke="#13223F" stroke-width="1">
+                  <line x1="0" y1="82" x2="760" y2="82"/>
+                  <line x1="0" y1="164" x2="760" y2="164"/>
+                  <line x1="0" y1="246" x2="760" y2="246"/>
+                  <line x1="0" y1="328" x2="760" y2="328"/>
+                  <line x1="152" y1="0" x2="152" y2="410"/>
+                  <line x1="304" y1="0" x2="304" y2="410"/>
+                  <line x1="456" y1="0" x2="456" y2="410"/>
+                  <line x1="608" y1="0" x2="608" y2="410"/>
+                </g>
+
+                <!-- Animated Moving Isobar Lines -->
+                <g class="isobar-group" stroke="#38BDF8" stroke-width="1.2" opacity="0.32">
+                  <path d="M-40 120 Q220 40 440 140 T820 90" fill="none"/>
+                  <path d="M-40 210 Q240 130 480 230 T820 190" fill="none"/>
+                  <path d="M-40 310 Q210 240 470 330 T820 290" fill="none"/>
+                  <text x="692" y="96" font-family="Consolas, monospace" font-size="11" fill="#38BDF8">1012 hPa</text>
+                  <text x="692" y="196" font-family="Consolas, monospace" font-size="11" fill="#38BDF8">1018 hPa</text>
+                  <text x="692" y="296" font-family="Consolas, monospace" font-size="11" fill="#38BDF8">1024 hPa</text>
+                </g>
+
+                <!-- Architectural Building Outline -->
+                <rect x="44" y="34" width="672" height="342" fill="rgba(12, 21, 43, 0.85)" stroke="#47669E" stroke-width="2"/>
+                <!-- Central Hallway Spine -->
+                <rect x="44" y="184" width="672" height="42" fill="rgba(249, 115, 22, 0.1)" stroke="rgba(249, 115, 22, 0.35)" stroke-dasharray="6 4"/>
+                <text x="380" y="210" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="700" font-size="13" fill="#F97316" letter-spacing="3.5">AT MANS ŁOMŻA • PRZEKRÓJ PIĘTER • 3B AT PROG</text>
+
+                <!-- ZONE 1: VI PIĘTRO: S. 606 / S. 603 / S. 600 -->
+                <g transform="translate(62, 50)">
+                  <rect width="308" height="118" fill="rgba(220, 38, 38, 0.16)" stroke="#DC2626" stroke-width="1.6"/>
+                  <rect width="308" height="24" fill="#DC2626"/>
+                  <text x="12" y="17" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#F8FAFC">VI PIĘTRO: S. 606 / S. 603 / S. 600</text>
+                  <!-- Crisp Vector Storm Cloud + Lightning -->
+                  <g transform="translate(20, 42)" stroke="#F8FAFC" stroke-width="2.2" fill="none">
+                    <path d="M10 26 H40 A10 10 0 0 0 40 6 A14 14 0 0 0 14 10 A8 8 0 0 0 10 26 Z" fill="#1E293B"/>
+                    <polyline points="26,26 20,38 29,38 23,50" stroke="#FBBF24" stroke-width="2.6"/>
+                  </g>
+                  <text x="82" y="64" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="21" fill="#F8FAFC">RYGOR 999% • S. 603</text>
+                  <text x="82" y="86" font-family="Consolas, monospace" font-size="11.5" fill="#FCA5A5">MISTER E. + MARATON KODU S. 606</text>
+                  <text x="82" y="104" font-family="Consolas, monospace" font-size="11" fill="#CBD5E1">CISZA NA PIĘTRZE: 0.0 dB</text>
+                </g>
+
+                <!-- ZONE 2: V PIĘTRO: S. 509 / S. 505 / S. 504 -->
+                <g transform="translate(390, 50)">
+                  <rect width="308" height="118" fill="rgba(249, 115, 22, 0.14)" stroke="#F97316" stroke-width="1.6"/>
+                  <rect width="308" height="24" fill="#F97316"/>
+                  <text x="12" y="17" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#060B17">V PIĘTRO: S. 509 / S. 505 / S. 504</text>
+                  <!-- Crisp Vector Bolt / Chip Icon -->
+                  <g transform="translate(20, 42)" stroke="#F97316" stroke-width="2.2" fill="none">
+                    <rect x="6" y="8" width="34" height="34" fill="#1E293B"/>
+                    <polyline points="26,12 18,26 26,26 20,38" stroke="#FDE047" stroke-width="2.4"/>
+                  </g>
+                  <text x="82" y="64" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="21" fill="#F8FAFC">CPU 84°C • S. 509</text>
+                  <text x="82" y="86" font-family="Consolas, monospace" font-size="11.5" fill="#FED7AA">FRONT WEB/MOBILE + J. POLSKI</text>
+                  <text x="82" y="104" font-family="Consolas, monospace" font-size="11" fill="#CBD5E1">WYKRYWANIE AI: AKTYWNE</text>
+                </g>
+
+                <!-- ZONE 3: III PIĘTRO: S. 308 / S. 306 -->
+                <g transform="translate(62, 242)">
+                  <rect width="308" height="118" fill="rgba(30, 58, 138, 0.22)" stroke="#3B82F6" stroke-width="1.6"/>
+                  <rect width="308" height="24" fill="#1D4ED8"/>
+                  <text x="12" y="17" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#F8FAFC">III PIĘTRO: S. 308 / S. 306</text>
+                  <!-- Crisp Vector Database Cylinder Icon -->
+                  <g transform="translate(20, 42)" stroke="#93C5FD" stroke-width="2.2" fill="none">
+                    <ellipse cx="22" cy="12" rx="16" ry="6" fill="#1E293B"/>
+                    <path d="M6 12 V38 C6 42 38 42 38 38 V12"/>
+                    <path d="M6 25 C6 29 38 29 38 25"/>
+                  </g>
+                  <text x="82" y="64" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="21" fill="#F8FAFC">85% KARTKÓWKA SQL</text>
+                  <text x="82" y="86" font-family="Consolas, monospace" font-size="11.5" fill="#93C5FD">BAZY S. 308 • HISZPAŃSKI S. 306</text>
+                  <text x="82" y="104" font-family="Consolas, monospace" font-size="11" fill="#CBD5E1">OPADY KWEREND JOIN: SILNE</text>
+                </g>
+
+                <!-- ZONE 4: PARTER & LAB: S. 100 / LAB5 / H2-H3 -->
+                <g transform="translate(390, 242)">
+                  <rect width="308" height="118" fill="rgba(22, 163, 74, 0.14)" stroke="#16A34A" stroke-width="1.6"/>
+                  <rect width="308" height="24" fill="#15803D"/>
+                  <text x="12" y="17" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13" fill="#F8FAFC">PARTER &amp; LAB: S. 100 / LAB5 / H2-H3</text>
+                  <!-- Crisp Vector Wind / Lab Lines -->
+                  <g transform="translate(20, 44)" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" fill="none">
+                    <path d="M4 12 H34 A6 6 0 1 0 28 6"/>
+                    <path d="M4 24 H42 A6 6 0 1 1 36 30"/>
+                    <path d="M4 36 H26"/>
+                  </g>
+                  <text x="82" y="64" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="21" fill="#F8FAFC">1018 hPa • LAB5 / H2</text>
+                  <text x="82" y="86" font-family="Consolas, monospace" font-size="11.5" fill="#86EFAC">MATMA S. 100 • BUFET AT MANS</text>
+                  <text x="82" y="104" font-family="Consolas, monospace" font-size="11" fill="#CBD5E1">KOLEJKA PO PĄCZKI: WYŻ</text>
+                </g>
+
+                <!-- Drifting Storm Front Overlay Banner -->
+                <g class="storm-front-band">
+                  <rect x="96" y="148" width="320" height="30" fill="#DC2626"/>
+                  <text x="256" y="168" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="13.5" fill="#F8FAFC" letter-spacing="0.8">FRONT VI PIĘTRA: SALA 603 • RYGOR 999%</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Right Broadcast Meteorological Sidebar -->
+            <aside class="weather-data-panel">
+              <div class="meteo-card danger">
+                <div class="meteo-label">RYGOR W SALI 603 (MISTER E.)</div>
+                <div class="meteo-val">999%</div>
+                <div class="meteo-sub">Kierunek frontu: S. 603 &rarr; S. 606</div>
+              </div>
+              <div class="meteo-card">
+                <div class="meteo-label">TEMPERATURA PRACOWNI 606 / 509</div>
+                <div class="meteo-val">84°C</div>
+                <div class="meteo-sub">Porywy wiatru z racka: 14 km/h</div>
+              </div>
+              <div class="meteo-card accent">
+                <div class="meteo-label">CIŚNIENIE KAWY • BUFET AT MANS</div>
+                <div class="meteo-val">1018 hPa</div>
+                <div class="meteo-sub">Deficyt zapiekanek przed 11:30</div>
+              </div>
+              <div class="meteo-card">
+                <div class="meteo-label">BIOMET KLASY 3B AT PROG</div>
+                <div class="meteo-val sm">NIEKORZYSTNY</div>
+                <div class="meteo-sub">Zalecany eksport baz SQL z s. 308</div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 8: ZSA BIZNES & BIURO KONTRAKTÓW ZSA (AT MANS ŁOMŻA)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-contracts" data-scene="contracts">
+        <div class="biz-stage">
+          <!-- Top Financial Indices Bar -->
+          <div class="biz-indices-strip">
+            <div class="biz-brand-tag">ZSA BIZNES • BIURO KONTRAKTÓW ŁOMŻA</div>
+            <div class="biz-index-item">
+              <span class="bi-sym">ZSA COIN</span>
+              <span class="bi-val" id="biz-price-zsa">421.50 ZŁ</span>
+              <span class="bi-chg up" id="biz-chg-zsa">+14.2%</span>
+            </div>
+            <div class="biz-index-item">
+              <span class="bi-sym">ŚREDNIA INF.03</span>
+              <span class="bi-val" id="biz-price-inf03">78.4%</span>
+              <span class="bi-chg up" id="biz-chg-inf03">+4.1%</span>
+            </div>
+            <div class="biz-index-item">
+              <span class="bi-sym">PĄCZEK AT MANS</span>
+              <span class="bi-val" id="biz-price-paczek">6.50 ZSA</span>
+              <span class="bi-chg down" id="biz-chg-paczek">-3.5%</span>
+            </div>
+          </div>
+
+          <!-- Two-Column Financial Wall -->
+          <div class="biz-main-grid">
+            <!-- LEFT: KONTRAKTY ZSA MONTHLY COLUMN CHART & GIANT COUNTER -->
+            <div class="biz-contracts-panel">
+              <div class="biz-panel-header">
+                <div>
+                  <div class="biz-kicker">ŁOMŻA • BIURO KONTRAKTÓW ZSA • ROK <span id="contracts-year">2026</span></div>
+                  <h2 class="biz-heading">PODPISANE KONTRAKTY ZSA</h2>
+                </div>
+                <div class="biz-counter-block">
+                  <span class="biz-giant-num" id="contracts-count">342</span>
+                  <div class="biz-trend-badge up" id="contracts-trend">
+                    <svg class="trend-arrow" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                      <polygon points="6,1 11,10 1,10"/>
+                    </svg>
+                    <span id="contracts-trend-text">+18.4%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="biz-chart-frame">
+                <div class="biz-chart-gridlines" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <div class="biz-monthly-bars" id="monthly-chart">
+                  <!-- STY–LIS Animated Columns Generated by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: 60FPS CANVAS CANDLESTICK CHART (ZSA COIN & ŚREDNIA INF.03) -->
+            <div class="biz-market-panel">
+              <div class="biz-panel-header compact">
+                <div>
+                  <div class="biz-kicker">NOTOWANIA LIVE • PARKIET AT MANS ŁOMŻA</div>
+                  <h2 class="biz-heading">ZSA COIN / ŚREDNIA 3B AT PROG</h2>
+                </div>
+                <span class="biz-live-dot-label">SESJA CIĄGŁA</span>
+              </div>
+              <div class="biz-canvas-wrap">
+                <canvas id="stock-canvas" width="540" height="300"></canvas>
+              </div>
+              <div class="biz-market-footnote">
+                <span>WOLUMEN: 12 480 ZSA</span>
+                <span>AT MANS ŁOMŻA • NA ŻYWO</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 9 (NEW): TAJNE ŚLEDZTWO ZSA 24 — SALA 603 (MISTER E. & AGENT P.)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-room603" data-scene="room603">
+        <!-- Subtle Slow Camera Push-In Layer -->
+        <div class="room603-camera-rig">
+          <!-- Atmospheric Late-Evening 6th-Floor Hallway + Heavy Door 603 + Agent P. & RJ-45 Ritual Circle -->
+          <svg class="backdrop-svg room603-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="r603-wall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0A0A14"/>
+                <stop offset="55%" stop-color="#130E1A"/>
+                <stop offset="100%" stop-color="#07070E"/>
+              </linearGradient>
+              <linearGradient id="r603-floor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#140D14"/>
+                <stop offset="100%" stop-color="#05060B"/>
+              </linearGradient>
+              <radialGradient id="r603-bleed-under" cx="50%" cy="15%" r="65%">
+                <stop offset="0%" stop-color="#F97316" stop-opacity="0.88"/>
+                <stop offset="35%" stop-color="#DC2626" stop-opacity="0.52"/>
+                <stop offset="100%" stop-color="#DC2626" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="r603-transom-glow" cx="50%" cy="50%" r="60%">
+                <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.92"/>
+                <stop offset="50%" stop-color="#EA580C" stop-opacity="0.62"/>
+                <stop offset="100%" stop-color="#7F1D1D" stop-opacity="0.15"/>
+              </radialGradient>
+              <radialGradient id="r603-agent-halo" cx="50%" cy="48%" r="52%">
+                <stop offset="0%" stop-color="#EA580C" stop-opacity="0.34"/>
+                <stop offset="55%" stop-color="#991B1B" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#060812" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="r603-door-steel" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1F2433"/>
+                <stop offset="50%" stop-color="#131622"/>
+                <stop offset="100%" stop-color="#0B0D16"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Late-Evening Dark Corridor Backdrop -->
+            <rect width="1280" height="720" fill="url(#r603-wall)"/>
+            <!-- Perspective Corridor Wall Lines -->
+            <polygon points="0,480 1280,480 1280,720 0,720" fill="url(#r603-floor)"/>
+            <line x1="0" y1="480" x2="1280" y2="480" stroke="#2D1B24" stroke-width="2"/>
+            <!-- Wall Paneling -->
+            <g stroke="#1C1829" stroke-width="1.5">
+              <line x1="88" y1="0" x2="88" y2="480"/>
+              <line x1="416" y1="0" x2="416" y2="480"/>
+              <line x1="780" y1="0" x2="780" y2="480"/>
+              <line x1="0" y1="330" x2="1280" y2="330" stroke-dasharray="10 6" opacity="0.45"/>
+            </g>
+
+            <!-- Flickering Corridor Neon Light Overhead -->
+            <g class="r603-neon-tube">
+              <rect x="118" y="42" width="270" height="12" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+              <rect x="128" y="46" width="250" height="5" fill="#FDE68A"/>
+              <polygon points="128,51 378,51 430,156 76,156" fill="#F59E0B" opacity="0.09"/>
+            </g>
+            <text x="253" y="34" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#94A3B8" letter-spacing="2">AT MANS ŁOMŻA • VI PIĘTRO • SEKTOR 603</text>
+
+            <!-- IMPOSING HEAVY CLASSROOM DOOR 603 (LEFT-CENTER) -->
+            <g class="r603-door-assembly" transform="translate(116, 98)">
+              <!-- Heavy Steel Door Frame -->
+              <rect x="0" y="0" width="274" height="384" fill="#090B12" stroke="#3F262E" stroke-width="4"/>
+
+              <!-- Upper Transom Window with Pulsing Amber-Crimson Light -->
+              <rect x="16" y="14" width="242" height="44" fill="#1C0C10" stroke="#57262A" stroke-width="2"/>
+              <rect class="r603-pulse-glow" x="20" y="18" width="234" height="36" fill="url(#r603-transom-glow)"/>
+              <!-- Transom Mullions -->
+              <line x1="98" y1="14" x2="98" y2="58" stroke="#180E14" stroke-width="4"/>
+              <line x1="176" y1="14" x2="176" y2="58" stroke="#180E14" stroke-width="4"/>
+
+              <!-- Heavy Reinforced Door Slab -->
+              <rect x="16" y="66" width="242" height="314" fill="url(#r603-door-steel)" stroke="#2F374A" stroke-width="2"/>
+              <!-- Steel Reinforcement Panels -->
+              <rect x="34" y="156" width="206" height="82" fill="#0F121D" stroke="#252C3D" stroke-width="1.5"/>
+              <rect x="34" y="252" width="206" height="96" fill="#0F121D" stroke="#252C3D" stroke-width="1.5"/>
+              <!-- Rivets -->
+              <circle cx="26" cy="78" r="2.5" fill="#475569"/>
+              <circle cx="248" cy="78" r="2.5" fill="#475569"/>
+              <circle cx="26" cy="368" r="2.5" fill="#475569"/>
+              <circle cx="248" cy="368" r="2.5" fill="#475569"/>
+
+              <!-- BOLD ROOM 603 PLAQUE -->
+              <rect x="52" y="84" width="170" height="58" fill="#060912" stroke="#DC2626" stroke-width="2.5"/>
+              <rect x="52" y="84" width="170" height="14" fill="#DC2626"/>
+              <text x="137" y="95" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="10" fill="#F8FAFC" letter-spacing="2">SALA • STREFA RYGORU</text>
+              <text x="137" y="133" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="38" fill="#F97316" letter-spacing="4">603</text>
+
+              <!-- Door Handle + Keypad Lock -->
+              <rect x="218" y="220" width="20" height="44" fill="#1E293B" stroke="#64748B" stroke-width="1.2"/>
+              <rect x="200" y="236" width="28" height="8" rx="2" fill="#94A3B8"/>
+              <circle cx="228" cy="228" r="3" fill="#DC2626" class="tally-blink"/>
+
+              <!-- Pulsing Amber-Crimson Light Bleeding Beneath Door 603 -->
+              <rect class="r603-pulse-glow" x="14" y="376" width="246" height="9" fill="#F97316"/>
+              <polygon class="r603-pulse-glow" points="14,385 260,385 322,498 -48,498" fill="url(#r603-bleed-under)"/>
+            </g>
+
+            <!-- Hazard Floor Tape Below Door 603 -->
+            <g transform="translate(86, 514)">
+              <rect x="0" y="0" width="334" height="18" fill="#F97316"/>
+              <path d="M12 0 L28 18 H46 L30 0 Z M66 0 L82 18 H100 L84 0 Z M120 0 L136 18 H154 L138 0 Z M174 0 L190 18 H208 L192 0 Z M228 0 L244 18 H262 L246 0 Z M282 0 L298 18 H316 L300 0 Z" fill="#060B17"/>
+            </g>
+
+            <!-- ==============================================================
+                 CENTER: AGENT P. SILHOUETTE + RJ-45 ETHERNET RITUAL CIRCLE + CRT CANDLES
+                 ============================================================== -->
+            <g class="r603-cult-stage" transform="translate(458, 96)">
+              <!-- Atmospheric Backlight Halo -->
+              <ellipse cx="182" cy="240" rx="205" ry="205" fill="url(#r603-agent-halo)"/>
+
+              <!-- Rotating Geometric Ritual Circle Woven from RJ-45 Ethernet Cables -->
+              <g transform="translate(182, 232)">
+                <g class="r603-ritual-spin">
+                  <!-- Outer Patch-Cord Circle (Orange Cat6) -->
+                  <circle cx="0" cy="0" r="144" stroke="#F97316" stroke-width="3.2" stroke-dasharray="18 6 4 6" fill="none" opacity="0.88"/>
+                  <!-- Inner Patch-Cord Circle (Crimson Cat6A) -->
+                  <circle cx="0" cy="0" r="118" stroke="#DC2626" stroke-width="2" stroke-dasharray="10 5" fill="none" opacity="0.85"/>
+                  <!-- Geometric Hexagram / Network Topology Lines -->
+                  <polygon points="0,-118 102,59 -102,59" stroke="#F97316" stroke-width="1.6" fill="rgba(220, 38, 38, 0.06)"/>
+                  <polygon points="0,118 102,-59 -102,-59" stroke="#FBBF24" stroke-width="1.4" fill="none" opacity="0.72"/>
+                  <!-- 4 Cardinal RJ-45 Ethernet Plug Connectors -->
+                  <g fill="#1E293B" stroke="#F97316" stroke-width="1.8">
+                    <rect x="-10" y="-154" width="20" height="16"/>
+                    <rect x="-10" y="138" width="20" height="16"/>
+                    <rect x="-154" y="-10" width="16" height="20"/>
+                    <rect x="138" y="-10" width="16" height="20"/>
+                  </g>
+                  <!-- Gold RJ-45 Pins -->
+                  <line x1="-5" y1="-151" x2="-5" y2="-143" stroke="#FDE047" stroke-width="1.5"/>
+                  <line x1="0" y1="-151" x2="0" y2="-143" stroke="#FDE047" stroke-width="1.5"/>
+                  <line x1="5" y1="-151" x2="5" y2="-143" stroke="#FDE047" stroke-width="1.5"/>
+                  <line x1="-5" y1="143" x2="-5" y2="151" stroke="#FDE047" stroke-width="1.5"/>
+                  <line x1="0" y1="143" x2="0" y2="151" stroke="#FDE047" stroke-width="1.5"/>
+                  <line x1="5" y1="143" x2="5" y2="151" stroke="#FDE047" stroke-width="1.5"/>
+                </g>
+              </g>
+
+              <!-- Floating IT Satire Glyphs Around the Circle -->
+              <g class="r603-glyphs" font-family="Consolas, monospace" font-weight="700" font-size="13">
+                <text class="r603-glyph g1" x="14" y="112" fill="#FBBF24">SELECT *</text>
+                <text class="r603-glyph g2" x="284" y="118" fill="#F97316">NULL</text>
+                <text class="r603-glyph g3" x="24" y="346" fill="#FCA5A5">{ }</text>
+                <text class="r603-glyph g4" x="266" y="342" fill="#FBBF24">WHERE 603</text>
+                <text class="r603-glyph g2" x="150" y="64" fill="#F8FAFC">0x603</text>
+              </g>
+
+              <!-- MYSTERIOUS CLOAKED & FEDORA-HATTED SILHOUETTE: AGENT P. -->
+              <g class="r603-agent-p" transform="translate(182, 232)">
+                <!-- Flowing Cloak & Raised Trench Collar -->
+                <path d="M-76 154 L-54 14 C-46 -6 -22 -14 0 -14 C22 -14 46 -6 54 14 L76 154 Z" fill="#070912" stroke="#F97316" stroke-width="1.6"/>
+                <!-- High Dramatic Collar -->
+                <polygon points="-36,10 -20,-18 0,-4 20,-18 36,10 18,22 -18,22" fill="#0C101E" stroke="#DC2626" stroke-width="1.4"/>
+                <!-- Head Silhouette -->
+                <ellipse cx="0" cy="-34" rx="22" ry="26" fill="#06080F"/>
+                <!-- Subtle Glinting Glasses / Eyes under Fedora Brim -->
+                <rect x="-14" y="-37" width="10" height="4" fill="#F97316" opacity="0.9"/>
+                <rect x="4" y="-37" width="10" height="4" fill="#F97316" opacity="0.9"/>
+                <!-- Iconic Wide-Brim Fedora Hat -->
+                <path d="M-46 -50 Q0 -40 46 -50 Q28 -58 0 -58 Q-28 -58 -46 -50 Z" fill="#0B0F1C" stroke="#F97316" stroke-width="1.5"/>
+                <path d="M-24 -54 L-19 -84 Q0 -90 19 -84 L24 -54 Z" fill="#0B0F1C" stroke="#475569" stroke-width="1.4"/>
+                <!-- Crimson Fedora Hat Band -->
+                <path d="M-23 -58 Q0 -54 23 -58 L24 -52 Q0 -48 -24 -52 Z" fill="#DC2626"/>
+                <!-- Mysterious Golden USB Stick Held at Chest -->
+                <rect x="18" y="42" width="14" height="24" fill="#F59E0B" stroke="#FEF08A" stroke-width="1.2"/>
+                <rect x="21" y="34" width="8" height="8" fill="#E2E8F0"/>
+                <!-- Crisp Broadcast Identification Label -->
+                <rect x="-56" y="138" width="112" height="24" fill="#060B17" stroke="#F97316" stroke-width="1.5"/>
+                <text x="0" y="155" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="14" fill="#F97316" letter-spacing="2">AGENT P.</text>
+              </g>
+
+              <!-- CRT MONITOR CANDLES (4 Retro CRT Monitors Acting as Satirical Candles) -->
+              <g class="r603-crt-candle" transform="translate(22, 366)">
+                <rect x="0" y="12" width="44" height="34" fill="#1E293B" stroke="#475569" stroke-width="1.6"/>
+                <rect x="5" y="17" width="34" height="22" fill="#0B1220"/>
+                <path class="crt-flame" d="M22 20 Q28 28 22 36 Q16 28 22 20 Z" fill="#F97316"/>
+                <path class="crt-flame" d="M22 25 Q25 30 22 35 Q19 30 22 25 Z" fill="#FDE047"/>
+                <rect x="12" y="46" width="20" height="6" fill="#334155"/>
+              </g>
+              <g class="r603-crt-candle" transform="translate(298, 366)">
+                <rect x="0" y="12" width="44" height="34" fill="#1E293B" stroke="#475569" stroke-width="1.6"/>
+                <rect x="5" y="17" width="34" height="22" fill="#0B1220"/>
+                <path class="crt-flame" d="M22 20 Q28 28 22 36 Q16 28 22 20 Z" fill="#F97316"/>
+                <path class="crt-flame" d="M22 25 Q25 30 22 35 Q19 30 22 25 Z" fill="#FDE047"/>
+                <rect x="12" y="46" width="20" height="6" fill="#334155"/>
+              </g>
+              <g class="r603-crt-candle" transform="translate(76, 404)">
+                <rect x="0" y="10" width="38" height="28" fill="#1E293B" stroke="#475569" stroke-width="1.4"/>
+                <rect x="4" y="14" width="30" height="18" fill="#0B1220"/>
+                <path class="crt-flame" d="M19 16 Q24 23 19 30 Q14 23 19 16 Z" fill="#EA580C"/>
+                <rect x="10" y="38" width="18" height="5" fill="#334155"/>
+              </g>
+              <g class="r603-crt-candle" transform="translate(250, 404)">
+                <rect x="0" y="10" width="38" height="28" fill="#1E293B" stroke="#475569" stroke-width="1.4"/>
+                <rect x="4" y="14" width="30" height="18" fill="#0B1220"/>
+                <path class="crt-flame" d="M19 16 Q24 23 19 30 Q14 23 19 16 Z" fill="#EA580C"/>
+                <rect x="10" y="38" width="18" height="5" fill="#334155"/>
+              </g>
+            </g>
+          </svg>
+
+          <!-- 60fps Floating Amber Dust / Mystery Embers Canvas -->
+          <canvas class="scene-canvas room603-canvas" id="room603-canvas"></canvas>
+        </div>
+
+        <!-- RIGHT: BROADCAST INVESTIGATIVE TELEMETRY OVERLAY CARD -->
+        <aside class="room603-telemetry-card" id="room603-telemetry-card">
+          <div class="r603-card-hdr">
+            <span class="r603-card-kicker">ŚLEDZTWO SPECJALNE: KULT AGENTA P.</span>
+            <span class="r603-card-badge">TAJNE • 603</span>
+          </div>
+
+          <div class="r603-metric-block danger">
+            <div class="r603-metric-label">STREFA 603 • STATUS RYGORU MISTER E.</div>
+            <div class="r603-metric-big">999% <span class="r603-tag-ext">(EKSTREMALNY)</span></div>
+            <div class="r603-stress-track" aria-hidden="true">
+              <div class="r603-stress-fill"></div>
+            </div>
+          </div>
+
+          <div class="r603-metric-row">
+            <div class="r603-metric-block">
+              <div class="r603-metric-label">DETEKTOR SZEPTU</div>
+              <div class="r603-metric-val">0.0 dB</div>
+              <div class="r603-metric-sub">CISZA ABSOLUTNA</div>
+            </div>
+            <div class="r603-metric-block">
+              <div class="r603-metric-label">KRĄG RJ-45 • CRT</div>
+              <div class="r603-metric-val amber">AKTYWNY</div>
+              <div class="r603-metric-sub">4/4 ŚWIECE CRT</div>
+            </div>
+          </div>
+
+          <div class="r603-dossier-box">
+            <div class="r603-dossier-title">RAPORT REPORTERA Z VI PIĘTRA</div>
+            <p class="r603-dossier-note" id="room603-status-note">
+              Poniedziałkowe zastępstwo w sali 603 pod rygorem Mister E. Po godzinie 16:45 kamery notują sylwetkę Agenta P. z kablem RJ-45.
+            </p>
+          </div>
+        </aside>
+
+        <!-- Satellite Glitch + Top-Right Field Live Bug -->
+        <div class="sat-glitch-bar" aria-hidden="true"></div>
+        <div class="scene-feed-bug">
+          <span class="feed-live-tag">ŚLEDZTWO</span>
+          <span class="feed-loc-tag" id="room603-feed-loc">ŁOMŻA • SALA 603 • STREFA SPECJALNA</span>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 10 (NEW): TABLICA DNIA AT MANS ŁOMŻA (LIVE 3B AT PROG BOARD)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-schedule_live" data-scene="schedule_live">
+        <div class="sched-stage">
+          <!-- Top Broadcast Timetable Header Strip -->
+          <div class="sched-header-bar">
+            <div class="sched-title-block">
+              <div class="sched-kicker">TABLICA DNIA • AKADEMICKIE TECHNIKUM MANS W ŁOMŻY</div>
+              <div class="sched-heading-row">
+                <h2 class="sched-heading" id="sched-heading">PLAN LEKCJI • AT MANS W ŁOMŻY</h2>
+                <span class="sched-day-badge" id="sched-day-label">PONIEDZIAŁEK</span>
+              </div>
+            </div>
+
+            <div class="sched-bell-box" id="sched-bell-box">
+              <span class="sched-bell-label" id="sched-bell-label">DO DZWONKA</span>
+              <span class="sched-bell-time" id="sched-countdown">18:42</span>
+            </div>
+          </div>
+
+          <!-- Graceful Unlinked Librus Banner (Shown when liveSchedule.state === 'unlinked') -->
+          <div class="sched-unlinked-panel hidden" id="sched-unlinked-panel">
+            <div class="sched-unlinked-badge">LIBRUS SYNERGIA • BRAK POŁĄCZENIA</div>
+            <h3 class="sched-unlinked-title">POŁĄCZ LIBRUS W ZSA HUB, ABY WYŚWIETLIĆ SWÓJ PLAN LEKCJI</h3>
+            <p class="sched-unlinked-sub">
+              Otwórz ZSA Hub 8.0 &rarr; zakładka Plan Lekcji, aby bezpiecznie zsynchronizować swój rozkład zajęć i Terminarz lub włączyć tryb demonstracyjny.
+            </p>
+          </div>
+
+          <!-- Special Crimson-Orange Callout Whenever s. 603 / Zastępstwo Mister E. Is On Today's Schedule -->
+          <div class="sched-603-callout" id="sched-603-callout">
+            <span class="s603-flag">ALERT SALI 603</span>
+            <span class="s603-msg" id="sched-603-msg">DZIŚ W PLANIE: 5. LEKCJA (11:50–12:35) • ZAJĘCIA Z WYCHOWAWCĄ • S. 603 • ZASTĘPSTWO: MISTER E. (STREFA NAJWYŻSZEGO RYGORU!)</span>
+          </div>
+
+          <!-- Two-Column Broadcast Timetable Wall -->
+          <div class="sched-main-grid" id="sched-main-grid">
+            <!-- LEFT: LIVE LESSON LIST FOR TODAY -->
+            <div class="sched-table-panel">
+              <div class="sched-table-head">
+                <span>NR</span>
+                <span>GODZINY</span>
+                <span>PRZEDMIOT • 3B AT PROG</span>
+                <span>SALA</span>
+                <span>STATUS</span>
+              </div>
+              <div class="sched-rows" id="sched-rows">
+                <!-- Populated dynamically from state.weeklySchedule / built-in 3B AT Prog fallback -->
+              </div>
+            </div>
+
+            <!-- RIGHT: LIVE LESSON SPOTLIGHT + AT MANS ŁOMŻA ROOM TELEMETRY -->
+            <aside class="sched-side-panel">
+              <div class="sched-spotlight-card" id="sched-spotlight-card">
+                <div class="sched-spot-kicker" id="sched-spot-kicker">AKTYWNA LEKCJA</div>
+                <div class="sched-spot-room" id="sched-spot-room">S. 606</div>
+                <div class="sched-spot-subject" id="sched-spot-subject">Pracownia Programowania Aplikacji Desktopowych</div>
+                <div class="sched-spot-time" id="sched-spot-time">08:00 – 08:45</div>
+                <div class="sched-progress-track">
+                  <div class="sched-progress-fill" id="sched-progress-fill" style="width: 45%"></div>
+                </div>
+              </div>
+
+              <div class="sched-next-card">
+                <div class="sched-next-kicker">NASTĘPNA W PLANIE</div>
+                <div class="sched-next-val" id="sched-next-subject">Język hiszpański • s. 306</div>
+                <div class="sched-next-time" id="sched-next-time">08:55 – 09:40</div>
+              </div>
+
+              <div class="sched-info-card">
+                <div class="sched-next-kicker">KOMUNIKAT SZKOLNY • LIBRUS / ZSA</div>
+                <div class="sched-banner-note" id="sched-banner-note">
+                  Synchronizacja planu 3B AT Prog (AT MANS w Łomży). Długa przerwa: 11:30–11:50.
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 11 (v8.0): RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI (update_changelog)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-update_changelog" data-scene="update_changelog">
+        <div class="upd-bg-grid" aria-hidden="true"></div>
+        <div class="upd-stage">
+          <header class="upd-header-bar">
+            <div class="upd-title-group">
+              <span class="upd-kicker">WYDANIE SPECJALNE • DZIENNIK ZMIAN ZSA OS 8.0</span>
+              <h2 class="upd-heading" id="upd-heading">RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI</h2>
+            </div>
+            <div class="upd-version-pill">
+              <span class="upd-ver-lbl">WERSJA</span>
+              <span class="upd-ver-val" id="upd-version-val">ZSA OS 8.0</span>
+            </div>
+          </header>
+
+          <div class="upd-main-grid">
+            <div class="upd-changelog-panel">
+              <div class="upd-panel-head">
+                <span>KLUCZOWE ZMIANY WDROŻONE PO RESTARCIE</span>
+                <span class="upd-build-tag" id="upd-build-tag">BUILD 8026 • AT MANS ŁOMŻA</span>
+              </div>
+              <ul class="upd-highlights-list" id="upd-highlights-list">
+                <!-- Populated dynamically by tv.js -->
+              </ul>
+            </div>
+
+            <aside class="upd-side-telemetry">
+              <div class="upd-stat-card accent">
+                <div class="upd-stat-kicker">STATUS SYSTEMU PO RESTARCIE</div>
+                <div class="upd-stat-val">ONLINE • 100%</div>
+                <div class="upd-stat-sub">Wszystkie moduły INF.03 / INF.04 i Guardian 8.0 aktywne</div>
+              </div>
+              <div class="upd-stat-card danger">
+                <div class="upd-stat-kicker">RYGOR SALI 603 (MISTER E.)</div>
+                <div class="upd-stat-val">+14% BOOST</div>
+                <div class="upd-stat-sub">Automatyczna kalibracja ciszy w pracowniach</div>
+              </div>
+              <div class="upd-stat-card">
+                <div class="upd-stat-kicker">KOMUNIKAT INŻYNIERÓW ZSA</div>
+                <p class="upd-stat-note" id="upd-engineer-note">
+                  Aktualizacja była absolutnie konieczna do utrzymania stabilności bufetu, dziennika punktów oraz hologramu mZSA 8.0.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SCENE 12 (v8.0): PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M. (secret_breach)
+           ================================================================== -->
+      <section class="tv-scene" id="scene-secret_breach" data-scene="secret_breach">
+        <canvas class="scene-canvas breach-canvas" id="breach-canvas"></canvas>
+        <div class="breach-scanlines" aria-hidden="true"></div>
+
+        <div class="breach-stage">
+          <header class="breach-header">
+            <div class="breach-alert-strip">
+              <span class="breach-rec-dot"></span>
+              <span>AWARYJNE PRZEJĘCIE SYGNAŁU ZSA 24 • KANAŁ ZASZYFROWANY</span>
+            </div>
+            <h2 class="breach-main-title">PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M.</h2>
+          </header>
+
+          <div class="breach-main-grid">
+            <!-- Left: Intercepted Hacker M. Studio Feed -->
+            <div class="breach-console-box">
+              <div class="breach-box-hdr">
+                <span>TRANSMISJA ROOT // HAKER M.</span>
+                <span class="breach-key-badge">CTRL + ALT + ENTER</span>
+              </div>
+              <div class="breach-visual-core">
+                <svg class="breach-emblem-svg" viewBox="0 0 220 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="8" width="204" height="134" fill="#041108" stroke="#22C55E" stroke-width="2.2"/>
+                  <line x1="8" y1="30" x2="212" y2="30" stroke="#22C55E" stroke-width="1.4" opacity="0.65"/>
+                  <circle cx="22" cy="19" r="3.5" fill="#EF4444"/>
+                  <circle cx="34" cy="19" r="3.5" fill="#F59E0B"/>
+                  <circle cx="46" cy="19" r="3.5" fill="#22C55E"/>
+                  <text x="198" y="23" text-anchor="end" font-family="Consolas, monospace" font-size="10" fill="#4ADE80">0x603_ROOT</text>
+                  <polygon points="110,42 152,66 152,106 110,130 68,106 68,66" fill="rgba(34,197,94,0.1)" stroke="#22C55E" stroke-width="2"/>
+                  <polyline points="92,74 108,86 92,98" stroke="#4ADE80" stroke-width="3.2" stroke-linecap="square"/>
+                  <line x1="114" y1="98" x2="132" y2="98" stroke="#EF4444" stroke-width="3.2"/>
+                  <text x="110" y="122" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="11" fill="#FCA5A5">HAKER M. ONLINE</text>
+                </svg>
+
+                <div class="breach-message-block">
+                  <div class="breach-msg-kicker">PRZECHWYCONA DEPESZA</div>
+                  <div class="breach-msg-headline" id="breach-headline">WYKRYTO NIEAUTORYZOWANĄ INGERENCJĘ W RDZEŃ ZSA OS 8.0</div>
+                  <p class="breach-msg-lead" id="breach-lead">
+                    Zapora Mister E. w Sali 603 notuje gwałtowny skok pakietów. Agenci ZSA próbują odzyskać kontrolę nad studiem ZSA 24.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Security Node Status Panel -->
+            <aside class="breach-nodes-panel">
+              <div class="breach-node-card danger">
+                <span class="bn-lbl">ZAPORA SALI 603 (MISTER E.)</span>
+                <span class="bn-val">NARUSZONA</span>
+                <span class="bn-sub">ALARM POZIOMU 5 • SEKTOR VI</span>
+              </div>
+              <div class="breach-node-card">
+                <span class="bn-lbl">WĘZEŁ AGENTA P. / RDZEŃ</span>
+                <span class="bn-val green">SYGNAŁ AKTYWNY</span>
+                <span class="bn-sub">PROTOKÓŁ ZERO • PORT 603</span>
+              </div>
+              <div class="breach-node-card">
+                <span class="bn-lbl">KOD INTERCEPTU</span>
+                <span class="bn-val mono">0xDEAD_800</span>
+                <span class="bn-sub">ZSA OS 8.0 • AT MANS ŁOMŻA</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ====================================================================
+         TOP-LEFT PERSISTENT BROADCAST CORNER BUG ONLY (NO CHAPTER TABS!)
+         ==================================================================== -->
+    <div class="tv-corner-bug" id="tv-corner-bug">
+      <div class="bug-row-top">
+        <div class="bug-channel">
+          <span class="bug-zsa">ZSA</span>
+          <span class="bug-24">24</span>
+        </div>
+        <div class="bug-live">
+          <svg class="bug-live-dot" width="8" height="8" viewBox="0 0 8 8">
+            <circle cx="4" cy="4" r="4" fill="#FFFFFF"/>
+          </svg>
+          <span>NA ŻYWO</span>
+        </div>
+      </div>
+      <div class="bug-location-strip" id="bug-location-strip">ŁOMŻA • STUDIO GŁÓWNE ZSA 24</div>
+    </div>
+
+    <!-- ====================================================================
+         BOTTOM AUTHENTIC BROADCAST LOWER-THIRD ("BELKA") + TICKER
+         POSITIONED STRICTLY ABOVE 56PX SAFE MARGIN FOR ZSABAR TASKBAR
+         ==================================================================== -->
+    <div class="tv-bottom-dock" id="tv-bottom-dock">
+      <!-- Broadcast Lower-Third Plate -->
+      <section class="tv-lower-third" id="tv-lower-third">
+        <div class="lt-flag-col">
+          <span class="lt-cat-label" id="category-tag">KRAJ I SZKOŁA</span>
+          <span class="lt-pilne-stamp" id="urgent-alert">PILNE</span>
+        </div>
+
+        <div class="lt-content-col">
+          <div class="lt-headline-plate">
+            <h1 class="lt-headline-text" id="headline-title">ZSA 24 NA ŻYWO: SERWIS INFORMACYJNY Z AT MANS W ŁOMŻY • 3B AT PROG</h1>
+          </div>
+          <div class="lt-sub-bar">
+            <span class="lt-source" id="source-tag">ZSA 24 • FIKCJA SATYRYCZNA</span>
+            <button type="button" class="lt-quest-ack" id="btn-acknowledge" title="Potwierdź obejrzenie wiadomości w Kweście">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span id="ack-label">ZALICZ KWEST</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Scrolling Ticker ("Pasek Informacyjny") with Anchored Live Clock -->
+      <footer class="tv-ticker-bar">
+        <div class="ticker-clock-box">
+          <span class="ticker-clock" id="tv-clock">12:00:00</span>
+        </div>
+        <div class="ticker-viewport">
+          <div class="ticker-track" id="ticker-track">
+            <!-- Populated seamlessly by JS -->
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ====================================================================
+         SNAPPY 0.65S DIAGONAL SCENE TRANSITION WIPE (NORMAL CUTS)
+         ==================================================================== -->
+    <div class="scene-wipe" id="scene-wipe" aria-hidden="true">
+      <div class="wipe-blade b1"></div>
+      <div class="wipe-blade b2"></div>
+      <div class="wipe-blade b3"></div>
+      <div class="wipe-logo">
+        <span class="wl-zsa">ZSA</span>
+        <span class="wl-24">24</span>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         DRAMATIC 2.4S FULL-SCREEN BREAKING ALERT STINGER ("WYDANIE SPECJALNE")
+         ==================================================================== -->
+    <div class="breaking-stinger" id="breaking-stinger" aria-hidden="true">
+      <div class="stinger-bg-bars">
+        <span class="sb-bar s1"></span>
+        <span class="sb-bar s2"></span>
+        <span class="sb-bar s3"></span>
+      </div>
+      <div class="stinger-core">
+        <div class="stinger-crest">
+          <span class="sc-zsa">ZSA</span>
+          <span class="sc-24">24</span>
+        </div>
+        <div class="stinger-title" id="stinger-title">WYDANIE SPECJALNE • PILNE</div>
+        <div class="stinger-subtitle" id="stinger-subtitle">PRZERYWAMY PROGRAM • TRANSMISJA NA ŻYWO</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 56px Reserved Bottom Safe Area for ZsaBar Taskbar -->
+  <div class="taskbar-safe-zone" aria-hidden="true"></div>
+
+  <script src="../shared/zsa-bridge.js"></script>
+  <script src="tv.js"></script>
+</body>
+</html>
