@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — 10-Min 33.3% Reboot Coin-Flip Engine (coinflip.js)
+ * ZSA OS 9.0.1 — 10-Min 33.3% Reboot Coin-Flip Engine (coinflip.js)
  * Receives coinflip_init { doubleFlip: bool, forceOutcome: null | bool }.
  * Spins 3D coin (33.3% RESTART PC vs 66.7% PRZEŻYŁEŚ), supports 2 consecutive flips
  * if doubleFlip === true, then sends coinflip_result { willReboot }.
@@ -94,7 +94,7 @@
     }
 
     if (dom.verdictStatus) dom.verdictStatus.textContent = doubleFlip ? 'Rzut 1 z 2 w toku...' : 'Moneta w powietrzu...';
-    if (dom.verdictDetail) dom.verdictDetail.textContent = 'Szansa na RESTART PC: 33.3% • Losowanie kryptograficzne ZSA OS 8.0';
+    if (dom.verdictDetail) dom.verdictDetail.textContent = 'Szansa na RESTART PC: 33.3% • Losowanie kryptograficzne ZSA OS 9.0.1';
 
     later(() => {
       spinToFace(flip1Reboot);
@@ -142,7 +142,7 @@
 
     if (willReboot) {
       if (dom.verdictStatus) dom.verdictStatus.textContent = 'WYPADŁO: RESTART PC!';
-      if (dom.verdictDetail) dom.verdictDetail.textContent = 'Pecha miałeś (33.3%)! ZSA OS 8.0 inicjuje restart systemu...';
+      if (dom.verdictDetail) dom.verdictDetail.textContent = 'Pecha miałeś (33.3%)! ZSA OS 9.0.1 inicjuje restart systemu...';
       if (window.ZsaBridge) window.ZsaBridge.playSound('alarm');
     } else {
       if (dom.verdictStatus) dom.verdictStatus.textContent = 'WYPADŁO: PRZEŻYŁEŚ!';

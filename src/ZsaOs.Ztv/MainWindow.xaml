@@ -1,0 +1,36 @@
+<Window x:Class="ZsaOs.Ztv.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="ZTV" Width="1080" Height="700" MinWidth="580" MinHeight="390"
+        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource IndeksPaper}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="43" ResizeBorderThickness="6" CornerRadius="0"
+                      GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Border BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="14,0,8,0" LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{StaticResource ZtvMark}" Stretch="Uniform" Fill="{DynamicResource IndeksBlue}" Width="25" Height="18" Margin="0,0,9,0"/>
+                    <TextBlock Text="ZTV" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource IndeksInk}"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IndeksMinimizeKey}" Click="Minimize_Click"/>
+                    <Button Style="{StaticResource IndeksMaximizeKey}" Click="Maximize_Click"/>
+                    <Button Style="{StaticResource IndeksCloseKey}" Click="Close_Click"/>
+                </StackPanel>
+            </DockPanel>
+            <wv:WebView2 Grid.Row="1" x:Name="Player" DefaultBackgroundColor="#F5F2E8" />
+            <Border Grid.Row="1" x:Name="Status" Background="{DynamicResource IndeksPaper}" Padding="30">
+                <TextBlock x:Name="Message" Text="Uruchamianie studia…" Foreground="{DynamicResource IndeksInk}"
+                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

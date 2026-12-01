@@ -7,14 +7,16 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ZSA_OS_Setup</AssemblyName>
     <RootNamespace>ZsaOs.Installer</RootNamespace>
+    <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <Version>9.0.0</Version>
-    <AssemblyVersion>9.0.0.0</AssemblyVersion>
-    <FileVersion>9.0.0.0</FileVersion>
+    <Version>9.0.1</Version>
+    <AssemblyVersion>9.0.1.0</AssemblyVersion>
+    <FileVersion>9.0.1.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
     <ProjectReference Include="..\ZsaOs.Core\ZsaOs.Core.csproj" />
   </ItemGroup>
 </Project>

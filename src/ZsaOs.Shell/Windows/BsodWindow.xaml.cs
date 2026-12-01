@@ -8,7 +8,7 @@ namespace ZsaOs.Shell.Windows;
 
 public sealed record BsodLaunchOptions(
     string Mode = "orange",
-    string Version = "8.0.1",
+    string Version = "9.0.1",
     bool RealWindowsReboot = false,
     string ChangelogTitle = "",
     string StopCode = "ZSA_CRITICAL_BRAK_KAWY_I_NAUKI",

@@ -631,7 +631,9 @@ def main() -> None:
     copied = copy_icons()
     w1 = generate_static_wallpaper()
     w2 = generate_vip_wallpaper()
-    oem = generate_oem_logo()
+    from generate_indeks_assets import generate as generate_bookmark
+    generate_bookmark()
+    oem = BRANDING_DIR / "zsa_oem_logo.bmp"
     cursors = generate_cursors()
     sounds = generate_sounds()
 

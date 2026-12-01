@@ -3,15 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="ZSA OS 8.0 — Centrum Aplikacji"
+        Title="ZSA OS — Centrum Aplikacji"
         Width="1260"
         Height="800"
-        MinWidth="980"
-        MinHeight="640"
+        MinWidth="540"
+        MinHeight="350"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
-        Background="#0A0D14">
+        Background="{DynamicResource IndeksPaper}">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="40"
                             CornerRadius="0"
@@ -21,54 +21,7 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <Style x:Key="TitleBarControlButton" TargetType="Button">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="Height" Value="40" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#94A3B8" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#161E2E" />
-                                <Setter Property="Foreground" Value="#F8FAFC" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1E293E" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
-        <Style x:Key="TitleBarCloseButton" TargetType="Button" BasedOn="{StaticResource TitleBarControlButton}">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#DC2626" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#991B1B" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <Style x:Key="ActionButton" TargetType="Button">
             <Setter Property="Height" Value="38" />
@@ -76,8 +29,8 @@
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="Background" Value="#F97316" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+            <Setter Property="Background" Value="{DynamicResource IndeksTint}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -86,7 +39,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -102,8 +55,8 @@
     </Window.Resources>
 
     <Border x:Name="OuterFrame"
-            Background="#0A0D14"
-            BorderBrush="#232D42"
+            Background="{DynamicResource IndeksPaper}"
+            BorderBrush="{DynamicResource IndeksRule}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -111,11 +64,11 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Modern Restrained ZSA OS 8.0 Title Bar -->
+            <!-- Modern Restrained ZSA OS 9.0.1 Title Bar -->
             <Border x:Name="TitleBarBorder"
                     Grid.Row="0"
-                    Background="#0A0D14"
-                    BorderBrush="#232D42"
+                    Background="{DynamicResource IndeksPaper}"
+                    BorderBrush="{DynamicResource IndeksRule}"
                     BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -124,33 +77,12 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Border x:Name="BrandBadge"
-                                Background="#101521"
-                                BorderBrush="#232D42"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="8,4"
-                                Margin="0,0,10,0"
-                                VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconZsaLogo}"
-                                      Fill="#F97316"
-                                      Width="12"
-                                      Height="12"
-                                      Stretch="Uniform"
-                                      Margin="0,0,6,0"
-                                      VerticalAlignment="Center" />
-                                <TextBlock Text="ZSA OS 8.0"
-                                           Foreground="#F1F5F9"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-
+                        <Control Style="{StaticResource IndeksBookmark}" Width="25" Height="18" Margin="2,0,8,0"/>
+                        <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource IndeksInk}"><Bold>ZSA</Bold> OS<Run Foreground="{DynamicResource IndeksBlue}" FontWeight="Bold">.</Run></TextBlock>
+                        <Border Width="1" Height="16" Background="{DynamicResource IndeksRule}" Margin="12,0"/>
                         <TextBlock x:Name="TxtWindowTitle"
-                                   Text="Centrum Aplikacji • ZSA Market"
-                                   Foreground="#CBD5E1"
+                                   Text="Market"
+                                   Foreground="{DynamicResource IndeksInk}"
                                    FontSize="12.5"
                                    FontWeight="Medium"
                                    VerticalAlignment="Center"
@@ -158,76 +90,35 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="BtnMinimize"
-                                ToolTip="Minimalizuj"
-                                Style="{StaticResource TitleBarControlButton}"
-                                Click="OnMinimizeClick">
-                            <Path Data="{StaticResource IconMinimize}"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.6"
-                                  Width="12"
-                                  Height="12"
-                                  Stretch="Uniform" />
-                        </Button>
-                        <Button x:Name="BtnMaximize"
-                                ToolTip="Maksymalizuj"
-                                Style="{StaticResource TitleBarControlButton}"
-                                Click="OnMaximizeRestoreClick">
-                            <Path x:Name="MaximizeIconPath"
-                                  Data="{StaticResource IconMaximize}"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.5"
-                                  Width="11"
-                                  Height="11"
-                                  Stretch="Uniform" />
-                        </Button>
-                        <Button x:Name="BtnClose"
-                                ToolTip="Zamknij"
-                                Style="{StaticResource TitleBarCloseButton}"
-                                Click="OnCloseClick">
-                            <Path Data="{StaticResource IconClose}"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.7"
-                                  Width="11"
-                                  Height="11"
-                                  Stretch="Uniform" />
-                        </Button>
+                        <Button Style="{StaticResource IndeksMinimizeKey}" Click="OnMinimizeClick"/>
+                        <Button Style="{StaticResource IndeksMaximizeKey}" Click="OnMaximizeRestoreClick"/>
+                        <Button Style="{StaticResource IndeksCloseKey}" Click="OnCloseClick"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <!-- Main WebView2 Content + Loading / Error Overlays -->
-            <Grid Grid.Row="1" Background="#0A0D14">
+            <Grid Grid.Row="1" Background="{DynamicResource IndeksPaper}">
                 <wv2:WebView2 x:Name="WebView" />
 
                 <!-- Clean Loading Overlay -->
-                <Grid x:Name="LoadingOverlay" Background="#FA0A0D14" Visibility="Visible">
+                <Grid x:Name="LoadingOverlay" Background="{DynamicResource IndeksPaper}" Visibility="Visible">
                     <Border HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            Background="#101521"
-                            BorderBrush="#232D42"
+                            Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
                             BorderThickness="1"
-                            CornerRadius="12"
+                            CornerRadius="0"
                             Padding="36,28"
                             MinWidth="340">
                         <StackPanel HorizontalAlignment="Center">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconZsaLogo}"
-                                      Fill="#F97316"
-                                      Width="22"
-                                      Height="22"
-                                      Stretch="Uniform"
-                                      Margin="0,0,10,0"
-                                      VerticalAlignment="Center" />
-                                <TextBlock Text="ZSA OS 8.0"
-                                           Foreground="#F8FAFC"
-                                           FontSize="19"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
+                                <Control Style="{StaticResource IndeksBookmark}" Width="29" Height="21" Margin="0,0,9,0"/>
+                                <TextBlock FontSize="19" Foreground="{DynamicResource IndeksInk}"><Bold>ZSA</Bold> OS<Run Foreground="{DynamicResource IndeksBlue}" FontWeight="Bold">.</Run></TextBlock>
                             </StackPanel>
                             <TextBlock x:Name="TxtLoadingStatus"
                                        Text="Ładowanie aplikacji ZSA OS..."
-                                       Foreground="#94A3B8"
+                                       Foreground="{DynamicResource IndeksMuted}"
                                        FontSize="13"
                                        FontWeight="Medium"
                                        Margin="0,12,0,16"
@@ -235,27 +126,27 @@
                             <ProgressBar IsIndeterminate="True"
                                          Width="240"
                                          Height="4"
-                                         Foreground="#F97316"
-                                         Background="#161E2E"
+                                         Foreground="{DynamicResource IndeksBlue}"
+                                         Background="{DynamicResource IndeksSheet}"
                                          BorderThickness="0" />
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <!-- Clean Error Recovery Overlay -->
-                <Grid x:Name="ErrorOverlay" Background="#FA0A0D14" Visibility="Collapsed">
+                <Grid x:Name="ErrorOverlay" Background="{DynamicResource IndeksPaper}" Visibility="Collapsed">
                     <Border HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            Background="#101521"
-                            BorderBrush="#5C2029"
+                            Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
                             BorderThickness="1"
-                            CornerRadius="12"
+                            CornerRadius="0"
                             Padding="32,26"
                             MaxWidth="520">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
                                 <Path Data="{StaticResource IconAlert}"
-                                      Stroke="#F87171"
+                                      Stroke="{DynamicResource IndeksBlue}"
                                       StrokeThickness="1.7"
                                       Width="20"
                                       Height="20"
@@ -263,7 +154,7 @@
                                       Margin="0,0,10,0"
                                       VerticalAlignment="Center" />
                                 <TextBlock Text="Nie udało się uruchomić widoku aplikacji ZSA OS"
-                                           Foreground="#FCA5A5"
+                                           Foreground="{DynamicResource IndeksBlue}"
                                            FontSize="15"
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
@@ -271,7 +162,7 @@
                             </StackPanel>
                             <TextBlock x:Name="TxtErrorDetails"
                                        Text="Silnik WebView2 napotkał nieoczekiwany błąd podczas ładowania."
-                                       Foreground="#94A3B8"
+                                       Foreground="{DynamicResource IndeksMuted}"
                                        FontSize="12.5"
                                        TextWrapping="Wrap"
                                        Margin="0,6,0,20"
@@ -281,18 +172,18 @@
                                         Margin="0,0,10,0"
                                         Click="OnRetryClick">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Data="{StaticResource IconRefresh}" Stroke="#FFFFFF" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" />
+                                        <Path Data="{StaticResource IconRefresh}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" />
                                         <TextBlock Text="Spróbuj ponownie" />
                                     </StackPanel>
                                 </Button>
                                 <Button Style="{StaticResource ActionButton}"
-                                        Background="#161E2E"
-                                        BorderBrush="#232D42"
+                                        Background="{DynamicResource IndeksSheet}"
+                                        BorderBrush="{DynamicResource IndeksRule}"
                                         BorderThickness="1"
                                         Click="OnOpenLogClick">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Data="{StaticResource IconDocument}" Stroke="#CBD5E1" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" />
-                                        <TextBlock Text="Otwórz log" Foreground="#E2E8F0" />
+                                        <Path Data="{StaticResource IconDocument}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" />
+                                        <TextBlock Text="Otwórz log" Foreground="{DynamicResource IndeksInk}" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

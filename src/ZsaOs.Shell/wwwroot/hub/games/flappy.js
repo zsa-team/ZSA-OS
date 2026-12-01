@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — ZSA Flappy Kanapka
+ * ZSA OS 9.0.1 — ZSA Flappy Kanapka
  * Flappy-style flying school sandwich through stacks of INF.03 textbooks.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time physics, ready state (no instant death), zero emojis.
@@ -268,96 +268,27 @@
     drawHUD();
 
     if (gameState === 'ready') {
-      drawOverlay(
-        'FLAPPY KANAPKA',
+      window.ZsaGameMenu.draw(ctx,
+        'Flappy Kanapka',
         'Przeleć kanapką ze sklepiku między stosami podręczników INF.03.',
-        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ',
-        '#f97316'
+        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ'
       );
     } else if (gameState === 'paused') {
-      drawOverlay(
-        'PAUZA',
+      window.ZsaGameMenu.draw(ctx,
+        'Pauza',
         'Lot kanapki został wstrzymany.',
-        'WZNÓW (Spacja / Klik)',
-        '#38bdf8'
+        'Wznów · spacja lub kliknięcie'
       );
     } else if (gameState === 'gameover') {
       drawGameOverOverlay();
     }
   }
 
-  function drawOverlay(title, subtitle, buttonLabel, accent) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.84)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 230, canvas.height / 2 - 96, 460, 192, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = accent;
-    ctx.font = '800 24px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 42);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 13px "Segoe UI", sans-serif';
-    ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 - 8);
-
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 185, canvas.height / 2 + 22, 370, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#090c13';
-    ctx.font = '800 14px "Segoe UI", sans-serif';
-    ctx.fillText(buttonLabel, canvas.width / 2, canvas.height / 2 + 49);
-    ctx.restore();
-  }
-
   function drawGameOverOverlay() {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.88)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 220, 100, 440, 286, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '800 26px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('KANAPKA SPADŁA', canvas.width / 2, 150);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '500 14px "Segoe UI", sans-serif';
-    ctx.fillText('Podręcznik INF.03 okazał się zbyt twardą przeszkodą.', canvas.width / 2, 184);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 17px "Segoe UI", sans-serif';
-    ctx.fillText(`Wynik: ${score} pkt   •   Najlepszy: ${highScore}`, canvas.width / 2, 226);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = '800 19px "Segoe UI", sans-serif';
-    ctx.fillText(`+${lastCoinsEarned} ZSA Coins zarobione`, canvas.width / 2, 266);
-
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 140, 300, 280, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 15px "Segoe UI", sans-serif';
-    ctx.fillText('LEĆ PONOWNIE (Spacja / Klik)', canvas.width / 2, 327);
-    ctx.restore();
+    window.ZsaGameMenu.draw(ctx, 'Kanapka spadła',
+      'Podręcznik INF.03 okazał się zbyt twardą przeszkodą.', 'LEĆ PONOWNIE (Spacja / Klik)',
+      [`Wynik: ${score} pkt   •   Najlepszy: ${highScore}`,
+       `+${lastCoinsEarned} ZSA Coins zarobione`]);
   }
 
   function drawTextbookPipe(p) {

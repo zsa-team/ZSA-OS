@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-surface="mascot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,21 +31,20 @@
 
     /* Speech Bubble */
     .speech-bubble {
-      background: rgba(14, 19, 30, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: var(--zsa-radius-md);
+      background: var(--zsa-surface);
+      border: 1px solid var(--zsa-border);
+      border-radius: 0;
       padding: 10px 14px;
       max-width: 260px;
       color: var(--zsa-text);
       font-size: 0.8rem;
       font-weight: 500;
       line-height: 1.4;
-      box-shadow: var(--zsa-shadow);
+      box-shadow: var(--zsa-shadow-sm);
       position: relative;
       margin-bottom: 14px;
-      transition: all 0.24s var(--zsa-ease);
-      animation: bubble-pop 0.26s var(--zsa-ease);
+      transition: all 0.22s var(--zsa-ease);
+      animation: bubble-pop 0.22s var(--zsa-ease);
     }
 
     .speech-bubble::after {
@@ -58,7 +57,7 @@
       height: 0;
       border-left: 7px solid transparent;
       border-right: 7px solid transparent;
-      border-top: 7px solid rgba(14, 19, 30, 0.96);
+      border-top: 7px solid var(--zsa-surface);
     }
 
     .bubble-header {
@@ -136,6 +135,8 @@
       50% { fill: #FF9838; filter: drop-shadow(0 0 8px #FF9838); }
     }
   </style>
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
 </head>
 <body>
   <div class="mascot-container" id="mascot-container">

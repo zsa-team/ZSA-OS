@@ -119,7 +119,7 @@ public partial class MascotWindow : Window
         ChatMessagesList.ItemsSource = _chatBubbles;
         LiveStepsList.ItemsSource = _liveSteps;
 
-        AddBotBubble("Cześć! Jestem Pan ZSA (ZSA OS 8.0). Kliknij szybki skrót albo napisz polecenie — pomogę z komputerem, planem lekcji z Librusa i nauką INF.03!", "Offline");
+        AddBotBubble("Cześć! Jestem Pan ZSA (ZSA OS 9.0.1). Kliknij szybki skrót albo napisz polecenie — pomogę z komputerem, planem lekcji z Librusa i nauką INF.03!", "Offline");
 
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.6) };
         _blinkTimer.Tick += (_, _) => RunNaturalBlink();

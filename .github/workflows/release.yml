@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v9.0.0)'
+        description: 'Release tag (e.g. v9.0.1)'
         required: true
-        default: 'v9.0.0'
+        default: 'v9.0.1'
       release_notes:
         description: 'Optional release notes summary'
         required: false
-        default: 'Automatyczne wydanie ZSA OS z GitHub Actions.'
+        default: 'Poprawki stabilności i błędów'
 
 permissions:
   contents: write
@@ -52,60 +52,9 @@ jobs:
         run: |
           dotnet test ZsaOs.sln -c Release --no-build --verbosity normal
 
-      - name: Publish ZsaOs.Shell & ZsaOs.Uninstaller payload
+      - name: Package Windows x64 apps, offline installer and OTA payload
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $payloadDir = "release-staging/payload"
-          $artifactsDir = "release-artifacts"
-          New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
-          New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
-
-          dotnet publish src/ZsaOs.Shell/ZsaOs.Shell.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=false `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -o $payloadDir
-
-          dotnet publish src/ZsaOs.Uninstaller/ZsaOs.Uninstaller.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=false `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -o $payloadDir
-
-          # Remove debug symbols and XML documentation from payload
-          Get-ChildItem -Path $payloadDir -Include *.pdb,*.xml -Recurse | Remove-Item -Force
-
-          $zipPath = Join-Path $artifactsDir "ZSA_OS_Release.zip"
-          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-          Compress-Archive -Path "$payloadDir/*" -DestinationPath $zipPath -CompressionLevel Optimal
-
-      - name: Publish ZsaOs.Installer (Single-File Self-Contained EXE)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $installerDir = "release-staging/installer"
-          $artifactsDir = "release-artifacts"
-          New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
-
-          dotnet publish src/ZsaOs.Installer/ZsaOs.Installer.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -o $installerDir
-
-          Copy-Item -Path "$installerDir/ZSA_OS_Setup.exe" -Destination "$artifactsDir/ZSA_OS_Setup.exe" -Force
+        run: ./tools/package-release.ps1 -OutputDirectory release-artifacts -IncludeUpdateAssets
 
       - name: Compute SHA-256 & Generate version.json
         id: version_meta
@@ -127,7 +76,7 @@ jobs:
           $releaseNotes = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.release_notes }}") {
             "${{ inputs.release_notes }}"
           } else {
-            "ZSA OS $version — AT MANS Łomża Edition. Zawiera ZSA_OS_Release.zip oraz instalator ZSA_OS_Setup.exe."
+            "ZSA OS $version — Poprawki stabilności i błędów. Zawiera ZSA_OS_Release.zip, ZET_Release.zip, ZTV_Release.zip oraz instalator ZSA_OS_Setup.exe."
           }
 
           $manifest = [ordered]@{
@@ -159,10 +108,17 @@ jobs:
             ### Pliki do pobrania
             - **`ZSA_OS_Setup.exe`** — pojedynczy, samodzielny instalator online/offline (automatycznie instaluje WebView2, sprawdza .NET 10, pobiera pakiet i weryfikuje SHA-256).
             - **`ZSA_OS_Release.zip`** — pakiet binarny (`ZSA_OS.exe` + `ZSA_OS_Uninstaller.exe` + zasoby).
+            - **`ZET_Release.zip`** — samodzielny klient przesyłania plików.
+            - **`ZTV_Release.zip`** — samodzielny odtwarzacz szkolnej telewizji ZSA 24.
+            - **`ZSA_OS_*_win-x64.zip`** — instalator z lokalnym pakietem systemu i obu aplikacji.
             - **`version.json`** — manifest aktualizacji i suma kontrolna SHA-256.
 
             **SHA-256 (`ZSA_OS_Release.zip`):** `${{ steps.version_meta.outputs.sha256 }}`
           files: |
             release-artifacts/ZSA_OS_Setup.exe
             release-artifacts/ZSA_OS_Release.zip
+            release-artifacts/ZET_Release.zip
+            release-artifacts/ZTV_Release.zip
+            release-artifacts/ZSA_OS_*_win-x64.zip
+            release-artifacts/SHA256SUMS.txt
             release-artifacts/version.json

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -71,7 +72,6 @@ public sealed class ShellCoordinator : IDisposable
     private SecretEventWindow? _activeSecretEventWindow;
     private ResourceThrottleWindow? _activeThrottleWindow;
     private CoinFlipRebootWindow? _activeCoinFlipWindow;
-    private EmergencyMenuWindow? _emergencyMenu;
 
     private ulong _prevCpuIdle;
     private ulong _prevCpuKernel;
@@ -93,14 +93,19 @@ public sealed class ShellCoordinator : IDisposable
         _audio = new AudioService(() => _economy.GetSnapshot().Settings.SoundEnabled);
 
         _hotkey = new GlobalHotkeyService();
+        _hotkey.EmergencyHotkeyPressed += () => Application.Current.Dispatcher.BeginInvoke(ShowEmergencyMenu);
         _hotkey.SecretEventHotkeyPressed += () => Application.Current.Dispatcher.BeginInvoke(OpenSecretEventWindow);
 
         _adminKioskHook = new AdminChordAndKioskHookService(
             isKioskGuardActive: () =>
             {
                 if (_isShuttingDown || _disposed) return false;
+                var foreground = Win32Native.GetForegroundWindow();
+                if (foreground == IntPtr.Zero) return false;
+                Win32Native.GetWindowThreadProcessId(foreground, out var foregroundPid);
+                if (foregroundPid != Environment.ProcessId) return false;
                 var s = _economy.GetSnapshot();
-                return !s.IsUltra && !s.IsAdminSessionActive;
+                return s.Settings.GuardianEnabled && !s.IsMaxOrUltra && !s.IsAdminSessionActive;
             });
         _adminKioskHook.AdminChordTriggered += OpenAdminPanelWindow;
         _adminKioskHook.CustomTaskManagerRequested += () => OpenApp("taskmgr");
@@ -145,7 +150,7 @@ public sealed class ShellCoordinator : IDisposable
             },
             onForceContract: () => OpenContractWindow(
                 isPreviewMode: false,
-                reason: "Centrum Trollingu ZSA OS 8.0: wymuszony Kontrakt Lojalnościowy!",
+                reason: "Centrum Trollingu ZSA OS 9.0.1: wymuszony Kontrakt Lojalnościowy!",
                 isSecurityContract: false),
             onLaunchCoinFlip: doubleFlip => StartCoinFlipReboot(doubleFlip),
             onPushBreakingNews: news => _news.PushLiveEvent(news),
@@ -158,7 +163,7 @@ public sealed class ShellCoordinator : IDisposable
             economy: _economy,
             onAdminTroll: (trollType, sender) =>
             {
-                if (_economy.GetSnapshot().IsUltra) return;
+                if (_economy.GetSnapshot().IsMaxOrUltra) return;
                 _trollDirector.ExecuteTrollLocally(trollType, sender);
             },
             onAdminMessage: (title, text) =>
@@ -188,7 +193,7 @@ public sealed class ShellCoordinator : IDisposable
             },
             onAdminAd: () =>
             {
-                if (_economy.GetSnapshot().IsUltra) return;
+                if (_economy.GetSnapshot().IsMaxOrUltra) return;
                 _adScheduler.SpawnAd();
             },
             onAdminOtaUpdate: () => _ = CheckAndApplyOtaUpdateAsync(manualTrigger: true),
@@ -338,7 +343,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.RegisterCurrentDevice(Environment.MachineName, Environment.MachineName);
         var snapshot = _economy.GetSnapshot();
 
-        // Hide Windows taskbar cleanly and show ZsaBar 8.0
+        // Hide Windows taskbar cleanly and show ZsaBar 9.0.1
         _customization.HideWindowsTaskbar();
 
         RecreateTvWallpaperWindow();
@@ -402,8 +407,8 @@ public sealed class ShellCoordinator : IDisposable
 
         RecordNotification(
             "SYSTEM",
-            "ZSA OS 8.0 gotowy do pracy",
-            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 8.0, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 8.0 są aktywne.");
+            "ZSA OS 9.0.1 gotowy do pracy",
+            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.0.1, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.0.1 są aktywne.");
 
         _audio.Play("startup");
 
@@ -414,7 +419,7 @@ public sealed class ShellCoordinator : IDisposable
             var changelogNews = NewsBank.CreateUpdateChangelogNews(pendingChangelog);
             _news.PushLiveEvent(changelogNews);
             RecordNotification(
-                "AKTUALIZACJA 8.0",
+                "AKTUALIZACJA 9.0.1",
                 $"Zakończono aktualizację {pendingChangelog.Version}",
                 $"{pendingChangelog.Title}: {string.Join(" • ", pendingChangelog.Highlights.Take(2))}");
             MascotSay($"Witaj po Bardzo Ważnej Aktualizacji {pendingChangelog.Version}! ZSA 24 TV już nadaje raport zmian!", "happy");
@@ -422,7 +427,7 @@ public sealed class ShellCoordinator : IDisposable
 
         BroadcastState();
 
-        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 8.0 uruchomiony (ZsaBar 8.0, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 8.0).");
+        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 9.0.1 uruchomiony (ZsaBar 9.0.1, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 9.0.1).");
 
         // Resume contract lockout if left pending
         if (snapshot.ContractLockActive)
@@ -661,7 +666,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.UpdateSettings(snapshot.Settings);
         RecordNotification(
             "GUARDIAN",
-            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 8.0 włączony" : "ZSA Guardian 8.0 wstrzymany",
+            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.0.1 włączony" : "ZSA Guardian 9.0.1 wstrzymany",
             snapshot.Settings.GuardianEnabled
                 ? "Ochrona przed AI, grami, instalatorami i klientami Torrent została aktywowana."
                 : "Ochrona ZSA Guardian została tymczasowo wyłączona w szybkich ustawieniach.");
@@ -670,23 +675,9 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ShowEmergencyMenu()
     {
-        if (_isShuttingDown) return;
-
-        // Owner failsafe also immediately halts any running troll overlay or 10-min ad barrage
-        _trollDirector.StopAllActiveTrolls();
-
-        if (_emergencyMenu is not null && _emergencyMenu.IsVisible)
-        {
-            WebViewHostHelper.ForceBringToFront(_emergencyMenu);
-            return;
-        }
-
-        _emergencyMenu = new EmergencyMenuWindow(
-            onExitZsa: ExitShellGracefully,
-            onLaunchUninstaller: LaunchUninstallerOrRestore);
-        _emergencyMenu.Closed += (_, _) => _emergencyMenu = null;
-        _emergencyMenu.Show();
-        WebViewHostHelper.ForceBringToFront(_emergencyMenu);
+        // ZSA OS 9.0.1: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
+        // Students can NEVER open an unauthenticated EmergencyMenuWindow.
+        OpenAdminPanelWindow();
     }
 
     public void OpenApp(string app)
@@ -699,6 +690,7 @@ public sealed class ShellCoordinator : IDisposable
         switch (normalized)
         {
             case "market":
+            case "store":
             case "trolling":
             case "explorer":
             case "taskmgr":
@@ -740,8 +732,13 @@ public sealed class ShellCoordinator : IDisposable
                 _mascotWindow?.ToggleChatDrawer();
                 break;
 
+            case "zet":
+                LaunchCompanion("ZET");
+                break;
+
+            case "ztv":
             case "tv":
-                ToggleTvWallpaper();
+                LaunchCompanion("ZTV");
                 break;
 
             case "exam":
@@ -948,6 +945,31 @@ public sealed class ShellCoordinator : IDisposable
             $"Pobrano {totalLessons} lekcji oraz {terminarz.Count} wpisów Terminarza z Librus Synergia.");
         MascotSay($"Świetnie! Zsynchronizowano klasę {className} ({totalLessons} lekcji, {terminarz.Count} wpisów Terminarza)!", "happy");
         BroadcastState();
+    }
+
+    private static void LaunchCompanion(string product)
+    {
+        var spec = ResolveStoreApp(product);
+        var exePath = spec is not null
+            ? FindInstalledStoreExecutable(GetStoreAppDirectory(spec.InstallFolderName), spec)
+              ?? FindLocalDevStoreExecutable(spec)
+            : null;
+
+        var fallbackDirectory = Path.Combine(AppContext.BaseDirectory, "apps", product.ToLowerInvariant());
+        var executable = !string.IsNullOrWhiteSpace(exePath)
+            ? exePath
+            : Path.Combine(fallbackDirectory, product + ".exe");
+        var directory = Path.GetDirectoryName(executable) ?? fallbackDirectory;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = directory, UseShellExecute = false })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            MessageBox.Show($"Nie można uruchomić {product}. Zainstaluj aplikację w ZSA Store lub sprawdź pliki w {directory}.\n{ex.Message}",
+                product, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void ToggleTvWallpaper()
@@ -1255,7 +1277,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.SetPendingUpdateChangelog(changelog);
 
         string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "8.0.1"
+            ? "9.0.1"
             : changelog.Version.Trim().TrimStart('v', 'V');
 
         var options = new BsodLaunchOptions(
@@ -1278,7 +1300,7 @@ public sealed class ShellCoordinator : IDisposable
             try
             {
                 ZsaLogger.LogInfo("UpdatePrank", "Uruchamiam prawdziwy restart systemu Windows (shutdown /r /t 3).");
-                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 8.0: Bardzo wazna aktualizacja\"")
+                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.0.1: Bardzo wazna aktualizacja\"")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -1307,7 +1329,7 @@ public sealed class ShellCoordinator : IDisposable
         _news.PushLiveEvent(changelogNews);
 
         RecordNotification(
-            "AKTUALIZACJA 8.0",
+            "AKTUALIZACJA 9.0.1",
             $"Ukończono aktualizację {changelog.Version} ({changelog.Title})",
             string.Join(" • ", changelog.Highlights.Take(2)));
 
@@ -1586,9 +1608,9 @@ public sealed class ShellCoordinator : IDisposable
                 _news.PushLiveEvent(news);
                 RecordNotification(
                     "USB",
-                    "Udostępniono pakiet ZSA OS 8.0",
+                    "Udostępniono pakiet ZSA OS 9.0.1",
                     $"Utworzono pakiet instalacyjny na dysku {completedDrive} (+12 ZSA Coins).");
-                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 8.0 zapisany na {completedDrive} (+12 Coins)!", "happy");
+                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.0.1 zapisany na {completedDrive} (+12 Coins)!", "happy");
                 BroadcastState();
             },
             onPlaySound: sound => _audio.Play(sound));
@@ -1619,7 +1641,7 @@ public sealed class ShellCoordinator : IDisposable
                 _audio.Play(WebViewHostHelper.GetString(msg.Payload, "name"));
                 break;
 
-            // ==================== ZSA OS 8.0 BILLING, SUBSCRIPTIONS & DEVICES ====================
+            // ==================== ZSA OS 9.0.1 BILLING, SUBSCRIPTIONS & DEVICES ====================
             case "subscription_buy_stripe":
             {
                 var planId = WebViewHostHelper.GetString(msg.Payload, "planId", "annual").Trim().ToLowerInvariant();
@@ -1627,10 +1649,19 @@ public sealed class ShellCoordinator : IDisposable
                 var url = planId switch
                 {
                     "monthly" => cfg.MonthlyUrl,
+                    "max_monthly" => cfg.MaxMonthlyUrl,
+                    "max_annual" or "max" => cfg.MaxAnnualUrl,
                     "ultra_monthly" => cfg.UltraMonthlyUrl,
                     "ultra_annual" or "ultra" => cfg.UltraAnnualUrl,
+                    "zsend_pro_monthly" => cfg.ZSendProMonthlyUrl,
+                    "zsend_pro_annual" or "zsend_pro" => cfg.ZSendProAnnualUrl,
                     _ => cfg.AnnualUrl
                 };
+                if (string.IsNullOrWhiteSpace(url))
+                {
+                    _hubWindow?.PushToast("Płatność online dla tego planu jest jeszcze niedostępna.", "info");
+                    break;
+                }
                 OpenStripeCheckoutUrl(url, cfg.PromoCode);
                 _audio.Play("coin");
                 _hubWindow?.PushToast("Otwarto bezpieczną płatność Stripe (użyj kodu ZSA2026)!", "crown");
@@ -1710,7 +1741,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 8.0 TROLLING CENTER ====================
+            // ==================== ZSA OS 9.0.1 TROLLING CENTER ====================
             case "troll_launch":
             {
                 var targetMode = WebViewHostHelper.GetString(msg.Payload, "targetMode", "self");
@@ -1747,7 +1778,7 @@ public sealed class ShellCoordinator : IDisposable
                 BroadcastState();
                 break;
 
-            // ==================== ZSA OS 8.0 EXPLORER, QUARANTINE & TASK MANAGER ====================
+            // ==================== ZSA OS 9.0.1 EXPLORER, QUARANTINE & TASK MANAGER ====================
             case "explorer_list_dir":
             {
                 var requestedPath = WebViewHostHelper.GetString(msg.Payload, "path");
@@ -2301,6 +2332,34 @@ public sealed class ShellCoordinator : IDisposable
                 _ = HandleProfile2FaActionAsync("disable", code);
                 break;
             }
+
+            // ==================== ZSA OS 9.0.1 ZSA STORE (GITHUB APP STORE) ====================
+            case "store_get_catalog":
+            {
+                PushStoreCatalog();
+                break;
+            }
+
+            case "store_install_app":
+            {
+                var appId = WebViewHostHelper.GetString(msg.Payload, "appId", "zsendanywhere").Trim().ToLowerInvariant();
+                _ = InstallStoreAppAsync(appId);
+                break;
+            }
+
+            case "store_launch_app":
+            {
+                var appId = WebViewHostHelper.GetString(msg.Payload, "appId", "zsendanywhere").Trim().ToLowerInvariant();
+                LaunchStoreApp(appId);
+                break;
+            }
+
+            case "store_uninstall_app":
+            {
+                var appId = WebViewHostHelper.GetString(msg.Payload, "appId", "zsendanywhere").Trim().ToLowerInvariant();
+                UninstallStoreApp(appId);
+                break;
+            }
         }
     }
 
@@ -2323,8 +2382,12 @@ public sealed class ShellCoordinator : IDisposable
             {
                 "monthly" => 450,
                 "annual" => 1200,
-                "ultra_monthly" => 900,
-                "ultra_annual" or "ultra" => 2200,
+                "max_monthly" => 900,
+                "max_annual" or "max" => 2200,
+                "ultra_monthly" => 1350,
+                "ultra_annual" or "ultra" => 3200,
+                "zsend_pro_monthly" => 250,
+                "zsend_pro_annual" or "zsend_pro" => 650,
                 _ => 1200
             };
 
@@ -2339,12 +2402,15 @@ public sealed class ShellCoordinator : IDisposable
             _economy.AddCoinsAndPoints(-coinCost, 0, $"Aktywacja pakietu {normPlan.ToUpperInvariant()} za {coinCost} ZSA Coins");
         }
 
-        var res = _economy.ActivateSubscription(normPlan, method == "coins" ? "coins" : "blik_demo");
+        var via = method == "coins" ? "coins" : "blik_demo";
+        var res = normPlan.StartsWith("zsend_pro", StringComparison.OrdinalIgnoreCase)
+            ? _economy.ActivateZSendPro(normPlan, via)
+            : _economy.ActivateSubscription(normPlan, via);
         _audio.Play(res.Success ? "pass" : "fail");
         if (res.Success)
         {
             SyncServicesAfterPlanChange();
-            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 8.0", res.Message);
+            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.0.1", res.Message);
             MascotSay($"Gratulacje! {res.Message}", "happy");
         }
 
@@ -2943,15 +3009,15 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ExitShellUltraMode()
     {
-        if (!_economy.IsUltra())
+        if (!_economy.IsMaxOrUltra())
         {
             _audio.Play("fail");
-            MascotSay("Wyjście do Trybu Windows wymaga pakietu ZSA ULTRA! Odwiedź ZSA Market.", "angry");
+            MascotSay("Wyjście do Trybu Windows wymaga pakietu ZSA MAX lub ZSA ULTRA! Odwiedź ZSA Market.", "angry");
             OpenApp("market");
             return;
         }
 
-        ZsaLogger.LogInfo("Shell", "Użytkownik ZSA ULTRA przechodzi do Trybu Windows.");
+        ZsaLogger.LogInfo("Shell", "Użytkownik ZSA MAX / ULTRA przechodzi do Trybu Windows.");
         ExitShellGracefully();
     }
 
@@ -2978,8 +3044,8 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         var confirm = MessageBox.Show(
-            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 8.0?",
-            "ZSA OS 8.0 — Przywróć zwykły Windows",
+            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.0.1?",
+            "ZSA OS 9.0.1 — Przywróć zwykły Windows",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -2992,7 +3058,7 @@ public sealed class ShellCoordinator : IDisposable
             _customization.RestoreWindowsFromBackup(backupDir);
             MessageBox.Show(
                 "Przywrócono standardowe ustawienia systemu Windows! Do zobaczenia na kolejnej lekcji INF.03!",
-                "ZSA OS 8.0 — Przywrócono Windows",
+                "ZSA OS 9.0.1 — Przywrócono Windows",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             ExitShellGracefully();
@@ -3075,7 +3141,6 @@ public sealed class ShellCoordinator : IDisposable
         _updatePrank.Dispose();
 
         CloseWindowSafely(() => _adminPanelWindow?.Close());
-        CloseWindowSafely(() => _emergencyMenu?.Close());
         CloseWindowSafely(() => _activeThrottleWindow?.ForceClose());
         CloseWindowSafely(() => _activeCoinFlipWindow?.ForceClose());
         CloseWindowSafely(() => _activeUpdateCountdownWindow?.ForceClose());
@@ -3119,11 +3184,481 @@ public sealed class ShellCoordinator : IDisposable
             onLaunchUninstaller: LaunchUninstallerOrRestore,
             onCheckOta: () => _ = CheckAndApplyOtaUpdateAsync(manualTrigger: true),
             onOpenExternalUrl: OpenExternalUrlSafe,
-            onSaveAdminSettings: SaveAdminSettings);
+            onSaveAdminSettings: SaveAdminSettings,
+            onCloseAllAds: () => _adScheduler.CloseAllAds(force: true),
+            onUnlockStuck: UnlockAllStuckOverlays,
+            onRestartShell: RestartShellCleanly,
+            onOpenBackupFolder: OpenBackupFolderInExplorer,
+            onOpenLogs: OpenLogsFolderInExplorer);
 
         _adminPanelWindow.Closed += (_, _) => _adminPanelWindow = null;
         _adminPanelWindow.Show();
         WebViewHostHelper.ForceBringToFront(_adminPanelWindow);
+    }
+
+    private void UnlockAllStuckOverlays()
+    {
+        _trollDirector.StopAllActiveTrolls();
+        _adScheduler.CloseAllAds(force: true);
+
+        CloseWindowSafely(() => _activeContractWindow?.ForceClose());
+        _activeContractWindow = null;
+        CloseWindowSafely(() => _activeExamWindow?.ForceClose());
+        _activeExamWindow = null;
+        CloseWindowSafely(() => _activeAlarmWindow?.ForceClose());
+        _activeAlarmWindow = null;
+        CloseWindowSafely(() => _activeBsodWindow?.ForceClose());
+        _activeBsodWindow = null;
+        CloseWindowSafely(() => _activeUpdateCountdownWindow?.ForceClose());
+        _activeUpdateCountdownWindow = null;
+        CloseWindowSafely(() => _activeCoinFlipWindow?.ForceClose());
+        _activeCoinFlipWindow = null;
+        CloseWindowSafely(() => _activeThrottleWindow?.ForceClose());
+        _activeThrottleWindow = null;
+        CloseWindowSafely(() => _activeSecretEventWindow?.ForceClose());
+        _activeSecretEventWindow = null;
+        CloseWindowSafely(() => _activeInterceptWindow?.Close());
+        _activeInterceptWindow = null;
+
+        ZsaLogger.LogInfo("AdminPanel", "Administrator odblokował wszystkie aktywne nakładki (Kontrakt / Egzamin / Alarm / BSOD / Troll).");
+    }
+
+    private static void OpenBackupFolderInExplorer()
+    {
+        try
+        {
+            var backupDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ZSA_OS",
+                "backup");
+            Directory.CreateDirectory(backupDir);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{backupDir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", "Nie udało się otworzyć folderu kopii zapasowej.", ex);
+        }
+    }
+
+    private static void OpenLogsFolderInExplorer()
+    {
+        try
+        {
+            var logsDir = ZsaLogger.LogsDirectory;
+            Directory.CreateDirectory(logsDir);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{logsDir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", "Nie udało się otworzyć folderu logów diagnostycznych.", ex);
+        }
+    }
+
+    // ==================== ZSA OS 9.0.1 ZSA STORE (GITHUB APP STORE) ====================
+
+    private sealed record StoreAppSpec(
+        string CanonicalId,
+        string InstallFolderName,
+        string DisplayName,
+        string Tagline,
+        string Description,
+        string Category,
+        string[] ExactZipNames,
+        string[] ZipContainsTokens,
+        string[] ExeNames,
+        string DevProjectDirName,
+        string[] LegacyAppSubDirs);
+
+    private static readonly StoreAppSpec ZetStoreSpec = new(
+        CanonicalId: "zsendanywhere",
+        InstallFolderName: "zet",
+        DisplayName: "ZET",
+        Tagline: "Przesyłanie plików",
+        Description: "Transfer plików PC ↔ PC i Telefon ↔ PC kodem 6-cyfrowym lub QR.",
+        Category: "Transfer i Chmura",
+        ExactZipNames: ["ZET_Release.zip", "ZSendAnywhere_Release.zip"],
+        ZipContainsTokens: ["ZET", "ZSendAnywhere"],
+        ExeNames: ["ZET.exe", "ZSendAnywhere.exe"],
+        DevProjectDirName: "ZsaOs.Zet",
+        LegacyAppSubDirs: ["zet", "zsendanywhere"]);
+
+    private static readonly StoreAppSpec ZtvStoreSpec = new(
+        CanonicalId: "ztv",
+        InstallFolderName: "ztv",
+        DisplayName: "ZTV",
+        Tagline: "Telewizja szkolna",
+        Description: "Telewizja szkolna ZSA 24 — wiadomości, plan dnia, pogoda i komunikaty na żywo.",
+        Category: "Media szkolne",
+        ExactZipNames: ["ZTV_Release.zip"],
+        ZipContainsTokens: ["ZTV"],
+        ExeNames: ["ZTV.exe"],
+        DevProjectDirName: "ZsaOs.Ztv",
+        LegacyAppSubDirs: ["ztv"]);
+
+    private static StoreAppSpec? ResolveStoreApp(string? appId)
+    {
+        var normalized = (appId ?? string.Empty).Trim().ToLowerInvariant();
+        return normalized switch
+        {
+            "zsendanywhere" or "zet" => ZetStoreSpec,
+            "ztv" or "tv" => ZtvStoreSpec,
+            _ => null
+        };
+    }
+
+    private static string GetStoreAppDirectory(string folderName) =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ZSA_OS",
+            "apps",
+            folderName);
+
+    private static string? FindInstalledStoreExecutable(string appDir, StoreAppSpec spec)
+    {
+        if (!Directory.Exists(appDir)) return null;
+
+        foreach (var exeName in spec.ExeNames)
+        {
+            var direct = Path.Combine(appDir, exeName);
+            if (File.Exists(direct)) return direct;
+        }
+
+        try
+        {
+            foreach (var exeName in spec.ExeNames)
+            {
+                var nested = Directory.EnumerateFiles(appDir, exeName, SearchOption.AllDirectories).FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(nested)) return nested;
+            }
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? FindLocalDevStoreDir(StoreAppSpec spec)
+    {
+        var candidates = new List<string>
+        {
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", spec.DevProjectDirName, "bin", "Release", "net10.0-windows")),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", spec.DevProjectDirName, "bin", "Debug", "net10.0-windows"))
+        };
+
+        foreach (var sub in spec.LegacyAppSubDirs)
+        {
+            candidates.Add(Path.Combine(AppContext.BaseDirectory, "apps", sub));
+        }
+
+        foreach (var dir in candidates)
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (var exeName in spec.ExeNames)
+            {
+                if (File.Exists(Path.Combine(dir, exeName)))
+                {
+                    return dir;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string? FindLocalDevStoreExecutable(StoreAppSpec spec)
+    {
+        var dir = FindLocalDevStoreDir(spec);
+        return string.IsNullOrWhiteSpace(dir) ? null : FindInstalledStoreExecutable(dir, spec);
+    }
+
+    private void PushStoreCatalog()
+    {
+        var snap = _economy.GetSnapshot();
+        var zetDir = GetStoreAppDirectory(ZetStoreSpec.InstallFolderName);
+        var zetExe = FindInstalledStoreExecutable(zetDir, ZetStoreSpec);
+        bool zetInstalled = !string.IsNullOrWhiteSpace(zetExe);
+
+        var ztvDir = GetStoreAppDirectory(ZtvStoreSpec.InstallFolderName);
+        var ztvExe = FindInstalledStoreExecutable(ztvDir, ZtvStoreSpec);
+        bool ztvInstalled = !string.IsNullOrWhiteSpace(ztvExe);
+
+        var catalogPayload = new
+        {
+            hasPro = snap.HasZSendAnywherePro,
+            isUltra = snap.IsUltra,
+            isMaxOrUltra = snap.IsMaxOrUltra,
+            includesAllStoreAppsPro = snap.IncludesAllStoreAppsPro,
+            githubRepo = snap.Settings.GitHubRepo,
+            apps = new object[]
+            {
+                new
+                {
+                    id = ZetStoreSpec.CanonicalId,
+                    appId = ZetStoreSpec.CanonicalId,
+                    name = ZetStoreSpec.DisplayName,
+                    tagline = ZetStoreSpec.Tagline,
+                    description = ZetStoreSpec.Description,
+                    version = ZsaVersionInfo.AppVersion,
+                    category = ZetStoreSpec.Category,
+                    installed = zetInstalled,
+                    executablePath = zetExe ?? string.Empty,
+                    hasPro = snap.HasZSendAnywherePro,
+                    isUltra = snap.IsUltra,
+                    includedInUltra = true,
+                    freeBadge = "Free (150 KB/s, 10 min)",
+                    proBadge = snap.IsUltra ? "W CENIE ZSA ULTRA!" : (snap.HasZSendAnywherePro ? "PRO AKTYWNE" : "PRO (9,99 zł/m)")
+                },
+                new
+                {
+                    id = ZtvStoreSpec.CanonicalId,
+                    appId = ZtvStoreSpec.CanonicalId,
+                    name = ZtvStoreSpec.DisplayName,
+                    tagline = ZtvStoreSpec.Tagline,
+                    description = ZtvStoreSpec.Description,
+                    version = ZsaVersionInfo.AppVersion,
+                    category = ZtvStoreSpec.Category,
+                    installed = ztvInstalled,
+                    executablePath = ztvExe ?? string.Empty,
+                    hasPro = true,
+                    isUltra = snap.IsUltra,
+                    includedInUltra = true,
+                    freeBadge = "Bezpłatna",
+                    proBadge = "W zestawie ZSA OS"
+                }
+            }
+        };
+
+        _hubWindow?.PushStoreCatalogData(catalogPayload);
+    }
+
+    private async Task InstallStoreAppAsync(string appId)
+    {
+        var spec = ResolveStoreApp(appId);
+        if (spec is null)
+        {
+            _hubWindow?.PushStoreInstallResult(false, appId, "Ta aplikacja pojawi się wkrótce w ZSA Store.");
+            return;
+        }
+
+        var snap = _economy.GetSnapshot();
+        var repo = string.IsNullOrWhiteSpace(snap.Settings.GitHubRepo)
+            ? "zsa-team/ZSA-OS"
+            : snap.Settings.GitHubRepo.Trim();
+        var targetDir = GetStoreAppDirectory(spec.InstallFolderName);
+        Directory.CreateDirectory(targetDir);
+
+        string? errorDetail = null;
+        bool installedFromGitHub = false;
+
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"ZSA-OS-Store/{ZsaVersionInfo.AppVersion}");
+
+            var apiUrl = $"https://api.github.com/repos/{repo}/releases/latest";
+            using var releaseResp = await http.GetAsync(apiUrl).ConfigureAwait(false);
+            if (releaseResp.IsSuccessStatusCode)
+            {
+                var releaseJson = await releaseResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                using var doc = JsonDocument.Parse(releaseJson);
+                string? assetUrl = null;
+
+                if (doc.RootElement.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
+                {
+                    // Prefer exact asset name match first
+                    foreach (var asset in assetsEl.EnumerateArray())
+                    {
+                        var name = asset.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? string.Empty : string.Empty;
+                        if (spec.ExactZipNames.Any(exact => string.Equals(name, exact, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            assetUrl = asset.TryGetProperty("browser_download_url", out var uProp) ? uProp.GetString() : null;
+                            break;
+                        }
+                    }
+
+                    // Fallback to substring .zip match
+                    if (string.IsNullOrWhiteSpace(assetUrl))
+                    {
+                        foreach (var asset in assetsEl.EnumerateArray())
+                        {
+                            var name = asset.TryGetProperty("name", out var nProp) ? nProp.GetString() ?? string.Empty : string.Empty;
+                            if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+                                spec.ZipContainsTokens.Any(tok => name.Contains(tok, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                assetUrl = asset.TryGetProperty("browser_download_url", out var uProp) ? uProp.GetString() : null;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(assetUrl))
+                {
+                    var tempZip = Path.Combine(Path.GetTempPath(), $"{spec.DisplayName}_Release_{Guid.NewGuid():N}.zip");
+                    try
+                    {
+                        var zipBytes = await http.GetByteArrayAsync(assetUrl).ConfigureAwait(false);
+                        await File.WriteAllBytesAsync(tempZip, zipBytes).ConfigureAwait(false);
+                        ZipFile.ExtractToDirectory(tempZip, targetDir, overwriteFiles: true);
+                        installedFromGitHub = FindInstalledStoreExecutable(targetDir, spec) is not null;
+                    }
+                    finally
+                    {
+                        try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                    }
+                }
+                else
+                {
+                    errorDetail = $"Brak pliku {spec.ExactZipNames[0]} w najnowszym wydaniu GitHub.";
+                }
+            }
+            else
+            {
+                errorDetail = $"GitHub API zwróciło HTTP {(int)releaseResp.StatusCode}.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorDetail = ex.Message;
+            ZsaLogger.LogWarn("ZsaStore", $"Pobieranie {spec.DisplayName} z GitHub ({repo}) nie powiodło się — próbuję kopii lokalnej.", ex);
+        }
+
+        if (installedFromGitHub)
+        {
+            ZsaLogger.LogInfo("ZsaStore", $"Zainstalowano {spec.DisplayName} z GitHub ({repo}) do '{targetDir}'.");
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                _audio.Play("pass");
+                _hubWindow?.PushStoreInstallResult(true, spec.CanonicalId, $"Zainstalowano {spec.DisplayName} {ZsaVersionInfo.AppVersion} z GitHub Releases.");
+                PushStoreCatalog();
+            });
+            return;
+        }
+
+        // Offline / local dev fallback: copy from sibling build output
+        var localDevDir = FindLocalDevStoreDir(spec);
+        if (!string.IsNullOrWhiteSpace(localDevDir))
+        {
+            try
+            {
+                await Task.Run(() => CopyDirectoryRecursive(localDevDir, targetDir)).ConfigureAwait(false);
+                if (FindInstalledStoreExecutable(targetDir, spec) is not null)
+                {
+                    ZsaLogger.LogInfo("ZsaStore", $"Zainstalowano {spec.DisplayName} z lokalnej paczki '{localDevDir}' do '{targetDir}'.");
+                    Application.Current?.Dispatcher.BeginInvoke(() =>
+                    {
+                        _audio.Play("pass");
+                        _hubWindow?.PushStoreInstallResult(true, spec.CanonicalId, $"Zainstalowano {spec.DisplayName} {ZsaVersionInfo.AppVersion} (lokalny pakiet offline).");
+                        PushStoreCatalog();
+                    });
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                errorDetail = $"Błąd lokalnej instalacji fallback: {ex.Message}";
+                ZsaLogger.LogWarn("ZsaStore", $"Lokalna instalacja fallback {spec.DisplayName} nie powiodła się.", ex);
+            }
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            _audio.Play("fail");
+            _hubWindow?.PushStoreInstallResult(
+                false,
+                spec.CanonicalId,
+                $"Nie udało się zainstalować {spec.DisplayName} ({errorDetail ?? "brak połączenia z GitHub i lokalnej paczki"}).");
+            PushStoreCatalog();
+        });
+    }
+
+    private void LaunchStoreApp(string appId)
+    {
+        var spec = ResolveStoreApp(appId);
+        if (spec is null)
+        {
+            _hubWindow?.PushToast("Nieznana aplikacja ZSA Store.", "info");
+            return;
+        }
+
+        var appDir = GetStoreAppDirectory(spec.InstallFolderName);
+        var exePath = FindInstalledStoreExecutable(appDir, spec)
+                      ?? FindLocalDevStoreExecutable(spec);
+
+        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+        {
+            _audio.Play("fail");
+            _hubWindow?.PushStoreInstallResult(false, spec.CanonicalId, $"Aplikacja {spec.DisplayName} nie jest zainstalowana. Kliknij „Zainstaluj”.");
+            PushStoreCatalog();
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(exePath)
+            {
+                WorkingDirectory = Path.GetDirectoryName(exePath) ?? appDir,
+                UseShellExecute = true
+            })?.Dispose();
+            _audio.Play("coin");
+            _hubWindow?.PushToast($"Uruchomiono {spec.DisplayName}.", "info");
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("ZsaStore", $"Nie udało się uruchomić '{exePath}'.", ex);
+            _audio.Play("fail");
+            _hubWindow?.PushToast($"Błąd uruchamiania {spec.DisplayName}: {ex.Message}", "alert");
+        }
+    }
+
+    private void UninstallStoreApp(string appId)
+    {
+        var spec = ResolveStoreApp(appId);
+        if (spec is null)
+        {
+            _hubWindow?.PushStoreInstallResult(false, appId, "Nieznana aplikacja ZSA Store.");
+            return;
+        }
+
+        var appDir = GetStoreAppDirectory(spec.InstallFolderName);
+        try
+        {
+            if (Directory.Exists(appDir))
+            {
+                Directory.Delete(appDir, recursive: true);
+            }
+
+            ZsaLogger.LogInfo("ZsaStore", $"Odinstalowano {spec.DisplayName} z '{appDir}'.");
+            _audio.Play("coin");
+            _hubWindow?.PushStoreInstallResult(true, spec.CanonicalId, $"Odinstalowano {spec.DisplayName}.");
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("ZsaStore", $"Nie udało się usunąć '{appDir}'.", ex);
+            _audio.Play("fail");
+            _hubWindow?.PushStoreInstallResult(false, spec.CanonicalId, $"Nie udało się odinstalować {spec.DisplayName} (zamknij aplikację przed usunięciem): {ex.Message}");
+        }
+
+        PushStoreCatalog();
+    }
+
+    private static void CopyDirectoryRecursive(string sourceDir, string destDir)
+    {
+        Directory.CreateDirectory(destDir);
+
+        foreach (var file in Directory.GetFiles(sourceDir))
+        {
+            var destFile = Path.Combine(destDir, Path.GetFileName(file));
+            File.Copy(file, destFile, overwrite: true);
+        }
+
+        foreach (var subDir in Directory.GetDirectories(sourceDir))
+        {
+            var dirName = Path.GetFileName(subDir);
+            if (string.Equals(dirName, "ref", StringComparison.OrdinalIgnoreCase)) continue;
+            CopyDirectoryRecursive(subDir, Path.Combine(destDir, dirName));
+        }
     }
 
     private void SaveAdminSettings(JsonElement payload)

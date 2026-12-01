@@ -5,9 +5,53 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.0.0";
-    public const string DisplayVersion = "ZSA OS 9.0";
+    public const string AppVersion = "9.0.1";
+    public const string DisplayVersion = "ZSA OS 9.0.1";
+    public const int BuildNumber = 9010;
     public const string EditionName = "AT MANS Łomża Edition";
+}
+
+public static class BillingEndpoint
+{
+    public const string DefaultUrl = "https://zsa-os-billing-v8.zsa-os.workers.dev";
+    private const string DefaultHost = "zsa-os-billing-v8.zsa-os.workers.dev";
+
+    public static string Normalize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return DefaultUrl;
+        var address = value.Trim().TrimEnd('/');
+        if (Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
+            uri.Host.StartsWith("zsa-os-billing-v8.", StringComparison.OrdinalIgnoreCase) &&
+            uri.Host.EndsWith(".workers.dev", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(uri.Host, DefaultHost, StringComparison.OrdinalIgnoreCase))
+        {
+            return DefaultUrl;
+        }
+        return address;
+    }
+}
+
+public static class StationIdentityHelper
+{
+    public static string FormatStationName(string? room, string? pcNumberOrName)
+    {
+        var r = room?.Trim() ?? string.Empty;
+        var pc = pcNumberOrName?.Trim() ?? string.Empty;
+
+        if (string.Equals(r, "603", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.IsNullOrWhiteSpace(pc)
+                ? "Sala 603 — Stanowisko"
+                : $"Sala 603 — {pc}";
+        }
+
+        if (!string.IsNullOrWhiteSpace(r) && !string.IsNullOrWhiteSpace(pc))
+        {
+            return $"Sala {r} — PC #{pc}";
+        }
+
+        return Environment.MachineName;
+    }
 }
 
 public static class ZsaJsonOptions
@@ -94,6 +138,7 @@ public sealed class ZsaState
     public List<string> AppliedGrantIds { get; set; } = new();
     public List<string> PurchaseHistory { get; set; } = new();
     public DateTimeOffset? TeacherExemptionExpiresAt { get; set; }
+    public DateTimeOffset? ZSendProExpiresAt { get; set; }
 }
 
 public sealed class PremiumSubscriptionState
@@ -108,9 +153,13 @@ public sealed class PremiumSubscriptionState
     public bool HasTrollImmunity { get; set; }
     public bool HasWindowsAccess { get; set; }
     public bool HasTorrentExemption { get; set; }
+    public bool HasBypassExemption { get; set; }
+    public bool HasSilentVeyon { get; set; }
     public int TrollLimit5h { get; set; }
     public int TrollLimitWeekly { get; set; }
     public bool CanTrollAllPcs { get; set; }
+    public int CoinRewardBonusPercent { get; set; }
+    public bool IncludesAllStoreAppsPro { get; set; }
     public int TotalSecondsWastedOnFree { get; set; }
 }
 
@@ -162,9 +211,13 @@ public sealed class BillingPublicConfig
 {
     public string MonthlyUrl { get; set; } = "https://buy.stripe.com/dRm8wPadCbeUdgggWT4Ja00";
     public string AnnualUrl { get; set; } = "https://buy.stripe.com/3cI5kD1H696M6RS4a74Ja01";
-    public string UltraMonthlyUrl { get; set; } = "https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02";
-    public string UltraAnnualUrl { get; set; } = "https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03";
-    public string UltraUrl { get; set; } = "https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03";
+    public string MaxMonthlyUrl { get; set; } = "https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02";
+    public string MaxAnnualUrl { get; set; } = "https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03";
+    public string UltraMonthlyUrl { get; set; } = string.Empty;
+    public string UltraAnnualUrl { get; set; } = string.Empty;
+    public string UltraUrl { get; set; } = string.Empty;
+    public string ZSendProMonthlyUrl { get; set; } = string.Empty;
+    public string ZSendProAnnualUrl { get; set; } = string.Empty;
     public string CustomerPortalUrl { get; set; } = "https://billing.stripe.com/p/login/dRm8wPadCbeUdgggWT4Ja00";
     public string Coins500Url { get; set; } = "https://buy.stripe.com/aFa4gzfxW2Iodggayv4Ja04";
     public string Coins1500Url { get; set; } = "https://buy.stripe.com/bJe9ATdpO6YE2BC5eb4Ja05";
@@ -323,7 +376,7 @@ public sealed class ZsaSettings
     public bool CoinFlipRebootEnabled { get; set; } = true;
     public int CoinFlipIntervalMinutes { get; set; } = 10;
     public bool MultiplayerTrollsOptIn { get; set; } = true;
-    public string BillingServerUrl { get; set; } = "https://zsa-os-billing-v8.zsa-os.workers.dev";
+    public string BillingServerUrl { get; set; } = BillingEndpoint.DefaultUrl;
     public string VirusTotalApiKey { get; set; } = string.Empty;
     public bool AutoQuarantineLabMode { get; set; } = true;
     public string GitHubRepo { get; set; } = "zsa-team/ZSA-OS";
@@ -331,6 +384,9 @@ public sealed class ZsaSettings
     public bool VeyonSilentTeacherEnabled { get; set; } = true;
     public string VeyonApprovalKeyword { get; set; } = "ZSA-OK";
     public string TeacherWebhookUrl { get; set; } = string.Empty;
+    public string RoomNumber { get; set; } = string.Empty;
+    public string ComputerNumberOrName { get; set; } = string.Empty;
+    public string StationDisplayName { get; set; } = string.Empty;
 
     public List<string> BlockedAiKeywords { get; set; } = new()
     {
@@ -538,9 +594,18 @@ public sealed class ZsaStateSnapshot
     public int NextRankPoints { get; set; }
 
     public bool IsPremium { get; set; }
+    public bool IsMax { get; set; }
     public bool IsUltra { get; set; }
+    public bool IsMaxOrUltra => IsMax || IsUltra;
+    public bool HasMaxPrivileges => IsMax || IsUltra;
+    public bool HasZSendAnywherePro { get; set; }
+    public DateTimeOffset? ZSendProExpiresAt { get; set; }
+    public bool IncludesAllStoreAppsPro { get; set; }
     public DateTimeOffset? PremiumExpiresAt { get; set; }
     public string ActiveTheme { get; set; } = "default";
+    public string RoomNumber { get; set; } = string.Empty;
+    public string ComputerNumberOrName { get; set; } = string.Empty;
+    public string StationDisplayName { get; set; } = string.Empty;
 
     public string LibrusAccountHash { get; set; } = string.Empty;
     public PremiumSubscriptionState Subscription { get; set; } = new();
@@ -606,6 +671,9 @@ public sealed class InstallOptions
     public bool EnableBootExam { get; set; } = true;
     public bool EnableGuardian { get; set; } = true;
     public string UserName { get; set; } = Environment.UserName;
+    public string RoomNumber { get; set; } = string.Empty;
+    public string ComputerNumberOrName { get; set; } = string.Empty;
+    public string StationDisplayName { get; set; } = string.Empty;
 }
 
 public sealed class SnapshotBackup
@@ -714,6 +782,8 @@ public sealed class FleetDeviceDto
 {
     public string DeviceId { get; set; } = string.Empty;
     public string DeviceName { get; set; } = string.Empty;
+    public string RoomNumber { get; set; } = string.Empty;
+    public string StationDisplayName { get; set; } = string.Empty;
     public string UserName { get; set; } = string.Empty;
     public string AppVersion { get; set; } = ZsaVersionInfo.AppVersion;
     public string PlanId { get; set; } = "free";

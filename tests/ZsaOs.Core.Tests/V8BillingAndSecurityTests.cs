@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Cryptography;
 using Xunit;
 using ZsaOs.Core.Content;
@@ -28,6 +29,43 @@ public sealed class V8BillingAndSecurityTests : IDisposable
             if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true);
         }
         catch { }
+    }
+
+    [Theory]
+    [InlineData(" 603 ", " Bunkier ", "Sala 603 — Bunkier")]
+    [InlineData("600", "3", "Sala 600 — PC #3")]
+    public void StationIdentityIsSharedWithTheInstaller(string room, string computer, string expected)
+    {
+        _economy.SetStationIdentity(room, computer);
+        Assert.Equal(expected, _economy.GetSnapshot().StationDisplayName);
+        Assert.Equal(expected, _store.Load().Settings.StationDisplayName);
+    }
+
+    [Theory]
+    [InlineData("https://zsa-os-billing-v8.danyulya2009.workers.dev/", BillingEndpoint.DefaultUrl)]
+    [InlineData(" ", BillingEndpoint.DefaultUrl)]
+    [InlineData("https://school.example/api/danyulya2009.workers.dev", "https://school.example/api/danyulya2009.workers.dev")]
+    public void BillingAddressMigrationPersistsAndPreservesCustomServers(string address, string expected)
+    {
+        var state = _store.Load();
+        state.Settings.BillingServerUrl = address;
+        File.WriteAllText(_store.StateFilePath, JsonSerializer.Serialize(state, ZsaJsonOptions.Default));
+        Assert.Equal(expected, _store.Load().Settings.BillingServerUrl);
+        using var persisted = JsonDocument.Parse(File.ReadAllText(_store.StateFilePath));
+        Assert.Equal(expected, persisted.RootElement.GetProperty("settings").GetProperty("billingServerUrl").GetString());
+    }
+
+    [Fact]
+    public void MaxHasFiveDevicesAndZetCanBeAddedIndependently()
+    {
+        Assert.True(_economy.ActivateLicenseKey("ZSA9-DEMO-MAX-M").Success);
+        Assert.True(_economy.GetSnapshot().IsMax);
+        Assert.Equal(5, _economy.GetSnapshot().Subscription.MaxDevices);
+        Assert.False(_economy.GetSnapshot().HasZSendAnywherePro);
+        Assert.True(_economy.ActivateLicenseKey("ZSA9-DEMO-ZSEND-M").Success);
+        var snapshot = _economy.GetSnapshot();
+        Assert.True(snapshot.HasZSendAnywherePro);
+        Assert.Equal("max_monthly", snapshot.Subscription.PlanId);
     }
 
     [Fact]
@@ -74,7 +112,7 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.Contains("BLIK", allText);
         Assert.Contains("ZSA ULTRA", allText);
         Assert.Contains("ZSA2026", allText);
-        Assert.Contains("ZSA Net 8.0", allText);
+        Assert.Contains($"ZSA Net {ZsaVersionInfo.AppVersion}", allText);
         Assert.Contains("SpeedThrottle", allText);
         Assert.Contains("Centrum Trollingu", allText);
         Assert.Contains("Kwarantanna ZSA", allText);
@@ -97,7 +135,9 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.Contains("39,99 zł", allAdText);
         Assert.Contains("-40%", allAdText);
         Assert.Contains("23,99 zł", allAdText);
-        Assert.Contains("192 zł", allAdText);
+        Assert.Contains("287,88 zł/rok", allAdText);
+        Assert.Contains("431,88 zł/rok", allAdText);
+        Assert.Contains("ZET PRO", allAdText);
         Assert.DoesNotContain("sk_test_", allAdText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("sk_live_", allAdText, StringComparison.OrdinalIgnoreCase);
 
@@ -251,9 +291,10 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.Equal(30, initial.Coins);
         Assert.True(initial.Settings.RealWindowsRebootOnUpdate);
         Assert.Equal("ZSA2026", initial.BillingConfig.PromoCode);
-        Assert.Equal("https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02", initial.BillingConfig.UltraMonthlyUrl);
-        Assert.Equal("https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03", initial.BillingConfig.UltraAnnualUrl);
-        Assert.Equal(initial.BillingConfig.UltraAnnualUrl, initial.BillingConfig.UltraUrl);
+        Assert.Equal("https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02", initial.BillingConfig.MaxMonthlyUrl);
+        Assert.Equal("https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03", initial.BillingConfig.MaxAnnualUrl);
+        Assert.NotEqual(initial.BillingConfig.MaxMonthlyUrl, initial.BillingConfig.UltraMonthlyUrl);
+        Assert.NotEqual(initial.BillingConfig.MonthlyUrl, initial.BillingConfig.ZSendProMonthlyUrl);
         Assert.False(initial.IsUltra);
 
         // Harder rewards
@@ -311,7 +352,7 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.NotNull(ultraMonthlySnap.Subscription.ExpiresAt);
         Assert.InRange((ultraMonthlySnap.Subscription.ExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 29, 31);
 
-        // ULTRA Annual (365 days) via demo license key: MaxDevices = 5, Immunity = true, WindowsAccess = true, TorrentExemption = true, CanTrollAll = true
+        // ULTRA Annual (365 days) via demo license key: MaxDevices = 10, Immunity = true, WindowsAccess = true, TorrentExemption = true, CanTrollAll = true
         Assert.True(_economy.ActivateLicenseKey("ZSA8-DEMO-ULTRA-Y").Success);
         var ultraSnap = _economy.GetSnapshot();
         Assert.True(ultraSnap.IsUltra);
@@ -320,7 +361,8 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.NotNull(ultraSnap.Subscription.ExpiresAt);
         Assert.InRange((ultraSnap.Subscription.ExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 364, 366);
         Assert.Equal("blik_demo", ultraSnap.Subscription.ActivatedVia);
-        Assert.Equal(5, ultraSnap.Subscription.MaxDevices);
+        Assert.Equal(10, ultraSnap.Subscription.MaxDevices);
+        Assert.True(ultraSnap.HasZSendAnywherePro);
         Assert.True(ultraSnap.Subscription.HasTrollImmunity);
         Assert.True(ultraSnap.Subscription.HasWindowsAccess);
         Assert.True(ultraSnap.Subscription.HasTorrentExemption);
@@ -328,9 +370,10 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.True(ultraSnap.TrollQuota.CanSendAll);
         Assert.True(_economy.RegisterCurrentDevice("pc-4", "Laptop Dom").Success);
         Assert.True(_economy.RegisterCurrentDevice("pc-5", "Sala 308 #9").Success);
-        Assert.False(_economy.RegisterCurrentDevice("pc-6", "Extra PC").Success);
+        for (int i = 6; i <= 10; i++) Assert.True(_economy.RegisterCurrentDevice($"pc-{i}", $"PC {i}").Success);
+        Assert.False(_economy.RegisterCurrentDevice("pc-11", "Extra PC").Success);
         Assert.True(_economy.UnlinkDevice("pc-5"));
-        Assert.True(_economy.RegisterCurrentDevice("pc-6", "Extra PC").Success);
+        Assert.True(_economy.RegisterCurrentDevice("pc-11", "Extra PC").Success);
         Assert.True(_economy.TryConsumeTrollQuota("all").Success);
     }
 

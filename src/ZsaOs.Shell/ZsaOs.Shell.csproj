@@ -6,13 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ZSA_OS</AssemblyName>
+    <Version>9.0.1</Version>
+    <Product>ZSA OS</Product>
     <RootNamespace>ZsaOs.Shell</RootNamespace>
-    <ApplicationIcon>..\..\..\icons\app.ico</ApplicationIcon>
+    <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
     <ProjectReference Include="..\ZsaOs.Core\ZsaOs.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -20,4 +24,16 @@
     <Content Include="assets\**\*.*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\assets\**\*.*" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- dotnet run and ordinary IDE builds use the same layout as the installed shell. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <ProjectReference Include="../ZsaOs.Zet/ZsaOs.Zet.csproj;../ZsaOs.Ztv/ZsaOs.Ztv.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyCompanionApps" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+    <ItemGroup>
+      <ZetOutput Include="../ZsaOs.Zet/bin/$(Configuration)/$(TargetFramework)/**/*" Exclude="../ZsaOs.Zet/bin/$(Configuration)/$(TargetFramework)/ZSendAnywhere.*;../ZsaOs.Zet/bin/$(Configuration)/$(TargetFramework)/win-*/**/*;../ZsaOs.Zet/bin/$(Configuration)/$(TargetFramework)/publish/**/*" />
+      <ZtvOutput Include="../ZsaOs.Ztv/bin/$(Configuration)/$(TargetFramework)/**/*" Exclude="../ZsaOs.Ztv/bin/$(Configuration)/$(TargetFramework)/win-*/**/*;../ZsaOs.Ztv/bin/$(Configuration)/$(TargetFramework)/publish/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZetOutput)" DestinationFiles="@(ZetOutput->'$(TargetDir)apps/zet/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ZtvOutput)" DestinationFiles="@(ZtvOutput->'$(TargetDir)apps/ztv/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

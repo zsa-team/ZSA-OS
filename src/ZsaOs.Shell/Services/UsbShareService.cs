@@ -13,7 +13,7 @@ public sealed record UsbShareCopyResult(
 
 public sealed class UsbShareService : IDisposable
 {
-    private const string SetupFolderName = "ZSA_OS_8.0_Setup";
+    private const string SetupFolderName = "ZSA_OS_9.0.1_Setup";
     private static readonly TimeSpan PerDriveCooldown = TimeSpan.FromMinutes(10);
 
     private readonly EconomyService _economy;
@@ -125,7 +125,7 @@ public sealed class UsbShareService : IDisposable
     }
 
     /// <summary>
-    /// Creates a clean, transparent ZSA_OS_8.0_Setup folder on the selected USB drive ONLY after explicit user confirmation.
+    /// Creates a clean, transparent ZSA_OS_9.0.1_Setup folder on the selected USB drive ONLY after explicit user confirmation.
     /// NEVER modifies existing files on the drive and NEVER creates autorun.inf.
     /// </summary>
     public async Task<UsbShareCopyResult> CreateInstallerOnUsbAsync(
@@ -189,7 +189,7 @@ public sealed class UsbShareService : IDisposable
 
                 return new UsbShareCopyResult(
                     Success: true,
-                    Message: $"Pomyślnie utworzono pakiet ZSA OS 8.0 w folderze {targetRoot}! Twoje pozostałe pliki na pendrive pozostały nietknięte.",
+                    Message: $"Pomyślnie utworzono pakiet ZSA OS 9.0.1 w folderze {targetRoot}! Twoje pozostałe pliki na pendrive pozostały nietknięte.",
                     TargetFolder: targetRoot);
             }
             catch (OperationCanceledException)
@@ -300,28 +300,28 @@ public sealed class UsbShareService : IDisposable
 
     private static void WriteReadmeFile(string targetRoot)
     {
-        var readmePath = Path.Combine(targetRoot, "README_ZSA_OS_7.txt");
+        var readmePath = Path.Combine(targetRoot, "README_ZSA_OS_9.txt");
         var content = """
             ===================================================================
-              ZSA OS 8.0 — AT MANS Łomża Edition (Pakiet Instalacyjny USB)
+              ZSA OS 9.0.1 — AT MANS Łomża Edition (Pakiet Instalacyjny USB)
             ===================================================================
 
             Ten folder został utworzony wyłącznie za wyraźną zgodą użytkownika
             poprzez funkcję „Ambasador ZSA USB”. Żadne inne pliki na tym
             pendrive nie zostały zmodyfikowane ani usunięte.
 
-            JAK URUCHOMIĆ / ZAINSTALOWAĆ ZSA OS 8.0:
+            JAK URUCHOMIĆ / ZAINSTALOWAĆ ZSA OS 9.0.1:
             1. Uruchom plik ZSA_OS_Setup.exe (jeśli znajduje się w tym folderze),
                lub uruchom bezpośrednio payload\ZSA_OS.exe w trybie przenośnym.
-            2. Wszystkie funkcje ZSA OS 8.0 działają jako bezpieczna nakładka
+            2. Wszystkie funkcje ZSA OS 9.0.1 działają jako bezpieczna nakładka
                edukacyjno-satyryczna (tryb MANS / przygotowanie do INF.03).
 
             JAK PRZYWRÓCIĆ ZWYKŁY WINDOWS W DOWOLNYM MOMENCIE:
-            - Skrót awaryjny właściciela: Ctrl + Shift + Alt + W
+            - Panel Administratora 2FA: Ctrl + Shift + Alt + W + 6767
             - Menu Start ZSA OS -> „Przywróć Windows”
             - Lub uruchom plik: payload\ZSA_OS_Uninstaller.exe
 
-            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 8.0 AT MANS Edition
+            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 9.0.1 AT MANS Edition
             """;
 
         File.WriteAllText(readmePath, content, Encoding.UTF8);

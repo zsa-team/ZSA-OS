@@ -37,10 +37,10 @@ public sealed class GlobalHotkeyService : IDisposable
         _hwndSource = new HwndSource(parameters);
         _hwndSource.AddHook(WndProc);
 
-        // NOTE (ZSA OS 9.0): Ctrl+Shift+Alt+W is NO LONGER registered as a standalone emergency exit hotkey.
-        // Instead, AdminChordAndKioskHookService (WH_KEYBOARD_LL) requires holding Ctrl+Shift+Alt+W + typing 6767
-        // to open AdminPanelWindow (2FA). Only Ctrl+Alt+Enter (Secret Event) remains registered here.
-        _emergencyRegistered = false;
+        _emergencyRegistered = ShellWin32.RegisterHotKey(
+            _hwndSource.Handle, EmergencyHotkeyId,
+            ShellWin32.MOD_CONTROL | ShellWin32.MOD_SHIFT | ShellWin32.MOD_ALT | ShellWin32.MOD_NOREPEAT,
+            ShellWin32.VK_W);
 
         _secretRegistered = ShellWin32.RegisterHotKey(
             _hwndSource.Handle,

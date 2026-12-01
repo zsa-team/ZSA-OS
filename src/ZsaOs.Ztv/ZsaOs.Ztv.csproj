@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ZTV</AssemblyName>
+    <RootNamespace>ZsaOs.Ztv</RootNamespace>
+    <Version>9.0.1</Version>
+    <Product>ZTV</Product>
+    <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icons\ztv.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
+    <Content Include="../ZsaOs.Shell/wwwroot/tv/**/*" Link="wwwroot/tv/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../ZsaOs.Shell/wwwroot/shared/zsa-theme.css;../ZsaOs.Shell/wwwroot/shared/indeks.css;../ZsaOs.Shell/wwwroot/shared/indeks-surfaces.css;../ZsaOs.Shell/wwwroot/shared/zsa-bridge.js" Link="wwwroot/shared/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/branding/zakladka.svg" Link="wwwroot/shared/zakladka.svg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/branding/ztv.svg" Link="wwwroot/shared/ztv.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

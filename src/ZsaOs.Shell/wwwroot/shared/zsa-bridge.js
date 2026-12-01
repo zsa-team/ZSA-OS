@@ -1,9 +1,13 @@
 /**
- * ZSA OS 8.0 — Shared WebView2 & Core Bridge Helper
+ * ZSA OS 9.0.1 — Shared WebView2 & Core Bridge Helper
  * Connects frontend HTML5 applications to the C# Core Shell.
  */
 (function (global) {
   'use strict';
+
+  // The standalone ZTV player runs the same broadcast without an OS bridge.
+  if (document.documentElement.dataset.surface === 'tv' &&
+      new URLSearchParams(location.search).get('player') === '1') return;
 
   var listeners = new Map();
   var isWebView = Boolean(global.chrome && global.chrome.webview && typeof global.chrome.webview.postMessage === 'function');

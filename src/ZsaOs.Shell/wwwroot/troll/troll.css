@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 8.0 — ZSA Trolling Overlay Engine (troll.css)
+   ZSA OS 9.0.1 — ZSA Trolling Overlay Engine (troll.css)
    Covers: fps_1, meme_5m, mega_snake, hell_schedule, click_monetize,
    upside_down, black_mono
    ========================================================================== */
@@ -43,11 +43,10 @@ body.mode-transparent {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: 0;
   background: rgba(11, 16, 28, 0.92);
   border: 1px solid rgba(239, 68, 68, 0.55);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
 }
 
 .troll-hud-bar.static-hud {
@@ -69,7 +68,7 @@ body.mode-transparent {
 .hud-live-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #EF4444;
   box-shadow: 0 0 12px #EF4444;
   animation: zsa-pulse-dot 1s infinite;
@@ -87,7 +86,7 @@ body.mode-transparent {
   font-size: 0.7rem;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.06);
   color: var(--zsa-text-muted);
 }
@@ -97,7 +96,7 @@ body.mode-transparent {
   font-size: 1rem;
   font-weight: 900;
   padding: 4px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: rgba(239, 68, 68, 0.2);
   border: 1px solid rgba(239, 68, 68, 0.5);
   color: #FEF08A;
@@ -176,7 +175,7 @@ body.mode-black-mono .troll-hud-bar {
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: 0;
   border: 2px solid rgba(234, 179, 8, 0.65);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
   background: #0E131E;
@@ -226,7 +225,7 @@ body.mode-black-mono .troll-hud-bar {
   font-family: var(--zsa-font-mono);
   font-size: 0.78rem;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text-muted);
@@ -243,7 +242,7 @@ body.mode-black-mono .troll-hud-bar {
   justify-content: center;
   gap: 9px;
   padding: 9px 16px;
-  border-radius: 10px;
+  border-radius: 0;
   background: rgba(249, 115, 22, 0.16);
   border: 1px solid rgba(249, 115, 22, 0.5);
   color: #FED7AA;
@@ -273,7 +272,7 @@ body.mode-black-mono .troll-hud-bar {
   max-height: 100%;
   background: #0B1120;
   border: 2px solid rgba(234, 179, 8, 0.5);
-  border-radius: 12px;
+  border-radius: 0;
   box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
 }
 
@@ -281,7 +280,7 @@ body.mode-black-mono .troll-hud-bar {
   position: absolute;
   inset: 0;
   background: rgba(153, 27, 27, 0.86);
-  border-radius: 12px;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -329,7 +328,7 @@ body.mode-black-mono .troll-hud-bar {
   max-width: 680px;
   background: var(--zsa-surface);
   border: 1px solid rgba(234, 179, 8, 0.42);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 28px 30px;
   box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
   display: flex;
@@ -343,7 +342,7 @@ body.mode-black-mono .troll-hud-bar {
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(234, 179, 8, 0.16);
   border: 1px solid rgba(234, 179, 8, 0.45);
   color: #FDE047;
@@ -371,7 +370,7 @@ body.mode-black-mono .troll-hud-bar {
 
 .subject-chip {
   padding: 8px 13px;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--zsa-border-hover);
   background: var(--zsa-chrome);
   color: var(--zsa-text);
@@ -406,7 +405,7 @@ body.mode-black-mono .troll-hud-bar {
 .hell-reason-input {
   width: 100%;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--zsa-chrome);
   border: 1px solid var(--zsa-border-hover);
   color: var(--zsa-text);
@@ -444,7 +443,7 @@ body.mode-black-mono .troll-hud-bar {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: 0;
   background: rgba(127, 29, 29, 0.35);
   border: 1.5px solid #EF4444;
 }
@@ -474,7 +473,7 @@ body.mode-black-mono .troll-hud-bar {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  border-radius: 12px;
+  border-radius: 0;
   border: 1px solid rgba(239, 68, 68, 0.45);
   background: rgba(14, 19, 30, 0.95);
 }
@@ -554,7 +553,7 @@ body.mode-black-mono .troll-hud-bar {
   pointer-events: none;
   padding: 16px 24px;
   border: 1px dashed rgba(234, 179, 8, 0.35);
-  border-radius: 14px;
+  border-radius: 0;
   background: rgba(9, 12, 19, 0.55);
 }
 
@@ -569,7 +568,7 @@ body.mode-black-mono .troll-hud-bar {
   width: 270px;
   background: #131926;
   border: 2px solid #EAB308;
-  border-radius: 12px;
+  border-radius: 0;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72);
   pointer-events: auto;
   overflow: hidden;
@@ -599,7 +598,7 @@ body.mode-black-mono .troll-hud-bar {
   font-weight: 900;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: 0;
   cursor: pointer;
 }
 

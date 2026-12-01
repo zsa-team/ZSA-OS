@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — INF.03 Bug Blaster
+ * ZSA OS 9.0.1 — INF.03 Bug Blaster
  * Top-down arcade server-defense bug shooter.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time physics, dynamic player.y, ready state, zero emojis.
@@ -331,97 +331,28 @@
     drawHUD();
 
     if (gameState === 'ready') {
-      drawOverlay(
-        'INF.03 BUG BLASTER',
+      window.ZsaGameMenu.draw(ctx,
+        'Bug Blaster · INF.03',
         'Broń szkolnego serwera AT MANS przed błędami składni i DROP TABLE. Steruj myszą lub A/D + SPACJA.',
-        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ',
-        '#f97316'
+        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ'
       );
     } else if (gameState === 'paused') {
-      drawOverlay(
-        'PAUZA',
+      window.ZsaGameMenu.draw(ctx,
+        'Pauza',
         'Obrona serwera została wstrzymana.',
-        'WZNÓW (Spacja / Klik)',
-        '#38bdf8'
+        'Wznów · spacja lub kliknięcie'
       );
     } else if (gameState === 'gameover') {
       drawGameOverOverlay();
     }
   }
 
-  function drawOverlay(title, subtitle, buttonLabel, accent) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.85)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 270, canvas.height / 2 - 98, 540, 196, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = accent;
-    ctx.font = '800 24px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 44);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 12.5px "Segoe UI", sans-serif';
-    ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 - 8);
-
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 190, canvas.height / 2 + 22, 380, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#090c13';
-    ctx.font = '800 14px "Segoe UI", sans-serif';
-    ctx.fillText(buttonLabel, canvas.width / 2, canvas.height / 2 + 49);
-    ctx.restore();
-  }
-
   function drawGameOverOverlay() {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.9)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 250, 96, 500, 300, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '800 26px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('AWARIA SERWERA MANS (HTTP 500)', canvas.width / 2, 146);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '500 14px "Segoe UI", sans-serif';
-    ctx.fillText('Błędy z INF.03 przeciążyły serwerownię technikum.', canvas.width / 2, 178);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 16px "Segoe UI", sans-serif';
-    ctx.fillText(`Zlikwidowane błędy: ${bugsKilled}   •   Fala: ${wave}`, canvas.width / 2, 218);
-    ctx.fillText(`Wynik końcowy: ${score} pkt   •   Rekord: ${highScore}`, canvas.width / 2, 246);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = '800 19px "Segoe UI", sans-serif';
-    ctx.fillText(`+${lastCoinsEarned} ZSA Coins za naprawę kodu`, canvas.width / 2, 286);
-
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 150, 318, 300, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 15px "Segoe UI", sans-serif';
-    ctx.fillText('NAPRAW PONOWNIE (Spacja / Klik)', canvas.width / 2, 345);
-    ctx.restore();
+    window.ZsaGameMenu.draw(ctx, 'Awaria serwera MANS',
+      'Błędy z INF.03 przeciążyły serwerownię technikum.', 'NAPRAW PONOWNIE (Spacja / Klik)',
+      [`Zlikwidowane błędy: ${bugsKilled}   •   Fala: ${wave}`,
+       `Wynik końcowy: ${score} pkt   •   Rekord: ${highScore}`,
+       `+${lastCoinsEarned} ZSA Coins za naprawę kodu`]);
   }
 
   function drawServerBase() {

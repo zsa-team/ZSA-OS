@@ -201,7 +201,7 @@ public sealed class GuardianAndBackupTests
 
         var changelogNews = NewsBank.CreateUpdateChangelogNews(changelog);
         Assert.Equal("update_changelog", changelogNews.SceneHint);
-        Assert.Equal("AKTUALIZACJA 8.0", changelogNews.Category);
+        Assert.Equal($"AKTUALIZACJA {ZsaVersionInfo.AppVersion}", changelogNews.Category);
         Assert.Contains(changelog.Version, changelogNews.Title);
 
         var breachNews = NewsBank.CreateSecretEventNews("sojusznik_hakera", string.Empty);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-surface="usb">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
       max-height: 356px;
       background: var(--zsa-surface);
       border: 1px solid var(--zsa-border-hover);
-      border-radius: 16px;
+      border-radius: 0;
       box-shadow: var(--zsa-shadow);
       padding: 20px 22px;
       display: flex;
@@ -55,9 +55,9 @@
     .usb-icon-wrap {
       width: 54px;
       height: 54px;
-      border-radius: 12px;
+      border-radius: 0;
       background: var(--zsa-orange-subtle);
-      border: 1px solid rgba(249, 115, 22, 0.32);
+      border: 1px solid var(--zsa-border);
       color: var(--zsa-orange);
       display: flex;
       align-items: center;
@@ -69,13 +69,13 @@
 
     .usb-pill {
       display: inline-block;
-      background: rgba(234, 179, 8, 0.12);
-      border: 1px solid rgba(234, 179, 8, 0.35);
+      background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+      border: 1px solid var(--zsa-border);
       color: var(--zsa-gold-light);
       font-size: 0.65rem;
       font-weight: 700;
       padding: 2px 8px;
-      border-radius: 5px;
+      border-radius: 0;
       letter-spacing: 0.06em;
       margin-bottom: 4px;
     }
@@ -110,7 +110,7 @@
       color: var(--zsa-text-muted);
       background: var(--zsa-chrome);
       border: 1px solid var(--zsa-border);
-      border-radius: 10px;
+      border-radius: 0;
       padding: 12px 14px;
     }
 
@@ -121,7 +121,7 @@
       color: var(--zsa-orange-light);
       background: var(--zsa-orange-subtle);
       padding: 1px 5px;
-      border-radius: 4px;
+      border-radius: 0;
     }
 
     .reward-highlight { color: var(--zsa-gold-light); font-weight: 700; }
@@ -131,7 +131,7 @@
     .usb-btn {
       flex: 1;
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 0;
       font-family: var(--zsa-font);
       font-size: 0.84rem;
       font-weight: 600;
@@ -144,7 +144,7 @@
       gap: 7px;
     }
 
-    .usb-btn.confirm { flex: 1.5; background: var(--zsa-orange); color: #FFFFFF; }
+    .usb-btn.confirm { flex: 1.5; background: var(--zsa-orange); color: var(--zsa-text-dark); }
     .usb-btn.confirm:hover { background: var(--zsa-orange-light); }
 
     .usb-btn.decline { background: var(--zsa-chrome); border-color: var(--zsa-border); color: var(--zsa-text-muted); }
@@ -153,7 +153,7 @@
     .progress-box {
       background: var(--zsa-chrome);
       border: 1px solid var(--zsa-border);
-      border-radius: 10px;
+      border-radius: 0;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -171,8 +171,8 @@
     .progress-track {
       width: 100%;
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
+      background: var(--zsa-surface-hover);
+      border-radius: 0;
       overflow: hidden;
     }
 
@@ -191,22 +191,22 @@
 
     .done-box {
       text-align: center;
-      background: rgba(34, 197, 94, 0.08);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      border-radius: 10px;
+      background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+      border: 1px solid var(--zsa-border);
+      border-radius: 0;
       padding: 16px;
     }
 
     .done-box.error {
-      background: rgba(239, 68, 68, 0.08);
-      border-color: rgba(239, 68, 68, 0.38);
+      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+      border-color: var(--zsa-border);
     }
 
     .done-emoji {
       width: 44px;
       height: 44px;
-      border-radius: 10px;
-      background: rgba(34, 197, 94, 0.14);
+      border-radius: 0;
+      background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
       color: var(--zsa-success);
       margin: 0 auto 8px;
       display: flex;
@@ -215,7 +215,7 @@
     }
 
     .done-box.error .done-emoji {
-      background: rgba(239, 68, 68, 0.14);
+      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
       color: var(--zsa-danger);
     }
 
@@ -223,6 +223,8 @@
     .done-msg { font-size: 0.8rem; color: var(--zsa-text-muted); line-height: 1.4; }
     .done-path { margin-top: 8px; font-family: var(--zsa-font-mono); font-size: 0.74rem; color: var(--zsa-gold-light); }
   </style>
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
 </head>
 <body>
   <main class="usb-card">

@@ -10,7 +10,7 @@ namespace ZsaOs.Core.Services;
 /// </summary>
 public sealed class OtaUpdateService
 {
-    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.0";
+    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.0.1";
 
     private static readonly HttpClient SharedHttpClient = CreateDefaultClient();
     private readonly HttpClient _http;
@@ -37,7 +37,7 @@ public sealed class OtaUpdateService
         CancellationToken ct = default)
     {
         var current = string.IsNullOrWhiteSpace(currentVersion) ? ZsaVersionInfo.AppVersion : currentVersion.Trim();
-        var repo = string.IsNullOrWhiteSpace(githubRepo) ? "ZSA-OS/ZSA-OS" : githubRepo.Trim().Trim('/');
+        var repo = string.IsNullOrWhiteSpace(githubRepo) ? "zsa-team/ZSA-OS" : githubRepo.Trim().Trim('/');
 
         var result = new OtaReleaseInfo
         {
@@ -173,7 +173,7 @@ public sealed class OtaUpdateService
             }
         }
 
-        // Release without prerelease suffix > prerelease (e.g. 9.0.0 > 9.0.0-beta.1)
+        // Release without prerelease suffix > prerelease (e.g. 9.0.1 > 9.0.1-beta.1)
         bool aPre = !string.IsNullOrEmpty(parsedA.Prerelease);
         bool bPre = !string.IsNullOrEmpty(parsedB.Prerelease);
         if (!aPre && bPre) return 1;

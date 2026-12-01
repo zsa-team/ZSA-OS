@@ -1,0 +1,36 @@
+:root {
+  color-scheme:light; --bg:#f5f2e8; --card:#fcfaf3; --card-border:#c8c8bc; --border:#c8c8bc;
+  --text:#222421; --muted:#595c55; --accent:#2648c7; --ok:#166045; --warn:#855008; --danger:#9f3541;
+}
+body { background:#f5f2e8; color:var(--text); font-family:"Segoe UI Variable Text","Segoe UI",sans-serif; }
+.wrap,.app { width:min(100%,1000px); margin-inline:auto; }
+.indeks-symbol { width:32px; height:23px; flex:none; display:inline-block; vertical-align:middle; }
+.indeks-symbol svg { display:block; width:100%;height:100%; }
+h1 { font:400 clamp(29px,5vw,46px)/1.12 Georgia,serif; letter-spacing:-.04em; color:var(--text); }
+h2 { color:var(--text); letter-spacing:-.02em; }
+.card,.file-box,.meta-item,.big-code-box,.dropzone,.status-bar {border:1px solid var(--border);border-radius:0;background:var(--card);color:var(--text);box-shadow:none;}
+.brand,.subtitle,.sub,.meta,.foot,.meta-item,.dropzone-sub { color:var(--muted); }
+.brand { display:flex;gap:12px;align-items:center;text-transform:none;letter-spacing:0; }
+.badge,.pill { color:var(--accent); background:#e5e9f8; border-color:#c4cce9; box-shadow:none; }
+.tabs { display:flex;gap:2px;background:transparent;border-bottom:1px solid var(--border);border-radius:0; }
+.tab-btn,.tab-btn.active {flex:1;background:transparent;color:var(--text);border:0;border-bottom:3px solid transparent;border-radius:0; }
+.tab-btn.active { border-bottom-color:var(--accent);color:var(--accent);box-shadow:none; }
+input,input[type="text"],input[type="password"],input[type="email"],select,textarea {background:var(--card);color:var(--text);border:1px solid #878a80;border-radius:0;max-width:100%;font:inherit;}
+button,.btn {border-radius:0;background:var(--accent);color:white;box-shadow:none;font-family:inherit;}
+button.btn-ghost,.btn-ghost {background:var(--card);color:var(--text);border:1px solid var(--border);}
+.btn-ok,.btn.btn-ok {background:#166045;color:white;} .btn-warn {background:#855008;color:white;}
+.btn:disabled,button:disabled {opacity:.55;}
+:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+th,td {border-color:var(--border);color:var(--text);} th {font-weight:550;color:var(--muted);}
+.code-input,input.code-input[type="text"],.big-code {font-variant-numeric:tabular-nums;color:var(--accent);}
+@media(max-width:600px) {
+  .wrap,.app {padding:16px;min-width:0;} .card {padding:16px;max-width:100%;overflow-x:auto;}
+  .row,.row2,.meta-grid {flex-wrap:wrap;}.row2,.meta-grid {grid-template-columns:1fr 1fr;}
+  .tabs {align-items:stretch;}.tab-btn {max-width:50%;white-space:normal;}
+}
+@media(prefers-reduced-motion:reduce) {*,*::before,*::after {animation-duration:.001ms!important;transition:none!important;scroll-behavior:auto!important;}}
+
+input.code-input[type="text"] { font-size:1.55rem; font-weight:600; letter-spacing:.25em; }
+footer { color:var(--muted); line-height:1.5; }
+
+button,input,select,textarea,nav,.tab-btn,.card,.badge,.dropzone,.msg,.brand,.status-bar,.file-box,.big-code-box {border-radius:0!important;}

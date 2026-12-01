@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.0.1 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
  * - Free-tier Exam Trolling Engine (100% disabled on Premium/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
@@ -125,7 +125,7 @@
     isPremium: false,
     examReason: '',
     subject: 'INF.03',
-    title: 'BRAMKA WERYFIKACYJNA ZSA OS 8.0',
+    title: 'Egzamin wstępny',
     passThreshold: 0.6,
     questions: cloneQuestions(FALLBACK_QUESTIONS),
     currentIndex: 0,
@@ -235,12 +235,12 @@
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 8.0 (AT MANS Łomża)...',
+    '[OK] Uruchamianie jądra ZSA-NT 9.0.1 (AT MANS Łomża)...',
     '[OK] Montowanie systemu plików BufetFS...',
     '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v8.0...',
+    '[OK] Aktywacja zapory ZSA Guardian v9.0.1...',
     '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 8.0...',
+    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.0.1...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
@@ -543,7 +543,7 @@
   }
 
   function updateHeaderMeta() {
-    if (dom.examTitle) dom.examTitle.textContent = state.title || 'BRAMKA WERYFIKACYJNA ZSA OS 8.0';
+    if (dom.examTitle) dom.examTitle.textContent = state.title || 'Egzamin wstępny';
     if (dom.subjectBadge) dom.subjectBadge.textContent = state.subject ? `PRZEDMIOT: ${state.subject}` : 'EGZAMIN WSTĘPNY • INF.03';
     if (dom.passThresholdVal) dom.passThresholdVal.textContent = `min. ${Math.round(state.passThreshold * 100)}%`;
     if (dom.currentScoreText) dom.currentScoreText.textContent = `${state.score} / ${state.questions.length}`;
@@ -840,9 +840,9 @@
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       dom.rewardPill.className = 'reward-pill';
       dom.rewardText.textContent = '+50 ZSA Coins • +30 PKT W DZIENNIKU';
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 8.0.';
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.0.1.';
       dom.btnResultAction.className = 'btn-primary-action';
-      dom.btnResultAction.innerHTML = `<span>WEJDŹ DO ZSA OS 8.0</span> ${icon('arrow-right', 18)}`;
+      dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;
 
       dom.btnResultAction.onclick = () => {
         window.ZsaBridge.send('exam_completed', {

@@ -11,6 +11,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/ZsaOs.Zet/ZsaOs.Zet.csproj" />
     <ProjectReference Include="..\..\src\ZsaOs.Core\ZsaOs.Core.csproj" />
   </ItemGroup>
 </Project>

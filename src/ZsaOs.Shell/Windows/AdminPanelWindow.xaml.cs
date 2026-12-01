@@ -11,7 +11,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Windows;
 
 /// <summary>
-/// ZSA OS 9.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants).
+/// ZSA OS 9.0.1 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Emergency Panel).
 /// Hosts wwwroot/admin/index.html inside WebView2.
 /// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
 /// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.
@@ -33,6 +33,11 @@ public partial class AdminPanelWindow : Window
     private readonly Action _onCheckOta;
     private readonly Action<string> _onOpenExternalUrl;
     private readonly Action<JsonElement> _onSaveAdminSettings;
+    private readonly Action _onCloseAllAds;
+    private readonly Action _onUnlockStuck;
+    private readonly Action _onRestartShell;
+    private readonly Action _onOpenBackupFolder;
+    private readonly Action _onOpenLogs;
 
     private bool _ready;
     private bool _initializing;
@@ -47,9 +52,15 @@ public partial class AdminPanelWindow : Window
         Action onLaunchUninstaller,
         Action onCheckOta,
         Action<string> onOpenExternalUrl,
-        Action<JsonElement> onSaveAdminSettings)
+        Action<JsonElement> onSaveAdminSettings,
+        Action onCloseAllAds,
+        Action onUnlockStuck,
+        Action onRestartShell,
+        Action onOpenBackupFolder,
+        Action onOpenLogs)
     {
         InitializeComponent();
+        ZsaOs.Indeks.WindowMotion.Attach(this);
 
         _economy = economy;
         _getSnapshot = getSnapshot;
@@ -61,6 +72,11 @@ public partial class AdminPanelWindow : Window
         _onCheckOta = onCheckOta;
         _onOpenExternalUrl = onOpenExternalUrl;
         _onSaveAdminSettings = onSaveAdminSettings;
+        _onCloseAllAds = onCloseAllAds;
+        _onUnlockStuck = onUnlockStuck;
+        _onRestartShell = onRestartShell;
+        _onOpenBackupFolder = onOpenBackupFolder;
+        _onOpenLogs = onOpenLogs;
 
         // Allowed to close normally via close button or Esc
         WindowLockHelper.AttachAltF4Blocker(this, allowCloseCheck: () => true);
@@ -129,7 +145,7 @@ public partial class AdminPanelWindow : Window
     {
         var url = _getSnapshot().Settings.BillingServerUrl;
         return string.IsNullOrWhiteSpace(url)
-            ? "https://zsa-os-billing-v8.danyulya2009.workers.dev"
+            ? "https://zsa-os-billing-v8.zsa-os.workers.dev"
             : url.Trim().TrimEnd('/');
     }
 
@@ -198,6 +214,57 @@ public partial class AdminPanelWindow : Window
                         {
                             _onSaveAdminSettings(msg.Payload);
                             PushState(_getSnapshot());
+                        });
+                    }
+                    break;
+
+                case "admin_close_all_ads":
+                    if (EnsureAdminAuthorized("Zamykanie wszystkich reklam"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            _onCloseAllAds();
+                            PushToast("Zamknięto wszystkie aktywne okna reklam.");
+                        });
+                    }
+                    break;
+
+                case "admin_unlock_stuck":
+                    if (EnsureAdminAuthorized("Odblokowanie zawieszonych okien"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            _onUnlockStuck();
+                            PushToast("Odblokowano wszystkie aktywne nakładki (Kontrakt / Egzamin / Alarm / BSOD / Troll).");
+                        });
+                    }
+                    break;
+
+                case "admin_restart_shell":
+                    if (EnsureAdminAuthorized("Restart powłoki ZSA OS"))
+                    {
+                        _ = Dispatcher.BeginInvoke(_onRestartShell);
+                    }
+                    break;
+
+                case "admin_open_backup_folder":
+                    if (EnsureAdminAuthorized("Otwarcie folderu kopii zapasowej"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            _onOpenBackupFolder();
+                            PushToast("Otwarto folder kopii zapasowej Windows.");
+                        });
+                    }
+                    break;
+
+                case "admin_open_logs":
+                    if (EnsureAdminAuthorized("Otwarcie logów diagnostycznych"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            _onOpenLogs();
+                            PushToast("Otwarto folder logów diagnostycznych ZSA OS.");
                         });
                     }
                     break;
@@ -531,6 +598,9 @@ public partial class AdminPanelWindow : Window
         }
         return rawJson.Length > 120 ? rawJson[..120] : rawJson;
     }
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e)
     {

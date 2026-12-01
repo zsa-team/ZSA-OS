@@ -7,9 +7,14 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ZSA_OS_Uninstaller</AssemblyName>
     <RootNamespace>ZsaOs.Uninstaller</RootNamespace>
-    <ApplicationIcon>..\..\assets\icons\settings.ico</ApplicationIcon>
+    <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
+    <Version>9.0.1</Version>
+    <AssemblyVersion>9.0.1.0</AssemblyVersion>
+    <FileVersion>9.0.1.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
     <ProjectReference Include="..\ZsaOs.Core\ZsaOs.Core.csproj" />
   </ItemGroup>
 </Project>

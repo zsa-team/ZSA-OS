@@ -1,5 +1,7 @@
 # Secrets & keys (NEVER commit)
 .secrets/
+.wrangler/
+**/.wrangler/
 *.pem
 *.key
 *.pfx

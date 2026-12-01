@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-surface="intercept">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,10 +7,7 @@
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <style>
     body {
-      background:
-        radial-gradient(ellipse at 20% 10%, rgba(220, 38, 38, 0.14) 0%, transparent 45%),
-        radial-gradient(ellipse at 80% 90%, rgba(249, 115, 22, 0.1) 0%, transparent 45%),
-        var(--zsa-canvas);
+      background: var(--zsa-canvas);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -23,12 +20,11 @@
       width: 100%;
       max-width: 660px;
       background: var(--zsa-surface);
-      border: 1px solid rgba(220, 38, 38, 0.52);
-      border-radius: 14px;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--zsa-border);
+      border-radius: 0;
+      box-shadow: var(--zsa-shadow-sm);
       overflow: hidden;
       position: relative;
-      animation: zsa-panel-in 0.25s var(--zsa-ease);
     }
 
     .intercept-header {
@@ -49,7 +45,7 @@
       left: 0;
       right: 0;
       height: 3px;
-      background: linear-gradient(90deg, #EF4444, #F97316);
+      background: var(--zsa-surface);
     }
 
     .ih-title {
@@ -62,17 +58,17 @@
       color: var(--zsa-text);
     }
 
-    .ih-title i { color: #F87171; }
+    .ih-title i { color: var(--zsa-danger); }
 
     .ih-badge {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #FCA5A5;
+      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+      border: 1px solid var(--zsa-border);
+      color: var(--zsa-danger);
       font-family: var(--zsa-font-mono);
       font-size: 0.72rem;
       font-weight: 700;
       padding: 3px 10px;
-      border-radius: 6px;
+      border-radius: 0;
       white-space: nowrap;
     }
 
@@ -89,16 +85,16 @@
       gap: 16px;
       background: var(--zsa-chrome);
       border: 1px solid var(--zsa-border);
-      border-radius: 12px;
+      border-radius: 0;
       padding: 14px 16px;
     }
 
     .shield-box {
       width: 56px;
       height: 56px;
-      border-radius: 12px;
+      border-radius: 0;
       background: var(--zsa-orange-subtle);
-      border: 1px solid rgba(249, 115, 22, 0.32);
+      border: 1px solid var(--zsa-border);
       color: var(--zsa-orange);
       display: flex;
       align-items: center;
@@ -128,7 +124,7 @@
     .parody-setup-box {
       background: var(--zsa-chrome);
       border: 1px solid var(--zsa-border);
-      border-radius: 12px;
+      border-radius: 0;
       padding: 13px 16px;
     }
 
@@ -153,8 +149,8 @@
     .setup-bar-track {
       width: 100%;
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
+      background: var(--zsa-surface-hover);
+      border-radius: 0;
       overflow: hidden;
       margin-bottom: 8px;
     }
@@ -163,7 +159,7 @@
       width: 12%;
       height: 100%;
       background: var(--zsa-orange);
-      border-radius: 999px;
+      border-radius: 0;
       transition: width 0.4s var(--zsa-ease);
     }
 
@@ -180,9 +176,9 @@
     }
 
     .penalty-card {
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-radius: 12px;
+      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+      border: 1px solid var(--zsa-border);
+      border-radius: 0;
       padding: 10px 14px;
       text-align: center;
     }
@@ -191,7 +187,7 @@
       display: block;
       font-size: 0.65rem;
       font-weight: 700;
-      color: #FCA5A5;
+      color: var(--zsa-danger);
       letter-spacing: 0.06em;
     }
 
@@ -199,13 +195,13 @@
       font-family: var(--zsa-font-mono);
       font-size: 1.45rem;
       font-weight: 800;
-      color: #F87171;
+      color: var(--zsa-danger);
     }
 
     .strikes-card {
       background: var(--zsa-chrome);
       border: 1px solid var(--zsa-border);
-      border-radius: 12px;
+      border-radius: 0;
       padding: 10px 14px;
       display: flex;
       flex-direction: column;
@@ -224,8 +220,8 @@
     .strikes-bar-track {
       width: 100%;
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
+      background: var(--zsa-surface-hover);
+      border-radius: 0;
       overflow: hidden;
     }
 
@@ -251,7 +247,7 @@
 
     .action-btn {
       padding: 11px 16px;
-      border-radius: 8px;
+      border-radius: 0;
       font-family: var(--zsa-font);
       font-size: 0.84rem;
       font-weight: 600;
@@ -264,7 +260,7 @@
       gap: 8px;
     }
 
-    .action-btn.market { background: var(--zsa-orange); color: #FFFFFF; }
+    .action-btn.market { background: var(--zsa-orange); color: var(--zsa-text-dark); }
     .action-btn.market:hover { background: var(--zsa-orange-light); }
 
     .action-btn.quest { background: var(--zsa-surface-elevated); color: var(--zsa-text); border-color: var(--zsa-border-hover); }
@@ -273,6 +269,8 @@
     .action-btn.dismiss { background: transparent; border-color: var(--zsa-border); color: var(--zsa-text-muted); }
     .action-btn.dismiss:hover { background: var(--zsa-chrome); color: var(--zsa-text); }
   </style>
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
 </head>
 <body>
   <main class="intercept-window">
@@ -290,9 +288,9 @@
           <i data-icon="shield" data-size="28"></i>
         </div>
         <div class="hero-copy">
-          <h1>ZSA OS 7.0 Setup Takeover — Kontrola Oprogramowania</h1>
+          <h1>Kontrola oprogramowania</h1>
           <p id="intercept-message">
-            Zamiast <span class="target-highlight" id="target-name-text">NieznanyInstalator.exe</span> zalecamy oficjalny ekosystem <strong>ZSA OS 7.0</strong> oraz naukę do <strong>INF.03</strong>.
+            Zamiast <span class="target-highlight" id="target-name-text">NieznanyInstalator.exe</span> zalecamy oficjalny ekosystem <strong>ZSA OS</strong> oraz naukę do <strong>INF.03</strong>.
           </p>
         </div>
       </section>
@@ -301,7 +299,7 @@
         <div class="setup-top-row">
           <span class="setup-top-label">
             <i data-icon="download" data-size="14"></i>
-            <span>Instalator Zastępczy ZSA OS 7.0</span>
+            <span>Instalator Zastępczy ZSA OS</span>
           </span>
           <span class="tabular-nums" id="setup-pct">15%</span>
         </div>

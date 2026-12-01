@@ -1,0 +1,217 @@
+/* Individual applications retain their own content and interaction model. */
+:is(.admin-login-screen,.admin-shell,.exam-container,.coin-stage,.throttle-shell,.browser-app,.siren-intro,.detention-intro) {
+  color:var(--zsa-text); background:var(--zsa-canvas); font-family:var(--zsa-font);
+}
+:is(.admin-login-card,.admin-card,.question-card,.result-card,.search-card,.coin-card,.usb-card,.intercept-window,.throttle-card,
+    .buffer-modal-card,.guardian-modal-card,.hell-survey-card,.epilogue-card,.victory-card) {
+  color:var(--zsa-text); background:var(--zsa-surface); border:1px solid var(--zsa-border);
+  border-radius:0; box-shadow:var(--zsa-shadow-sm); backdrop-filter:none;
+}
+:is(.admin-login-card h1,.portal-title,.question-text,.result-heading,.usb-title,.throttle-title,.coin-title,.ih-title,
+    .hell-survey-title,.hell-tt-title,.doc-title,.court-doc-title,.epilogue-title) {
+  font-family:var(--indeks-display); font-weight:400; letter-spacing:-.03em; text-transform:none;
+}
+:is(.admin-eyebrow,.admin-brand-sub,.portal-subtitle,.boot-subtitle,.coin-sub,.ih-sub) {
+  color:var(--zsa-text-muted); text-shadow:none; letter-spacing:0; text-transform:none;
+}
+:is(.admin-topbar,.admin-tabs,.exam-header,.usb-header,.intercept-header,.throttle-header,.troll-hud-bar,.hell-tt-header) {
+  background:var(--zsa-chrome); border-color:var(--zsa-border); color:var(--zsa-text); box-shadow:none;
+}
+:is(.admin-card-head,.fleet-toolbar,.search-card,.timetable-header-row) { border-color:var(--zsa-border); }
+:is(.admin-login-top,.portal-brand-row,.exam-brand,.throttle-brand) { gap:12px; }
+:is(.brand-emblem,.admin-brand-icon,.admin-shield-badge,.boot-logo-wrap,.throttle-icon-wrap) {
+  border:0; border-radius:0; box-shadow:none; background:var(--zsa-orange);
+  mask:url("./zakladka.svg") center/contain no-repeat;
+}
+:is(.brand-emblem,.admin-brand-icon,.admin-shield-badge,.boot-logo-wrap,.throttle-icon-wrap) > * {visibility:hidden;}
+:is(.admin-table,.hell-tt-table) th { color:var(--zsa-text-muted); font-weight:500; text-transform:none; letter-spacing:0; }
+:is(.admin-table,.hell-tt-table) td { border-color:var(--zsa-border); }
+[data-surface=exam] .boot-splash { background:var(--zsa-canvas); color:var(--zsa-text); }
+[data-surface=exam] .boot-title {font:600 clamp(32px,5vw,56px)/1 var(--zsa-font);letter-spacing:-.055em;color:var(--zsa-text);}
+[data-surface=exam] .exam-title-text { font-size:clamp(16px,2.1vw,24px);font-weight:550;letter-spacing:0; }
+[data-surface=exam] .question-card {border-top:3px solid var(--zsa-orange);}
+[data-surface=browser] .portal-title {color:var(--zsa-text); font-size:clamp(32px,5vw,54px);}
+[data-surface=browser] :is(.free-leaderboard,.vip-turbo-panel) {background:var(--zsa-surface);border-color:var(--zsa-border);box-shadow:none;}
+[data-surface=usb] .usb-card,[data-surface=intercept] .intercept-window { border-top:3px solid var(--zsa-orange); }
+:is(.siren-intro,.detention-intro) {background:var(--zsa-canvas); color:var(--zsa-text);}
+:is(.siren-sweep-border,.siren-blue-glow,.siren-red-glow,.camera-flash-layer,.siren-ring-wave,.ad-ambient-glow,.ad-shimmer-bar,.hacker-glitch-flash,.hacker-scanlines,.telemetry-scanline,.crt-overlay) {display:none!important;}
+:is(.paper-stack-frame,.parchment-sheet,.court-document,.court-header) {background:var(--zsa-surface); border-color:var(--zsa-border); box-shadow:none;}
+[data-surface=contract] {--paper-top:#fcfaf3;--paper-mid:#f5f2e8;--paper-bot:#eeece1;--ink-navy:#222421;--ink-muted:#575b51;--zsa-orange:#2648c7;}
+[data-surface=alarm] {--paper-ivory:#fcfaf3;--paper-parchment:#f5f2e8;--ink-primary:#222421;--ink-secondary:#44493f;}
+[data-surface=ads] .ad-container {--ad-bg:var(--zsa-surface);--ad-accent:var(--zsa-orange);background:var(--zsa-surface);border-radius:0;color:var(--zsa-text);}
+[data-surface=ads] .ad-headline {font:400 clamp(22px,6vw,43px)/1.06 var(--indeks-display);letter-spacing:-.04em;text-shadow:none;color:var(--zsa-text);}
+[data-surface=ads] .ad-top-banner {background:var(--zsa-chrome);color:var(--zsa-text);}
+[data-surface=coinflip] .coin-header {color:var(--zsa-text);}
+[data-surface=event] .event-body {--ev-bg-panel-solid:#181c18;--ev-orange:#6e8bff;--ev-emerald:#10b981;--ev-emerald-hi:#34d399;--ev-cyan:#6e8bff;--ev-violet:#2648c7;}
+[data-surface=troll] .troll-hud-bar {border-bottom:2px solid var(--zsa-orange);}
+[data-surface=mascot] :is(.bubble,.bubble-header,.chat-bubble,.speech-bubble) {background:var(--zsa-surface);color:var(--zsa-text);border-color:var(--zsa-border);border-radius:0;box-shadow:none;backdrop-filter:none;}
+[data-surface=bsod] .stage-screen {font-family:var(--zsa-font);}
+[data-surface=bsod] .bsod-screen.mode-blue {background:#0078D7;color:#FFFFFF;}
+[data-surface=bsod] .bsod-screen.mode-orange {background:#2648C7;color:#FFFFFF;}
+[data-surface=bsod] .uefi-screen {background:#03050A;color:#E2E8F0;}
+[data-surface=bsod] .update-screen {background:#0078D7;color:#FFFFFF;}
+[data-surface=bsod] :is(.bsod-qr-card,.btn-dismiss-bsod,.key-badge) {border-radius:0;}
+[data-surface=bsod] .update-title {font-family:var(--indeks-display);font-weight:400;text-shadow:none;}
+[data-surface=tv] {--tv-orange:#2648c7;--tv-orange-dark:#19328e;}
+[data-surface=tv] .tv-corner-bug {border-radius:0;box-shadow:none;border-left:3px solid #2648c7;}
+[data-surface=tv] .lt-headline-text {font-family:Georgia,serif;font-weight:400;letter-spacing:-.02em;text-transform:none;}
+[data-surface=tv] :is(.lower-third,.weather-header-bar,.sched-header-bar) {border-radius:0;box-shadow:none;}
+
+/* ============================================================================
+   REFINED MECHANICAL INDEKS ANIMATIONS (180-260ms cubic-bezier(0.22, 1, 0.36, 1))
+   1. Diagonal shutter entrance (clip-path polygon) on modal/card load
+   2. 1px hairline rule-draw animation under section headers
+   3. Crisp stamp-press animation on primary buttons & contract stamp
+   ============================================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-surface=browser],[data-surface=admin],[data-surface=exam],[data-surface=usb]) body {
+    animation: indeks-content-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes indeks-content-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* 1. Diagonal shutter entrance on cards & modals */
+  @keyframes indeks-shutter-in {
+    0% {
+      clip-path: polygon(0 0, 12% 0, 0 18%, 0 0);
+      opacity: 0.2;
+      transform: translateY(4px);
+    }
+    55% {
+      clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+      opacity: 1;
+    }
+    100% {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  :is(
+    [data-surface=exam] .question-card,
+    [data-surface=exam] .result-card,
+    [data-surface=contract] .parchment-sheet,
+    [data-surface=contract] .paper-stack-frame,
+    [data-surface=alarm] .court-document,
+    [data-surface=alarm] .siren-card,
+    [data-surface=coinflip] .coin-card,
+    [data-surface=intercept] .intercept-window,
+    [data-surface=troll] .buffer-modal-card,
+    [data-surface=troll] .guardian-modal-card,
+    [data-surface=troll] .hell-survey-card,
+    [data-surface=troll] .hell-tt-card,
+    [data-surface=usb] .usb-card
+  ) {
+    animation: indeks-shutter-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* 2. 1px hairline rule-draw animation under section headers */
+  @keyframes indeks-rule-draw {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  :is(
+    [data-surface=exam] .exam-header,
+    [data-surface=usb] .usb-header,
+    [data-surface=intercept] .intercept-header,
+    [data-surface=throttle] .throttle-header,
+    [data-surface=coinflip] .coin-header,
+    [data-surface=alarm] .court-header,
+    [data-surface=contract] .doc-header,
+    [data-surface=troll] .troll-hud-bar,
+    [data-surface=browser] .portal-brand-row
+  ) {
+    position: relative;
+  }
+
+  :is(
+    [data-surface=exam] .exam-header,
+    [data-surface=usb] .usb-header,
+    [data-surface=intercept] .intercept-header,
+    [data-surface=throttle] .throttle-header,
+    [data-surface=coinflip] .coin-header,
+    [data-surface=alarm] .court-header,
+    [data-surface=contract] .doc-header,
+    [data-surface=troll] .troll-hud-bar,
+    [data-surface=browser] .portal-brand-row
+  )::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--zsa-orange);
+    transform-origin: left center;
+    animation: indeks-rule-draw 230ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+    pointer-events: none;
+  }
+
+  /* 3. Crisp stamp-press animation on primary buttons & contract seal/stamp */
+  @keyframes indeks-stamp-press {
+    0% { transform: scale(1.08) translateY(-3px); opacity: 0.4; }
+    60% { transform: scale(0.96) translateY(1px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  :is(
+    [data-surface=contract] .wax-seal.stamped,
+    [data-surface=contract] .stamp-mark.visible,
+    [data-surface=contract] .official-stamp,
+    [data-surface=contract] .stamped-badge,
+    [data-surface=alarm] .verdict-stamp
+  ) {
+    animation: indeks-stamp-press 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  :is(
+    .zsa-btn-primary,
+    .usb-btn-primary,
+    .btn-primary,
+    .btn-sign-seal,
+    .btn-submit,
+    .btn-next,
+    .btn-flip,
+    .btn-confirm,
+    button.primary
+  ) {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :is(
+    .zsa-btn-primary,
+    .usb-btn-primary,
+    .btn-primary,
+    .btn-sign-seal,
+    .btn-submit,
+    .btn-next,
+    .btn-flip,
+    .btn-confirm,
+    button.primary
+  ):active:not(:disabled) {
+    transform: translate(1px, 1px) scale(0.98);
+  }
+}
+
+[data-surface=browser] .portal-layout { display:flex; flex-direction:column; align-items:stretch; max-width:860px;
+  padding:clamp(22px,6vh,64px) clamp(18px,4vw,48px) 25px; gap:20px; }
+[data-surface=browser] .portal-offers { border-top:1px solid var(--zsa-border); color:var(--zsa-text-muted); }
+[data-surface=browser] .portal-offers summary { padding:13px 0; cursor:pointer; font-size:13px; }
+[data-surface=browser] .portal-sponsors { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:12px; }
+[data-surface=browser] .portal-offers .free-leaderboard { flex-wrap:wrap; margin-bottom:12px; }
+[data-surface=browser] .tier-pill { background:transparent; color:var(--zsa-text-muted); border:0; font:13px var(--zsa-font); }
+[data-surface=browser] .engine-tab { border-radius:0; box-shadow:none; }
+[data-surface=browser] .vip-turbo .portal-offers { display:none; }
+[data-surface=exam] .boot-title {font-weight:400;}
+[data-surface=exam] .boot-title b {font-weight:750;}
+
+[data-surface=tv] .bug-channel { align-items:center; gap:4px; background:var(--zsa-canvas); padding-inline:9px; }
+[data-surface=tv] .bug-channel::before { content:""; width:20px; height:15px; margin-right:4px;
+  background:var(--zsa-orange); mask:url("./ztv.svg") center/contain no-repeat; }
+[data-surface=tv] .bug-zsa { background:transparent; color:var(--zsa-text); }
+[data-surface=tv] .bug-24 { background:transparent; color:var(--zsa-orange); }
+[data-surface=tv] .tv-lower-third:not(.mode-pilne) .lt-flag-col { background:var(--zsa-orange); color:white; }
+[data-surface=tv] .tv-lower-third:not(.mode-pilne) .lt-headline-plate { background:var(--zsa-canvas); color:var(--zsa-text); }
+[data-surface=tv] .tv-lower-third:not(.mode-pilne) .lt-sub-bar { background:var(--zsa-chrome); border-top:1px solid var(--zsa-border); }
+[data-surface=tv] .tv-lower-third:not(.mode-pilne) .lt-source { color:var(--zsa-text-muted); text-transform:none; letter-spacing:0; }

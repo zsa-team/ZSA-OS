@@ -22,10 +22,7 @@ body {
   height: 100vh;
   overflow-x: hidden;
   overflow-y: auto;
-  background:
-    radial-gradient(ellipse at 18% 12%, rgba(220, 38, 38, 0.16) 0%, transparent 45%),
-    radial-gradient(ellipse at 82% 12%, rgba(37, 99, 235, 0.16) 0%, transparent 45%),
-    radial-gradient(circle at 50% 50%, #0C1220 0%, #050811 72%, #02040A 100%);
+  background: var(--zsa-canvas);
   color: var(--ink-primary);
   font-family: var(--zsa-font);
   display: flex;
@@ -104,7 +101,7 @@ body {
   position: absolute;
   width: 65vw;
   height: 65vw;
-  border-radius: 50%;
+  border-radius: 0;
   filter: blur(80px);
   pointer-events: none;
 }
@@ -197,13 +194,13 @@ body {
   border: 1px solid rgba(220, 38, 38, 0.75);
   color: #FECACA;
   padding: 5px 12px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .rec-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #EF4444;
   animation: zsa-pulse-dot 0.6s infinite;
 }
@@ -213,7 +210,7 @@ body {
   background: rgba(37, 99, 235, 0.18);
   border: 1px solid rgba(37, 99, 235, 0.5);
   padding: 5px 12px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .intro-viewfinder {
@@ -221,7 +218,7 @@ body {
   padding: 36px 28px;
   background: rgba(9, 12, 22, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -244,7 +241,7 @@ body {
 .intro-siren-emblem {
   width: 74px;
   height: 74px;
-  border-radius: 16px;
+  border-radius: 0;
   background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(37, 99, 235, 0.25));
   border: 1.5px solid rgba(248, 250, 252, 0.24);
   color: #FCA5A5;
@@ -278,7 +275,7 @@ body {
   background: rgba(127, 29, 29, 0.26);
   color: #FEF2F2;
   padding: 12px 26px;
-  border-radius: 4px;
+  border-radius: 0;
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4), 0 12px 32px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
@@ -323,7 +320,7 @@ body {
   width: 100%;
   height: 5px;
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -350,7 +347,7 @@ body {
   max-width: 860px;
   background: #0B101B;
   border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 14px;
+  border-radius: 0;
   padding: 0 14px 14px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
   overflow: hidden;
@@ -375,7 +372,7 @@ body {
 
 .plb-segment {
   height: 6px;
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 .plb-segment.red {
@@ -419,7 +416,7 @@ body {
   position: absolute;
   inset: 4px -3px -5px 5px;
   background: #DDD2BC;
-  border-radius: 6px;
+  border-radius: 0;
   z-index: 0;
 }
 
@@ -427,7 +424,7 @@ body {
 .indictment-sheet {
   position: relative;
   z-index: 2;
-  border-radius: 6px;
+  border-radius: 0;
   padding: 8px;
   background:
     repeating-linear-gradient(
@@ -450,7 +447,7 @@ body {
   outline: 1px solid rgba(185, 28, 28, 0.45);
   outline-offset: -6px;
   padding: 16px 18px 14px;
-  border-radius: 3px;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 13px;
@@ -469,7 +466,7 @@ body {
 .court-crest {
   width: 50px;
   height: 50px;
-  border-radius: 50%;
+  border-radius: 0;
   background: linear-gradient(145deg, #B91C1C, #7F1D1D);
   border: 2px solid #D4A94E;
   color: #FEF3C7;
@@ -508,7 +505,7 @@ body {
 .court-meta-box {
   background: rgba(17, 24, 39, 0.045);
   border: 1px solid rgba(17, 24, 39, 0.22);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 7px 10px;
   display: flex;
   flex-direction: column;
@@ -544,7 +541,7 @@ body {
   font-weight: 800;
   letter-spacing: 0.08em;
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   text-transform: uppercase;
 }
 
@@ -560,7 +557,7 @@ body {
 .mugshot-card {
   background: #EFE7D8;
   border: 1.5px solid #374151;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 9px;
   display: flex;
   flex-direction: column;
@@ -570,7 +567,7 @@ body {
 .mugshot-frame {
   position: relative;
   border: 1.5px solid #1F2937;
-  border-radius: 2px;
+  border-radius: 0;
   overflow: hidden;
   background: #E8E1D3;
 }
@@ -594,7 +591,7 @@ body {
   font-weight: 900;
   letter-spacing: 0.14em;
   padding: 3px 10px;
-  border-radius: 3px;
+  border-radius: 0;
   pointer-events: none;
   box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.3);
 }
@@ -640,7 +637,7 @@ body {
   background: rgba(185, 28, 28, 0.1);
   border: 1px solid rgba(185, 28, 28, 0.3);
   padding: 3px 6px;
-  border-radius: 3px;
+  border-radius: 0;
   word-break: break-word;
 }
 
@@ -669,7 +666,7 @@ body {
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(185, 28, 28, 0.35);
   border-left: 4px solid #B91C1C;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 10px 12px;
 }
 
@@ -696,7 +693,7 @@ body {
   color: #991B1B;
   border: 1px solid rgba(185, 28, 28, 0.3);
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .charge-title {
@@ -719,7 +716,7 @@ body {
   flex: 1;
   background: rgba(17, 24, 39, 0.035);
   border: 1px solid rgba(55, 65, 81, 0.25);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 9px 11px;
   display: flex;
   flex-direction: column;
@@ -748,7 +745,7 @@ body {
   color: #7F1D1D;
   background: rgba(185, 28, 28, 0.1);
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 .sins-list {
@@ -770,7 +767,7 @@ body {
   padding: 4px 6px;
   background: rgba(255, 255, 255, 0.56);
   border-left: 2.5px solid #991B1B;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .sin-item.satirical {
@@ -804,7 +801,7 @@ body {
   gap: 8px;
   background: rgba(15, 23, 42, 0.06);
   border: 1px solid rgba(15, 23, 42, 0.16);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 6px 10px;
   font-size: 0.72rem;
   color: #374151;
@@ -813,7 +810,7 @@ body {
 .bs-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #DC2626;
   flex-shrink: 0;
   animation: zsa-pulse-dot 1.2s infinite;
@@ -840,7 +837,7 @@ body {
 .wax-seal {
   width: 96px;
   height: 96px;
-  border-radius: 50%;
+  border-radius: 0;
   background: radial-gradient(circle at 32% 28%, #DC2626 0%, #B91C1C 58%, #7F1D1D 100%);
   box-shadow:
     inset 0 2px 6px rgba(255, 255, 255, 0.25),
@@ -856,7 +853,7 @@ body {
 .wax-seal-inner {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: 0;
   border: 1.5px dashed rgba(254, 226, 226, 0.75);
   display: flex;
   flex-direction: column;
@@ -891,7 +888,7 @@ body {
 .verdict-strikes-box {
   background: rgba(17, 24, 39, 0.04);
   border: 1px solid rgba(55, 65, 81, 0.22);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 9px 11px;
   display: flex;
   flex-direction: column;
@@ -928,7 +925,7 @@ body {
   flex: 1;
   height: 8px;
   background: rgba(17, 24, 39, 0.14);
-  border-radius: 2px;
+  border-radius: 0;
   transition: background-color 0.25s ease;
 }
 
@@ -954,7 +951,7 @@ body {
 .verdict-quest-box {
   background: rgba(17, 24, 39, 0.04);
   border: 1px solid rgba(55, 65, 81, 0.22);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 9px 11px;
   display: flex;
   flex-direction: column;
@@ -982,7 +979,7 @@ body {
   font-size: 0.62rem;
   font-weight: 800;
   padding: 1px 7px;
-  border-radius: 3px;
+  border-radius: 0;
   background: rgba(180, 83, 9, 0.14);
   color: #92400E;
   border: 1px solid rgba(180, 83, 9, 0.35);
@@ -997,7 +994,7 @@ body {
 .vq-step {
   background: rgba(255, 255, 255, 0.65);
   border: 1px solid rgba(55, 65, 81, 0.18);
-  border-radius: 3px;
+  border-radius: 0;
   padding: 5px 6px;
 }
 
@@ -1027,7 +1024,7 @@ body {
   width: 100%;
   height: 4px;
   background: rgba(17, 24, 39, 0.12);
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -1055,7 +1052,7 @@ body {
 
 .btn-court {
   padding: 10px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   font-family: var(--zsa-font);
   font-size: 0.78rem;
   font-weight: 700;

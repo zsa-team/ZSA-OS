@@ -1,125 +1,191 @@
 /* ==========================================================================
-   ZSA OS 8.0 — Shared Design System & Surface Hierarchy (zsa-theme.css)
-   Modern obsidian-slate desktop OS palette with refined hairlines,
-   intentional Signal Orange & Gold accents, and hardware-accelerated motion.
+   ZSA OS 9.0.1 — Unified Indeks Design System (zsa-theme.css)
+   Archival warm paper (#F5F2E8), crisp sheet (#FCFAF3), ink (#222421),
+   1px hairlines (#C8C8BC), cobalt blue (#2648C7), sharp 0px corners,
+   and original Indeks mechanical animations.
    ========================================================================== */
 
 :root {
+  color-scheme: light;
+
+  /* Official Indeks Palette Tokens (matches src/Indeks/Indeks.xaml) */
+  --indeks-paper: #F5F2E8;
+  --indeks-sheet: #FCFAF3;
+  --indeks-ink: #222421;
+  --indeks-muted: #595C55;
+  --indeks-rule: #C8C8BC;
+  --indeks-blue: #2648C7;
+  --indeks-accent-text: #FFFFFF;
+  --indeks-tint: #E6EAF7;
+  --indeks-display: Georgia, 'Times New Roman', serif;
+
   /* Core OS Surface Hierarchy */
-  --zsa-canvas: #090C13;
-  --zsa-chrome: #0E131E;
-  --zsa-surface: #131926;
-  --zsa-surface-hover: #1A2234;
-  --zsa-surface-elevated: #1E273B;
+  --zsa-canvas: #F5F2E8;
+  --zsa-chrome: #EEECE1;
+  --zsa-surface: #FCFAF3;
+  --zsa-surface-hover: #EAE9DF;
+  --zsa-surface-elevated: #FFFDF7;
 
-  /* Backwards-compatible aliases */
-  --zsa-navy-deep: #090C13;
-  --zsa-navy: #0E131E;
-  --zsa-navy-accent: #1A2234;
-  --zsa-navy-light: #243049;
+  /* Backwards-compatible Surface Aliases */
+  --zsa-navy-deep: var(--zsa-canvas);
+  --zsa-navy: var(--zsa-chrome);
+  --zsa-navy-accent: var(--zsa-surface-hover);
+  --zsa-navy-light: var(--zsa-surface-elevated);
 
-  /* Hairlines & Subtle Glass */
-  --zsa-border: rgba(255, 255, 255, 0.08);
-  --zsa-border-hover: rgba(255, 255, 255, 0.16);
-  --zsa-border-glass: rgba(255, 255, 255, 0.10);
-  --zsa-glass: rgba(14, 19, 30, 0.86);
-  --zsa-glass-card: rgba(19, 25, 38, 0.92);
-  --zsa-glass-topbar: rgba(14, 19, 30, 0.94);
+  /* Crisp 1px Architectural Hairlines */
+  --zsa-border: #C8C8BC;
+  --zsa-border-hover: #898D80;
+  --zsa-border-glass: #C8C8BC;
+  --zsa-glass: #EEECE1;
+  --zsa-glass-card: #FCFAF3;
+  --zsa-glass-topbar: #F5F2E8;
 
-  /* Intentional Accents */
-  --zsa-orange: #F97316;
-  --zsa-orange-light: #FB923C;
-  --zsa-orange-dark: #EA580C;
-  --zsa-orange-glow: rgba(249, 115, 22, 0.28);
-  --zsa-orange-subtle: rgba(249, 115, 22, 0.12);
+  /* Cobalt Blue Primary Accent (zero AI-slop glows) */
+  --zsa-orange: #2648C7;
+  --zsa-orange-light: #203DA8;
+  --zsa-orange-dark: #19328E;
+  --zsa-orange-glow: transparent;
+  --zsa-orange-subtle: #E6EAF7;
 
-  --zsa-gold: #EAB308;
-  --zsa-gold-light: #FACC15;
-  --zsa-gold-glow: rgba(234, 179, 8, 0.25);
+  --zsa-gold: #80530C;
+  --zsa-gold-light: #6B4408;
+  --zsa-gold-glow: transparent;
 
-  --zsa-matrix: #22C55E;
-  --zsa-matrix-bg: #060D08;
+  --zsa-matrix: #166045;
+  --zsa-matrix-bg: #09130C;
 
   /* Text Hierarchy */
-  --zsa-text: #F1F5F9;
-  --zsa-text-muted: #94A3B8;
-  --zsa-text-dim: #64748B;
-  --zsa-text-dark: #090C13;
+  --zsa-text: #222421;
+  --zsa-text-muted: #595C55;
+  --zsa-text-dim: #6A6D63;
+  --zsa-text-dark: #FFFFFF;
 
-  /* Semantic Status */
-  --zsa-danger: #EF4444;
-  --zsa-success: #22C55E;
-  --zsa-warning: #F59E0B;
-  --zsa-info: #38BDF8;
+  /* Semantic Status (high-contrast on archival paper) */
+  --zsa-danger: #9F3541;
+  --zsa-success: #166045;
+  --zsa-warning: #855008;
+  --zsa-info: #2648C7;
 
-  /* Radii */
-  --zsa-radius-sm: 8px;
-  --zsa-radius-md: 12px;
-  --zsa-radius-lg: 16px;
-  --zsa-radius-full: 9999px;
+  /* Sharp 0px Indeks Geometry */
+  --zsa-radius-sm: 0px;
+  --zsa-radius-md: 0px;
+  --zsa-radius-lg: 0px;
+  --zsa-radius-full: 0px;
 
-  /* Shadows & Motion */
-  --zsa-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
-  --zsa-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.26);
-  --zsa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Flat Architectural Elevation & Mechanical Easing */
+  --zsa-shadow: 0 7px 20px rgba(34, 36, 33, 0.08);
+  --zsa-shadow-sm: none;
+  --zsa-ease: cubic-bezier(0.22, 0.75, 0.22, 1);
 
   /* Typography */
-  --zsa-font: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  --zsa-font-mono: 'Cascadia Code', 'Consolas', monospace;
+  --zsa-font: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --zsa-font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
 }
 
-/* Refined VIP Gold Theme */
-body.theme-gold {
-  --zsa-canvas: #0D0B08;
-  --zsa-chrome: #13100B;
-  --zsa-surface: #1A1610;
-  --zsa-surface-hover: #231E15;
-  --zsa-surface-elevated: #2C261A;
+/* VIP Gold Theme (matches src/Indeks/IndeksPalette.cs Gold) */
+body.theme-gold,
+[data-theme="gold"] {
+  color-scheme: dark;
 
-  --zsa-navy-deep: #0D0B08;
-  --zsa-navy: #13100B;
-  --zsa-navy-accent: #231E15;
+  --indeks-paper: #13100B;
+  --indeks-sheet: #211C13;
+  --indeks-ink: #FAF6ED;
+  --indeks-muted: #C6BEAA;
+  --indeks-rule: #544833;
+  --indeks-blue: #E8BE51;
+  --indeks-accent-text: #13100B;
+  --indeks-tint: #342C1C;
 
-  --zsa-orange: #EAB308;
-  --zsa-orange-light: #FACC15;
-  --zsa-orange-dark: #CA8A04;
-  --zsa-orange-glow: rgba(234, 179, 8, 0.26);
-  --zsa-orange-subtle: rgba(234, 179, 8, 0.12);
+  --zsa-canvas: #13100B;
+  --zsa-chrome: #1A160F;
+  --zsa-surface: #211C13;
+  --zsa-surface-hover: #2C2519;
+  --zsa-surface-elevated: #342C1C;
 
-  --zsa-border: rgba(234, 179, 8, 0.16);
-  --zsa-border-hover: rgba(234, 179, 8, 0.32);
+  --zsa-navy-deep: #13100B;
+  --zsa-navy: #1A160F;
+  --zsa-navy-accent: #2C2519;
+  --zsa-navy-light: #342C1C;
+
+  --zsa-orange: #E8BE51;
+  --zsa-orange-light: #F2CE6D;
+  --zsa-orange-dark: #CCA136;
+  --zsa-orange-glow: transparent;
+  --zsa-orange-subtle: #342C1C;
+
+  --zsa-gold: #E8BE51;
+  --zsa-gold-light: #F2CE6D;
+  --zsa-gold-glow: transparent;
+
+  --zsa-border: #544833;
+  --zsa-border-hover: #7A694B;
+  --zsa-border-glass: #544833;
+  --zsa-glass: #1A160F;
+  --zsa-glass-card: #211C13;
+  --zsa-glass-topbar: #13100B;
+
   --zsa-text: #FAF6ED;
-  --zsa-text-muted: #B8AE99;
-  --zsa-text-dim: #7C7362;
-  --zsa-glass: rgba(19, 16, 11, 0.9);
-  --zsa-glass-card: rgba(26, 22, 16, 0.94);
+  --zsa-text-muted: #C6BEAA;
+  --zsa-text-dim: #9C937E;
+  --zsa-text-dark: #13100B;
+
+  --zsa-success: #82D5A6;
+  --zsa-danger: #FFAAB1;
+  --zsa-warning: #F1C96F;
+  --zsa-info: #A7C3FF;
 }
 
-/* Refined Matrix Phosphor Theme */
-body.theme-matrix {
-  --zsa-canvas: #060D08;
-  --zsa-chrome: #09130C;
-  --zsa-surface: #0D1A11;
-  --zsa-surface-hover: #122418;
-  --zsa-surface-elevated: #17301F;
+/* Matrix Phosphor Theme (matches src/Indeks/IndeksPalette.cs Matrix) */
+body.theme-matrix,
+[data-theme="matrix"] {
+  color-scheme: dark;
 
-  --zsa-navy-deep: #060D08;
-  --zsa-navy: #09130C;
-  --zsa-navy-accent: #122418;
+  --indeks-paper: #09130C;
+  --indeks-sheet: #112018;
+  --indeks-ink: #E2FBE9;
+  --indeks-muted: #A5C8B1;
+  --indeks-rule: #375340;
+  --indeks-blue: #62D886;
+  --indeks-accent-text: #09130C;
+  --indeks-tint: #193523;
 
-  --zsa-orange: #22C55E;
-  --zsa-orange-light: #4ADE80;
-  --zsa-orange-dark: #16A34A;
-  --zsa-orange-glow: rgba(34, 197, 94, 0.26);
-  --zsa-orange-subtle: rgba(34, 197, 94, 0.12);
+  --zsa-canvas: #09130C;
+  --zsa-chrome: #0D1A12;
+  --zsa-surface: #112018;
+  --zsa-surface-hover: #172B20;
+  --zsa-surface-elevated: #193523;
 
-  --zsa-border: rgba(34, 197, 94, 0.16);
-  --zsa-border-hover: rgba(34, 197, 94, 0.32);
+  --zsa-navy-deep: #09130C;
+  --zsa-navy: #0D1A12;
+  --zsa-navy-accent: #172B20;
+  --zsa-navy-light: #193523;
+
+  --zsa-orange: #62D886;
+  --zsa-orange-light: #7FE39E;
+  --zsa-orange-dark: #45BA69;
+  --zsa-orange-glow: transparent;
+  --zsa-orange-subtle: #193523;
+
+  --zsa-gold: #EEC76E;
+  --zsa-gold-light: #F5D78E;
+  --zsa-gold-glow: transparent;
+
+  --zsa-border: #375340;
+  --zsa-border-hover: #537B60;
+  --zsa-border-glass: #375340;
+  --zsa-glass: #0D1A12;
+  --zsa-glass-card: #112018;
+  --zsa-glass-topbar: #09130C;
+
   --zsa-text: #E2FBE9;
-  --zsa-text-muted: #7EB892;
-  --zsa-text-dim: #4C7D5E;
-  --zsa-glass: rgba(9, 19, 12, 0.92);
-  --zsa-glass-card: rgba(13, 26, 17, 0.95);
+  --zsa-text-muted: #A5C8B1;
+  --zsa-text-dim: #739980;
+  --zsa-text-dark: #09130C;
+
+  --zsa-success: #81DFA0;
+  --zsa-danger: #FFAAB1;
+  --zsa-warning: #EEC76E;
+  --zsa-info: #93DFBF;
 }
 
 /* Global Reset & Base */
@@ -161,7 +227,7 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined Minimal Scrollbars */
+/* Crisp 0px Architectural Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -170,11 +236,11 @@ html, body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: var(--zsa-radius-full);
+  background: var(--zsa-border);
+  border-radius: 0px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: var(--zsa-border-hover);
 }
 
 /* Focus Ring */
@@ -189,82 +255,83 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Surface Card */
+/* Surface Card (Sharp Indeks Sheet) */
 .zsa-card {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: var(--zsa-radius-md);
-  box-shadow: var(--zsa-shadow-sm);
+  border-radius: 0px;
+  box-shadow: none;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.2s var(--zsa-ease), background-color 0.2s var(--zsa-ease);
+  transition: border-color 0.16s var(--zsa-ease), background-color 0.16s var(--zsa-ease);
 }
 
-/* Refined Badges */
+/* Crisp Flat Badges */
 .zsa-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--zsa-radius-full);
+  padding: 3px 9px;
+  border-radius: 0px;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   background: var(--zsa-orange-subtle);
-  color: var(--zsa-orange-light);
-  border: 1px solid rgba(249, 115, 22, 0.28);
+  color: var(--zsa-orange);
+  border: 1px solid var(--zsa-border);
 }
 
 .zsa-badge-live {
-  background: rgba(239, 68, 68, 0.14);
-  color: #FCA5A5;
-  border-color: rgba(239, 68, 68, 0.35);
+  background: color-mix(in srgb, var(--zsa-danger) 10%, var(--zsa-surface));
+  color: var(--zsa-danger);
+  border-color: var(--zsa-danger);
 }
 
 .zsa-badge-gold {
-  background: rgba(234, 179, 8, 0.14);
-  color: var(--zsa-gold-light);
-  border-color: rgba(234, 179, 8, 0.35);
+  background: color-mix(in srgb, var(--zsa-gold) 12%, var(--zsa-surface));
+  color: var(--zsa-gold);
+  border-color: var(--zsa-border-hover);
 }
 
 .zsa-badge-fiction {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--zsa-chrome);
   color: var(--zsa-text-muted);
   border-color: var(--zsa-border);
 }
 
-/* Buttons */
+/* Sharp Mechanical Buttons */
 .zsa-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   padding: 8px 15px;
-  border-radius: var(--zsa-radius-sm);
+  border-radius: 0px;
   font-family: var(--zsa-font);
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.18s var(--zsa-ease), background-color 0.18s var(--zsa-ease), border-color 0.18s var(--zsa-ease), box-shadow 0.18s var(--zsa-ease);
+  transition: transform 0.12s var(--zsa-ease), background-color 0.15s var(--zsa-ease), border-color 0.15s var(--zsa-ease), color 0.15s var(--zsa-ease);
   border: 1px solid transparent;
+  box-shadow: none;
   outline: none;
 }
 
 .zsa-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(1px);
 }
 
 .zsa-btn-primary {
   background: var(--zsa-orange);
-  color: #FFFFFF;
-  box-shadow: 0 2px 10px var(--zsa-orange-glow);
+  color: var(--zsa-text-dark);
+  border-color: var(--zsa-orange);
 }
 
 .zsa-btn-primary:hover:not(:disabled) {
   background: var(--zsa-orange-light);
-  box-shadow: 0 4px 16px var(--zsa-orange-glow);
+  border-color: var(--zsa-orange-light);
 }
 
 .zsa-btn-outline,
@@ -281,34 +348,123 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .zsa-btn-gold {
-  background: linear-gradient(135deg, #EAB308 0%, #CA8A04 100%);
-  color: #090C13;
+  background: var(--zsa-surface);
+  color: var(--zsa-text);
   font-weight: 700;
-  box-shadow: 0 2px 12px var(--zsa-gold-glow);
+  border: 1px solid var(--zsa-border-hover);
 }
 
 .zsa-btn-gold:hover:not(:disabled) {
-  background: linear-gradient(135deg, #FACC15 0%, #EAB308 100%);
-  box-shadow: 0 4px 18px var(--zsa-gold-glow);
+  background: var(--zsa-orange-subtle);
+  border-color: var(--zsa-orange);
+  color: var(--zsa-orange);
 }
 
 .zsa-btn-danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: #FCA5A5;
-  border-color: rgba(239, 68, 68, 0.35);
+  background: var(--zsa-surface);
+  color: var(--zsa-danger);
+  border-color: var(--zsa-border);
 }
 
 .zsa-btn-danger:hover:not(:disabled) {
-  background: #DC2626;
-  color: #FFFFFF;
-  border-color: #EF4444;
+  background: var(--zsa-danger);
+  color: var(--zsa-text-dark);
+  border-color: var(--zsa-danger);
 }
 
-/* Hardware-Accelerated Micro-Animations */
+/* ==========================================================================
+   Original Indeks Mechanical CSS Animations
+   ========================================================================== */
+
+/* 1. Shutter-In: sharp diagonal aperture clip-path reveal */
+@keyframes indeks-shutter-reveal {
+  0% {
+    opacity: 0;
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+    transform: translateX(-6px);
+  }
+  60% {
+    opacity: 1;
+    clip-path: polygon(0 0, 96% 0, 88% 100%, 0 100%);
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: translateX(0);
+  }
+}
+
+.indeks-shutter-in {
+  animation: indeks-shutter-reveal 220ms var(--zsa-ease) both;
+}
+
+/* 2. Rule-Draw: crisp 1px architectural hairline expand */
+@keyframes indeks-rule-expand {
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.indeks-rule-draw {
+  position: relative;
+}
+
+.indeks-rule-draw::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--zsa-orange);
+  transform-origin: left center;
+  animation: indeks-rule-expand 260ms var(--zsa-ease) both;
+  pointer-events: none;
+}
+
+/* 3. Stamp: mechanical archival press/stamp feedback */
+@keyframes indeks-stamp-hit {
+  0% {
+    transform: translateY(-2px);
+    box-shadow: 2px 2px 0 var(--zsa-orange);
+  }
+  45% {
+    transform: translateY(1px);
+    box-shadow: 0 0 0 var(--zsa-orange);
+  }
+  100% {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+}
+
+.indeks-stamp {
+  transition: transform 90ms var(--zsa-ease), box-shadow 90ms var(--zsa-ease), border-color 140ms var(--zsa-ease);
+}
+
+.indeks-stamp:hover:not(:disabled) {
+  border-color: var(--zsa-orange);
+}
+
+.indeks-stamp:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: inset 2px 2px 0 rgba(34, 36, 33, 0.14);
+}
+
+.indeks-stamp.is-stamped {
+  animation: indeks-stamp-hit 180ms var(--zsa-ease) both;
+}
+
+/* Legacy / Utility Keyframes */
 @keyframes zsa-panel-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -317,8 +473,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @keyframes zsa-pulse-dot {
-  0%, 100% { transform: scale(1); opacity: 0.75; }
-  50% { transform: scale(1.22); opacity: 1; }
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }
 
 @keyframes zsa-shimmer {
@@ -328,16 +484,24 @@ h1, h2, h3, h4, h5, h6 {
 
 @keyframes zsa-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+  50% { transform: translateY(-2px); }
 }
 
 @keyframes zsa-shake {
   0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
 }
 
 @keyframes zsa-scanline {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(1000%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indeks-shutter-in,
+  .indeks-rule-draw::after,
+  .indeks-stamp.is-stamped {
+    animation: none !important;
+  }
 }

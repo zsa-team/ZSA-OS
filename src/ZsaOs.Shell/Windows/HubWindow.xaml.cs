@@ -12,13 +12,14 @@ public partial class HubWindow : Window
 {
     private static readonly Dictionary<string, string> TabTitles = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["market"] = "ZSA Market & Premium 8.0",
-        ["trolling"] = "Centrum Trollingu 8.0",
-        ["explorer"] = "ZSA Eksplorator Plików",
+        ["market"] = "Market",
+        ["store"] = "ZSA Store",
+        ["trolling"] = "Centrum Trollingu",
+        ["explorer"] = "Pliki",
         ["taskmgr"] = "ZSA Menedżer Zadań",
         ["games"] = "Gry ZSA",
         ["legitymacja"] = "mZSA Legitymacja Ucznia",
-        ["plan"] = "Plan Lekcji i Librus",
+        ["plan"] = "Plan lekcji",
         ["terminarz"] = "Terminarz Sprawdzianów i Kartkówek",
         ["dziennik"] = "Dziennik ZSA",
         ["quest"] = "Kwest Odblokowania AI/Gry",
@@ -29,8 +30,8 @@ public partial class HubWindow : Window
         ["ruletka"] = "Koło Fortuny ZSA",
         ["radio"] = "ZSA Radio i Soundboard",
         ["terminal"] = "ZSA Terminal (zsa-sh)",
-        ["profil"] = "Profil (Konto ZSA OS)",
-        ["ustawienia"] = "Ustawienia ZSA OS 9.0"
+        ["profil"] = "Profil",
+        ["ustawienia"] = "Ustawienia"
     };
 
     private readonly Action<BridgeIncomingMessage> _onBridgeMessage;
@@ -39,10 +40,12 @@ public partial class HubWindow : Window
     private bool _ready;
     private bool _initializing;
     private bool _allowClose;
+    private bool _closed;
 
     public HubWindow(Action<BridgeIncomingMessage> onBridgeMessage, Func<ZsaStateSnapshot> getSnapshot)
     {
         InitializeComponent();
+        ZsaOs.Indeks.WindowMotion.Attach(this);
         _onBridgeMessage = onBridgeMessage;
         _getSnapshot = getSnapshot;
 
@@ -53,18 +56,24 @@ public partial class HubWindow : Window
             onAltF4Blocked: () => PushToast(WindowLockHelper.DefaultBlockedToastMessage, "lock"));
 
         Closing += OnWindowClosing;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _ready = false;
+            WebView.Dispose();
+        };
         StateChanged += (_, _) => SyncMaximizeVisuals();
         Loaded += async (_, _) => await InitWebViewAsync();
     }
 
     private async Task InitWebViewAsync()
     {
-        if (_initializing || _ready) return;
+        if (_initializing || _ready || _closed) return;
         _initializing = true;
 
         LoadingOverlay.Visibility = Visibility.Visible;
         ErrorOverlay.Visibility = Visibility.Collapsed;
-        TxtLoadingStatus.Text = "Ładowanie aplikacji ZSA OS 8.0...";
+        TxtLoadingStatus.Text = "Otwieranie…";
 
         try
         {
@@ -73,9 +82,18 @@ public partial class HubWindow : Window
                 "hub/index.html",
                 msg =>
                 {
+                    if (_closed) return;
                     if (string.Equals(msg.Type, "close_window", StringComparison.OrdinalIgnoreCase))
                     {
                         ForceClose();
+                        return;
+                    }
+                    if (msg.Type == "hub_tab_selected" && msg.Payload.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                        msg.Payload.TryGetProperty("tab", out var selected) &&
+                        selected.ValueKind == System.Text.Json.JsonValueKind.String &&
+                        selected.GetString() is string tab && TabTitles.ContainsKey(tab))
+                    {
+                        UpdateTitleForTab(tab);
                         return;
                     }
                     _onBridgeMessage(msg);
@@ -83,6 +101,7 @@ public partial class HubWindow : Window
                 transparentBackground: false,
                 onNavigationCompleted: () =>
                 {
+                    if (_closed) return;
                     _ready = true;
                     LoadingOverlay.Visibility = Visibility.Collapsed;
                     ErrorOverlay.Visibility = Visibility.Collapsed;
@@ -96,6 +115,7 @@ public partial class HubWindow : Window
         }
         catch (Exception ex)
         {
+            if (_closed) return;
             ZsaLogger.LogError("HubWindow", "Błąd inicjalizacji WebView2 w HubWindow.", ex);
             LoadingOverlay.Visibility = Visibility.Collapsed;
             ErrorOverlay.Visibility = Visibility.Visible;
@@ -118,6 +138,7 @@ public partial class HubWindow : Window
             WebViewHostHelper.PostMessage(WebView, "hub_open_tab", new { tab = _pendingTab });
         }
 
+        ZsaOs.Indeks.WindowMotion.OpenFromLauncher(this);
         WebViewHostHelper.ForceBringToFront(this);
     }
 
@@ -192,6 +213,20 @@ public partial class HubWindow : Window
             WebViewHostHelper.PostMessage(WebView, "profile_sync_result", new { success, message }));
     }
 
+    public void PushStoreCatalogData(object payload)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "store_catalog_data", payload));
+    }
+
+    public void PushStoreInstallResult(bool success, string appId, string message)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "store_install_result", new { success, appId, message }));
+    }
+
     public void PushToast(string message, string icon = "info")
     {
         if (!_ready) return;
@@ -209,27 +244,13 @@ public partial class HubWindow : Window
     private void UpdateTitleForTab(string tab)
     {
         var label = TabTitles.TryGetValue(tab, out var friendly) ? friendly : "Centrum Aplikacji";
-        TxtWindowTitle.Text = $"Centrum Aplikacji \u2022 {label}";
-        Title = $"ZSA OS 8.0 \u2014 {label}";
+        TxtWindowTitle.Text = label;
+        Title = $"{label} — ZSA OS";
     }
 
     private void ApplyThemeChrome(ZsaStateSnapshot snapshot)
     {
-        if (string.Equals(snapshot.ActiveTheme, "gold", StringComparison.OrdinalIgnoreCase) && snapshot.IsPremium)
-        {
-            OuterFrame.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x53, 0x1A));
-            TitleBarBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x4A, 0x3C, 0x1A));
-        }
-        else if (string.Equals(snapshot.ActiveTheme, "matrix", StringComparison.OrdinalIgnoreCase))
-        {
-            OuterFrame.BorderBrush = new SolidColorBrush(Color.FromRgb(0x16, 0x4E, 0x2B));
-            TitleBarBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x14, 0x3D, 0x23));
-        }
-        else
-        {
-            OuterFrame.BorderBrush = new SolidColorBrush(Color.FromRgb(0x23, 0x2D, 0x42));
-            TitleBarBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x23, 0x2D, 0x42));
-        }
+        ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
     }
 
     private void SyncMaximizeVisuals()
@@ -237,14 +258,12 @@ public partial class HubWindow : Window
         if (WindowState == WindowState.Maximized)
         {
             OuterFrame.Padding = new Thickness(7);
-            MaximizeIconPath.Data = (Geometry)FindResource("IconRestore");
-            BtnMaximize.ToolTip = "Przywróć rozmiar";
+
         }
         else
         {
             OuterFrame.Padding = new Thickness(0);
-            MaximizeIconPath.Data = (Geometry)FindResource("IconMaximize");
-            BtnMaximize.ToolTip = "Maksymalizuj";
+
         }
     }
 

@@ -142,7 +142,7 @@ public static class WebViewHostHelper
         }
         else
         {
-            webView.DefaultBackgroundColor = Color.FromArgb(255, 7, 14, 37);
+            webView.DefaultBackgroundColor = Color.FromArgb(255, 245, 242, 232);
         }
 
         var env = await GetSharedEnvironmentAsync();
@@ -324,12 +324,23 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.0 state fields are always present
+        // Ensure v4.1 & v9.0.1 state fields are always present
+        node["appVersion"] = ZsaVersionInfo.AppVersion;
+        node["buildNumber"] = ZsaVersionInfo.BuildNumber;
         node["examSkipTokens"] ??= snapshot.ExamSkipTokens;
         node["wheelCooldownRemainingSec"] ??= snapshot.WheelCooldownRemainingSec;
         node["guardianStats"] ??= JsonSerializer.SerializeToNode(snapshot.GuardianStats ?? new GuardianStats(), ZsaJsonOptions.Default);
 
-        // Explicit v9.0 Cloud Account, Admin RAM Session & Teacher Exemption fields
+        // Explicit v9.0.1 Cloud Account, Subscription Tiers, Station Identity, Admin RAM Session & Teacher Exemption fields
+        node["isMax"] = snapshot.IsMax;
+        node["isMaxOrUltra"] = snapshot.IsMaxOrUltra;
+        node["hasMaxPrivileges"] = snapshot.HasMaxPrivileges;
+        node["hasZSendAnywherePro"] = snapshot.HasZSendAnywherePro;
+        node["zSendProExpiresAt"] = snapshot.ZSendProExpiresAt?.ToUniversalTime().ToString("O");
+        node["includesAllStoreAppsPro"] = snapshot.IncludesAllStoreAppsPro;
+        node["roomNumber"] = snapshot.RoomNumber ?? string.Empty;
+        node["computerNumberOrName"] = snapshot.ComputerNumberOrName ?? string.Empty;
+        node["stationDisplayName"] = snapshot.StationDisplayName ?? string.Empty;
         node["profileAvatarDataUrl"] = snapshot.ProfileAvatarDataUrl ?? string.Empty;
         node["accountTwoFactorEnabled"] = snapshot.AccountTwoFactorEnabled;
         node["accountSessionExpiresAt"] = snapshot.AccountSessionExpiresAt?.ToUniversalTime().ToString("O");
@@ -337,6 +348,16 @@ public static class WebViewHostHelper
         node["isAdminSessionActive"] = snapshot.IsAdminSessionActive;
         node["adminSessionExpiresAt"] = snapshot.AdminSessionExpiresAt?.ToUniversalTime().ToString("O");
         node["teacherExemptionExpiresAt"] = snapshot.TeacherExemptionExpiresAt?.ToUniversalTime().ToString("O");
+
+        if (node["billingConfig"] is JsonObject billingObj && snapshot.BillingConfig is not null)
+        {
+            billingObj["maxMonthlyUrl"] = snapshot.BillingConfig.MaxMonthlyUrl ?? string.Empty;
+            billingObj["maxAnnualUrl"] = snapshot.BillingConfig.MaxAnnualUrl ?? string.Empty;
+            billingObj["ultraMonthlyUrl"] = snapshot.BillingConfig.UltraMonthlyUrl ?? string.Empty;
+            billingObj["ultraAnnualUrl"] = snapshot.BillingConfig.UltraAnnualUrl ?? string.Empty;
+            billingObj["zSendProMonthlyUrl"] = snapshot.BillingConfig.ZSendProMonthlyUrl ?? string.Empty;
+            billingObj["zSendProAnnualUrl"] = snapshot.BillingConfig.ZSendProAnnualUrl ?? string.Empty;
+        }
 
         if (node["catalog"] is JsonObject catalog)
         {

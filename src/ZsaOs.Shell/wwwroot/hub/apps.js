@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — Built-in Apps Controller (apps.js)
+ * ZSA OS 9.0.1 — Built-in Apps Controller (apps.js)
  * 1. Kalkulator ZSA (INF.03 + Free-tier division upsell gag)
  * 2. ZSA CodePad (Notatnik INF.03 + Pan ZSA Linter + Free export badge + localStorage auto-save)
  * 3. Koło Fortuny ZSA (HTML5 Canvas prize wheel synced with wheel_spin / wheel_result)
@@ -430,7 +430,7 @@ main {
         'zapytania.sql': `-- Zapytania SQL dla bazy szkola_zsa (INF.03)
 SELECT imie, nazwisko, punkty
 FROM uczniowie
-WHERE klasa = '3B AT'
+WHERE klasa = 'AT MANS'
 ORDER BY punkty DESC;
 
 UPDATE uczniowie
@@ -955,7 +955,7 @@ mysqli_close($conn);
         ctx.fillText('ZSA', cx, cy - 5);
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 9px "Segoe UI", sans-serif';
-        ctx.fillText('8.0', cx, cy + 9);
+        ctx.fillText('9.0.1', cx, cy + 9);
         ctx.restore();
       }
     },
@@ -1748,6 +1748,37 @@ mysqli_close($conn);
       init(ctx) {
         this._ctx = ctx;
 
+        this.dayButtons = document.getElementById('indeks-days');
+        this.dayList = document.getElementById('indeks-day-list');
+        this.weekPanel = document.getElementById('indeks-week');
+        this.roomPlaque = document.getElementById('indeks-room');
+        this.planMode = document.getElementById('indeks-plan-mode');
+        this.selectedDay = null;
+        this.dayButtons.addEventListener('click', event => {
+          const button = event.target.closest('button[data-day]');
+          if (!button) return;
+          this.selectedDay = Number(button.dataset.day);
+          this.updateLiveStatus();
+        });
+        this.planMode.addEventListener('click', event => {
+          const button = event.target.closest('button[data-layout]');
+          if (!button) return;
+          const week = button.dataset.layout === 'week';
+          this.weekPanel.hidden = !week;
+          this.dayList.hidden = week;
+          this.dayButtons.hidden = week;
+          this.planMode.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          if (week) this.renderTable();
+          this.updateLiveStatus();
+        });
+        this.dayList.addEventListener('click', event => {
+          const row = event.target.closest('[data-slot]');
+          if (!row) return;
+          const cell = this.tbodyEl.querySelector('[data-day="' + row.dataset.day + '"][data-slot="' + row.dataset.slot + '"]');
+          cell?.click();
+          document.getElementById('room-lore-card')?.scrollIntoView({block: 'nearest'});
+        });
+
         this.unlinkedCardEl = document.getElementById('plan-unlinked-card');
         this.connectedWorkspaceEl = document.getElementById('plan-connected-workspace');
         this.btnUnlinkedLibrus = document.getElementById('btn-unlinked-librus');
@@ -1944,7 +1975,7 @@ mysqli_close($conn);
             st.librus = {
               isConnected: true,
               isDemoMode: true,
-              className: '3B AT Prog',
+              className: 'AT MANS',
               studentDisplayName: st.userName || 'Uczeń ZSA',
               schoolName: 'Akademickie Technikum MANS w Łomży',
               syncedAt: new Date().toISOString()
@@ -1955,7 +1986,7 @@ mysqli_close($conn);
             if (this._ctx.onLocalStateMutated) this._ctx.onLocalStateMutated();
           }
         }
-        if (this._ctx) this._ctx.showToast('Wczytano plan demonstracyjny 3B AT Prog oraz przykładowy Terminarz.', 'sparkles');
+        if (this._ctx) this._ctx.showToast('Wczytano plan demonstracyjny AT MANS oraz przykładowy Terminarz.', 'sparkles');
       },
 
       disconnectLibrus() {
@@ -2033,6 +2064,7 @@ mysqli_close($conn);
                   map[dayNum][slot] = {
                     subject: l.subject || l.name || '',
                     room: l.room || '',
+                    start: l.startTime || undefined, end: l.endTime || undefined,
                     isSubstitution: Boolean(l.isSubstitution),
                     note: l.note || ''
                   };
@@ -2043,7 +2075,7 @@ mysqli_close($conn);
           });
           if (foundAny) return map;
         }
-        return this.demoScheduleFallback;
+        return st.librus?.isDemoMode ? this.demoScheduleFallback : { 1:{}, 2:{}, 3:{}, 4:{}, 5:{} };
       },
 
       normalizeStr(str) {
@@ -2164,14 +2196,13 @@ mysqli_close($conn);
         const dayLessons = schedule[jsDay] || {};
         const orderedSlots = this.bellSlots
           .filter(b => dayLessons[b.slot])
-          .map(b => ({
-            slot: b.slot,
-            startSec: this.parseMinutes(b.start) * 60,
-            endSec: this.parseMinutes(b.end) * 60,
-            start: b.start,
-            end: b.end,
-            lesson: dayLessons[b.slot]
-          }));
+          .map(b => {
+            const lesson = dayLessons[b.slot];
+            const start = lesson.start || b.start;
+            const end = lesson.end || b.end;
+            return {slot: b.slot, start, end, startSec: this.parseMinutes(start) * 60,
+              endSec: this.parseMinutes(end) * 60, lesson};
+          });
 
         if (orderedSlots.length === 0) {
           return {
@@ -2213,6 +2244,7 @@ mysqli_close($conn);
               state: isBeforeFirst ? 'before' : 'break',
               dayNum: jsDay,
               activeSlot: null,
+              upcomingSlot: cur.slot,
               title: isBeforeFirst
                 ? `Przed lekcjami — Pierwsza: ${cur.lesson.subject} (${cur.lesson.room})`
                 : `Przerwa — Następna: ${cur.lesson.subject} • ${cur.lesson.room}`,
@@ -2236,25 +2268,67 @@ mysqli_close($conn);
         };
       },
 
+      renderIndeksDay(info, className) {
+        const today = new Date();
+        const day = this.selectedDay ?? today.getDay();
+        const isToday = day === today.getDay();
+        const schedule = this.getScheduleMap()[day] || {};
+        const state = this._ctx.getState();
+        const entries = this.bellSlots.filter(slot => schedule[slot.slot]).map(slot => {
+          const lesson = schedule[slot.slot];
+          return {...slot, ...lesson, start: lesson.start || slot.start, end: lesson.end || slot.end};
+        });
+        const slot = isToday ? (info.activeSlot || info.upcomingSlot) : entries[0]?.slot;
+        const main = entries.find(entry => entry.slot === slot);
+        const date = new Date(today);
+        const mondayIndex = d => (d + 6) % 7;
+        date.setDate(today.getDate() + mondayIndex(day) - mondayIndex(today.getDay()));
+        const dateLabel = date.toLocaleDateString('pl-PL', {weekday:'long',day:'numeric',month:'long'});
+        const label = isToday && info.state === 'lesson' ? 'Teraz' : main && isToday ? 'Następna lekcja' : main ? 'Pierwsza lekcja' : 'Plan dnia';
+        document.getElementById('indeks-plan-date').textContent = dateLabel;
+        this.liveStateLabelEl.textContent = label;
+        this.liveTitleEl.textContent = main?.subject || (entries.length ? 'Lekcje zakończone' : isToday && [0,6].includes(day) ? 'Dzień wolny' : 'Brak zajęć w planie');
+        this.liveSubEl.textContent = main ? main.start + '–' + main.end : className;
+        this.roomPlaque.hidden = !main?.room;
+        this.roomPlaque.querySelector('b').textContent = (main?.room || '').replace(/^s\.\s*/i, '');
+        this.countdownValEl.parentElement.hidden = !main || !isToday;
+        this.countdownLabelEl.textContent = info.countdownLabel;
+        this.countdownValEl.textContent = info.countdownVal;
+        const line = this.dayButtons.querySelector('.indeks-day-line');
+        const selected = this.dayButtons.querySelector('[data-day="' + day + '"]');
+        this.dayButtons.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === selected)));
+        line.hidden = !selected;
+        if (selected) {
+          line.style.width = selected.offsetWidth + 'px';
+          line.style.transform = 'translateX(' + selected.offsetLeft + 'px)';
+        }
+        const upcoming = main ? entries.filter(entry => entry.slot > main.slot) : entries;
+        const signature = JSON.stringify([day, upcoming, state.terminarz]);
+        if (signature === this.daySignature) return;
+        this.daySignature = signature;
+        this.dayList.replaceChildren();
+        for (const entry of upcoming) {
+          const row = document.createElement('button');
+          row.type = 'button'; row.className = 'indeks-lesson';
+          row.dataset.day = day; row.dataset.slot = entry.slot;
+          const time = document.createElement('time'); time.textContent = entry.start;
+          const subject = document.createElement('span'); subject.textContent = entry.subject;
+          const room = document.createElement('span'); room.className = 'indeks-room-num';
+          room.textContent = (entry.room || '—').replace(/^s\.\s*/i, '');
+          row.append(time, subject, room);
+          const events = this.getMatchingTerminarzForCell(day, entry.subject);
+          if (events.length) subject.append(' · ' + events[0].type);
+          this.dayList.append(row);
+        }
+      },
+
       updateLiveStatus() {
         const st = this._ctx ? this._ctx.getState() : {};
         const className = (st.librus && st.librus.className) || 'AT MANS';
         const info = this.computeLiveStatus();
 
-        if (this.liveTitleEl) this.liveTitleEl.textContent = info.title;
-        if (this.liveSubEl) this.liveSubEl.textContent = info.sub;
-        if (this.countdownLabelEl) this.countdownLabelEl.textContent = info.countdownLabel;
-        if (this.countdownValEl) this.countdownValEl.textContent = info.countdownVal;
-
-        if (this.room603BadgeEl) this.room603BadgeEl.style.display = info.isRoom603Alert ? 'inline-flex' : 'none';
-        if (this.liveBannerEl) {
-          this.liveBannerEl.classList.toggle('alert-603', info.isRoom603Alert);
-          this.liveBannerEl.classList.toggle('in-lesson', info.state === 'lesson');
-        }
-        if (this.liveStateLabelEl) {
-          const dayLbl = this.dayNames[info.dayNum] || 'Weekend';
-          this.liveStateLabelEl.textContent = `AT MANS ŁOMŻA • ${className.toUpperCase()} • ${dayLbl.toUpperCase()}`;
-        }
+        this.renderIndeksDay(info, className);
+        if (this.room603BadgeEl) this.room603BadgeEl.style.display = info.isRoom603Alert && (this.selectedDay ?? info.dayNum) === info.dayNum ? 'inline-flex' : 'none';
 
         if (this.tbodyEl) {
           this.tbodyEl.querySelectorAll('.tt-lesson-cell').forEach(cell => {
@@ -2292,10 +2366,10 @@ mysqli_close($conn);
         if (!isConnected) return;
 
         const cls = (st.librus && st.librus.className) || 'Klasa ZSA';
-        if (this.classBadgeEl) this.classBadgeEl.textContent = `Klasa: ${cls}`;
+        if (this.classBadgeEl) this.classBadgeEl.textContent = cls;
         if (this.modePillEl) {
           const isDemo = Boolean(st.librus && st.librus.isDemoMode);
-          this.modePillEl.textContent = isDemo ? 'TRYB DEMO' : 'LIBRUS LIVE';
+          this.modePillEl.textContent = isDemo ? '· demo' : '· połączono';
           this.modePillEl.classList.toggle('is-live', !isDemo);
         }
         if (this.syncedAtEl) this.syncedAtEl.textContent = this.formatSyncTime(st.librus && st.librus.syncedAt);
@@ -2650,7 +2724,7 @@ mysqli_close($conn);
         3: [
           'Zostałem zatrzymany na VI piętrze pod s. 603 — Mister E. kazał mi wyrecytować specyfikację HTML5 przed wejściem na {subject} w {room}!',
           'Agent P. przejął mój pendrive z zadaniem z {subject} w ramach tajnego rytuału kabli Cat 6A na korytarzu przed {room}.',
-          'ZSA OS 8.0 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
+          'ZSA OS 9.0.1 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
           'Haker M. włamał się w moje reklamy systemowe i przekierował moje notatki z {subject} prosto do zablokowanego sektora sali 603.',
           'Mój komputer uruchomił 5-minutowy losowy test z INF.03 i nie pozwolił mi wyjść z domu na {subject} w {room}, dopóki nie zdałem na 100%!',
           'Podczas robienia zadania z {subject} kliknąłem w ZSA Empire Clicker i serwerownia w piwnicy MANS przegrzała mój zasilacz.',
@@ -2662,7 +2736,7 @@ mysqli_close($conn);
           'Mister W. wysłał dyplomatyczną depeszę do ZSA 24 TV, która zasłoniła mi cały pulpit podczas pisania pracy z {subject}.',
           'Moja kanapka ze sklepiku wpadła w tryb Flappy Kanapka między stosami podręczników INF.03 i zablokowała wejście do {room} na {subject}.',
           'Terminal zsa-sh włączył tryb Matrix po komendzie „hack oceny” i od tamtej pory moje zadanie z {subject} wyświetla się wyłącznie w kodzie binarnym.',
-          'ZSA Brain Core v8.0 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
+          'ZSA Brain Core v9.0.1 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
           'System wykrył podejrzany brak entuzjazmu przed sprawdzianem z {subject} i przekierował mnie na Kwest Rehabilitacji przed dotarciem do {room}.'
         ]
       },
@@ -3064,7 +3138,7 @@ mysqli_close($conn);
 
         if (main === 'haker') {
           printLine('gold', '[SYGNAŁ SZYFROWANY // HAKER M. // KANAŁ 603-X]');
-          printLine('system', '  "System ZSA OS 8.0 ukrywa rdzeń kontroli na VI piętrze."');
+          printLine('system', '  "System ZSA OS 9.0.1 ukrywa rdzeń kontroli na VI piętrze."');
           printLine('system', '  "Gdy zobaczysz zakłóconą zieloną reklamę z moim podpisem — lub kiedy będziesz gotów:"');
           printLine('warning', '  >>> WCIŚNIJ: CTRL + ALT + ENTER (lub wpisz w terminalu: event) <<<');
           if (global.ZsaBridge) global.ZsaBridge.playSound('news_bumper');
@@ -3090,7 +3164,7 @@ mysqli_close($conn);
 
         if (main === 'wymowka') {
           const text = ZsaApps.wymowki.generateRandomText('Pracownia INF.03', 's. 606', 3);
-          printLine('gold', '[GENERATOR WYMÓWEK ZSA 8.0]:');
+          printLine('gold', '[GENERATOR WYMÓWEK ZSA 9.0.1]:');
           printLine('system', `  "${text}"`);
           if (global.ZsaBridge) global.ZsaBridge.send('excuse_generated', { excuseText: text, broadcastToTv: false });
           return true;
@@ -3100,10 +3174,10 @@ mysqli_close($conn);
           const delay = (state.settings && state.settings.sessionUpdateDelayMinutes) || 10;
           const real = Boolean(state.settings && state.settings.realWindowsRebootOnUpdate);
           if (parts[1] === 'now' || parts[1] === 'demo' || parts[1] === 'start') {
-            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 8.0.1 (30s -> BSOD)...');
+            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 9.0.1 (30s -> BSOD)...');
             if (global.ZsaBridge) global.ZsaBridge.send('trigger_update_prank', {});
           } else {
-            printLine('system', '=== ZSA UPDATE ENGINE v8.0 ===');
+            printLine('system', '=== ZSA UPDATE ENGINE v9.0.1 ===');
             printLine('system', `  Harmonogram aktualizacji sesji: ${state.settings && state.settings.sessionUpdatePrankEnabled !== false ? `AKTYWNY (po ${delay} min)` : 'WYŁĄCZONY'}`);
             printLine('system', `  Tryb restartu: ${real ? 'PRAWDZIWY RESTART WINDOWS' : 'BEZPIECZNA SYMULACJA UEFI'}`);
             printLine('system', '  Wpisz "update now", aby przetestować procedurę aktualizacji natychmiast.');
@@ -3123,7 +3197,7 @@ mysqli_close($conn);
         if (main === 'event') {
           const se = state.secretEvent || {};
           const unlocked = Array.isArray(se.unlockedEndings) ? se.unlockedEndings.length : 0;
-          printLine('gold', `[TAJNY EVENT ZSA 8.0] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
+          printLine('gold', `[TAJNY EVENT ZSA 9.0.1] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
           printLine('warning', '[OVERRIDING SHELL] Wysyłam sygnał przełamania CTRL+ALT+ENTER...');
           if (global.ZsaBridge) {
             global.ZsaBridge.send('trigger_secret_event', {});

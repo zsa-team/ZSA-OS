@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — KONTRAKT ZSA 2.0 (contract.js)
+ * ZSA OS 9.0.1 — KONTRAKT ZSA 2.0 (contract.js)
  * 7-page physical parchment legal act with barcode generator,
  * 3 selectable fountain pens (velocity-sensitive stroke width),
  * DPI/layout-exact canvas coordinates with ResizeObserver ink preservation,
@@ -136,9 +136,9 @@
 
     if (state.isSecurityContract) {
       if (dom.sirenTitle) dom.sirenTitle.textContent = 'WYKRYTO PRÓBĘ OBCHODZENIA OCHRONY!';
-      if (dom.sirenSubtitle) dom.sirenSubtitle.textContent = 'ZSA GUARDIAN 8.0 AKTYWOWAŁ PROCEDURĘ BEZPIECZEŃSTWA PRACOWNI';
+      if (dom.sirenSubtitle) dom.sirenSubtitle.textContent = 'ZSA GUARDIAN 9.0.1 AKTYWOWAŁ PROCEDURĘ BEZPIECZEŃSTWA PRACOWNI';
       if (dom.sirenDirective) dom.sirenDirective.textContent = 'WYMAGANY KONTRAKT BEZPIECZEŃSTWA + OBOWIĄZKOWY EGZAMIN (30 PYTAŃ)';
-      if (dom.mandatoryRibbon) dom.mandatoryRibbon.textContent = 'ALERT BEZPIECZEŃSTWA • PRÓBA OBCHODZENIA OCHRONY • ZSA OS 8.0';
+      if (dom.mandatoryRibbon) dom.mandatoryRibbon.textContent = 'ALERT BEZPIECZEŃSTWA • PRÓBA OBCHODZENIA OCHRONY • ZSA OS 9.0.1';
       if (dom.docRepublic) dom.docRepublic.textContent = 'WYDZIAŁ BEZPIECZEŃSTWA CYFROWEGO ZSA MANS • PROCEDURA SPECJALNA';
       if (dom.docTitle) dom.docTitle.textContent = 'KONTRAKT BEZPIECZEŃSTWA PRACOWNI KOMPUTEROWEJ — PRÓBA OBCHODZENIA OCHRONY';
       if (dom.docSubtitle) dom.docSubtitle.textContent = 'PO PODPISANIU NINIEJSZEGO KONTRAKTU NATYCHMIAST NASTĄPI EGZAMIN 30 PYTAŃ';

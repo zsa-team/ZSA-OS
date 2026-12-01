@@ -24,7 +24,7 @@ public sealed record FileScanResult(
     bool RequiresSecurityContract);
 
 /// <summary>
-/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 8.0).
+/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.0.1).
 /// Watches %USERPROFILE%\Downloads and scans files on-demand via 3 layers:
 /// 1) Local torrent / crack / keygen / risky-installer rules (pure torrent exempt only on ULTRA),
 /// 2) Windows Defender CLI (MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation, 100% free),
@@ -104,7 +104,7 @@ public sealed class DownloadScannerService : IDisposable
             _watcher.Renamed += OnFileEvent;
             _watcher.Changed += OnFileEvent;
 
-            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 8.0 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
+            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.0.1 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
         }
         catch (Exception ex)
         {
@@ -199,14 +199,14 @@ public sealed class DownloadScannerService : IDisposable
             return ("threat", "Podejrzany (Heurystyka ZSA)");
         }
 
-        if (!snapshot.IsUltra && IsTorrentFilename(fileName, ext))
+        if (!snapshot.IsMaxOrUltra && IsTorrentFilename(fileName, ext))
         {
-            return ("warning", "Torrent (Zablokowany poza ULTRA)");
+            return ("warning", "Torrent (Zablokowany poza MAX/ULTRA)");
         }
 
-        if (!snapshot.IsUltra && IsBypassToolFilename(fileName, snapshot.Settings.BlockedBypassKeywords))
+        if (!snapshot.IsMaxOrUltra && IsBypassToolFilename(fileName, snapshot.Settings.BlockedBypassKeywords))
         {
-            return ("threat", "Narzędzie obejścia (Zablokowane poza ULTRA)");
+            return ("threat", "Narzędzie obejścia (Zablokowane poza MAX/ULTRA)");
         }
 
         return ("clean", "OK");
@@ -228,7 +228,7 @@ public sealed class DownloadScannerService : IDisposable
         string engine = "ZSA Defender";
         string reason = "Plik czysty";
 
-        // Layer 1: Local heuristics (cracks/keygens/malware names ALWAYS flagged; torrents exempt only on ULTRA)
+        // Layer 1: Local heuristics (cracks/keygens/malware names ALWAYS flagged; torrents & bypass exempt only on MAX/ULTRA)
         if (IsMalwareOrCrackName(fileName))
         {
             isThreat = true;
@@ -238,18 +238,18 @@ public sealed class DownloadScannerService : IDisposable
         else if (IsTorrentFilename(fileName, ext))
         {
             isTorrentRelated = true;
-            if (!snapshot.IsUltra)
+            if (!snapshot.IsMaxOrUltra)
             {
                 isThreat = true;
                 engine = "ZSA Guardian Torrent";
-                reason = $"Plik lub instalator Torrent zablokowany poza ZSA ULTRA: {fileName}";
+                reason = $"Plik lub instalator Torrent zablokowany poza ZSA MAX / ULTRA: {fileName}";
             }
         }
-        else if (!snapshot.IsUltra && IsBypassToolFilename(fileName, snapshot.Settings.BlockedBypassKeywords))
+        else if (!snapshot.IsMaxOrUltra && IsBypassToolFilename(fileName, snapshot.Settings.BlockedBypassKeywords))
         {
             isThreat = true;
             engine = "ZSA Guardian Anti-Bypass";
-            reason = $"Wykryto instalator narzędzia obejścia/deinstalatora zablokowany poza ZSA ULTRA: {fileName}";
+            reason = $"Wykryto instalator narzędzia obejścia/deinstalatora zablokowany poza ZSA MAX / ULTRA: {fileName}";
         }
 
         // Layer 2: Windows Defender CLI (free, no API key — always runs even on ULTRA for real viruses!)

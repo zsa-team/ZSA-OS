@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-surface="exam">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 8.0 — Weryfikacja i Egzamin Wstępny</title>
+  <title>ZSA OS — Weryfikacja i Egzamin Wstępny</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <link rel="stylesheet" href="exam.css">
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
 </head>
 <body>
   <!-- Confetti Canvas -->
@@ -14,16 +16,9 @@
   <!-- PHASE A: Minimal Obsidian Modern OS Boot Splash -->
   <div id="boot-splash" class="boot-splash">
     <div class="boot-content">
-      <div class="boot-logo-wrap">
-        <svg class="boot-logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle class="boot-ring-outer" cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
-          <path class="boot-draw-z" d="M34 38H84L42 80H86" stroke="#F97316" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path class="boot-draw-accent" d="M60 16L102 38V82L60 104L18 82V38L60 16Z" stroke="rgba(249,115,22,0.45)" stroke-width="2" stroke-linejoin="round" />
-        </svg>
-      </div>
-
-      <h1 class="boot-title">ZSA OS <span class="accent-orange">8.0</span></h1>
-      <p class="boot-subtitle">AT MANS ŁOMŻA • ZSA-NT 8.0 KERNEL</p>
+      <div class="boot-logo-wrap" aria-hidden="true"></div>
+      <h1 class="boot-title"><b>ZSA</b> OS<span class="accent-orange">.</span></h1>
+      <p class="boot-subtitle">Egzamin</p>
 
       <div class="boot-progress-wrap">
         <div class="boot-progress-bar" id="boot-progress-bar"></div>
@@ -41,7 +36,7 @@
       <div class="exam-brand">
         <div class="logo-mini">ZSA</div>
         <div class="brand-text">
-          <h2 class="exam-title-text" id="exam-title">BRAMKA WERYFIKACYJNA ZSA OS 8.0</h2>
+          <h2 class="exam-title-text" id="exam-title">Egzamin wstępny</h2>
           <div class="badge-strip">
             <span class="subject-badge" id="subject-badge">EGZAMIN WSTĘPNY • INF.03</span>
             <span class="tier-status-badge" id="tier-status-badge">TRYB FREE</span>
@@ -145,12 +140,12 @@
         </div>
 
         <p class="result-message" id="result-message">
-          Gratulacje! System ZSA OS 8.0 stoi przed Tobą otworem.
+          Gratulacje! System ZSA OS stoi przed Tobą otworem.
         </p>
 
         <div class="result-actions">
           <button type="button" class="btn-primary-action" id="btn-result-action">
-            WEJDŹ DO ZSA OS 8.0
+            Otwórz ZSA OS
           </button>
         </div>
       </div>
@@ -193,7 +188,7 @@
     <div class="guardian-modal-card">
       <div class="guardian-badge">
         <i data-icon="shield-alert" data-size="18"></i>
-        <span>PRZESŁUCHANIE ZSA GUARDIAN 8.0</span>
+        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.0.1</span>
       </div>
       <h3 class="guardian-question">Czy przysięgasz na INF.03, że nie pomagał Ci ChatGPT?</h3>
       <p class="guardian-sub">

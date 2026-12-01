@@ -7,8 +7,8 @@
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         ShowActivated="False"
-        Background="#0A0D14">
-    <Grid x:Name="RootGrid" Background="#0A0D14">
+        Background="{DynamicResource IndeksPaper}">
+    <Grid x:Name="RootGrid" Background="{DynamicResource IndeksPaper}">
         <wv2:WebView2 x:Name="WebView" />
     </Grid>
 </Window>

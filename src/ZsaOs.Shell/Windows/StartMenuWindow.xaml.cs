@@ -14,23 +14,27 @@ public sealed record StartMenuTileItem(
     string Keywords,
     string IconKey,
     Geometry? IconGeometry = null,
-    bool IsWindowsApp = false);
+    bool IsWindowsApp = false)
+{
+    public bool HasProductMark => Id is "zet" or "ztv";
+}
 
 public partial class StartMenuWindow : Window
 {
     private static readonly List<StartMenuTileItem> BaseZsaApps = new()
     {
         new("browser", "Przeglądarka ZSA Net", "Szybka sieć + blokada Guardian", "przegladarka przeglądarka zsa net internet www browser", "IconGlobe"),
-        new("explorer", "ZSA Eksplorator", "Pliki, Pobrane i Kwarantanna", "eksplorator pliki foldery pobrane kwarantanna skaner", "IconFolder"),
+        new("explorer", "Pliki", "Pliki, Pobrane i Kwarantanna", "eksplorator pliki foldery pobrane kwarantanna skaner", "IconFolder"),
         new("taskmgr", "ZSA Menedżer Zadań", "CPU, RAM i Guardian Monitor", "menedzer menedżer zadan zadań procesy cpu ram wydajność", "IconActivity"),
         new("trolling", "Centrum Trollingu", "12 trybów + 20 memów ZSA", "trolling troll memy 1fps waz wąż plan lekcji", "IconFlame"),
-        new("market", "ZSA Market", "Premium -40%, ULTRA, Coins", "market sklep merch vip ultra coins zakupy stripe", "IconMarket"),
+        new("market", "ZSA Market", "Premium -40%, MAX, ULTRA, Coins", "market sklep merch vip max ultra coins zakupy stripe", "IconMarket"),
+        new("store", "ZSA Store", "Sklep aplikacji GitHub (ZSendAnywhere)", "store sklep aplikacje github zsendanywhere zet pobierz", "IconMarket"),
         new("games", "Gry ZSA", "5 legalnych gier HTML5", "gry games runner flappy snake clicker bugblaster", "IconGames"),
         new("legitymacja", "mZSA Legitymacja", "Cyfrowa legitymacja 3D", "mzsa legitymacja karta uczen hologram", "IconIdCard"),
-        new("plan", "Plan Lekcji / Librus", "Twój plan zajęć • AT MANS", "plan lekcji dzwonki 603 mister e librus", "IconCalendar"),
+        new("plan", "Plan lekcji", "Twój plan zajęć • AT MANS", "plan lekcji dzwonki 603 mister e librus", "IconCalendar"),
         new("terminarz", "Terminarz ZSA", "Sprawdziany i kartkówki", "terminarz sprawdzian kartkowka zadanie librus", "IconClock"),
         new("librus", "Oficjalny Librus", "Bezpieczna synchronizacja Synergia", "librus synergia portal oceny dziennik oficjalny", "IconExternalLink"),
-        new("dziennik", "Dziennik ZSA", "Ranga, Uwagi, Zakończenia", "dziennik punkty ranga uwagi kontrakty odznaki event", "IconJournal"),
+        new("dziennik", "Dziennik", "Ranga, Uwagi, Zakończenia", "dziennik punkty ranga uwagi kontrakty odznaki event", "IconJournal"),
         new("quest", "Kwest Odblokowania", "Przepustka 60 min AI/Gry", "kwest quest przepustka ai odblokowanie", "IconUnlock"),
         new("wymowki", "Generator Wymówek", "48+ wymówek na każdą lekcję", "wymowki wymówki generator nauczyciel tv chaos", "IconMessage"),
         new("fiszki", "Fiszkownik INF.03", "40 fiszek 3D (+3 Coins)", "fiszki fiszkownik nauka html css js php sql sieci", "IconBook"),
@@ -39,8 +43,9 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia ZSA OS 8.0", "Tapeta TV, Guardian 8.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
-        new("tv", "ZSA 24 TV", "Studio na żywo na pulpicie", "tv telewizja wiadomosci news tapeta zsa24", "IconTv"),
+        new("ustawienia", "Ustawienia", "Tapeta TV, Guardian 9.0.1, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
+        new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
         new("exam", "Egzamin INF.03", "Szybki test kwalifikacyjny", "egzamin inf03 inf.03 test quiz kartkowka", "IconGraduation")
     };
 
@@ -59,6 +64,8 @@ public partial class StartMenuWindow : Window
     private readonly Action _onRestartZsa;
     private readonly Action _onExitZsaUltra;
 
+    private bool _showAll;
+    private static readonly string[] Pinned = ["plan", "dziennik", "explorer", "ustawienia"];
     private List<StartMenuTileItem> _filteredZsa = new();
     private List<StartMenuTileItem> _filteredWin = new();
 
@@ -91,6 +98,7 @@ public partial class StartMenuWindow : Window
         {
             if (IsVisible)
             {
+                _showAll = false;
                 TxtSearch.Text = string.Empty;
                 ApplyFilter(string.Empty);
                 PlayOpenAnimation();
@@ -114,42 +122,27 @@ public partial class StartMenuWindow : Window
     public void UpdateState(ZsaStateSnapshot snapshot)
     {
         TxtUserName.Text = snapshot.UserName;
-        TxtRank.Text = $"{snapshot.RankTitle} \u2022 Poziom {snapshot.RankLevel}";
-        TxtHeaderPoints.Text = $"{snapshot.Points} pkt";
-        TxtHeaderCoins.Text = $"{snapshot.Coins} Coins";
+        BtnWindowsUltraMode.Visibility = (snapshot.IsMaxOrUltra || snapshot.Subscription.HasWindowsAccess) ? Visibility.Visible : Visibility.Collapsed;
+        ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
+    }
 
-        BadgePremium.Visibility = snapshot.IsPremium ? Visibility.Visible : Visibility.Collapsed;
-        TxtPremiumBadgeLabel.Text = snapshot.IsUltra ? "ULTRA" : "VIP";
+    private void OnAllAppsClick(object sender, RoutedEventArgs e)
+    {
+        _showAll = !_showAll;
+        ApplyFilter(TxtSearch.Text);
+    }
 
-        // ONLY show "Tryb Windows (ULTRA)" when snapshot.IsUltra == true!
-        bool canExitToWindows = snapshot.IsUltra;
-        BtnWindowsUltraMode.Visibility = canExitToWindows ? Visibility.Visible : Visibility.Collapsed;
-        ColUltraExit.Width = canExitToWindows ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-
-        var initials = string.Concat(snapshot.UserName
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2)
-            .Select(s => char.ToUpperInvariant(s[0])));
-        TxtAvatarInitials.Text = string.IsNullOrWhiteSpace(initials) ? "ZS" : initials;
-
-        if (string.Equals(snapshot.ActiveTheme, "gold", StringComparison.OrdinalIgnoreCase) && snapshot.IsPremium)
-        {
-            MenuRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x53, 0x1A));
-        }
-        else if (string.Equals(snapshot.ActiveTheme, "matrix", StringComparison.OrdinalIgnoreCase))
-        {
-            MenuRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(0x16, 0x4E, 0x2B));
-        }
-        else
-        {
-            MenuRoot.BorderBrush = new SolidColorBrush(Color.FromRgb(0x23, 0x2D, 0x42));
-        }
+    private void OnSessionLockClick(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        _onOpenZsaApp("lock_exam");
     }
 
     private void PlayOpenAnimation()
     {
-        Opacity = 0;
-        MenuSlideTransform.Y = 10;
+        BeginAnimation(OpacityProperty, null);
+        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
@@ -164,8 +157,8 @@ public partial class StartMenuWindow : Window
 
         if (string.IsNullOrEmpty(q))
         {
-            _filteredZsa = _allZsaApps.ToList();
-            _filteredWin = _allWinApps.ToList();
+            _filteredZsa = _showAll ? _allZsaApps.ToList() : Pinned.Select(id => _allZsaApps.First(item => item.Id == id)).ToList();
+            _filteredWin = _showAll ? _allWinApps.ToList() : [];
         }
         else
         {
@@ -176,7 +169,8 @@ public partial class StartMenuWindow : Window
         ZsaAppsItems.ItemsSource = _filteredZsa;
         WinAppsItems.ItemsSource = _filteredWin;
 
-        LblZsaSection.Visibility = _filteredZsa.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnAllApps.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnAllApps.Content = _showAll ? "‹  Przypięte" : "Wszystkie aplikacje  ›";
         WinBridgeSection.Visibility = _filteredWin.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TxtNoResults.Visibility = _filteredZsa.Count == 0 && _filteredWin.Count == 0
             ? Visibility.Visible
@@ -214,6 +208,7 @@ public partial class StartMenuWindow : Window
         {
             if (_filteredZsa.Count > 0)
             {
+                ZsaOs.Indeks.WindowMotion.RememberLauncher(TxtSearch);
                 Hide();
                 _onOpenZsaApp(_filteredZsa[0].Id);
                 e.Handled = true;
@@ -235,9 +230,10 @@ public partial class StartMenuWindow : Window
 
     private void OnZsaAppClick(object sender, RoutedEventArgs e)
     {
-        Hide();
         if (sender is Button btn && btn.Tag is string app)
         {
+            ZsaOs.Indeks.WindowMotion.RememberLauncher(btn);
+            Hide();
             _onOpenZsaApp(app);
         }
     }

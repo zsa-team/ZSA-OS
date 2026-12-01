@@ -14,8 +14,8 @@ namespace ZsaOs.Shell.Services;
 public sealed record TrollDispatchResult(bool Success, string Message);
 
 /// <summary>
-/// Orchestrates all 12 ZSA OS 8.0 troll modes locally ("self") or over the network via BillingServerUrl
-/// (/api/troll/send and 15s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsUltra).
+/// Orchestrates all 12 ZSA OS 9.0.1 troll modes locally ("self") or over the network via BillingServerUrl
+/// (/api/troll/send and 15s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsMaxOrUltra).
 /// Always respects Ctrl+Shift+Alt+W owner emergency safety on overlays &amp; ad barrages.
 /// </summary>
 public sealed class TrollDirectorService : IDisposable
@@ -105,7 +105,7 @@ public sealed class TrollDirectorService : IDisposable
         if (_disposed) return;
         var snap = _economy.GetSnapshot();
         bool shouldPoll = snap.Settings.MultiplayerTrollsOptIn &&
-                          !snap.IsUltra &&
+                          !snap.IsMaxOrUltra &&
                           !string.IsNullOrWhiteSpace(snap.Settings.BillingServerUrl);
 
         if (shouldPoll)
@@ -204,7 +204,7 @@ public sealed class TrollDirectorService : IDisposable
         if (_disposed || _pollInFlight) return;
 
         var snap = _economy.GetSnapshot();
-        if (!snap.Settings.MultiplayerTrollsOptIn || snap.IsUltra) return;
+        if (!snap.Settings.MultiplayerTrollsOptIn || snap.IsMaxOrUltra) return;
 
         var serverUrl = (snap.Settings.BillingServerUrl ?? string.Empty).Trim().TrimEnd('/');
         if (string.IsNullOrWhiteSpace(serverUrl)) return;
@@ -251,7 +251,7 @@ public sealed class TrollDirectorService : IDisposable
 
                 Application.Current?.Dispatcher.BeginInvoke(() =>
                 {
-                    if (!_disposed && !_economy.IsUltra())
+                    if (!_disposed && !_economy.IsMaxOrUltra())
                     {
                         ExecuteTrollLocally(NormalizeTrollId(trollType), senderLabel, subject, level, memeId);
                     }

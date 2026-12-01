@@ -1,11 +1,11 @@
 /* ==========================================================================
-   ZSA OS 9.0 — Admin Panel 2FA & Fleet Control Stylesheet (admin.css)
-   Matches obsidian-slate design system from zsa-theme.css
+   ZSA OS 9.0.1 — Admin Panel 2FA, Panel Awaryjny & Fleet Control (admin.css)
+   Unified Indeks design language: 0px corners, 1px hairlines, cobalt accents.
    ========================================================================== */
 
 .zsa-admin-body {
-  background: var(--zsa-canvas, #090C13);
-  color: var(--zsa-text, #F1F5F9);
+  background: var(--zsa-canvas);
+  color: var(--zsa-text);
   font-family: var(--zsa-font);
   font-size: 14px;
   line-height: 1.5;
@@ -23,20 +23,18 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background:
-    radial-gradient(circle at 50% 18%, rgba(249, 115, 22, 0.12), transparent 48%),
-    radial-gradient(circle at 80% 85%, rgba(234, 179, 8, 0.08), transparent 45%),
-    var(--zsa-canvas, #090C13);
+  background: var(--zsa-canvas);
 }
 
 .admin-login-card {
   width: 100%;
   max-width: 440px;
-  background: var(--zsa-surface, #131926);
-  border: 1px solid var(--zsa-border-hover, rgba(255, 255, 255, 0.14));
-  border-radius: 18px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-top: 3px solid var(--zsa-orange);
+  border-radius: 0px;
   padding: 32px 28px 24px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: none;
 }
 
 .admin-login-top {
@@ -45,31 +43,33 @@
 }
 
 .admin-shield-badge {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 44px;
   margin: 0 auto 14px;
-  border-radius: 16px;
-  background: rgba(249, 115, 22, 0.14);
-  border: 1px solid rgba(249, 115, 22, 0.4);
-  color: var(--zsa-orange-light, #FB923C);
+  border-radius: 0px;
+  background: var(--zsa-orange-subtle);
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-orange);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 28px rgba(249, 115, 22, 0.18);
+  box-shadow: none;
 }
 
 .admin-eyebrow {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--zsa-orange-light, #FB923C);
+  letter-spacing: 0.08em;
+  color: var(--zsa-orange);
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 
 .admin-login-top h1 {
-  font-size: 21px;
-  font-weight: 800;
+  font-family: var(--indeks-display);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
   color: var(--zsa-text);
   margin-bottom: 8px;
 }
@@ -102,47 +102,47 @@
   width: 100%;
   max-width: 280px;
   padding: 14px 16px;
-  background: var(--zsa-chrome, #0E131E);
-  border: 1.5px solid var(--zsa-border-hover);
-  border-radius: 12px;
+  background: var(--zsa-canvas);
+  border: 1px solid var(--zsa-border-hover);
+  border-radius: 0px;
   color: var(--zsa-text);
   font-family: var(--zsa-font-mono);
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.36em;
   text-align: center;
   padding-left: 26px;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.16s var(--zsa-ease);
   user-select: text;
 }
 
 .totp-code-input:focus {
   border-color: var(--zsa-orange);
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+  box-shadow: none;
 }
 
 .admin-auth-feedback {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 0px;
   font-size: 12.5px;
   font-weight: 600;
   text-align: center;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.36);
-  color: #FCA5A5;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-danger);
+  color: var(--zsa-danger);
 }
 
 .admin-auth-feedback.is-info {
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.35);
-  color: #7DD3FC;
+  background: var(--zsa-orange-subtle);
+  border-color: var(--zsa-border);
+  color: var(--zsa-orange);
 }
 
 .admin-auth-feedback.is-success {
-  background: rgba(34, 197, 94, 0.12);
-  border-color: rgba(34, 197, 94, 0.35);
-  color: #86EFAC;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  border-color: var(--zsa-border);
+  color: var(--zsa-success);
 }
 
 .admin-login-btn {
@@ -201,10 +201,10 @@
 
 .admin-brand-icon {
   width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #F97316, #EA580C);
-  color: #FFFFFF;
+  height: 28px;
+  border-radius: 0px;
+  background: var(--zsa-surface);
+  color: var(--zsa-orange);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -213,7 +213,7 @@
 
 .admin-brand-title {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--zsa-text);
   line-height: 1.2;
 }
@@ -235,24 +235,24 @@
   align-items: center;
   gap: 7px;
   padding: 6px 12px;
-  border-radius: 9px;
-  background: rgba(234, 179, 8, 0.12);
-  border: 1px solid rgba(234, 179, 8, 0.35);
-  color: var(--zsa-gold-light);
+  border-radius: 0px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-text);
   font-size: 12.5px;
   font-weight: 600;
 }
 
 .admin-countdown-badge.is-expiring {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border-color: var(--zsa-danger);
+  color: var(--zsa-danger);
 }
 
 .admin-icon-btn {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 0px;
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text-muted);
@@ -265,17 +265,19 @@
 .admin-icon-btn:hover {
   background: var(--zsa-surface-hover);
   color: var(--zsa-text);
+  border-color: var(--zsa-border-hover);
 }
 
 .admin-ultra-notice {
-  background: linear-gradient(90deg, rgba(234, 179, 8, 0.14), rgba(249, 115, 22, 0.10));
-  border-bottom: 1px solid rgba(234, 179, 8, 0.25);
+  background: var(--zsa-surface);
+  border-bottom: 1px solid var(--zsa-border);
+  border-left: 3px solid var(--zsa-orange);
   padding: 8px 22px;
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 12.5px;
-  color: #FDE68A;
+  color: var(--zsa-text-muted);
   flex-shrink: 0;
 }
 
@@ -283,7 +285,7 @@
 .admin-tabs-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 10px 22px 0;
   background: var(--zsa-chrome);
   border-bottom: 1px solid var(--zsa-border);
@@ -303,13 +305,13 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0px;
   transition: color 0.15s ease, background 0.15s ease;
 }
 
 .admin-tab-btn:hover {
   color: var(--zsa-text);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--zsa-surface-hover);
 }
 
 .admin-tab-btn.active {
@@ -324,12 +326,13 @@
 }
 
 .admin-tab-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
   font-size: 11px;
   font-weight: 700;
-  background: rgba(34, 197, 94, 0.15);
-  color: #86EFAC;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  color: var(--zsa-success);
 }
 
 /* CONTENT */
@@ -352,8 +355,9 @@
 .admin-card {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 13px;
+  border-radius: 0px;
   padding: 16px;
+  box-shadow: none;
 }
 
 .admin-card-head {
@@ -387,9 +391,9 @@
 .admin-select {
   width: 100%;
   padding: 9px 12px;
-  background: var(--zsa-chrome);
+  background: var(--zsa-canvas);
   border: 1px solid var(--zsa-border-hover);
-  border-radius: 8px;
+  border-radius: 0px;
   color: var(--zsa-text);
   font-family: var(--zsa-font);
   font-size: 13px;
@@ -410,8 +414,8 @@
 
 .zsa-btn-primary {
   background: var(--zsa-orange);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--zsa-text-dark);
+  border: 1px solid var(--zsa-border);
 }
 .zsa-btn-primary:hover { background: var(--zsa-orange-dark); }
 
@@ -420,28 +424,28 @@
   color: var(--zsa-text);
   border: 1px solid var(--zsa-border-hover);
 }
-.zsa-btn-secondary:hover { background: #26324B; }
+.zsa-btn-secondary:hover { background: var(--zsa-surface); }
 
 .zsa-btn-danger {
-  background: rgba(239, 68, 68, 0.18);
-  color: #FCA5A5;
-  border: 1px solid rgba(239, 68, 68, 0.42);
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  color: var(--zsa-danger);
+  border: 1px solid var(--zsa-border);
 }
-.zsa-btn-danger:hover { background: rgba(239, 68, 68, 0.3); color: #FFFFFF; }
+.zsa-btn-danger:hover { background: var(--zsa-danger); color: var(--zsa-text); }
 
 .zsa-btn-gold {
-  background: rgba(234, 179, 8, 0.18);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
   color: var(--zsa-gold-light);
-  border: 1px solid rgba(234, 179, 8, 0.45);
+  border: 1px solid var(--zsa-border);
 }
-.zsa-btn-gold:hover { background: rgba(234, 179, 8, 0.28); }
+.zsa-btn-gold:hover { background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface)); }
 
 .zsa-btn-success {
-  background: rgba(34, 197, 94, 0.16);
-  color: #86EFAC;
-  border: 1px solid rgba(34, 197, 94, 0.4);
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  color: var(--zsa-success);
+  border: 1px solid var(--zsa-border);
 }
-.zsa-btn-success:hover { background: rgba(34, 197, 94, 0.28); color: #FFFFFF; }
+.zsa-btn-success:hover { background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface)); color: var(--zsa-text); }
 
 .zsa-btn-sm {
   padding: 6px 11px;
@@ -474,7 +478,7 @@
   padding: 6px 12px;
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 9px;
+  border-radius: 0px;
   font-size: 12.5px;
   color: var(--zsa-text-muted);
 }
@@ -484,17 +488,17 @@
 }
 
 .fleet-stat-chip.online .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 0px;
   background: var(--zsa-success);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+  box-shadow: none;
 }
 
 .fleet-stat-chip.target {
-  border-color: rgba(249, 115, 22, 0.4);
-  background: rgba(249, 115, 22, 0.08);
-  color: var(--zsa-orange-light);
+  border-color: var(--zsa-orange);
+  background: var(--zsa-orange-subtle);
+  color: var(--zsa-orange);
 }
 
 .fleet-toolbar-actions {
@@ -544,7 +548,7 @@
 
 .admin-table td {
   padding: 9px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--zsa-border);
   color: var(--zsa-text);
   vertical-align: middle;
 }
@@ -559,7 +563,7 @@
 }
 
 .admin-table tbody tr.is-selected {
-  background: rgba(249, 115, 22, 0.12);
+  background: var(--zsa-orange-subtle);
 }
 
 .admin-empty-cell {
@@ -573,40 +577,97 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
   font-size: 11px;
   font-weight: 700;
 }
 
 .status-pill.online {
-  background: rgba(34, 197, 94, 0.14);
-  color: #86EFAC;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  border-color: var(--zsa-success);
+  color: var(--zsa-success);
 }
 
 .status-pill.offline {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--zsa-surface-hover);
   color: var(--zsa-text-muted);
 }
 
 .plan-pill {
   display: inline-block;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--zsa-surface-hover);
   color: var(--zsa-text-muted);
 }
 
 .plan-pill.is-premium {
-  background: rgba(249, 115, 22, 0.16);
-  color: #FDBA74;
+  background: var(--zsa-orange-subtle);
+  border-color: var(--zsa-orange);
+  color: var(--zsa-orange);
+}
+
+.plan-pill.is-max {
+  background: var(--zsa-chrome);
+  border-color: var(--zsa-border-hover);
+  color: var(--zsa-text);
 }
 
 .plan-pill.is-ultra {
-  background: rgba(234, 179, 8, 0.18);
-  color: #FDE047;
+  background: color-mix(in srgb,var(--zsa-gold) 12%,var(--zsa-surface));
+  border-color: var(--zsa-gold);
+  color: var(--zsa-gold);
+}
+
+.fleet-station-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fleet-station-name {
+  color: var(--zsa-text);
+  font-weight: 700;
+}
+
+.fleet-station-sub {
+  font-size: 11px;
+  color: var(--zsa-text-dim);
+  font-family: var(--zsa-font-mono);
+}
+
+.station-room-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 1px 6px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--zsa-orange-subtle);
+  color: var(--zsa-orange);
+}
+
+.admin-tab-btn-emergency.active {
+  border-bottom-color: var(--zsa-danger);
+}
+
+.admin-tab-btn-emergency.active i {
+  color: var(--zsa-danger);
+}
+
+.emergency-banner {
+  border-color: color-mix(in srgb, var(--zsa-danger) 35%, var(--zsa-border));
+}
+
+.emergency-icon {
+  background: color-mix(in srgb, var(--zsa-danger) 12%, var(--zsa-surface));
+  color: var(--zsa-danger);
 }
 
 .fleet-actions-col {
@@ -647,18 +708,20 @@
   align-items: flex-start;
   gap: 14px;
   padding: 16px 18px;
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.10), rgba(56, 189, 248, 0.08));
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: 13px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-left: 3px solid var(--zsa-orange);
+  border-radius: 0px;
   margin-bottom: 16px;
 }
 
 .ecdsa-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  background: rgba(34, 197, 94, 0.16);
-  color: #86EFAC;
+  width: 40px;
+  height: 40px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  color: var(--zsa-success);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -677,11 +740,12 @@
 }
 
 .ecdsa-info-banner code {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--zsa-canvas);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
   font-family: var(--zsa-font-mono);
-  color: #86EFAC;
+  color: var(--zsa-success);
 }
 
 .grant-grid {
@@ -739,7 +803,7 @@
 
 .admin-log-item {
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: 0px;
   background: var(--zsa-chrome);
   border: 1px solid var(--zsa-border);
   font-size: 12px;
@@ -784,22 +848,23 @@
 .sys-action-card code {
   font-family: var(--zsa-font-mono);
   font-size: 11.5px;
-  color: #FDBA74;
+  color: var(--zsa-orange);
 }
 
 .sys-action-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 40px;
+  height: 40px;
+  border-radius: 0px;
+  border: 1px solid var(--zsa-border);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.sys-action-icon.orange { background: rgba(249, 115, 22, 0.14); color: #FB923C; }
-.sys-action-icon.danger { background: rgba(239, 68, 68, 0.14); color: #FCA5A5; }
-.sys-action-icon.gold { background: rgba(234, 179, 8, 0.14); color: #FDE047; }
-.sys-action-icon.info { background: rgba(56, 189, 248, 0.14); color: #7DD3FC; }
+.sys-action-icon.orange { background: var(--zsa-orange-subtle); color: var(--zsa-orange); }
+.sys-action-icon.danger { background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface)); color: var(--zsa-danger); }
+.sys-action-icon.gold { background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface)); color: var(--zsa-gold); }
+.sys-action-icon.info { background: var(--zsa-orange-subtle); color: var(--zsa-orange); }
 
 .sys-settings-grid {
   display: grid;
@@ -841,16 +906,17 @@
   align-items: center;
   gap: 9px;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--zsa-surface-elevated);
+  border-radius: 0px;
+  background: var(--zsa-surface);
   border: 1px solid var(--zsa-border-hover);
+  border-left: 3px solid var(--zsa-orange);
   color: var(--zsa-text);
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--zsa-shadow);
 }
 
 .admin-toast.err {
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
+  border-color: var(--zsa-border);
+  color: var(--zsa-danger);
 }

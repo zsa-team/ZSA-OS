@@ -46,6 +46,7 @@ public partial class LibrusWindow : Window
         Action<string>? onPlaySound = null)
     {
         InitializeComponent();
+        ZsaOs.Indeks.WindowMotion.Attach(this);
         _onLibrusSynced = onLibrusSynced;
         _onPlaySound = onPlaySound;
 
@@ -719,14 +720,14 @@ public partial class LibrusWindow : Window
         if (WindowState == WindowState.Maximized)
         {
             OuterFrame.Padding = new Thickness(7);
-            MaximizeIconPath.Data = (Geometry)FindResource("IconRestore");
-            BtnMaximize.ToolTip = "Przywróć rozmiar";
+
+
         }
         else
         {
             OuterFrame.Padding = new Thickness(0);
-            MaximizeIconPath.Data = (Geometry)FindResource("IconMaximize");
-            BtnMaximize.ToolTip = "Maksymalizuj";
+
+
         }
     }
 

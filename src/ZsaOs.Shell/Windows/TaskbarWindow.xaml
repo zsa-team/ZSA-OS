@@ -10,12 +10,13 @@
         ShowInTaskbar="False"
         ResizeMode="NoResize">
     <Window.Resources>
-        <SolidColorBrush x:Key="TabActiveAccentBrush" Color="#F97316" />
+        <SolidColorBrush x:Key="TabActiveAccentBrush" Color="#2648C7" />
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <Style x:Key="PinnedAppButton" TargetType="Button">
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Width" Value="34" />
@@ -29,17 +30,17 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7">
+                                CornerRadius="0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#161E2E" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#232D42" />
-                                <Setter Property="Foreground" Value="#F8FAFC" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1E293E" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource TabActiveAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource TabActiveAccentBrush}" />
                             </Trigger>
@@ -50,8 +51,9 @@
         </Style>
 
         <Style x:Key="TrayButton" TargetType="Button">
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Height" Value="34" />
@@ -65,18 +67,18 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#161E2E" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#232D42" />
-                                <Setter Property="Foreground" Value="#F8FAFC" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1E293E" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -85,10 +87,10 @@
         </Style>
 
         <Style x:Key="MetricChip" TargetType="Border">
-            <Setter Property="Background" Value="#101521" />
-            <Setter Property="BorderBrush" Value="#232D42" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -96,10 +98,10 @@
         </Style>
 
         <Style x:Key="ZsaContextMenuStyle" TargetType="ContextMenu">
-            <Setter Property="Background" Value="#FA0A0D14" />
-            <Setter Property="BorderBrush" Value="#232D42" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#F1F5F9" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="Padding" Value="4" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -107,7 +109,7 @@
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="9"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <Border.Effect>
                                 <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="2" Opacity="0.65" />
@@ -120,7 +122,7 @@
         </Style>
 
         <Style x:Key="ZsaMenuItemStyle" TargetType="MenuItem">
-            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Padding" Value="10,7" />
@@ -128,7 +130,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="0" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ContentPresenter ContentSource="Icon" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
@@ -136,8 +138,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#161E2E" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -147,8 +149,8 @@
     </Window.Resources>
 
     <Border x:Name="RootBar"
-            Background="#F20A0D14"
-            BorderBrush="#222B3E"
+            Background="{DynamicResource IndeksPaper}"
+            BorderBrush="{DynamicResource IndeksRule}"
             BorderThickness="0,1,0,0"
             Padding="10,0">
         <Grid>
@@ -162,38 +164,25 @@
             <!-- Left: Clean ZSA Start Button + Compact Vector Pinned Apps -->
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="BtnStart"
-                        Click="OnStartClick"
+                        AutomationProperties.Name="Start" Click="OnStartClick"
                         Height="34"
                         Padding="11,0"
                         Margin="0,0,4,0"
                         Cursor="Hand"
-                        ToolTip="Menu Start ZSA OS 8.0">
+                        ToolTip="Start">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="StartBd"
-                                    Background="#101521"
-                                    BorderBrush="#232D42"
+                                    Background="{DynamicResource IndeksPaper}"
+                                    BorderBrush="{DynamicResource IndeksRule}"
                                     BorderThickness="1"
-                                    CornerRadius="8"
+                                    CornerRadius="0"
                                     Padding="{TemplateBinding Padding}">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconZsaLogo}"
-                                          Fill="{DynamicResource TabActiveAccentBrush}"
-                                          Width="14"
-                                          Height="14"
-                                          Stretch="Uniform"
-                                          Margin="0,0,7,0"
-                                          VerticalAlignment="Center" />
-                                    <TextBlock Text="ZSA"
-                                               Foreground="#F8FAFC"
-                                               FontSize="12.5"
-                                               FontWeight="Bold"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
+                                <Control Style="{StaticResource IndeksBookmark}" Width="27" Height="21"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="StartBd" Property="Background" Value="#161E2E" />
+                                    <Setter TargetName="StartBd" Property="Background" Value="{DynamicResource IndeksSheet}" />
                                     <Setter TargetName="StartBd" Property="BorderBrush" Value="{DynamicResource TabActiveAccentBrush}" />
                                     <Setter TargetName="StartBd" Property="Effect">
                                         <Setter.Value>
@@ -202,28 +191,28 @@
                                     </Setter>
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="StartBd" Property="Background" Value="#1E293E" />
+                                    <Setter TargetName="StartBd" Property="Background" Value="{DynamicResource IndeksSheet}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
 
-                <Border Width="1" Height="20" Background="#232D42" Margin="4,0,4,0" VerticalAlignment="Center" />
+                <Border Width="1" Height="20" Background="{DynamicResource IndeksSheet}" Margin="4,0,4,0" VerticalAlignment="Center" />
 
-                <Button Style="{StaticResource PinnedAppButton}" Tag="browser" ToolTip="Przeglądarka ZSA Net 8.0" Click="OnQuickAppClick">
+                <Button Style="{StaticResource PinnedAppButton}" Tag="browser" ToolTip="Przeglądarka ZSA Net" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconGlobe}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
-                <Button Style="{StaticResource PinnedAppButton}" Tag="market" ToolTip="ZSA Market — Plany -40%, ULTRA i Merch" Click="OnQuickAppClick">
+                <Button Style="{StaticResource PinnedAppButton}" Tag="market" ToolTip="Market" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconMarket}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
-                <Button Style="{StaticResource PinnedAppButton}" Tag="trolling" ToolTip="Centrum Trollingu 8.0 — 12 trybów + 20 memów" Click="OnQuickAppClick">
+                <Button Style="{StaticResource PinnedAppButton}" Tag="trolling" ToolTip="Centrum Trollingu" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconFlame}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
                 <Button Style="{StaticResource PinnedAppButton}" Tag="explorer" ToolTip="ZSA Eksplorator Plików i Kwarantanna" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconFolder}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
-                <Button Style="{StaticResource PinnedAppButton}" Tag="games" ToolTip="Gry ZSA — 5 legalnych gier" Click="OnQuickAppClick">
+                <Button Style="{StaticResource PinnedAppButton}" Tag="games" ToolTip="Gry" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconGames}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="17" Height="17" Stretch="Uniform" />
                 </Button>
                 <Button Style="{StaticResource PinnedAppButton}" Tag="plan" ToolTip="Plan Lekcji, Terminarz i Librus" Click="OnQuickAppClick">
@@ -232,11 +221,11 @@
                 <Button Style="{StaticResource PinnedAppButton}" Tag="dziennik" ToolTip="Dziennik ZSA — Punkty, Ranga i Kontrakty" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconJournal}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
-                <Button Style="{StaticResource PinnedAppButton}" Tag="ustawienia" ToolTip="Ustawienia ZSA OS 8.0" Click="OnQuickAppClick">
+                <Button Style="{StaticResource PinnedAppButton}" Tag="ustawienia" ToolTip="Ustawienia" Click="OnQuickAppClick">
                     <Path Data="{StaticResource IconSettings}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Stretch="Uniform" />
                 </Button>
 
-                <Border Width="1" Height="20" Background="#232D42" Margin="8,0,6,0" VerticalAlignment="Center" />
+                <Border Width="1" Height="20" Background="{DynamicResource IndeksSheet}" Margin="8,0,6,0" VerticalAlignment="Center" />
             </StackPanel>
 
             <!-- Center: Horizontal Scrollable Custom Open-Windows Tabs -->
@@ -272,7 +261,7 @@
                                                   Tag="{Binding}"
                                                   Click="OnContextActivateClick">
                                             <MenuItem.Icon>
-                                                <Path Data="{StaticResource IconChevronUp}" Stroke="#CBD5E1" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" />
+                                                <Path Data="{StaticResource IconChevronUp}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" />
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="Minimalizuj"
@@ -280,16 +269,16 @@
                                                   Tag="{Binding}"
                                                   Click="OnContextMinimizeClick">
                                             <MenuItem.Icon>
-                                                <Path Data="{StaticResource IconMinimize}" Stroke="#CBD5E1" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" />
+                                                <Path Data="{StaticResource IconMinimize}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" />
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="Zamknij okno"
                                                   Style="{StaticResource ZsaMenuItemStyle}"
-                                                  Foreground="#FCA5A5"
+                                                  Foreground="{DynamicResource IndeksBlue}"
                                                   Tag="{Binding}"
                                                   Click="OnContextCloseClick">
                                             <MenuItem.Icon>
-                                                <Path Data="{StaticResource IconClose}" Stroke="#FCA5A5" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" />
+                                                <Path Data="{StaticResource IconClose}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" />
                                             </MenuItem.Icon>
                                         </MenuItem>
                                     </ContextMenu>
@@ -297,10 +286,10 @@
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="TabCard"
-                                                Background="#101521"
-                                                BorderBrush="#1E273B"
+                                                Background="{DynamicResource IndeksPaper}"
+                                                BorderBrush="{DynamicResource IndeksRule}"
                                                 BorderThickness="1"
-                                                CornerRadius="7"
+                                                CornerRadius="0"
                                                 Padding="9,0,9,0">
                                             <Grid>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,1">
@@ -313,7 +302,7 @@
                                                            Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
                                                     <TextBlock Text="{Binding Title}"
                                                                x:Name="TabText"
-                                                               Foreground="#CBD5E1"
+                                                               Foreground="{DynamicResource IndeksInk}"
                                                                FontSize="11.5"
                                                                FontWeight="Medium"
                                                                MaxWidth="132"
@@ -325,18 +314,18 @@
                                                 <Border x:Name="IndicatorBar"
                                                         Height="2"
                                                         Width="18"
-                                                        CornerRadius="1"
+                                                        CornerRadius="0"
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Bottom"
                                                         Margin="0,0,0,1"
-                                                        Background="#33415C" />
+                                                        Background="{DynamicResource IndeksTint}" />
                                             </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                <Setter TargetName="TabCard" Property="Background" Value="#161E2E" />
-                                                <Setter TargetName="TabCard" Property="BorderBrush" Value="#2D3A54" />
-                                                <Setter TargetName="TabText" Property="Foreground" Value="#F8FAFC" />
+                                                <Setter TargetName="TabCard" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                                <Setter TargetName="TabCard" Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+                                                <Setter TargetName="TabText" Property="Foreground" Value="{DynamicResource IndeksInk}" />
                                                 <Setter TargetName="TabText" Property="FontWeight" Value="SemiBold" />
                                                 <Setter TargetName="IndicatorBar" Property="Background" Value="{DynamicResource TabActiveAccentBrush}" />
                                                 <Setter TargetName="IndicatorBar" Property="Width" Value="42" />
@@ -345,12 +334,12 @@
                                             <DataTrigger Binding="{Binding IsMinimized}" Value="True">
                                                 <Setter TargetName="TabCard" Property="Opacity" Value="0.65" />
                                                 <Setter TargetName="IndicatorBar" Property="Width" Value="8" />
-                                                <Setter TargetName="IndicatorBar" Property="Background" Value="#475569" />
+                                                <Setter TargetName="IndicatorBar" Property="Background" Value="{DynamicResource IndeksTint}" />
                                             </DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="TabCard" Property="Background" Value="#1A2438" />
+                                                <Setter TargetName="TabCard" Property="Background" Value="{DynamicResource IndeksSheet}" />
                                                 <Setter TargetName="TabCard" Property="Opacity" Value="1.0" />
-                                                <Setter TargetName="TabText" Property="Foreground" Value="#F8FAFC" />
+                                                <Setter TargetName="TabText" Property="Foreground" Value="{DynamicResource IndeksInk}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -363,67 +352,47 @@
 
             <!-- Right-Center: Compact Restrained Metric Chips -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
-                <Border x:Name="PointsBadge" Style="{StaticResource MetricChip}" ToolTip="Punkty Zachowania ZSA — kliknij, aby otworzyć Dziennik" MouseLeftButtonUp="OnPointsBadgeClick">
+
+                <Border x:Name="PassPill" Style="{StaticResource MetricChip}" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" Visibility="Collapsed" ToolTip="Aktywna legalna przepustka na AI i Gry">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path x:Name="PointsIcon" Data="{StaticResource IconStar}" Stroke="#4ADE80" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtPoints" Text="50 pkt" Foreground="#E2E8F0" FontSize="11.2" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Path Data="{StaticResource IconUnlock}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtPass" Text="60:00" Foreground="{DynamicResource IndeksBlue}" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource MetricChip}" ToolTip="ZSA Coins — kliknij, aby otworzyć ZSA Market" MouseLeftButtonUp="OnCoinsBadgeClick">
+                <Border x:Name="StrikesBadge" Style="{StaticResource MetricChip}" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" Visibility="Collapsed" ToolTip="Ostrzeżenia ZSA Guardian — kliknij, aby otworzyć Kwest Odblokowania" MouseLeftButtonUp="OnStrikesBadgeClick">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconCoin}" Stroke="#F5C542" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtCoins" Text="120" Foreground="#F5C542" FontSize="11.2" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <Border x:Name="PremiumPill" Style="{StaticResource MetricChip}" Background="#1F1A0D" BorderBrush="#6B531A" Visibility="Collapsed" ToolTip="Aktywny status ZSA Premium VIP">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconCrown}" Stroke="#F5C542" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtPremiumPill" Text="VIP" Foreground="#FDE68A" FontSize="10.8" FontWeight="Bold" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <Border x:Name="PassPill" Style="{StaticResource MetricChip}" Background="#0D2219" BorderBrush="#1E523B" Visibility="Collapsed" ToolTip="Aktywna legalna przepustka na AI i Gry">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconUnlock}" Stroke="#4ADE80" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtPass" Text="60:00" Foreground="#4ADE80" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <Border x:Name="StrikesBadge" Style="{StaticResource MetricChip}" Background="#241016" BorderBrush="#5C2029" Visibility="Collapsed" ToolTip="Ostrzeżenia ZSA Guardian — kliknij, aby otworzyć Kwest Odblokowania" MouseLeftButtonUp="OnStrikesBadgeClick">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconAlert}" Stroke="#F87171" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtStrikes" Text="1/3" Foreground="#FCA5A5" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Path Data="{StaticResource IconAlert}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtStrikes" Text="1/3" Foreground="{DynamicResource IndeksBlue}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
             </StackPanel>
 
             <!-- Far Right: ZSA 24 TV, Quick Controls, Notifications Bell, Clock & Date (NO Windows button) -->
             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="1" Height="20" Background="#232D42" Margin="4,0,4,0" VerticalAlignment="Center" />
+                <Border Width="1" Height="20" Background="{DynamicResource IndeksSheet}" Margin="4,0,4,0" VerticalAlignment="Center" />
 
                 <Button x:Name="BtnMascotToggle"
-                        Tag="mascot_toggle"
+                        Tag="mascot_toggle" AutomationProperties.Name="Pan ZSA"
                         ToolTip="Pokaż / Ukryj asystenta AI Pan ZSA"
                         Style="{StaticResource TrayButton}"
                         Click="OnQuickAppClick">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Path Data="{StaticResource IconBot}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="15" Height="15" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Pan ZSA" FontSize="11.2" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse x:Name="MascotActiveDot" Width="5" Height="5" Fill="#4ADE80" Margin="5,0,0,0" VerticalAlignment="Center" />
+
+                        <Ellipse x:Name="MascotActiveDot" Width="5" Height="5" Fill="{DynamicResource IndeksBlue}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
                 <Button x:Name="BtnTvToggle"
-                        Tag="tv"
+                        Tag="tv" AutomationProperties.Name="ZSA 24"
                         ToolTip="Włącz / Wyłącz animowaną tapetę ZSA 24 TV"
                         Style="{StaticResource TrayButton}"
                         Click="OnQuickAppClick">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Path Data="{StaticResource IconTv}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="15" Height="15" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Text="ZSA 24" FontSize="11.2" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse x:Name="TvLiveDot" Width="5" Height="5" Fill="#F97316" Margin="5,0,0,0" VerticalAlignment="Center" />
+
+                        <Ellipse x:Name="TvLiveDot" Width="5" Height="5" Fill="{DynamicResource IndeksBlue}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -464,8 +433,8 @@
                         <Ellipse x:Name="NotificationUnreadDot"
                                  Width="6"
                                  Height="6"
-                                 Fill="#F97316"
-                                 Stroke="#0A0D14"
+                                 Fill="{DynamicResource IndeksBlue}"
+                                 Stroke="{DynamicResource IndeksMuted}"
                                  StrokeThickness="1"
                                  HorizontalAlignment="Right"
                                  VerticalAlignment="Top"
@@ -482,14 +451,14 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="TxtClock"
                                    Text="12:00"
-                                   Foreground="#F8FAFC"
+                                   Foreground="{DynamicResource IndeksInk}"
                                    FontSize="12"
                                    FontWeight="SemiBold"
                                    Typography.NumeralAlignment="Tabular"
                                    HorizontalAlignment="Right" />
                         <TextBlock x:Name="TxtDate"
                                    Text="25.11.2026"
-                                   Foreground="#94A3B8"
+                                   Foreground="{DynamicResource IndeksMuted}"
                                    FontSize="9.5"
                                    Typography.NumeralAlignment="Tabular"
                                    HorizontalAlignment="Right"

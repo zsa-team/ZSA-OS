@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ZET</AssemblyName>
+    <RootNamespace>ZsaOs.Zet</RootNamespace>
+    <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icons\zet.ico</ApplicationIcon>
+    <Version>9.0.1</Version>
+    <Product>ZET — ZSA OS 9.0.1</Product>
+    <Company>ZSA OS AT MANS Łomża</Company>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
+    <ProjectReference Include="..\ZsaOs.Core\ZsaOs.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../ZsaOs.Shell/wwwroot/shared/indeks.css" Link="wwwroot/shared/indeks.css" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../../assets/branding/zet.svg" Link="wwwroot/shared/zet.svg" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="wwwroot\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -21,25 +21,25 @@ public partial class TrayFlyoutWindow : Window
 {
     private static readonly CultureInfo PolishCulture = new("pl-PL");
 
-    private static readonly SolidColorBrush AccentBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16)));
-    private static readonly SolidColorBrush ActiveSurfaceBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1E, 0x2E)));
-    private static readonly SolidColorBrush Room603BgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x28, 0x10, 0x15)));
-    private static readonly SolidColorBrush Room603BorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26)));
-    private static readonly SolidColorBrush Room603TextBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5)));
-    private static readonly SolidColorBrush BaseSurfaceBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x0D, 0x14)));
-    private static readonly SolidColorBrush HairlineBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x23, 0x2D, 0x42)));
-    private static readonly SolidColorBrush ToggleOffBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55)));
-    private static readonly SolidColorBrush TextPrimaryBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9)));
-    private static readonly SolidColorBrush TextSecondaryBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)));
-    private static readonly SolidColorBrush TextMutedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69)));
-    private static readonly SolidColorBrush RoomBadgeBgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1A, 0x24, 0x38)));
+    private Brush AccentBrush => (Brush)FindResource("IndeksBlue");
+    private Brush ActiveSurfaceBrush => (Brush)FindResource("IndeksTint");
+    private Brush Room603BgBrush => (Brush)FindResource("IndeksTint");
+    private Brush Room603BorderBrush => (Brush)FindResource("IndeksBlue");
+    private Brush Room603TextBrush => (Brush)FindResource("IndeksInk");
+    private Brush BaseSurfaceBrush => (Brush)FindResource("IndeksPaper");
+    private Brush HairlineBrush => (Brush)FindResource("IndeksRule");
+    private Brush ToggleOffBrush => (Brush)FindResource("IndeksMuted");
+    private Brush TextPrimaryBrush => (Brush)FindResource("IndeksInk");
+    private Brush TextSecondaryBrush => (Brush)FindResource("IndeksMuted");
+    private Brush TextMutedBrush => (Brush)FindResource("IndeksMuted");
+    private Brush RoomBadgeBgBrush => (Brush)FindResource("IndeksSheet");
 
-    private static readonly SolidColorBrush SprawdzianBgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x3B, 0x11, 0x15)));
-    private static readonly SolidColorBrush SprawdzianFgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5)));
-    private static readonly SolidColorBrush KartkowkaBgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x36, 0x22, 0x09)));
-    private static readonly SolidColorBrush KartkowkaFgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFD, 0xBA, 0x74)));
-    private static readonly SolidColorBrush ZadanieBgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0E, 0x24, 0x3A)));
-    private static readonly SolidColorBrush ZadanieFgBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC)));
+    private Brush SprawdzianBgBrush => (Brush)FindResource("IndeksTint");
+    private Brush SprawdzianFgBrush => (Brush)FindResource("IndeksInk");
+    private Brush KartkowkaBgBrush => (Brush)FindResource("IndeksTint");
+    private Brush KartkowkaFgBrush => (Brush)FindResource("IndeksInk");
+    private Brush ZadanieBgBrush => (Brush)FindResource("IndeksTint");
+    private Brush ZadanieFgBrush => (Brush)FindResource("IndeksInk");
 
     private readonly Action _onToggleSound;
     private readonly Action<string> _onChangeWallpaperMode;
@@ -141,8 +141,6 @@ public partial class TrayFlyoutWindow : Window
 
         if (!IsVisible)
         {
-            Opacity = 0;
-            FlyoutSlideTransform.Y = 12;
             Show();
             PlayShowAnimation();
         }
@@ -156,6 +154,7 @@ public partial class TrayFlyoutWindow : Window
 
     public void UpdateState(ZsaStateSnapshot snapshot, bool isTvVisible)
     {
+        ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
         _latestSnapshot = snapshot;
         var settings = snapshot.Settings;
 
@@ -190,7 +189,7 @@ public partial class TrayFlyoutWindow : Window
 
         ApplyToggleVisual(PillQuickGuardian, KnobQuickGuardian, settings.GuardianEnabled);
         TxtQuickGuardianSub.Text = settings.GuardianEnabled
-            ? "Aktywna ochrona Guardian 8.0 (AI, gry, strony)"
+            ? "Aktywna ochrona Guardian 9.0.1 (AI, gry, strony)"
             : "Ochrona ZSA Guardian wstrzymana";
 
         if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
@@ -258,7 +257,7 @@ public partial class TrayFlyoutWindow : Window
                 HeaderIcon.Data = (Geometry)FindResource("IconBell");
                 break;
             case "quick":
-                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 8.0";
+                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.0.1";
                 HeaderIcon.Data = (Geometry)FindResource("IconSliders");
                 break;
             default:
@@ -278,6 +277,9 @@ public partial class TrayFlyoutWindow : Window
 
     private void PlayShowAnimation()
     {
+        BeginAnimation(OpacityProperty, null);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
@@ -369,13 +371,13 @@ public partial class TrayFlyoutWindow : Window
         }
     }
 
-    private static Border CreateDayCell(int dayNumber, bool isCurrentMonth, bool isToday)
+    private Border CreateDayCell(int dayNumber, bool isCurrentMonth, bool isToday)
     {
         var border = new Border
         {
             Height = 24,
             Margin = new Thickness(1.5),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(0),
             Background = isToday ? AccentBrush : Brushes.Transparent
         };
 
@@ -387,7 +389,7 @@ public partial class TrayFlyoutWindow : Window
             FontSize = 11,
             FontWeight = isToday ? FontWeights.Bold : FontWeights.Medium,
             Foreground = isToday
-                ? Brushes.White
+                ? (Brush)FindResource("IndeksAccentText")
                 : isCurrentMonth
                     ? TextPrimaryBrush
                     : TextMutedBrush
@@ -413,7 +415,7 @@ public partial class TrayFlyoutWindow : Window
                 Background = ActiveSurfaceBrush,
                 BorderBrush = HairlineBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(7),
+                CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(10, 9, 10, 9),
                 Margin = new Thickness(2),
                 Child = new TextBlock
@@ -465,7 +467,7 @@ public partial class TrayFlyoutWindow : Window
                         ? AccentBrush
                         : Brushes.Transparent,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(7, 4, 7, 4),
                 Margin = new Thickness(1, 1.5, 1, 1.5)
             };
@@ -514,13 +516,13 @@ public partial class TrayFlyoutWindow : Window
                 var roomPill = new Border
                 {
                     Background = isRoom603 ? Room603BorderBrush : RoomBadgeBgBrush,
-                    CornerRadius = new CornerRadius(5),
+                    CornerRadius = new CornerRadius(0),
                     Padding = new Thickness(5, 1, 5, 1),
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = new TextBlock
                     {
                         Text = lesson.Room,
-                        Foreground = isRoom603 ? Brushes.White : (isActive ? AccentBrush : TextSecondaryBrush),
+                        Foreground = isRoom603 ? (Brush)FindResource("IndeksAccentText") : (isActive ? AccentBrush : TextSecondaryBrush),
                         FontSize = 9.6,
                         FontWeight = FontWeights.Bold
                     }
@@ -596,7 +598,7 @@ public partial class TrayFlyoutWindow : Window
                 Background = BaseSurfaceBrush,
                 BorderBrush = HairlineBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(7, 5, 7, 5),
                 Margin = new Thickness(1, 2, 1, 2),
                 ToolTip = string.IsNullOrWhiteSpace(item.Topic)
@@ -612,7 +614,7 @@ public partial class TrayFlyoutWindow : Window
             var typePill = new Border
             {
                 Background = badgeBg,
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(5, 1.5, 5, 1.5),
                 Margin = new Thickness(0, 0, 7, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -659,29 +661,23 @@ public partial class TrayFlyoutWindow : Window
         }
     }
 
-    private static void ApplyModeTabHighlight(Button button, bool isActive)
+    private void ApplyModeTabHighlight(Button button, bool isActive)
     {
         button.Background = isActive ? ActiveSurfaceBrush : Brushes.Transparent;
         button.Foreground = isActive ? AccentBrush : TextSecondaryBrush;
     }
 
-    private static void ApplyToggleVisual(Border pill, FrameworkElement knob, bool enabled)
+    private void ApplyToggleVisual(Border pill, FrameworkElement knob, bool enabled)
     {
         pill.Background = enabled ? AccentBrush : ToggleOffBrush;
         knob.HorizontalAlignment = enabled ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     }
 
-    private static void ApplySegmentButtonVisual(Button button, bool isActive)
+    private void ApplySegmentButtonVisual(Button button, bool isActive)
     {
         button.Background = isActive ? ActiveSurfaceBrush : BaseSurfaceBrush;
         button.BorderBrush = isActive ? AccentBrush : HairlineBrush;
-        button.Foreground = isActive ? Brushes.White : TextSecondaryBrush;
-    }
-
-    private static SolidColorBrush Freeze(SolidColorBrush brush)
-    {
-        brush.Freeze();
-        return brush;
+        button.Foreground = isActive ? AccentBrush : TextSecondaryBrush;
     }
 
     private void OnTabCalendarClick(object sender, RoutedEventArgs e)

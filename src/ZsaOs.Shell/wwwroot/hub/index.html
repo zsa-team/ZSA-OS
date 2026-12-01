@@ -1,141 +1,129 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-surface="hub">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 8.0 — AT MANS Łomża Edition • Centrum Zarządzania</title>
+  <title>ZSA OS — Centrum aplikacji</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <link rel="stylesheet" href="hub.css">
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="indeks-hub.css">
 </head>
 <body class="zsa-hub-app">
   <div id="app">
     <!-- LEFT SIDEBAR NAVIGATION -->
     <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="logo-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-            <path d="M2 17l10 5 10-5"/>
-            <path d="M2 12l10 5 10-5"/>
-          </svg>
-        </div>
-        <div class="logo-text">
-          <span class="logo-title">ZSA OS 8.0</span>
-          <span class="logo-subtitle">AT MANS ŁOMŻA</span>
-        </div>
-      </div>
-
-      <!-- Quick User Snapshot in Sidebar -->
-      <div class="sidebar-profile">
-        <div id="profile-avatar" class="profile-avatar"><i data-icon="user" data-size="18"></i></div>
-        <div class="profile-info">
-          <span id="profile-name" class="profile-name">Uczeń ZSA</span>
-          <span id="profile-class" class="profile-class-tag">Brak klasy — połącz Librus</span>
-          <span id="profile-rank" class="profile-rank-tag">Pierwszak ZSA</span>
-        </div>
-      </div>
-
+      <button class="sidebar-header" type="button" id="toggle-nav" aria-controls="app-navigation" aria-expanded="true" aria-label="Zwiń menu" title="Zwiń menu"><span class="indeks-mark" aria-hidden="true"></span>
+        <span class="indeks-wordmark"><b>ZSA</b> OS</span>
+      </button>
       <!-- Grouped Sidebar Navigation Menu -->
-      <nav class="sidebar-nav">
-        <div class="nav-group-label">EKOSYSTEM ZSA</div>
-        <button class="nav-item" data-tab="profil">
+      <nav id="app-navigation" class="sidebar-nav" aria-label="Aplikacje">
+        <div class="nav-group-label">Szkoła</div>
+        <button class="nav-item" aria-label="Profil" title="Profil" data-tab="profil">
           <span class="nav-icon"><i data-icon="user" data-size="16"></i></span>
           <span class="nav-item-label-row">
             <span>Profil</span>
-            <span class="nav-pill-new">v9</span>
           </span>
         </button>
-        <button class="nav-item active" data-tab="market">
+        <button class="nav-item active" aria-label="Market" title="Market" data-tab="market">
           <span class="nav-icon"><i data-icon="market" data-size="16"></i></span>
-          <span>ZSA Market</span>
+          <span>Market</span>
         </button>
-        <button class="nav-item" data-tab="trolling">
+        <button class="nav-item" aria-label="ZSA Store" title="ZSA Store" data-tab="store">
+          <span class="nav-icon">
+            <svg class="indeks-logo-svg" viewBox="0 0 64 48" width="18" height="14" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M 4,4 L 52,4 L 42,14 L 14,14 L 14,34 L 4,44 Z"/>
+              <path fill="currentColor" d="M 60,4 L 60,44 L 12,44 L 22,34 L 50,34 L 50,14 Z"/>
+              <path fill="currentColor" d="M 20,18 L 36,18 L 30,24 L 20,24 Z"/>
+              <path fill="currentColor" d="M 44,30 L 28,30 L 34,24 L 44,24 Z"/>
+            </svg>
+          </span>
+          <span class="nav-item-label-row">
+            <span>ZSA Store</span>
+            <span class="nav-pill-count">NEW</span>
+          </span>
+        </button>
+        <button class="nav-item" aria-label="Centrum Trollingu" title="Centrum Trollingu" data-tab="trolling">
           <span class="nav-icon"><i data-icon="flame" data-size="16"></i></span>
           <span class="nav-item-label-row">
             <span>Centrum Trollingu</span>
-            <span class="nav-pill-new">v8</span>
           </span>
         </button>
-        <button class="nav-item" data-tab="games">
+        <button class="nav-item" aria-label="Gry" title="Gry" data-tab="games">
           <span class="nav-icon"><i data-icon="games" data-size="16"></i></span>
-          <span>Centrum Gier</span>
+          <span>Gry</span>
         </button>
-        <button class="nav-item" data-tab="legitymacja">
+        <button class="nav-item" aria-label="Legitymacja" title="Legitymacja" data-tab="legitymacja">
           <span class="nav-icon"><i data-icon="award" data-size="16"></i></span>
-          <span>mZSA Legitymacja</span>
+          <span>Legitymacja</span>
         </button>
-        <button class="nav-item" data-tab="plan">
+        <button class="nav-item" aria-label="Plan lekcji" title="Plan lekcji" data-tab="plan">
           <span class="nav-icon"><i data-icon="clock" data-size="16"></i></span>
-          <span>Plan Lekcji / Librus</span>
+          <span>Plan lekcji</span>
         </button>
-        <button class="nav-item" data-tab="terminarz">
+        <button class="nav-item" aria-label="Terminarz" title="Terminarz" data-tab="terminarz">
           <span class="nav-icon"><i data-icon="document" data-size="16"></i></span>
           <span class="nav-item-label-row">
             <span>Terminarz</span>
             <span id="nav-terminarz-badge" class="nav-pill-count tabular-nums" style="display: none;">0</span>
           </span>
         </button>
-        <button class="nav-item" data-tab="dziennik">
+        <button class="nav-item" aria-label="Dziennik" title="Dziennik" data-tab="dziennik">
           <span class="nav-icon"><i data-icon="dziennik" data-size="16"></i></span>
-          <span>Dziennik ZSA</span>
+          <span>Dziennik</span>
         </button>
-        <button class="nav-item" data-tab="quest">
+        <button class="nav-item" aria-label="Przepustka" title="Przepustka" data-tab="quest">
           <span class="nav-icon"><i data-icon="quest" data-size="16"></i></span>
-          <span>Kwest Przepustki</span>
+          <span>Przepustka</span>
         </button>
 
-        <div class="nav-group-label">NARZĘDZIA I ROZRYWKA</div>
-        <button class="nav-item" data-tab="wymowki">
+        <div class="nav-group-label">Narzędzia</div>
+        <button class="nav-item" aria-label="Wymówki" title="Wymówki" data-tab="wymowki">
           <span class="nav-icon"><i data-icon="sparkles" data-size="16"></i></span>
-          <span>Generator Wymówek</span>
+          <span>Wymówki</span>
         </button>
-        <button class="nav-item" data-tab="fiszki">
+        <button class="nav-item" aria-label="Fiszki INF.03" title="Fiszki INF.03" data-tab="fiszki">
           <span class="nav-icon"><i data-icon="graduation" data-size="16"></i></span>
-          <span>INF.03 Fiszkownik</span>
+          <span>Fiszki INF.03</span>
         </button>
-        <button class="nav-item" data-tab="kalkulator">
+        <button class="nav-item" aria-label="Kalkulator" title="Kalkulator" data-tab="kalkulator">
           <span class="nav-icon"><i data-icon="calculator" data-size="16"></i></span>
-          <span>Kalkulator ZSA</span>
+          <span>Kalkulator</span>
         </button>
-        <button class="nav-item" data-tab="codepad">
+        <button class="nav-item" aria-label="CodePad" title="CodePad" data-tab="codepad">
           <span class="nav-icon"><i data-icon="code" data-size="16"></i></span>
-          <span>ZSA CodePad</span>
+          <span>CodePad</span>
         </button>
-        <button class="nav-item" data-tab="ruletka">
+        <button class="nav-item" aria-label="Koło fortuny" title="Koło fortuny" data-tab="ruletka">
           <span class="nav-icon"><i data-icon="wheel" data-size="16"></i></span>
-          <span>Koło Fortuny</span>
+          <span>Koło fortuny</span>
         </button>
-        <button class="nav-item" data-tab="radio">
+        <button class="nav-item" aria-label="Radio" title="Radio" data-tab="radio">
           <span class="nav-icon"><i data-icon="radio" data-size="16"></i></span>
-          <span>ZSA Radio &amp; Pad</span>
+          <span>Radio</span>
         </button>
 
-        <div class="nav-group-label">SYSTEM</div>
-        <button class="nav-item" data-tab="explorer">
+        <div class="nav-group-label">System</div>
+        <button class="nav-item" aria-label="Pliki" title="Pliki" data-tab="explorer">
           <span class="nav-icon"><i data-icon="folder" data-size="16"></i></span>
-          <span>ZSA Eksplorator Plików</span>
+          <span>Pliki</span>
         </button>
-        <button class="nav-item" data-tab="taskmgr">
+        <button class="nav-item" aria-label="Menedżer zadań" title="Menedżer zadań" data-tab="taskmgr">
           <span class="nav-icon"><i data-icon="activity" data-size="16"></i></span>
-          <span>ZSA Menedżer Zadań</span>
+          <span>Menedżer zadań</span>
         </button>
-        <button class="nav-item" data-tab="terminal">
+        <button class="nav-item" aria-label="Terminal" title="Terminal" data-tab="terminal">
           <span class="nav-icon"><i data-icon="terminal" data-size="16"></i></span>
-          <span>Terminal zsa-sh</span>
+          <span>Terminal</span>
         </button>
-        <button class="nav-item" data-tab="ustawienia">
+        <button class="nav-item" aria-label="Ustawienia" title="Ustawienia" data-tab="ustawienia">
           <span class="nav-icon"><i data-icon="settings" data-size="16"></i></span>
           <span>Ustawienia</span>
         </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <div class="system-tag">
-          <span class="status-dot"></span>
-          <span>ZSA-NT 8.0 MANS</span>
-        </div>
-        <span class="tabular-nums">v8.0</span>
-      </div>
+      <div class="sidebar-account"><span id="profile-avatar" class="profile-avatar"></span>
+        <span id="profile-name" class="profile-name">Uczeń ZSA</span></div>
     </aside>
 
     <!-- MAIN VIEWPORT WRAPPER -->
@@ -143,34 +131,7 @@
       <!-- TOP STATUS BAR -->
       <header class="top-bar">
         <div class="top-bar-left">
-          <h1 id="current-tab-title" class="tab-title-display">ZSA Market — Sklep &amp; Subskrypcje</h1>
-        </div>
-
-        <div class="top-bar-stats">
-          <button id="stat-wasted-time" class="stat-chip wasted tabular-nums" title="Kliknij, aby pozbyć się reklam i SpeedThrottle w ZSA Market">
-            <i data-icon="clock" data-size="14"></i>
-            <span id="stat-wasted-label">Stracono bez Premium: 00:00</span>
-          </button>
-          <div class="stat-chip points tabular-nums">
-            <i data-icon="star" data-size="14"></i>
-            <span id="stat-points">50 pkt</span>
-          </div>
-          <div class="stat-chip coins tabular-nums">
-            <i data-icon="coin" data-size="14"></i>
-            <span id="stat-coins">30 Coins</span>
-          </div>
-          <div class="stat-chip rank">
-            <i data-icon="award" data-size="14"></i>
-            <span id="stat-rank">Pierwszak ZSA</span>
-          </div>
-          <div class="stat-chip pass tabular-nums">
-            <i data-icon="clock" data-size="14"></i>
-            <span id="stat-pass">AI: Zablokowane</span>
-          </div>
-          <div id="stat-premium" class="stat-chip premium" title="Sprawdź plany ZSA PREMIUM i ZSA ULTRA">
-            <i data-icon="crown" data-size="14"></i>
-            <span>Kup ZSA PREMIUM</span>
-          </div>
+          <h1 id="current-tab-title" class="tab-title-display">Market</h1>
         </div>
 
         <div class="top-bar-actions" id="top-bar-actions">
@@ -187,18 +148,20 @@
              TAB 0: PROFIL (KONTO ZSA OS — CLOUD SYNC, AVATAR, 2FA, SUBSKRYPCJA)
              =================================================================== -->
         <section id="tab-profil" class="tab-pane">
+          <div class="indeks-summary">
+            <span>Ranga <strong id="stat-rank"></strong></span>
+            <span>Punkty <strong id="stat-points"></strong></span>
+            <span>Plan <strong id="indeks-plan-name"></strong></span>
+          </div>
           <!-- STATE A: NOT CONNECTED TO LIBRUS -->
           <div id="profil-guest-view" class="profil-guest-card">
             <div class="profil-guest-icon">
               <i data-icon="user" data-size="34"></i>
             </div>
-            <div class="profil-eyebrow">KONTO ZSA OS 9.0 • CLOUD SYNC</div>
-            <h2>Zaloguj się przez Librus, aby aktywować Konto ZSA OS (Cloud Sync)</h2>
-            <p class="profil-guest-desc">
-              Połącz swoje konto ucznia przez Librus Synergia, aby synchronizować w chmurze Cloudflare KV swój profil, awatar,
-              subskrypcję ZSA PREMIUM / ULTRA, saldo ZSA Coins, ekwipunek, historię zakupów i zabezpieczenie 2FA.
-            </p>
-            <div class="profil-guest-features">
+
+            <h2>Profil ucznia</h2>
+            <p class="profil-guest-desc">Połącz konto Librus, aby korzystać z profilu na szkolnych komputerach.</p>
+            <details class="indeks-details"><summary>Synchronizacja i prywatność</summary><div class="profil-guest-features">
               <div class="profil-guest-feat">
                 <i data-icon="shield-check" data-size="16"></i>
                 <span><strong>Zero haseł na dysku</strong> — ZSA OS nie zapisuje hasła Librus; używa wyłącznie jednokierunkowego hasha konta.</span>
@@ -212,9 +175,10 @@
                 <span><strong>Cloud Sync (Cloudflare KV)</strong> — Twoje zakupy, ranga i subskrypcja podążają za Tobą na każde stanowisko.</span>
               </div>
             </div>
+            </details>
             <button id="btn-profil-connect-librus" type="button" class="zsa-btn zsa-btn-primary profil-connect-btn">
               <i data-icon="external-link" data-size="16"></i>
-              <span>Zaloguj się przez Librus i aktywuj Konto ZSA OS</span>
+              <span>Połącz z Librus</span>
             </button>
           </div>
 
@@ -396,10 +360,10 @@
              TAB 1: ZSA MARKET 8.0 — SUBSCRIPTION STORE, MATRIX & COINS SHOP
              =================================================================== -->
         <section id="tab-market" class="tab-pane active">
+          <div class="indeks-summary">Saldo <strong id="stat-coins"></strong></div>
           <!-- PROMO CODE BANNER -->
           <div class="market-promo-banner">
             <div class="market-promo-left">
-              <span class="market-promo-badge"><i data-icon="sparkles" data-size="13"></i> PROMOCJA ZSA OS 8.0</span>
               <span class="market-promo-text">
                 Użyj kodu <strong class="promo-code-chip">ZSA2026</strong> przy płatności Stripe (BLIK / Karta) i odbierz <strong>-20% zniżki!</strong>
               </span>
@@ -421,7 +385,7 @@
             <div class="active-sub-left">
               <div id="market-sub-icon" class="active-sub-icon"><i data-icon="crown" data-size="22"></i></div>
               <div>
-                <div class="active-sub-eyebrow">TWÓJ AKTUALNY PLAN ZSA OS 8.0</div>
+                <div class="active-sub-eyebrow">Obecny plan</div>
                 <div id="market-sub-title" class="active-sub-title">PLAN DARMOWY (FREE • 1 urządzenie)</div>
                 <div id="market-sub-meta" class="active-sub-meta">SpeedThrottle 5-7s aktywny • CoinFlip 33.3% co 10 min • Reklamy aktywne</div>
               </div>
@@ -441,8 +405,7 @@
           <!-- BILLING CYCLE TOGGLE HEADER -->
           <div class="market-tiers-header">
             <div>
-              <h2 class="market-main-heading">Wybierz plan ZSA OS 8.0</h2>
-              <p class="market-main-sub">Koniec z kolejkami SpeedThrottle, trollowaniem w egzaminach i 10-minutową monetą restartu.</p>
+              <h2 class="market-main-heading">Plany</h2>
             </div>
             <div class="billing-toggle-pill" id="billing-toggle-pill" role="tablist" aria-label="Okres rozliczeniowy">
               <button type="button" class="billing-toggle-btn" data-cycle="monthly">Miesięcznie</button>
@@ -459,18 +422,17 @@
             <div class="tier-card tier-free" data-plan="free">
               <div class="tier-card-top">
                 <span class="tier-eyebrow">PODSTAWOWY</span>
-                <h3 class="tier-name">FREE</h3>
+                <h3 class="tier-name">Free</h3>
                 <div class="tier-price-row tabular-nums">
                   <span class="tier-price">0 zł</span>
                   <span class="tier-period">/ na zawsze</span>
                 </div>
-                <div class="tier-sub-caption">1 urządzenie • pełne ograniczenia szkolne</div>
+                <div class="tier-sub-caption">1 PC • reklamy i pełne ograniczenia szkolne</div>
               </div>
               <ul class="tier-features">
-                <li><i data-icon="x-circle" data-size="14"></i> Kolejka SpeedThrottle (5–7s na pliki i aplikacje)</li>
-                <li><i data-icon="x-circle" data-size="14"></i> Reklamy ZSA + banery w ZSA Net Browser</li>
-                <li><i data-icon="x-circle" data-size="14"></i> Moneta restartu 33.3% co 10 minut</li>
-                <li><i data-icon="x-circle" data-size="14"></i> Trolling odpowiedzi na egzaminach</li>
+                <li><i data-icon="x-circle" data-size="14"></i> Kolejka SpeedThrottle (5–7s) i reklamy ZSA</li>
+                <li><i data-icon="x-circle" data-size="14"></i> Losowanie restartu CoinFlip 33.3% co 10 min</li>
+                <li><i data-icon="x-circle" data-size="14"></i> ZET Free (150 KB/s, pliki 15 min)</li>
                 <li><i data-icon="x-circle" data-size="14"></i> 0 trollingów znajomych (limit 0/5h)</li>
                 <li><i data-icon="x-circle" data-size="14"></i> Blokada Torrentów i skrótu ALT+F4</li>
               </ul>
@@ -479,193 +441,133 @@
               </div>
             </div>
 
-            <!-- TIER 2: PREMIUM MIESIĘCZNY -->
-            <div class="tier-card tier-monthly" data-plan="monthly">
+            <!-- TIER 2: ZSA PREMIUM -->
+            <div class="tier-card tier-premium" data-plan="premium">
               <div class="tier-card-top">
-                <span class="tier-eyebrow">ELASTYCZNY VIP</span>
-                <h3 class="tier-name">PREMIUM Miesięczny</h3>
+                <span class="tier-eyebrow">KOMFORT SZKOLNY</span>
+                <h3 class="tier-name">ZSA Premium</h3>
                 <div class="tier-price-row tabular-nums">
-                  <span class="tier-price">19,99 zł</span>
+                  <span id="premium-tier-price" class="tier-price">11,99 zł</span>
                   <span class="tier-period">/ mies.</span>
                 </div>
-                <div class="tier-sub-caption">lub 450 ZSA Coins • 2 urządzenia</div>
+                <div id="premium-tier-caption" class="tier-sub-caption">143,88 zł / rok (-40%) • 3 PC • kod ZSA2026</div>
               </div>
               <ul class="tier-features">
-                <li><i data-icon="check" data-size="14"></i> 0ms VIP Turbo — brak SpeedThrottle</li>
-                <li><i data-icon="check" data-size="14"></i> ZERO reklam, ZERO banerów ZSA Net</li>
-                <li><i data-icon="check" data-size="14"></i> Moneta restartu CoinFlip WYŁĄCZONA</li>
-                <li><i data-icon="check" data-size="14"></i> Uczciwe egzaminy (ZERO trollingu)</li>
-                <li><i data-icon="check" data-size="14"></i> Trolling znajomych: 2 / 5h • 6 / tydz.</li>
+                <li><i data-icon="check" data-size="14"></i> Limit 2–3 PC (2 miesięcznie / 3 rocznie)</li>
+                <li><i data-icon="check" data-size="14"></i> ZERO reklam, ZERO restartów CoinFlip</li>
+                <li><i data-icon="check" data-size="14"></i> 0ms VIP Turbo + uczciwe egzaminy</li>
+                <li><i data-icon="check" data-size="14"></i> Trolling znajomych: 2–4 / 5h (6–15 / tydz.)</li>
                 <li><i data-icon="check" data-size="14"></i> Wszystkie 5 gier + Złoty Motyw VIP</li>
               </ul>
               <div class="tier-card-footer">
-                <button type="button" class="zsa-btn zsa-btn-primary tier-cta-btn btn-open-pay" data-plan="monthly">
+                <button id="btn-open-pay-premium" type="button" class="zsa-btn zsa-btn-primary tier-cta-btn btn-open-pay" data-plan="annual">
                   <i data-icon="credit-card" data-size="14"></i>
-                  <span>Wybierz Miesięczny</span>
+                  <span>Wybierz ZSA Premium</span>
                 </button>
               </div>
             </div>
 
-            <!-- TIER 3: PREMIUM ROCZNY (-40%) -->
-            <div class="tier-card tier-annual is-highlighted" data-plan="annual">
-              <div class="tier-ribbon">NAJPOPULARNIEJSZY • -40%</div>
+            <!-- TIER 3: ZSA MAX (dawniej Ultra) -->
+            <div class="tier-card tier-max" data-plan="max">
+              <div class="tier-ribbon tier-ribbon-max">DAWNIEJ ULTRA • -40%</div>
               <div class="tier-card-top">
-                <span class="tier-eyebrow">OSZCZĘDŹ 40% ROCZNIE</span>
-                <h3 class="tier-name">PREMIUM Roczny</h3>
+                <span class="tier-eyebrow">PEŁNA KONTROLA • 5 PC</span>
+                <h3 class="tier-name">ZSA MAX</h3>
                 <div class="tier-price-row tabular-nums">
-                  <span class="tier-price">11,99 zł</span>
+                  <span id="max-tier-price" class="tier-price">23,99 zł</span>
                   <span class="tier-period">/ mies.</span>
                 </div>
-                <div class="tier-sub-caption">143,88 zł / rok • 3 urządzenia • kod ZSA2026 (-20%)</div>
+                <div id="max-tier-caption" class="tier-sub-caption">287,88 zł / rok (-40%) • 5 PC • dawniej Ultra</div>
               </div>
               <ul class="tier-features">
-                <li><i data-icon="check" data-size="14"></i> Wszystko z planu PREMIUM Miesięczny</li>
-                <li><i data-icon="check" data-size="14"></i> Limit aż 3 urządzeń jednocześnie</li>
-                <li><i data-icon="check" data-size="14"></i> Trolling znajomych: 4 / 5h • 15 / tydz.</li>
-                <li><i data-icon="check" data-size="14"></i> Odblokowany ALT+F4 i pełny CodePad</li>
-                <li><i data-icon="check" data-size="14"></i> Złota korona VIP + stała przepustka AI</li>
-                <li><i data-icon="check" data-size="14"></i> Zniżka 40% względem planu miesięcznego</li>
+                <li><i data-icon="check" data-size="14"></i> 5 PC + wszystko z ZSA Premium</li>
+                <li><i data-icon="check" data-size="14"></i> Trolling: 10 / 5h • 40 / tydz. + Masowy Trolling</li>
+                <li><i data-icon="check" data-size="14"></i> Pełny Immunitet na trollingi znajomych</li>
+                <li><i data-icon="check" data-size="14"></i> Dostęp do Windows + Torrenty bez blokady</li>
+                <li><i data-icon="check" data-size="14"></i> Cichy Veyon (brak alertów nauczyciela)</li>
               </ul>
               <div class="tier-card-footer">
-                <button type="button" class="zsa-btn zsa-btn-gold tier-cta-btn btn-open-pay" data-plan="annual">
-                  <i data-icon="crown" data-size="14"></i>
-                  <span>Wybierz Roczny (-40%)</span>
+                <button id="btn-open-pay-max" type="button" class="zsa-btn zsa-btn-secondary tier-cta-btn btn-open-pay" data-plan="max_annual">
+                  <i data-icon="shield" data-size="14"></i>
+                  <span>Wybierz ZSA MAX</span>
                 </button>
               </div>
             </div>
 
-            <!-- TIER 4: ZSA ULTRA (FLAGSHIP RECURRING MONTHLY / ANNUAL -40%) -->
-            <div class="tier-card tier-ultra is-ultra-flagship" data-plan="ultra">
-              <div id="ultra-tier-ribbon" class="tier-ribbon ultra">NAJBARDZIEJ OPŁACALNY • BESTSELLER</div>
+            <!-- TIER 4: ZSA ULTRA — ALL-IN-ONE -->
+            <div class="tier-card tier-ultra is-highlighted" data-plan="ultra">
+              <div class="tier-ribbon tier-ribbon-ultra">NAJLEPSZA OFERTA! • ALL-IN-ONE</div>
               <div class="tier-card-top">
-                <span id="ultra-tier-eyebrow" class="tier-eyebrow">FLAGOWY • -40% ROCZNIE</span>
-                <h3 id="ultra-tier-name" class="tier-name">ZSA ULTRA Roczny</h3>
+                <span class="tier-eyebrow">WSZYSTKIE SUBSKRYPCJE ZSA W JEDNEJ</span>
+                <h3 class="tier-name">ZSA ULTRA — ALL-IN-ONE</h3>
                 <div class="tier-price-row tabular-nums">
-                  <span id="ultra-tier-price" class="tier-price">23,99 zł</span>
-                  <span id="ultra-tier-period" class="tier-period">/ mies.</span>
+                  <span id="ultra-tier-price" class="tier-price">35,99 zł</span>
+                  <span class="tier-period">/ mies.</span>
                 </div>
-                <div id="ultra-tier-savings-pill" class="ultra-savings-pill tabular-nums">OSZCZĘDZASZ 192 ZŁ / ROK • -40%</div>
-                <div id="ultra-tier-caption" class="tier-sub-caption">287,88 zł / rok lub 2 200 Coins • 5 urządzeń • kod ZSA2026 (-20%)</div>
+                <div id="ultra-tier-caption" class="tier-sub-caption">431,88 zł / rok (-40%) • taniej niż osobno!</div>
               </div>
               <ul class="tier-features">
-                <li><i data-icon="shield" data-size="14"></i> <strong>IMMUNITET na trollingi</strong> od innych graczy</li>
-                <li><i data-icon="monitor" data-size="14"></i> <strong>Dostęp do Windows</strong> z Menu Start ZSA</li>
-                <li><i data-icon="unlock" data-size="14"></i> <strong>Brak blokady Torrentów</strong> (uTorrent/qBittorrent)</li>
-                <li><i data-icon="flame" data-size="14"></i> Trollingi: <strong>10 / 5h • 40 / tydz.</strong> + WSZYSTKIE PC</li>
-                <li><i data-icon="check" data-size="14"></i> Limit 5 urządzeń + Złoty Motyw + 0ms Turbo</li>
-                <li><i data-icon="sparkles" data-size="14"></i> Najwyższa ranga w ZSA OS 8.0 + elastyczna subskrypcja</li>
+                <li><i data-icon="crown" data-size="14"></i> 10 PC + wszystko z ZSA MAX</li>
+                <li><i data-icon="crown" data-size="14"></i> Trolling: 25 / 5h • 100 / tydz. + ALL PCs</li>
+                <li><i data-icon="crown" data-size="14"></i> <strong>+25% bonus ZSA Coins</strong> do każdej nagrody</li>
+                <li><i data-icon="crown" data-size="14"></i> <strong>ZET PRO w cenie!</strong> (bez limitu)</li>
+                <li><i data-icon="crown" data-size="14"></i> <strong>Wszystkie przyszłe aplikacje ZSA Store PRO w cenie!</strong></li>
               </ul>
               <div class="tier-card-footer">
-                <button id="btn-open-pay-ultra" type="button" class="zsa-btn zsa-btn-ultra tier-cta-btn btn-open-pay" data-plan="ultra_annual">
+                <button id="btn-open-pay-ultra" type="button" class="zsa-btn zsa-btn-gold tier-cta-btn btn-open-pay" data-plan="ultra_annual">
                   <i data-icon="crown" data-size="14"></i>
-                  <span id="btn-ultra-cta-label">Wybierz ULTRA Roczny (-40%)</span>
+                  <span>Wybierz ZSA ULTRA All-in-One</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- 12-ROW COMPARISON MATRIX -->
-          <div class="comparison-card">
-            <div class="comparison-header">
-              <h3 class="zsa-section-title" style="margin-bottom: 0;">Porównanie: FREE vs PREMIUM vs ULTRA</h3>
-              <span class="comparison-note">Pełna macierz funkcji ZSA OS 8.0</span>
+          <!-- ZSENDANYWHERE PRO STANDALONE CARD -->
+          <div class="zsend-addon-card" id="market-zsend-pro-card">
+            <div class="zsend-addon-left">
+              <div class="zsend-addon-icon"><i data-icon="zap" data-size="22"></i></div>
+              <div>
+                <div class="zsend-addon-badges">
+                  <span class="zsend-badge pro">DODATEK ZSA STORE</span>
+                  <span class="zsend-badge ultra">W CENIE ZSA ULTRA ALL-IN-ONE!</span>
+                </div>
+                <h3 class="zsend-addon-title">ZET PRO — Błyskawiczny Transfer Plików</h3>
+                <p class="zsend-addon-desc">
+                  Przesyłaj pliki PC ↔ PC i Telefon ↔ PC kodem 6-cyfrowym lub QR bez limitu prędkości 150 KB/s i z dłuższym przechowywaniem w chmurze.
+                </p>
+              </div>
             </div>
+            <div class="zsend-addon-right">
+              <div class="zsend-addon-price-col tabular-nums">
+                <div id="zsend-tier-price" class="zsend-addon-price">5,99 zł / mies.</div>
+                <div id="zsend-tier-caption" class="zsend-addon-caption">71,88 zł / rok (-40%) lub 9,99 zł/m</div>
+              </div>
+              <div class="zsend-addon-actions">
+                <button id="btn-open-pay-zsend" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm btn-open-pay" data-plan="zsend_pro_annual">
+                  <i data-icon="credit-card" data-size="14"></i>
+                  <span>Kup ZET PRO</span>
+                </button>
+                <button id="btn-market-go-store" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                  <i data-icon="download" data-size="14"></i>
+                  <span>Otwórz w ZSA Store</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="comparison-card">
+            <div class="comparison-header"><h3 class="zsa-section-title">Porównanie planów ZSA OS 9.0.1</h3></div>
             <div class="comparison-table-wrap">
               <table class="comparison-table">
-                <thead>
-                  <tr>
-                    <th>Funkcja ZSA OS 8.0</th>
-                    <th>FREE<br><small>0 zł</small></th>
-                    <th>PREMIUM Mies.<br><small>19,99 zł/m</small></th>
-                    <th class="col-annual">PREMIUM Roczny<br><small>11,99 zł/m (-40%)</small></th>
-                    <th class="col-ultra">ZSA ULTRA<br><small>od 23,99 zł/m (-40%)</small></th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Funkcja</th><th>Free</th><th>ZSA Premium</th><th>ZSA MAX</th><th>ZSA ULTRA All-in-One</th></tr></thead>
                 <tbody>
-                  <tr>
-                    <td>Limit urządzeń na koncie</td>
-                    <td class="tabular-nums">1 urządzenie</td>
-                    <td class="tabular-nums">2 urządzenia</td>
-                    <td class="col-annual tabular-nums">3 urządzenia</td>
-                    <td class="col-ultra tabular-nums"><strong>5 urządzeń</strong></td>
-                  </tr>
-                  <tr>
-                    <td>Prędkość otwierania plików i aplikacji</td>
-                    <td class="cell-bad">5–7s SpeedThrottle</td>
-                    <td class="cell-good">0ms VIP Turbo</td>
-                    <td class="col-annual cell-good">0ms VIP Turbo</td>
-                    <td class="col-ultra cell-ultra">0ms VIP Turbo</td>
-                  </tr>
-                  <tr>
-                    <td>Reklamy ZSA i banery ZSA Net Browser</td>
-                    <td class="cell-bad">Pełne reklamy</td>
-                    <td class="cell-good">ZERO reklam</td>
-                    <td class="col-annual cell-good">ZERO reklam</td>
-                    <td class="col-ultra cell-ultra">ZERO reklam</td>
-                  </tr>
-                  <tr>
-                    <td>10-minutowa Moneta Restartu (CoinFlip)</td>
-                    <td class="cell-bad">Aktywna (33.3%)</td>
-                    <td class="cell-good">OFF (Wyłączona)</td>
-                    <td class="col-annual cell-good">OFF (Wyłączona)</td>
-                    <td class="col-ultra cell-ultra">OFF (Wyłączona)</td>
-                  </tr>
-                  <tr>
-                    <td>Trolling na egzaminach INF.03 / INF.04</td>
-                    <td class="cell-bad">Aktywny (Podmianki)</td>
-                    <td class="cell-good">Uczciwy egzamin</td>
-                    <td class="col-annual cell-good">Uczciwy egzamin</td>
-                    <td class="col-ultra cell-ultra">Uczciwy egzamin</td>
-                  </tr>
-                  <tr>
-                    <td>Limity Centrum Trollingu (5h / Tydzień)</td>
-                    <td class="cell-bad tabular-nums">0 / 5h • 0 / tydz.</td>
-                    <td class="tabular-nums">2 / 5h • 6 / tydz.</td>
-                    <td class="col-annual tabular-nums">4 / 5h • 15 / tydz.</td>
-                    <td class="col-ultra cell-ultra tabular-nums">10 / 5h • 40 / tydz. + ALL PC</td>
-                  </tr>
-                  <tr>
-                    <td>Immunitet na trollingi od innych</td>
-                    <td class="cell-bad">Brak</td>
-                    <td class="cell-bad">Brak</td>
-                    <td class="col-annual cell-bad">Brak</td>
-                    <td class="col-ultra cell-ultra">PEŁNY IMMUNITET</td>
-                  </tr>
-                  <tr>
-                    <td>Dostęp do zwykłego Windows (Start)</td>
-                    <td class="cell-bad">Zablokowany</td>
-                    <td class="cell-bad">Zablokowany</td>
-                    <td class="col-annual cell-bad">Zablokowany</td>
-                    <td class="col-ultra cell-ultra">Odblokowany</td>
-                  </tr>
-                  <tr>
-                    <td>Blokada klientów i stron Torrent</td>
-                    <td class="cell-bad">Blokowane</td>
-                    <td class="cell-bad">Blokowane</td>
-                    <td class="col-annual cell-bad">Blokowane</td>
-                    <td class="col-ultra cell-ultra">Wyłączona (Exempt)</td>
-                  </tr>
-                  <tr>
-                    <td>Skrót klawiszowy ALT+F4</td>
-                    <td class="cell-bad">Zablokowany</td>
-                    <td class="cell-good">Odblokowany</td>
-                    <td class="col-annual cell-good">Odblokowany</td>
-                    <td class="col-ultra cell-ultra">Odblokowany</td>
-                  </tr>
-                  <tr>
-                    <td>Wszystkie 5 Gier ZSA (HTML5)</td>
-                    <td>2 darmowe</td>
-                    <td class="cell-good">Wszystkie 5 gier</td>
-                    <td class="col-annual cell-good">Wszystkie 5 gier</td>
-                    <td class="col-ultra cell-ultra">Wszystkie 5 gier</td>
-                  </tr>
-                  <tr>
-                    <td>Złoty Motyw VIP Gold &amp; Korona</td>
-                    <td class="cell-bad">Zablokowany</td>
-                    <td class="cell-good">Odblokowany</td>
-                    <td class="col-annual cell-good">Odblokowany</td>
-                    <td class="col-ultra cell-ultra">ULTRA Gold + Odznaka</td>
-                  </tr>
+                  <tr><th>Cena (miesięcznie / rocznie -40%)</th><td>0 zł</td><td>19,99 zł / 143,88 zł</td><td>39,99 zł / 287,88 zł</td><td><strong>59,99 zł / 431,88 zł</strong></td></tr>
+                  <tr><th>Limit komputerów (PC)</th><td>1 PC</td><td>2–3 PC</td><td>5 PC</td><td><strong>10 PC</strong></td></tr>
+                  <tr><th>Brak reklam &amp; restartów CoinFlip</th><td>Nie</td><td>Tak</td><td>Tak</td><td><strong>Tak</strong></td></tr>
+                  <tr><th>Trolling znajomych (5h / tydz.)</th><td>0 / 0</td><td>2–4 / 6–15</td><td>10 / 40 + ALL</td><td><strong>25 / 100 + ALL</strong></td></tr>
+                  <tr><th>Immunitet, Windows, Torrent, Cichy Veyon</th><td>Nie</td><td>Nie</td><td>Tak</td><td><strong>Tak</strong></td></tr>
+                  <tr><th>Bonus ZSA Coins</th><td>0%</td><td>0%</td><td>0%</td><td><strong>+25% ZSA Coins</strong></td></tr>
+                  <tr><th>ZET PRO &amp; ZSA Store PRO</th><td>150 KB/s (10 min)</td><td>Osobno (9,99 zł/m)</td><td>Osobno (9,99 zł/m)</td><td><strong>W CENIE!</strong></td></tr>
                 </tbody>
               </table>
             </div>
@@ -748,13 +650,151 @@
         </section>
 
         <!-- ===================================================================
-             TAB 1B: CENTRUM TROLLINGU ZSA (v8.0)
+             TAB 1A: ZSA STORE — SKLEP APLIKACJI ZSA OS 9.0.1 (GITHUB)
+             =================================================================== -->
+        <section id="tab-store" class="tab-pane">
+          <div class="indeks-store-head indeks-rule-draw">
+            <div class="indeks-store-brand">
+              <span class="indeks-store-brand-mark" aria-hidden="true">
+                <svg class="indeks-logo-svg" viewBox="0 0 64 48" width="36" height="27" focusable="false">
+                  <path fill="currentColor" d="M 4,4 L 52,4 L 42,14 L 14,14 L 14,34 L 4,44 Z"/>
+                  <path fill="currentColor" d="M 60,4 L 60,44 L 12,44 L 22,34 L 50,34 L 50,14 Z"/>
+                  <path fill="currentColor" d="M 20,18 L 36,18 L 30,24 L 20,24 Z"/>
+                  <path fill="currentColor" d="M 44,30 L 28,30 L 34,24 L 44,24 Z"/>
+                </svg>
+              </span>
+              <h2 class="indeks-store-wordmark"><b>ZSA</b> STORE</h2>
+            </div>
+            <button type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm indeks-stamp" id="btn-store-refresh">
+              <i data-icon="refresh" data-size="14"></i>
+              <span>Odśwież</span>
+            </button>
+          </div>
+
+          <div id="store-status-banner" class="store-status-banner" role="status" style="display:none"></div>
+
+          <div id="store-flagship-card" class="indeks-store-grid">
+            <!-- CARD 1: ZET -->
+            <article class="indeks-store-card indeks-shutter-in" data-store-app="zsendanywhere">
+              <div class="indeks-store-card-top">
+                <div class="indeks-store-logo-box" aria-hidden="true">
+                  <svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false">
+                    <path fill="currentColor" d="M 2,3 L 57,3 L 57,11 L 47,21 L 32,21 L 40,13 L 2,13 Z"/>
+                    <path fill="currentColor" d="M 62,45 L 7,45 L 7,37 L 17,27 L 32,27 L 24,35 L 62,35 Z"/>
+                  </svg>
+                </div>
+                <div class="indeks-store-card-head">
+                  <div class="indeks-store-title-row">
+                    <h3 class="indeks-store-app-name">ZET</h3>
+                    <span id="store-zsend-version" class="store-version-pill tabular-nums">v9.0.1</span>
+                  </div>
+                  <p class="indeks-store-app-sub">Przesyłanie plików</p>
+                </div>
+                <span id="store-zsend-installed-pill" class="store-install-pill not-installed">Niezainstalowana</span>
+              </div>
+              <div class="indeks-store-card-foot">
+                <span class="indeks-store-source tabular-nums">zsa-team/ZSA-OS · ZET.exe</span>
+                <div class="store-app-actions">
+                  <button id="btn-store-install-zsend" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-app-id="zsendanywhere">
+                    <i data-icon="download" data-size="14"></i>
+                    <span>Zainstaluj z GitHub</span>
+                  </button>
+                  <button id="btn-store-launch-zsend" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-app-id="zsendanywhere" style="display: none;">
+                    <i data-icon="play" data-size="14"></i>
+                    <span>Uruchom</span>
+                  </button>
+                  <button id="btn-store-uninstall-zsend" type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm indeks-stamp" data-app-id="zsendanywhere" style="display: none;">
+                    <i data-icon="trash" data-size="14"></i>
+                    <span>Odinstaluj</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- CARD 2: ZTV -->
+            <article class="indeks-store-card indeks-shutter-in" data-store-app="ztv">
+              <div class="indeks-store-card-top">
+                <div class="indeks-store-logo-box" aria-hidden="true">
+                  <svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false">
+                    <path fill="currentColor" d="M 1,3 L 49,3 L 40,12 L 11,12 L 11,24 L 1,34 Z"/>
+                    <path fill="currentColor" d="M 63,14 L 63,45 L 15,45 L 24,36 L 53,36 L 53,24 Z"/>
+                    <path fill="currentColor" d="M 25,14 L 44,24 L 25,34 Z"/>
+                  </svg>
+                </div>
+                <div class="indeks-store-card-head">
+                  <div class="indeks-store-title-row">
+                    <h3 class="indeks-store-app-name">ZTV</h3>
+                    <span id="store-ztv-version" class="store-version-pill tabular-nums">v9.0.1</span>
+                  </div>
+                  <p class="indeks-store-app-sub">Telewizja szkolna</p>
+                </div>
+                <span id="store-ztv-installed-pill" class="store-install-pill not-installed">Niezainstalowana</span>
+              </div>
+              <div class="indeks-store-card-foot">
+                <span class="indeks-store-source tabular-nums">zsa-team/ZSA-OS · ZTV.exe</span>
+                <div class="store-app-actions">
+                  <button id="btn-store-install-ztv" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-app-id="ztv">
+                    <i data-icon="download" data-size="14"></i>
+                    <span>Zainstaluj z GitHub</span>
+                  </button>
+                  <button id="btn-store-launch-ztv" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-app-id="ztv" style="display: none;">
+                    <i data-icon="play" data-size="14"></i>
+                    <span>Uruchom</span>
+                  </button>
+                  <button id="btn-store-uninstall-ztv" type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm indeks-stamp" data-app-id="ztv" style="display: none;">
+                    <i data-icon="trash" data-size="14"></i>
+                    <span>Odinstaluj</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <details class="store-upcoming"><summary>Zapowiedziane aplikacje</summary>
+          <!-- UPCOMING ZSA ECOSYSTEM APPS -->
+          <h3 class="zsa-section-title" style="margin-top: 20px;">Wkrótce w ZSA Store</h3>
+          <div class="store-teasers-grid">
+            <div class="store-teaser-card">
+              <div class="store-teaser-top">
+                <div class="store-teaser-icon"><i data-icon="document" data-size="20"></i></div>
+                <span class="store-teaser-pill">WKRÓTCE</span>
+              </div>
+              <h4>ZSA Notes Cloud</h4>
+              <p>Notatki z lekcji INF.03 / INF.04 synchronizowane w chmurze z podświetlaniem składni i eksportem PDF.</p>
+              <div class="store-teaser-foot">ZSA ULTRA All-in-One</div>
+            </div>
+
+            <div class="store-teaser-card">
+              <div class="store-teaser-top">
+                <div class="store-teaser-icon"><i data-icon="code" data-size="20"></i></div>
+                <span class="store-teaser-pill">WKRÓTCE</span>
+              </div>
+              <h4>ZSA Code Sandbox</h4>
+              <p>Piaskownica HTML/CSS/JS/PHP/SQL oraz C# offline do testów przed egzaminem praktycznym.</p>
+              <div class="store-teaser-foot">ZSA ULTRA All-in-One</div>
+            </div>
+
+            <div class="store-teaser-card">
+              <div class="store-teaser-top">
+                <div class="store-teaser-icon"><i data-icon="shield-check" data-size="20"></i></div>
+                <span class="store-teaser-pill">WKRÓTCE</span>
+              </div>
+              <h4>ZSA Sync Vault</h4>
+              <p>Szyfrowany dysk projektowy na prace domowe i bazy danych dostępny w pracowni.</p>
+              <div class="store-teaser-foot">ZSA ULTRA All-in-One</div>
+            </div>
+          </div>
+          </details>
+        </section>
+
+        <!-- ===================================================================
+             TAB 1B: CENTRUM TROLLINGU ZSA (v9.0.1)
              =================================================================== -->
         <section id="tab-trolling" class="tab-pane">
           <div class="troll-quota-banner">
             <div class="troll-quota-header">
               <div>
-                <div class="troll-eyebrow"><i data-icon="flame" data-size="14"></i> CENTRUM TROLLINGU ZSA OS 8.0</div>
+                <div class="troll-eyebrow"><i data-icon="flame" data-size="14"></i> CENTRUM TROLLINGU ZSA OS</div>
                 <h2>Zdalne i Lokalne Trollingi Pracowni</h2>
               </div>
               <div id="troll-immunity-badge" class="troll-immunity-badge is-vulnerable">
@@ -869,7 +909,7 @@
 
           <!-- CONDITIONAL CONFIG: 20-MEME PICKER -->
           <div id="troll-config-meme" class="troll-config-panel" style="display: none;">
-            <h3 class="zsa-section-title">Wybierz Mema na Ekran (20 oficjalnych memów ZSA OS 8.0)</h3>
+            <h3 class="zsa-section-title">Wybierz Mema na Ekran (20 oficjalnych memów ZSA OS)</h3>
             <div id="troll-meme-grid" class="troll-meme-grid"></div>
           </div>
 
@@ -1095,7 +1135,7 @@
                           <span class="id-verify-dot"></span>
                           <span id="id-live-clock" class="tabular-nums">Stan na: --.--.---- --:--:--</span>
                         </div>
-                        <span class="id-holo-mini-tag">HOLO-ZSA v8.0</span>
+                        <span class="id-holo-mini-tag">HOLO-ZSA v9.0.1</span>
                       </div>
                     </div>
 
@@ -1113,7 +1153,7 @@
                       </div>
 
                       <p class="id-back-clause">
-                        Poświadcza uprawnienia do legalnego korzystania z ZSA Market i pracowni 606 / 509 / 308 oraz potwierdza status ucznia w ekosystemie ZSA OS 8.0.
+                        Poświadcza uprawnienia do legalnego korzystania z ZSA Market i pracowni 606 / 509 / 308 oraz potwierdza status ucznia w ekosystemie ZSA OS.
                       </p>
 
                       <div id="id-stamps-grid" class="id-stamps-grid"></div>
@@ -1217,10 +1257,9 @@
             <div class="unlinked-icon-ring">
               <i data-icon="shield" data-size="36"></i>
             </div>
-            <div class="unlinked-eyebrow">INTEGRACJA LIBRUS SYNERGIA • ZSA OS 8.0</div>
-            <h2>Klasa nie została jeszcze przypisana</h2>
+            <h2>Twój plan lekcji</h2>
             <p class="unlinked-desc">
-              Klasa nie została jeszcze przypisana — zaloguj się przez Librus Synergia, aby pobrać swój plan lekcji i Terminarz.
+              Połącz Librus albo otwórz przykładowy plan lekcji.
             </p>
             <div class="unlinked-security-pill">
               <i data-icon="lock" data-size="14"></i>
@@ -1229,45 +1268,48 @@
             <div class="unlinked-actions">
               <button id="btn-unlinked-librus" class="zsa-btn zsa-btn-primary">
                 <i data-icon="external-link" data-size="15"></i>
-                <span>Zaloguj się przez Librus Synergia</span>
+                <span>Połącz z Librus</span>
               </button>
               <button id="btn-unlinked-demo" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
                 <i data-icon="sparkles" data-size="14"></i>
-                <span>Wczytaj plan demonstracyjny (3B AT Prog)</span>
+                <span>Otwórz plan przykładowy</span>
               </button>
             </div>
           </div>
 
           <!-- CONNECTED WORKSPACE (Shown when state.librus?.isConnected) -->
           <div id="plan-connected-workspace" style="display: none;">
-            <!-- CONNECTED LIBRUS HEADER BAR -->
-            <div class="librus-connected-bar">
-              <div class="librus-connected-left">
-                <span id="plan-class-badge" class="plan-class-badge">Klasa: 3B AT Prog</span>
-                <span id="plan-mode-pill" class="plan-mode-pill">TRYB DEMO</span>
-                <span id="plan-synced-at" class="plan-synced-at tabular-nums">Zsynchronizowano: przed chwilą</span>
+            <div class="indeks-plan-meta">
+              <div class="indeks-plan-identity">
+                <time id="indeks-plan-date"></time>
+                <span id="plan-class-badge"></span>
               </div>
-              <div class="librus-connected-actions">
-                <button id="btn-refresh-librus" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
-                  <i data-icon="refresh" data-size="13"></i>
-                  <span>Odśwież w Librus</span>
-                </button>
-                <button id="btn-fake-librus" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
-                  <i data-icon="bell" data-size="13"></i>
-                  <span>Symuluj alert Librus</span>
-                </button>
-                <button id="btn-disconnect-librus" class="zsa-btn zsa-btn-danger zsa-btn-sm">
-                  <i data-icon="x" data-size="13"></i>
-                  <span>Odłącz Librus</span>
-                </button>
-              </div>
+              <details class="indeks-sync">
+                <summary>Librus <span id="plan-mode-pill"></span></summary>
+                <div class="indeks-sync-panel">
+                  <span id="plan-synced-at" class="plan-synced-at"></span>
+                  <div class="librus-connected-actions">
+                    <button id="btn-refresh-librus" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                      <i data-icon="refresh" data-size="13"></i>
+                      <span>Odśwież w Librus</span>
+                    </button>
+                    <button id="btn-fake-librus" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                      <i data-icon="bell" data-size="13"></i>
+                      <span>Symuluj alert Librus</span>
+                    </button>
+                    <button id="btn-disconnect-librus" class="zsa-btn zsa-btn-danger zsa-btn-sm">
+                      <i data-icon="x" data-size="13"></i>
+                      <span>Odłącz Librus</span>
+                    </button>
+                  </div>
+                </div>
+              </details>
             </div>
 
-            <!-- SUB-TABS: PLAN LEKCJI | TERMINARZ (N) -->
             <div class="plan-subtabs-bar">
               <button id="btn-subtab-timetable" class="plan-subtab-btn active" data-subtab="timetable">
                 <i data-icon="clock" data-size="14"></i>
-                <span>Plan Lekcji</span>
+                <span>Plan lekcji</span>
               </button>
               <button id="btn-subtab-terminarz" class="plan-subtab-btn" data-subtab="terminarz">
                 <i data-icon="document" data-size="14"></i>
@@ -1288,6 +1330,14 @@
 
             <!-- SUB-VIEW 1: PLAN LEKCJI -->
             <div id="plan-subview-timetable">
+              <div class="indeks-plan-controls">
+                <div id="indeks-days" class="indeks-days" role="group" aria-label="Dzień tygodnia">
+                  <button type="button" data-day="1" aria-label="Poniedziałek">Pn</button><button type="button" data-day="2" aria-label="Wtorek">Wt</button>
+                  <button type="button" data-day="3" aria-label="Środa">Śr</button><button type="button" data-day="4" aria-label="Czwartek">Cz</button>
+                  <button type="button" data-day="5" aria-label="Piątek">Pt</button><i class="indeks-day-line" aria-hidden="true"></i>
+                </div>
+                <div id="indeks-plan-mode" role="group" aria-label="Widok planu"><button type="button" data-layout="day" aria-pressed="true">Dzień</button><button type="button" data-layout="week" aria-pressed="false">Tydzień</button></div>
+              </div>
               <!-- TOP LIVE STATUS BANNER -->
               <div id="plan-live-banner" class="plan-live-banner">
                 <div class="plan-live-left">
@@ -1299,6 +1349,7 @@
                   <p id="plan-live-sub" class="plan-live-sub">Sprawdzanie dzwonków AT MANS...</p>
                 </div>
                 <div class="plan-live-right">
+                  <div id="indeks-room" class="indeks-room" hidden><span>Sala</span><b></b></div>
                   <div id="plan-room603-badge" class="plan-room603-badge" style="display: none;">
                     <i data-icon="alert" data-size="15"></i>
                     <span>ALERT SALI 603 • ZASTĘPSTWO MISTER E.</span>
@@ -1310,8 +1361,9 @@
                 </div>
               </div>
 
-              <!-- FULL INTERACTIVE WEEKLY TIMETABLE -->
-              <div class="timetable-card">
+              <div class="indeks-day-list" id="indeks-day-list"></div>
+              <!-- Full week, including lesson-linked tests and practice actions. -->
+              <div class="timetable-card" id="indeks-week" hidden>
                 <div class="timetable-header-row">
                   <h3 id="timetable-heading" class="zsa-section-title" style="margin-bottom: 0;">Plan Lekcji (Poniedziałek – Piątek)</h3>
                   <span class="timetable-hint">Sprawdziany i kartkówki z Terminarza wyświetlają się bezpośrednio na lekcjach</span>
@@ -1477,6 +1529,7 @@
              TAB 4: KWEST ODBLOKOWANIA AI
              =================================================================== -->
         <section id="tab-quest" class="tab-pane">
+          <div class="indeks-summary">Przepustka <strong id="stat-pass"></strong></div>
           <div class="quest-status-banner">
             <div class="quest-status-info">
               <h2>Kwest Rehabilitacji — 60 Minut Przepustki AI &amp; Gry</h2>
@@ -2017,7 +2070,7 @@
         </section>
 
         <!-- ===================================================================
-             TAB 8B: ZSA EKSPLORATOR PLIKÓW (v8.0)
+             TAB 8B: ZSA EKSPLORATOR PLIKÓW (v9.0.1)
              =================================================================== -->
         <section id="tab-explorer" class="tab-pane">
           <div id="explorer-free-banner" class="explorer-free-banner">
@@ -2052,7 +2105,7 @@
               </button>
               <div class="explorer-guardian-note">
                 <i data-icon="shield" data-size="14"></i>
-                <span>Każdy plik uruchamiany w ZSA OS 8.0 podlega weryfikacji Guardian 8.0.</span>
+                <span>Każdy plik uruchamiany w ZSA OS podlega weryfikacji Guardian 9.0.1.</span>
               </div>
             </aside>
 
@@ -2095,7 +2148,7 @@
         </section>
 
         <!-- ===================================================================
-             TAB 8C: ZSA MENEDŻER ZADAŃ (READ-ONLY LIVE TELEMETRY v8.0)
+             TAB 8C: ZSA MENEDŻER ZADAŃ (READ-ONLY LIVE TELEMETRY v9.0.1)
              =================================================================== -->
         <section id="tab-taskmgr" class="tab-pane">
           <div class="taskmgr-top-bar">
@@ -2159,12 +2212,12 @@
             </div>
           </div>
 
-          <!-- LIVE GUARDIAN 8.0 MONITOR -->
+          <!-- LIVE GUARDIAN 9.0.1 MONITOR -->
           <div class="taskmgr-guardian-card">
             <div class="tm-guardian-left">
               <div class="tm-guardian-icon"><i data-icon="shield" data-size="22"></i></div>
               <div>
-                <div class="tm-guardian-eyebrow">LIVE GUARDIAN 8.0 MONITOR</div>
+                <div class="tm-guardian-eyebrow">LIVE GUARDIAN 9.0.1 MONITOR</div>
                 <div class="tm-guardian-title">
                   <span>Status ochrony:</span>
                   <span id="tm-guardian-status" class="tm-guardian-badge active">AKTYWNY</span>
@@ -2220,7 +2273,7 @@
                 <div class="terminal-dot green"></div>
               </div>
               <div class="terminal-title">zsa-sh — uczen@zsa-os: ~</div>
-              <div class="terminal-meta">UTF-8 • ZSA-NT 8.0</div>
+              <div class="terminal-meta">UTF-8 • ZSA-NT</div>
             </div>
 
             <div id="terminal-output" class="terminal-body"></div>
@@ -2233,25 +2286,14 @@
         </section>
 
         <!-- ===================================================================
-             TAB 10: USTAWIENIA v8.0
+             TAB 10: USTAWIENIA v9.0.1
              =================================================================== -->
         <section id="tab-ustawienia" class="tab-pane">
           <!-- SYSTEM SPECS -->
           <div class="settings-section-card">
-            <h3 class="zsa-section-title">Informacje o Systemie ZSA OS 8.0</h3>
+            <h3 class="zsa-section-title">Informacje o systemie</h3>
             <div class="system-info-grid">
-              <div class="sys-info-box">
-                <div class="sys-info-label">Wersja Systemu</div>
-                <div class="sys-info-val">ZSA OS 8.0 • AT MANS Łomża Edition</div>
-              </div>
-              <div class="sys-info-box">
-                <div class="sys-info-label">Jądro Systemowe</div>
-                <div class="sys-info-val">Jądro ZSA-NT 8.0</div>
-              </div>
-              <div class="sys-info-box">
-                <div class="sys-info-label">Jednostka Obliczeniowa</div>
-                <div class="sys-info-val">ZSA Brain Core v8.0 @ 4.20 GHz</div>
-              </div>
+              <div class="sys-info-box"><div class="sys-info-label">Wersja</div><div class="sys-info-val" id="indeks-version">ZSA OS 9.0.1</div></div>
               <div class="sys-info-box">
                 <div class="sys-info-label">Status Licencji</div>
                 <div id="sys-info-license" class="sys-info-val" style="color: var(--zsa-gold);">Licencja Szkolna AT MANS w Łomży (Brak przypisanej klasy)</div>
@@ -2259,7 +2301,7 @@
             </div>
           </div>
 
-          <!-- MOJE URZĄDZENIA (v8.0 DEVICE LIMITS) -->
+          <!-- MOJE URZĄDZENIA (v9.0.1 DEVICE LIMITS) -->
           <div class="settings-section-card">
             <div class="settings-card-header-row">
               <h3 id="devices-section-title" class="zsa-section-title" style="margin-bottom: 0;">Moje Urządzenia (Limit 1 / 1)</h3>
@@ -2268,11 +2310,11 @@
                 <span>Zwiększ limit do 5 urządzeń</span>
               </button>
             </div>
-            <p class="settings-helper-text">Urządzenia przypisane do Twojego konta ZSA OS 8.0 (FREE: 1, Miesięczny: 2, Roczny: 3, ULTRA: 5).</p>
+            <p class="settings-helper-text">Urządzenia przypisane do Twojego konta ZSA OS (FREE: 1, Miesięczny: 2, Roczny: 3, MAX: 5, ULTRA: 10).</p>
             <div id="devices-list" class="devices-list"></div>
           </div>
 
-          <!-- KWARANTANNA ZSA (v8.0 DOWNLOAD SCANNER) -->
+          <!-- KWARANTANNA ZSA (v9.0.1 DOWNLOAD SCANNER) -->
           <div class="settings-section-card">
             <div class="settings-card-header-row">
               <h3 id="quarantine-section-title" class="zsa-section-title" style="margin-bottom: 0;">Kwarantanna ZSA (0 plików)</h3>
@@ -2304,7 +2346,7 @@
 
           <!-- GUARDIAN STATS SUMMARY -->
           <div class="settings-section-card">
-            <h3 class="zsa-section-title">Statystyki ZSA Guardian 8.0 &amp; Udostępnień</h3>
+            <h3 class="zsa-section-title">Statystyki ZSA Guardian &amp; Udostępnień</h3>
             <div class="guardian-stats-grid">
               <div class="gstat-box">
                 <span class="gstat-icon"><i data-icon="cpu" data-size="20"></i></span>
@@ -2381,7 +2423,7 @@
 
           <!-- TOGGLE SWITCHES & v8 SCHEDULERS -->
           <div class="settings-section-card">
-            <h3 class="zsa-section-title">Systemowe Przełączniki, Harmonogramy v8.0 i Ochrona</h3>
+            <h3 class="zsa-section-title">Ustawienia systemu i ochrona</h3>
             <div class="toggles-grid">
               <div class="toggle-row toggle-row-warning">
                 <div class="toggle-info">
@@ -2405,7 +2447,7 @@
                   <p>Wykonuje faktyczne polecenie ponownego uruchomienia komputera (shutdown /r)</p>
                   <span class="safety-info-badge is-warn">
                     <i data-icon="alert" data-size="12"></i>
-                    <span>Domyślnie aktywne w ZSA OS 8.0 — zapisuj pliki na bieżąco!</span>
+                    <span>Domyślnie aktywne w ZSA OS — zapisuj pliki na bieżąco!</span>
                   </span>
                 </div>
                 <label class="switch">
@@ -2438,7 +2480,7 @@
 
               <div class="toggle-row">
                 <div class="toggle-info">
-                  <h4>Okresowe Egzaminy Weryfikacyjne (v8.0)</h4>
+                  <h4>Egzaminy okresowe</h4>
                   <p>Losowe testy ze sprawdzianów w Terminarzu i przedmiotów szkolnych (INF.03 / INF.04)</p>
                   <div class="toggle-inline-input">
                     <span>Co ile minut (2–30):</span>
@@ -2503,8 +2545,8 @@
 
               <div class="toggle-row">
                 <div class="toggle-info">
-                  <h4>ZSA Guardian 8.0 (Monitor AI/Gier/Torrent)</h4>
-                  <p>Aktywne wykrywanie ChatGPT, gier non-ZSA oraz klientów Torrent (wyjątek: ULTRA)</p>
+                  <h4>ZSA Guardian (Monitor AI/Gier/Torrent)</h4>
+                  <p>W oknach ZSA skrót Win + G (Xbox Game Bar) jest zablokowany przy aktywnej ochronie. Menu awaryjne: Ctrl + Shift + Alt + W.</p>
                 </div>
                 <label class="switch">
                   <input id="toggle-guardian" type="checkbox" checked>
@@ -2526,7 +2568,7 @@
               <div class="toggle-row">
                 <div class="toggle-info">
                   <h4>Wymuś zamknięcie upartych gier (Kill Process)</h4>
-                  <p>Guardian 8.0 kończy proces gry lub Torrenta, jeśli nie reaguje na zwykłe zamknięcie</p>
+                  <p>Guardian kończy proces gry lub Torrenta, jeśli nie reaguje na zwykłe zamknięcie</p>
                 </div>
                 <label class="switch">
                   <input id="toggle-aggressive-kill" type="checkbox" checked>
@@ -2601,7 +2643,7 @@
               </div>
             </div>
 
-            <!-- INTEGRACJE SERWEROWE v8.0 (Billing Server & VirusTotal API) -->
+            <!-- INTEGRACJE SERWEROWE v9.0.1 (Billing Server & VirusTotal API) -->
             <div class="v8-api-config-grid">
               <div class="v8-api-field">
                 <label for="input-billing-server-url" class="tags-label">Adres serwera ZSA Billing / Multiplayer Trolls (Cloudflare Worker URL)</label>
@@ -2622,7 +2664,7 @@
 
           <!-- GUARDIAN BLOCKED LISTS -->
           <div class="settings-section-card">
-            <h3 class="zsa-section-title">Reguły ZSA Guardian 8.0 (Słowa Kluczowe, Gry i Torrenty)</h3>
+            <h3 class="zsa-section-title">Reguły ZSA Guardian (Słowa Kluczowe, Gry i Torrenty)</h3>
             <div class="tags-manager-box">
               <label class="tags-label">Zablokowane słowa kluczowe AI w przeglądarkach</label>
               <div id="chips-ai-container" class="chips-container"></div>
@@ -2660,10 +2702,10 @@
             </div>
           </div>
 
-          <!-- PANEL TESTOWY / DEMO v8.0 -->
+          <!-- PANEL TESTOWY / DEMO v9.0.1 -->
           <div class="settings-section-card">
-            <h3 class="zsa-section-title">Panel Demonstracyjny i Testowy ZSA OS 8.0</h3>
-            <p class="settings-helper-text">Wywołaj natychmiastowe procedury i okna systemowe ZSA OS 8.0 do testów:</p>
+            <h3 class="zsa-section-title">Panel Demonstracyjny i Testowy ZSA OS</h3>
+            <p class="settings-helper-text">Wywołaj natychmiastowe procedury i okna systemowe ZSA OS do testów:</p>
             <div class="demo-buttons-grid">
               <button id="demo-coinflip" class="zsa-btn zsa-btn-danger zsa-btn-sm"><i data-icon="coins" data-size="14"></i> Rzuć monetą restartu (33.3%)</button>
               <button id="demo-open-browser" class="zsa-btn zsa-btn-primary zsa-btn-sm"><i data-icon="globe" data-size="14"></i> Otwórz Przeglądarkę ZSA Net</button>
@@ -2689,10 +2731,10 @@
           <div class="settings-section-card uninstall-info-card">
             <div class="uninstall-info-head">
               <span class="uninstall-info-icon"><i data-icon="shield" data-size="18"></i></span>
-              <h3>Informacja o Deinstalacji ZSA OS 8.0</h3>
+              <h3>Informacja o Deinstalacji ZSA OS</h3>
             </div>
             <p class="uninstall-info-desc">
-              Aby całkowicie odinstalować ZSA OS 8.0 i przywrócić Windows, uruchom plik <code>ZSA_OS_Uninstaller.exe</code> (lub użyj trybu Windows dostępnego w ZSA ULTRA).
+              Aby całkowicie odinstalować ZSA OS i przywrócić Windows, uruchom plik <code>ZSA_OS_Uninstaller.exe</code> (lub użyj trybu Windows dostępnego w ZSA ULTRA).
             </p>
           </div>
         </section>
@@ -2756,7 +2798,7 @@
             <p>Wklej klucz licencyjny otrzymany po płatności Stripe (format <code>ZSA8-PLAN-DATA-KOD-PODPIS</code>) lub klucz demonstracyjny (np. <code>ZSA8-DEMO-ULTRA-Y</code>, <code>ZSA8-DEMO-ULTRA-M</code>).</p>
           </div>
           <label class="leg-form-field">
-            <span>Klucz Licencyjny ZSA OS 8.0</span>
+            <span>Klucz Licencyjny ZSA OS</span>
             <input id="pay-license-input" type="text" class="leg-input pay-mono-input" placeholder="ZSA8-DEMO-ULTRA-Y" autocomplete="off" spellcheck="false">
           </label>
           <button id="btn-pay-license-activate" type="button" class="zsa-btn zsa-btn-primary pay-full-btn">
@@ -2800,6 +2842,7 @@
   <script src="../shared/zsa-bridge.js"></script>
   <script src="../shared/zsa-icons.js"></script>
   <!-- GAMES CONTROLLERS -->
+  <script src="games/menu.js"></script>
   <script src="games/runner.js"></script>
   <script src="games/bugblaster.js"></script>
   <script src="games/flappy.js"></script>

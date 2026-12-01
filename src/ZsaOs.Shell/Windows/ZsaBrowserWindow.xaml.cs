@@ -34,6 +34,7 @@ public partial class ZsaBrowserWindow : Window
         Action? onEmergencyExit = null)
     {
         InitializeComponent();
+        ZsaOs.Indeks.WindowMotion.Attach(this);
 
         _getSnapshot = getSnapshot;
         _onOpenApp = onOpenApp;
@@ -59,7 +60,7 @@ public partial class ZsaBrowserWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         Closed += OnClosed;
-        StateChanged += OnStateChanged;
+
         PreviewKeyDown += OnPreviewKeyDown;
     }
 
@@ -103,8 +104,8 @@ public partial class ZsaBrowserWindow : Window
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 8.0.", ex);
-            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 8.0.");
+            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.0.1.", ex);
+            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.0.1.");
         }
     }
 
@@ -131,14 +132,15 @@ public partial class ZsaBrowserWindow : Window
             snapshot.IsPremium,
             hasAiPass,
             hasGamesPass,
-            snapshot.IsUltra);
+            snapshot.IsUltra,
+            snapshot.IsMax);
 
         if (match is not null)
         {
             e.Cancel = true;
             string reasonPl = match.ViolationType switch
             {
-                "TORRENT" => "ZSA Guardian zablokował stronę Torrent (zwolnienie tylko w ZSA ULTRA)!",
+                "TORRENT" => "ZSA Guardian zablokował stronę Torrent (zwolnienie w ZSA MAX / ULTRA)!",
                 "AI" => $"ZSA Guardian zablokował serwis AI ({match.TargetName})!",
                 "GAME_SITE" or "GAME" => $"ZSA Guardian zablokował stronę z grami ({match.TargetName})!",
                 _ => $"ZSA Guardian zablokował stronę ({match.TargetName})!"
@@ -231,13 +233,21 @@ public partial class ZsaBrowserWindow : Window
     private void ApplySnapshotChrome(ZsaStateSnapshot snapshot)
     {
         bool isPremium = snapshot.IsPremium;
+        bool isMax = snapshot.IsMax;
         bool isUltra = snapshot.IsUltra;
 
         FreeAdBanner.Visibility = isPremium ? Visibility.Collapsed : Visibility.Visible;
 
         if (isUltra)
         {
-            TierBadgeText.Text = "ZSA ULTRA • 10 GBPS • ZERO REKLAM";
+            TierBadgeText.Text = "ZSA ULTRA • ALL-IN-ONE • ZERO REKLAM";
+            TierBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(253, 224, 71));
+            TierBadge.Background = new SolidColorBrush(Color.FromArgb(46, 250, 204, 21));
+            TierBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(234, 179, 8));
+        }
+        else if (isMax)
+        {
+            TierBadgeText.Text = "ZSA MAX • IMMUNITET • ZERO REKLAM";
             TierBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(253, 224, 71));
             TierBadge.Background = new SolidColorBrush(Color.FromArgb(46, 250, 204, 21));
             TierBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(234, 179, 8));
@@ -266,6 +276,8 @@ public partial class ZsaBrowserWindow : Window
         WebViewHostHelper.PostMessage(BrowserWebView, "browser_init", new
         {
             isPremium = snapshot.IsPremium,
+            isMax = snapshot.IsMax,
+            isMaxOrUltra = snapshot.IsMaxOrUltra,
             isUltra = snapshot.IsUltra,
             planId = snapshot.Subscription?.PlanId ?? "free",
             slots = new object[]
@@ -425,14 +437,6 @@ public partial class ZsaBrowserWindow : Window
     {
         _allowClose = true;
         Close();
-    }
-
-    private void OnStateChanged(object? sender, EventArgs e)
-    {
-        if (FindResource(WindowState == WindowState.Maximized ? "IconRestore" : "IconMaximize") is Geometry geo)
-        {
-            MaximizeIconPath.Data = geo;
-        }
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

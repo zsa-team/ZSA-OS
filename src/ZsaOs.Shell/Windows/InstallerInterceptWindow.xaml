@@ -10,8 +10,8 @@
         ResizeMode="NoResize"
         Topmost="True"
         ShowInTaskbar="False"
-        Background="#070E25">
-    <Border BorderBrush="#FA771D" BorderThickness="2" Background="#070E25">
+        Background="{DynamicResource IndeksPaper}">
+    <Border BorderBrush="{DynamicResource IndeksBlue}" BorderThickness="2" Background="{DynamicResource IndeksPaper}">
         <wv2:WebView2 x:Name="WebView" />
     </Border>
 </Window>

@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — Przeglądarka ZSA Net 8.0 Start Portal (browser.js)
+ * ZSA OS 9.0.1 — Przeglądarka ZSA Net 9.0.1 Start Portal (browser.js)
  * DuckDuckGo/Google search, quick bookmarks, Free-tier ad slots + promo ZSA2026,
  * auto-switches to ad-free VIP TURBO layout when state.isPremium === true.
  */
@@ -17,14 +17,14 @@
   const DEFAULT_SPONSORS = [
     {
       badge: 'OFERTA ROCZNA -40%',
-      heading: 'ZSA Premium 8.0 — Koniec z 56 kbps!',
+      heading: 'ZSA Premium 9.0.1 — Koniec z 56 kbps!',
       body: 'Wyłącz reklamy w ZSA Net, przyspiesz otwieranie plików bez SpeedThrottle i usuń trolling w egzaminach INF.03/INF.04.',
       meta: 'KOD RABATOWY: ZSA2026 (-20%)',
       ctaText: 'Kup Premium (-40%)',
       ctaTarget: 'market'
     },
     {
-      badge: 'NOWOŚĆ ZSA OS 8.0',
+      badge: 'ZSA OS',
       heading: 'Centrum Trollingu + 20 Memów',
       body: 'Wyślij znajomemu tryb 1 FPS, Mega-Węża albo Piekielny Plan Lekcji (20 lekcji dziennie). ZSA ULTRA daje pełny immunitet!',
       meta: 'PAKIETY OD 100 ZSA COINS',
@@ -41,7 +41,7 @@
       app: 'market'
     },
     {
-      title: 'Centrum Trollingu 8.0',
+      title: 'Centrum Trollingu 9.0.1',
       desc: '12 trybów trollingu + 20 autorskich memów ZSA.',
       icon: 'flame',
       app: 'trolling'
@@ -175,9 +175,9 @@
 
   function renderSponsorCardHtml(slot) {
     const badge = slot.badge || 'SPONSOR ZSA';
-    const heading = slot.heading || slot.title || 'ZSA Premium 8.0';
+    const heading = slot.heading || slot.title || 'ZSA Premium 9.0.1';
     const body = slot.body || slot.text || 'Aktywuj ZSA Premium i korzystaj bez reklam.';
-    const meta = slot.meta || (slot.promoCode ? `KOD: ${slot.promoCode}` : 'ZSA OS 8.0 • AT MANS');
+    const meta = slot.meta || (slot.promoCode ? `KOD: ${slot.promoCode}` : 'AT MANS');
     const ctaText = slot.ctaText || 'Sprawdź ofertę';
     const ctaTarget = slot.ctaTarget || 'market';
 
@@ -224,8 +224,8 @@
 
     if (dom.tierPillText) {
       dom.tierPillText.textContent = state.isPremium
-        ? 'VIP TURBO • 10 GBPS • ZERO REKLAM'
-        : 'PLAN FREE • 56 KBPS • REKLAMY AKTYWNE';
+        ? 'Tryb Turbo'
+        : '56 kb/s';
     }
   }
 

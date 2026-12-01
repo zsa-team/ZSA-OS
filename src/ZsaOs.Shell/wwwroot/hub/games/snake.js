@@ -1,5 +1,5 @@
 /**
- * ZSA OS 8.0 — ZSA LAN Snake RJ-45
+ * ZSA OS 9.0.1 — ZSA LAN Snake RJ-45
  * Classic snake styled as routing an orange Cat 6A Ethernet cable across a server rack grid.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time stepping, ready state (no instant death), mouse click restart, zero emojis.
@@ -209,97 +209,28 @@
     drawHUD();
 
     if (gameState === 'ready') {
-      drawOverlay(
-        'LAN SNAKE RJ-45',
+      window.ZsaGameMenu.draw(ctx,
+        'LAN Snake RJ-45',
         'Poprowadź skrętkę Cat 6A przez szafę serwerową. Steruj WASD lub Strzałkami.',
-        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ',
-        '#f97316'
+        'Gotowy do gry — Kliknij lub naciśnij SPACJĘ'
       );
     } else if (gameState === 'paused') {
-      drawOverlay(
-        'PAUZA',
+      window.ZsaGameMenu.draw(ctx,
+        'Pauza',
         'Montaż okablowania został wstrzymany.',
-        'WZNÓW (Spacja / Klik)',
-        '#38bdf8'
+        'Wznów · spacja lub kliknięcie'
       );
     } else if (gameState === 'gameover') {
       drawGameOverOverlay();
     }
   }
 
-  function drawOverlay(title, subtitle, buttonLabel, accent) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.84)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 240, canvas.height / 2 - 96, 480, 192, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = accent;
-    ctx.font = '800 24px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 42);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 13px "Segoe UI", sans-serif';
-    ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 - 8);
-
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 185, canvas.height / 2 + 22, 370, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#090c13';
-    ctx.font = '800 14px "Segoe UI", sans-serif';
-    ctx.fillText(buttonLabel, canvas.width / 2, canvas.height / 2 + 49);
-    ctx.restore();
-  }
-
   function drawGameOverOverlay() {
-    ctx.save();
-    ctx.fillStyle = 'rgba(9, 12, 19, 0.88)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0e131e';
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 230, 96, 460, 294, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '800 26px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ZWARCIE W RACKU', canvas.width / 2, 144);
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '500 14px "Segoe UI", sans-serif';
-    ctx.fillText('Kabel Ethernet uległ załamaniu lub uderzył w obudowę.', canvas.width / 2, 176);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 16px "Segoe UI", sans-serif';
-    ctx.fillText(`Zamontowano: ${cableLengthMeters} m kabla   •   ${mbps} Mbps`, canvas.width / 2, 214);
-    ctx.fillText(`Wynik: ${score} pkt   •   Rekord: ${highScore}`, canvas.width / 2, 242);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = '800 19px "Segoe UI", sans-serif';
-    ctx.fillText(`+${lastCoinsEarned} ZSA Coins za okablowanie serwera`, canvas.width / 2, 282);
-
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.roundRect(canvas.width / 2 - 150, 314, 300, 44, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 15px "Segoe UI", sans-serif';
-    ctx.fillText('ROZPOCZNIJ MONTAŻ (Spacja / Klik)', canvas.width / 2, 341);
-    ctx.restore();
+    window.ZsaGameMenu.draw(ctx, 'Zwarcie w szafie',
+      'Kabel Ethernet uległ załamaniu lub uderzył w obudowę.', 'ROZPOCZNIJ MONTAŻ (Spacja / Klik)',
+      [`Zamontowano: ${cableLengthMeters} m kabla   •   ${mbps} Mbps`,
+       `Wynik: ${score} pkt   •   Rekord: ${highScore}`,
+       `+${lastCoinsEarned} ZSA Coins za okablowanie serwera`]);
   }
 
   function drawFood() {

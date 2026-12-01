@@ -17,7 +17,7 @@
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksMuted}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Cursor" Value="Hand" />
@@ -29,17 +29,17 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
+                                CornerRadius="0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1B253A" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2D3C59" />
-                                <Setter Property="Foreground" Value="#F8FAFC" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#24314D" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -48,9 +48,9 @@
         </Style>
 
         <Style x:Key="QuickChipButton" TargetType="Button">
-            <Setter Property="Background" Value="#121A2B" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
-            <Setter Property="BorderBrush" Value="#26334D" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="9,4" />
             <Setter Property="Margin" Value="0,0,5,5" />
@@ -64,18 +64,18 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="11"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1C2740" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#263354" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -84,10 +84,10 @@
         </Style>
 
         <Style x:Key="DarkTextBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#0A0F1A" />
-            <Setter Property="Foreground" Value="#F1F5F9" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="CaretBrush" Value="#F97316" />
-            <Setter Property="BorderBrush" Value="#25324B" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="FontSize" Value="11.5" />
@@ -98,13 +98,13 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -113,10 +113,10 @@
         </Style>
 
         <Style x:Key="DarkPasswordBox" TargetType="PasswordBox">
-            <Setter Property="Background" Value="#0A0F1A" />
-            <Setter Property="Foreground" Value="#F1F5F9" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="CaretBrush" Value="#F97316" />
-            <Setter Property="BorderBrush" Value="#25324B" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="FontSize" Value="11.5" />
@@ -127,13 +127,13 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -142,25 +142,25 @@
         </Style>
 
         <Style x:Key="DarkComboItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="#0E1422" />
-            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="Padding" Value="9,6" />
             <Setter Property="FontSize" Value="11.2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5" Margin="2">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="0" Margin="2">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1E2942" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#283552" />
-                                <Setter Property="Foreground" Value="#FDBA74" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksBlue}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -169,9 +169,9 @@
         </Style>
 
         <Style x:Key="DarkComboBox" TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#F1F5F9" />
-            <Setter Property="Background" Value="#0A0F1A" />
-            <Setter Property="BorderBrush" Value="#25324B" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="11.2" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboItemStyle}" />
@@ -187,10 +187,10 @@
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border x:Name="Bd"
-                                                Background="#0A0F1A"
-                                                BorderBrush="#25324B"
+                                                Background="{DynamicResource IndeksPaper}"
+                                                BorderBrush="{DynamicResource IndeksRule}"
                                                 BorderThickness="1"
-                                                CornerRadius="7"
+                                                CornerRadius="0"
                                                 Padding="9,5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -209,7 +209,7 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -230,10 +230,10 @@
                                    AllowsTransparency="True"
                                    Focusable="False"
                                    PopupAnimation="Fade">
-                                <Border Background="#0E1422"
-                                        BorderBrush="#2D3C59"
+                                <Border Background="{DynamicResource IndeksPaper}"
+                                        BorderBrush="{DynamicResource IndeksRule}"
                                         BorderThickness="1"
-                                        CornerRadius="8"
+                                        CornerRadius="0"
                                         Padding="2"
                                         Margin="0,3,0,0"
                                         MinWidth="{TemplateBinding ActualWidth}">
@@ -252,8 +252,8 @@
         </Style>
 
         <Style x:Key="AccentActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#F97316" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource IndeksTint}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="FontSize" Value="11.2" />
@@ -264,16 +264,16 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="7"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FB923C" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#EA580C" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
@@ -303,8 +303,8 @@
                   PreviewMouseLeftButtonUp="OnDragTargetMouseUp">
                 <Border Width="52"
                         Height="52"
-                        CornerRadius="26"
-                        BorderBrush="#F97316"
+                        CornerRadius="0"
+                        BorderBrush="{DynamicResource IndeksBlue}"
                         BorderThickness="2"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
@@ -359,16 +359,16 @@
 
             <Border x:Name="OrbTimerBadge"
                     Visibility="Collapsed"
-                    Background="#F00B0F19"
-                    BorderBrush="#F97316"
+                    Background="{DynamicResource IndeksPaper}"
+                    BorderBrush="{DynamicResource IndeksBlue}"
                     BorderThickness="1"
-                    CornerRadius="8"
+                    CornerRadius="0"
                     Padding="7,2"
                     HorizontalAlignment="Center"
                     Margin="0,2,0,0">
                 <TextBlock x:Name="TxtOrbTimer"
                            Text="05:00"
-                           Foreground="#FDBA74"
+                           Foreground="{DynamicResource IndeksBlue}"
                            FontSize="10"
                            FontWeight="Bold"
                            Typography.NumeralAlignment="Tabular" />
@@ -390,10 +390,10 @@
                     Grid.Row="0"
                     Width="340"
                     Visibility="Collapsed"
-                    Background="#F60B0F19"
-                    BorderBrush="#27344D"
+                    Background="{DynamicResource IndeksPaper}"
+                    BorderBrush="{DynamicResource IndeksRule}"
                     BorderThickness="1"
-                    CornerRadius="14"
+                    CornerRadius="0"
                     Margin="0,0,0,8">
                 <Border.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="4" Opacity="0.7" />
@@ -411,10 +411,10 @@
 
                     <!-- Drawer Header -->
                     <Border Grid.Row="0"
-                            Background="#101624"
-                            BorderBrush="#222D42"
+                            Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
                             BorderThickness="0,0,0,1"
-                            CornerRadius="13,13,0,0"
+                            CornerRadius="0"
                             Padding="11,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -423,7 +423,7 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="22" Height="22" CornerRadius="6" Background="#1A2438" BorderBrush="#F97316" BorderThickness="1" Margin="0,0,8,0">
+                                <Border Width="22" Height="22" CornerRadius="0" Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksBlue}" BorderThickness="1" Margin="0,0,8,0">
                                     <Path Data="{StaticResource IconBot}"
                                           Stroke="#F97316"
                                           StrokeThickness="1.7"
@@ -434,21 +434,21 @@
                                           Stretch="Uniform" />
                                 </Border>
                                 <TextBlock Text="Pan ZSA • Asystent AI"
-                                           Foreground="#F8FAFC"
+                                           Foreground="{DynamicResource IndeksInk}"
                                            FontSize="12.2"
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center" />
                                 <Border x:Name="ProviderModePill"
-                                        Background="#1A2438"
-                                        BorderBrush="#2E3D59"
+                                        Background="{DynamicResource IndeksSheet}"
+                                        BorderBrush="{DynamicResource IndeksRule}"
                                         BorderThickness="1"
-                                        CornerRadius="9"
+                                        CornerRadius="0"
                                         Padding="7,2"
                                         Margin="8,0,0,0"
                                         VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtProviderMode"
                                                Text="Offline"
-                                               Foreground="#FDBA74"
+                                               Foreground="{DynamicResource IndeksBlue}"
                                                FontSize="9.8"
                                                FontWeight="Bold" />
                                 </Border>
@@ -494,18 +494,18 @@
                     <Border x:Name="SettingsDrawerPanel"
                             Grid.Row="1"
                             Visibility="Collapsed"
-                            Background="#0E1422"
-                            BorderBrush="#222D42"
+                            Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
                             BorderThickness="0,0,0,1"
                             Padding="12,10">
                         <StackPanel>
                             <TextBlock Text="USTAWIENIA DARMOWEGO AI"
-                                       Foreground="#F97316"
+                                       Foreground="{DynamicResource IndeksBlue}"
                                        FontSize="10"
                                        FontWeight="Bold"
                                        Margin="0,0,0,7" />
 
-                            <TextBlock Text="Dostawca modelu" Foreground="#94A3B8" FontSize="10.5" Margin="0,0,0,3" />
+                            <TextBlock Text="Dostawca modelu" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" Margin="0,0,0,3" />
                             <ComboBox x:Name="CmbAiProvider"
                                       Style="{StaticResource DarkComboBox}"
                                       SelectionChanged="OnProviderSelectionChanged"
@@ -518,17 +518,17 @@
                             </ComboBox>
 
                             <StackPanel x:Name="ModelFieldGroup" Margin="0,0,0,7">
-                                <TextBlock Text="Model AI" Foreground="#94A3B8" FontSize="10.5" Margin="0,0,0,3" />
+                                <TextBlock Text="Model AI" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" Margin="0,0,0,3" />
                                 <TextBox x:Name="TxtAiModel" Style="{StaticResource DarkTextBox}" />
                             </StackPanel>
 
                             <StackPanel x:Name="ApiKeyFieldGroup" Margin="0,0,0,7">
-                                <TextBlock Text="Klucz API (zapisywany wyłącznie lokalnie)" Foreground="#94A3B8" FontSize="10.5" Margin="0,0,0,3" />
+                                <TextBlock Text="Klucz API (zapisywany wyłącznie lokalnie)" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" Margin="0,0,0,3" />
                                 <PasswordBox x:Name="PwdApiKey" Style="{StaticResource DarkPasswordBox}" />
                             </StackPanel>
 
                             <StackPanel x:Name="EndpointFieldGroup" Visibility="Collapsed" Margin="0,0,0,7">
-                                <TextBlock Text="Adres serwera Ollama" Foreground="#94A3B8" FontSize="10.5" Margin="0,0,0,3" />
+                                <TextBlock Text="Adres serwera Ollama" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" Margin="0,0,0,3" />
                                 <TextBox x:Name="TxtCustomEndpoint" Style="{StaticResource DarkTextBox}" Text="http://localhost:11434" />
                             </StackPanel>
 
@@ -540,7 +540,7 @@
                                 <TextBlock x:Name="TxtSettingsStatus"
                                            Grid.Column="0"
                                            Text="Gotowy do zapisu."
-                                           Foreground="#94A3B8"
+                                           Foreground="{DynamicResource IndeksMuted}"
                                            FontSize="10.2"
                                            TextWrapping="Wrap"
                                            VerticalAlignment="Center"
@@ -555,14 +555,14 @@
                     </Border>
 
                     <!-- Quick-Action Chips -->
-                    <Border Grid.Row="2" Padding="10,8,10,3" BorderBrush="#1A2336" BorderThickness="0,0,0,1">
+                    <Border Grid.Row="2" Padding="10,8,10,3" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="0,0,0,1">
                         <WrapPanel>
                             <Button Style="{StaticResource QuickChipButton}" Content="Jaka lekcja?" Tag="Jaka lekcja?" Click="OnQuickChipClick" />
                             <Button Style="{StaticResource QuickChipButton}" Content="Otwórz Notatnik" Tag="Otwórz Notatnik" Click="OnQuickChipClick" />
                             <Button Style="{StaticResource QuickChipButton}" Content="Zrzut ekranu" Tag="Zrzut ekranu" Click="OnQuickChipClick" />
                             <Button Style="{StaticResource QuickChipButton}" Content="Stan PC" Tag="Stan PC" Click="OnQuickChipClick" />
                             <Button Style="{StaticResource QuickChipButton}" Content="Otwórz mZSA" Tag="Otwórz mZSA" Click="OnQuickChipClick" />
-                            <Button Style="{StaticResource QuickChipButton}" Content="Plan 3B" Tag="Plan 3B" Click="OnQuickChipClick" />
+                            <Button Style="{StaticResource QuickChipButton}" Content="Plan lekcji" Tag="Plan lekcji" Click="OnQuickChipClick" />
                         </WrapPanel>
                     </Border>
 
@@ -570,10 +570,10 @@
                     <Border x:Name="LiveActionCard"
                             Grid.Row="3"
                             Visibility="Collapsed"
-                            Background="#121B2E"
-                            BorderBrush="#F97316"
+                            Background="{DynamicResource IndeksSheet}"
+                            BorderBrush="{DynamicResource IndeksBlue}"
                             BorderThickness="1"
-                            CornerRadius="9"
+                            CornerRadius="0"
                             Padding="10,8"
                             Margin="10,8,10,2">
                         <StackPanel>
@@ -581,7 +581,7 @@
                                 <Ellipse x:Name="LiveCardDot" Width="7" Height="7" Fill="#F97316" VerticalAlignment="Center" Margin="0,0,6,0" />
                                 <TextBlock x:Name="TxtLiveCardHeader"
                                            Text="DZIAŁANIA NA PC • NA ŻYWO"
-                                           Foreground="#FDBA74"
+                                           Foreground="{DynamicResource IndeksBlue}"
                                            FontSize="9.8"
                                            FontWeight="Bold" />
                             </StackPanel>
@@ -632,11 +632,11 @@
                                             HorizontalAlignment="{Binding Alignment}">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Text}"
-                                                       Foreground="#F1F5F9"
+                                                       Foreground="{DynamicResource IndeksInk}"
                                                        FontSize="11.5"
                                                        TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Meta}"
-                                                       Foreground="#7C8EA8"
+                                                       Foreground="{DynamicResource IndeksMuted}"
                                                        FontSize="9.2"
                                                        HorizontalAlignment="Right"
                                                        Margin="0,3,0,0" />
@@ -649,10 +649,10 @@
 
                     <!-- Input Bar -->
                     <Border Grid.Row="5"
-                            Background="#0E1422"
-                            BorderBrush="#222D42"
+                            Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
                             BorderThickness="0,1,0,0"
-                            CornerRadius="0,0,13,13"
+                            CornerRadius="0"
                             Padding="9,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -661,22 +661,22 @@
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0"
-                                    Background="#090D16"
-                                    BorderBrush="#25324B"
+                                    Background="{DynamicResource IndeksPaper}"
+                                    BorderBrush="{DynamicResource IndeksRule}"
                                     BorderThickness="1"
-                                    CornerRadius="9"
+                                    CornerRadius="0"
                                     Padding="9,5"
                                     Margin="0,0,7,0">
                                 <Grid>
                                     <TextBlock x:Name="TxtInputPlaceholder"
                                                Text="Napisz polecenie lub pytanie..."
-                                               Foreground="#64748B"
+                                               Foreground="{DynamicResource IndeksMuted}"
                                                FontSize="11.4"
                                                IsHitTestVisible="False"
                                                VerticalAlignment="Center" />
                                     <TextBox x:Name="TxtChatInput"
                                              Background="Transparent"
-                                             Foreground="#F8FAFC"
+                                             Foreground="{DynamicResource IndeksInk}"
                                              CaretBrush="#F97316"
                                              BorderThickness="0"
                                              FontSize="11.4"
@@ -717,10 +717,10 @@
                 <!-- Floating Live Action / Speech Status Pill right above Pan ZSA's head -->
                 <Border x:Name="FloatingSpeechPill"
                         Visibility="Collapsed"
-                        Background="#F40B0F19"
-                        BorderBrush="#F97316"
+                        Background="{DynamicResource IndeksPaper}"
+                        BorderBrush="{DynamicResource IndeksBlue}"
                         BorderThickness="1"
-                        CornerRadius="11"
+                        CornerRadius="0"
                         Padding="10,7"
                         MaxWidth="248"
                         Margin="0,0,0,5"
@@ -746,7 +746,7 @@
                         <TextBlock x:Name="TxtSpeechPill"
                                    Grid.Column="1"
                                    Text="Cześć! Kliknij mnie, aby otworzyć czat."
-                                   Foreground="#F1F5F9"
+                                   Foreground="{DynamicResource IndeksInk}"
                                    FontSize="11.2"
                                    TextWrapping="Wrap" />
 
@@ -766,10 +766,10 @@
                 <!-- Active Timer Badge (visible while timer counts down) -->
                 <Border x:Name="ActiveTimerPill"
                         Visibility="Collapsed"
-                        Background="#F20D1424"
-                        BorderBrush="#F97316"
+                        Background="{DynamicResource IndeksPaper}"
+                        BorderBrush="{DynamicResource IndeksBlue}"
                         BorderThickness="1"
-                        CornerRadius="9"
+                        CornerRadius="0"
                         Padding="8,3"
                         HorizontalAlignment="Center"
                         Margin="0,0,0,3">
@@ -777,7 +777,7 @@
                         <Path Data="{StaticResource IconClock}" Stroke="#F97316" StrokeThickness="1.7" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0" />
                         <TextBlock x:Name="TxtActiveTimer"
                                    Text="05:00"
-                                   Foreground="#FDBA74"
+                                   Foreground="{DynamicResource IndeksBlue}"
                                    FontSize="10.8"
                                    FontWeight="Bold"
                                    Typography.NumeralAlignment="Tabular" />
@@ -811,12 +811,12 @@
                             Click="OnCollapseToOrbClick">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="#E6101624" BorderBrush="#2D3C59" BorderThickness="1" CornerRadius="11">
+                                <Border x:Name="Bd" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0">
                                     <Path Data="{StaticResource IconMinimize}" Stroke="#CBD5E1" StrokeThickness="1.8" Width="9" Height="9" Stretch="Uniform" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -882,9 +882,9 @@
                                     Canvas.Top="64"
                                     Width="15"
                                     Height="19"
-                                    CornerRadius="7.5"
-                                    Background="#182235"
-                                    BorderBrush="#F97316"
+                                    CornerRadius="0"
+                                    Background="{DynamicResource IndeksSheet}"
+                                    BorderBrush="{DynamicResource IndeksBlue}"
                                     BorderThickness="1.5"
                                     RenderTransformOrigin="0.8,0.3">
                                 <Border.RenderTransform>
@@ -900,9 +900,9 @@
                                     Canvas.Top="64"
                                     Width="15"
                                     Height="19"
-                                    CornerRadius="7.5"
-                                    Background="#182235"
-                                    BorderBrush="#F97316"
+                                    CornerRadius="0"
+                                    Background="{DynamicResource IndeksSheet}"
+                                    BorderBrush="{DynamicResource IndeksBlue}"
                                     BorderThickness="1.5"
                                     RenderTransformOrigin="0.2,0.3">
                                 <Border.RenderTransform>
@@ -918,8 +918,8 @@
                             <Ellipse Canvas.Left="66" Canvas.Top="103" Width="18" Height="10" Fill="#162033" Stroke="#F97316" StrokeThickness="1.4" />
 
                             <!-- Side Orange Ear-Pods -->
-                            <Border Canvas.Left="13" Canvas.Top="44" Width="11" Height="26" CornerRadius="5.5" Background="#F97316" BorderBrush="#FDBA74" BorderThickness="1" />
-                            <Border Canvas.Left="96" Canvas.Top="44" Width="11" Height="26" CornerRadius="5.5" Background="#F97316" BorderBrush="#FDBA74" BorderThickness="1" />
+                            <Border Canvas.Left="13" Canvas.Top="44" Width="11" Height="26" CornerRadius="0" Background="{DynamicResource IndeksTint}" BorderBrush="{DynamicResource IndeksBlue}" BorderThickness="1" />
+                            <Border Canvas.Left="96" Canvas.Top="44" Width="11" Height="26" CornerRadius="0" Background="{DynamicResource IndeksTint}" BorderBrush="{DynamicResource IndeksBlue}" BorderThickness="1" />
 
                             <!-- Sleek Rounded Dark-Obsidian & Warm-Orange Body -->
                             <Border x:Name="BotBodyShell"
@@ -927,8 +927,8 @@
                                     Canvas.Top="25"
                                     Width="82"
                                     Height="83"
-                                    CornerRadius="30,30,26,26"
-                                    BorderBrush="#364766"
+                                    CornerRadius="0"
+                                    BorderBrush="{DynamicResource IndeksRule}"
                                     BorderThickness="1.6">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0.2,0" EndPoint="0.8,1">
@@ -947,18 +947,18 @@
                                             HorizontalAlignment="Center"
                                             Width="48"
                                             Height="8"
-                                            CornerRadius="4"
+                                            CornerRadius="0"
                                             Margin="0,4,0,0"
-                                            Background="#22FFFFFF" />
+                                            Background="#22E6EAF7" />
 
                                     <!-- Glossy Screen Face Visor -->
                                     <Border Width="66"
                                             Height="48"
-                                            CornerRadius="19"
+                                            CornerRadius="0"
                                             VerticalAlignment="Top"
                                             Margin="0,12,0,0"
-                                            Background="#060A13"
-                                            BorderBrush="#25344E"
+                                            Background="{DynamicResource IndeksPaper}"
+                                            BorderBrush="{DynamicResource IndeksRule}"
                                             BorderThickness="1.4">
                                         <Canvas Width="63" Height="45" ClipToBounds="True">
                                             <!-- Glossy Diagonal Visor Highlight -->
@@ -1084,13 +1084,13 @@
                                     <Border VerticalAlignment="Bottom"
                                             HorizontalAlignment="Center"
                                             Margin="0,0,0,6"
-                                            Background="#1A2438"
-                                            BorderBrush="#F97316"
+                                            Background="{DynamicResource IndeksSheet}"
+                                            BorderBrush="{DynamicResource IndeksBlue}"
                                             BorderThickness="1"
-                                            CornerRadius="6"
+                                            CornerRadius="0"
                                             Padding="7,1">
                                         <TextBlock Text="ZSA"
-                                                   Foreground="#FDBA74"
+                                                   Foreground="{DynamicResource IndeksBlue}"
                                                    FontSize="8.5"
                                                    FontWeight="Bold" />
                                     </Border>

@@ -6,11 +6,11 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.0:
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.0.1:
 /// 1) Secret Admin Chord: hold Ctrl + Shift + Alt + W and press 6, 7, 6, 7 in sequence
 ///    (top-row D6/D7 or NumPad6/NumPad7, 2.5s step timeout) -> opens AdminPanelWindow.
-/// 2) Reversible Kiosk Keyboard Guard (active ONLY when !IsUltra &amp;&amp; !IsAdminSessionActive):
-///    blocks LWin, RWin, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X, and intercepts Ctrl+Shift+Esc
+/// 2) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
+///    blocks LWin, RWin, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X/G, and intercepts Ctrl+Shift+Esc
 ///    to open ZSA's safe Custom Task Manager.
 /// NEVER modifies Task Manager registry policies and ALWAYS cleanly unhooks on Dispose().
 /// </summary>
@@ -37,6 +37,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
 
     private const int VK_D = 0x44;
     private const int VK_E = 0x45;
+    private const int VK_G = 0x47;
     private const int VK_R = 0x52;
     private const int VK_W = 0x57;
     private const int VK_X = 0x58;
@@ -178,7 +179,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                         return (IntPtr)1;
                     }
 
-                    // 2. Reversible Kiosk Keyboard Guard (active ONLY when !IsUltra && !IsAdminSessionActive)
+                    // 2. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
                     if (ShouldBlockKioskKey(vk, isKeyDown, isKeyUp, kb.flags))
                     {
                         return (IntPtr)1;
@@ -317,7 +318,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             return false;
         }
 
-        // Block LWin and RWin completely (also prevents Win+R, Win+D, Win+E, Win+X, Start Menu)
+        // Block LWin and RWin completely (also prevents Win+R, Win+D, Win+E, Win+X, Win+G, Start Menu)
         if (vk == VK_LWIN)
         {
             _lWinDown = isKeyDown;
@@ -330,9 +331,9 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             return true;
         }
 
-        // Defensive check: block Win+R / Win+D / Win+E / Win+X if Win key state leaked through
+        // Defensive check: block Win+R / Win+D / Win+E / Win+X / Win+G if Win key state leaked through
         if (isKeyDown && (_lWinDown || _rWinDown || IsKeyPressedAsync(VK_LWIN) || IsKeyPressedAsync(VK_RWIN)) &&
-            vk is VK_R or VK_D or VK_E or VK_X)
+            vk is VK_R or VK_D or VK_E or VK_X or VK_G)
         {
             return true;
         }

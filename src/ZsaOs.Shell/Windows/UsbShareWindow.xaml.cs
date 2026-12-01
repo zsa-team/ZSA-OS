@@ -99,7 +99,7 @@ public partial class UsbShareWindow : Window
             }
 
             case "usb_share_decline":
-                ZsaLogger.LogInfo("UsbShareWindow", $"Użytkownik zrezygnował z kopiowania ZSA OS 8.0 na nośnik {_driveLetter}.");
+                ZsaLogger.LogInfo("UsbShareWindow", $"Użytkownik zrezygnował z kopiowania ZSA OS 9.0.1 na nośnik {_driveLetter}.");
                 Close();
                 break;
 

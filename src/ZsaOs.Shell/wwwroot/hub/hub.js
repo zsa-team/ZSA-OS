@@ -1,9 +1,10 @@
 /**
- * ZSA OS 8.0 — Application Hub Controller (hub.js)
- * Implements full v8.0 monetization store, ZSA Pay modal (Stripe / License Key / Demo BLIK & Coins),
+ * ZSA OS 9.0.1 — Application Hub Controller (hub.js)
+ * Implements 4-tier subscription store (Free / ZSA Premium / ZSA MAX / ZSA ULTRA All-in-One),
+ * ZSA Store (GitHub App Store + ZET PRO), ZSA Pay modal (Stripe / License Key / Demo BLIK & Coins),
  * Centrum Trollingu ZSA (12 modes + 20-meme picker + 5h/weekly quotas), ZSA Eksplorator Plików,
  * ZSA Menedżer Zadań (read-only 2s polling), Moje Urządzenia, Kwarantanna ZSA,
- * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v8.0,
+ * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v9.0.1,
  * and pure SVG icons (ZERO emojis).
  */
 (function () {
@@ -12,36 +13,68 @@
   const PLAN_META = {
     monthly: {
       id: 'monthly',
-      name: 'PREMIUM Miesięczny',
+      name: 'ZSA Premium Miesięczny',
       priceLabel: '19,99 zł/mies.',
-      subLabel: '19,99 zł/mies. lub 450 Coins • Limit 2 urządzeń',
+      subLabel: '19,99 zł/mies. lub 450 Coins • 2 PC • brak reklam i restartów • 2 trollingi/5h',
       coinsCost: 450
     },
     annual: {
       id: 'annual',
-      name: 'PREMIUM Roczny (-40%)',
+      name: 'ZSA Premium Roczny (-40%)',
       priceLabel: '11,99 zł/mies. (143,88 zł/rok)',
-      subLabel: '11,99 zł/mies. = 143,88 zł/rok (-40%) • Limit 3 urządzeń',
+      subLabel: '11,99 zł/mies. = 143,88 zł/rok (-40%) • 3 PC • brak reklam i restartów • 4 trollingi/5h',
       coinsCost: 1200
+    },
+    max_monthly: {
+      id: 'max_monthly',
+      name: 'ZSA MAX Miesięczny',
+      priceLabel: '39,99 zł/mies.',
+      subLabel: '39,99 zł/mies. lub 900 Coins • 5 PC • 10/5h, 40/tydz. • Immunitet • Windows • Torrent • Cichy Veyon',
+      coinsCost: 900
+    },
+    max_annual: {
+      id: 'max_annual',
+      name: 'ZSA MAX Roczny (-40%)',
+      priceLabel: '23,99 zł/mies. (287,88 zł/rok)',
+      subLabel: '23,99 zł/mies. = 287,88 zł/rok (-40%) • OSZCZĘDZASZ 192 ZŁ/ROK! • 5 PC • Immunitet • Windows • Cichy Veyon',
+      coinsCost: 2200
     },
     ultra_monthly: {
       id: 'ultra_monthly',
-      name: 'ZSA ULTRA Miesięczny',
-      priceLabel: '39,99 zł/mies.',
-      subLabel: '39,99 zł/mies. lub 900 Coins • 5 urządzeń • Immunitet • Windows • Brak blokady Torrentów',
-      coinsCost: 900
+      name: 'ZSA ULTRA — ALL-IN-ONE Miesięczny',
+      priceLabel: '59,99 zł/mies.',
+      subLabel: '59,99 zł/mies. • 10 PC • 25/5h, 100/tydz. • +25% Coins • ZET PRO i ZSA Store PRO w cenie!',
+      coinsCost: 1400
     },
     ultra_annual: {
       id: 'ultra_annual',
-      name: 'ZSA ULTRA Roczny (-40%)',
-      priceLabel: '23,99 zł/mies. (287,88 zł/rok)',
-      subLabel: '23,99 zł/mies. = 287,88 zł/rok • OSZCZĘDZASZ 192 ZŁ/ROK! • lub 2 200 Coins • 5 urządzeń',
-      coinsCost: 2200
+      name: 'ZSA ULTRA — ALL-IN-ONE Roczny (-40%)',
+      priceLabel: '35,99 zł/mies. (431,88 zł/rok)',
+      subLabel: '35,99 zł/mies. = 431,88 zł/rok (-40%) • Wszystkie subskrypcje ZSA w jednej • 10 PC • +25% Coins • ZET PRO w cenie!',
+      coinsCost: 3400
+    },
+    zsend_pro_monthly: {
+      id: 'zsend_pro_monthly',
+      name: 'ZET PRO Miesięczny',
+      priceLabel: '9,99 zł/mies.',
+      subLabel: '9,99 zł/mies. • Brak limitu 150 KB/s • Dłuższe przechowywanie plików • lub W CENIE ZSA ULTRA!',
+      coinsCost: 300
+    },
+    zsend_pro_annual: {
+      id: 'zsend_pro_annual',
+      name: 'ZET PRO Roczny (-40%)',
+      priceLabel: '5,99 zł/mies. (71,88 zł/rok)',
+      subLabel: '5,99 zł/mies. = 71,88 zł/rok (-40%) • Brak limitu 150 KB/s • lub W CENIE ZSA ULTRA All-in-One!',
+      coinsCost: 850
     }
   };
 
   function isUltraPlanId(planId) {
     return planId === 'ultra' || planId === 'ultra_monthly' || planId === 'ultra_annual';
+  }
+
+  function isMaxPlanId(planId) {
+    return planId === 'max' || planId === 'max_monthly' || planId === 'max_annual';
   }
 
   const TROLL_MODES = [
@@ -179,7 +212,7 @@
     { id: 'high_rank', icon: 'code', title: 'Technik Programista', description: 'Osiągnij 400 punktów w Dzienniku ZSA.' },
     { id: 'director', icon: 'award', title: 'Dyrektor Generalny ZSA', description: 'Osiągnij najwyższą rangę 1500 punktów!' },
     { id: 'gold_theme', icon: 'crown', title: 'Złoty Standard', description: 'Przełącz wygląd ZSA OS na motyw Gold VIP.' },
-    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 8.0 na pendrive ze znajomym!' },
+    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.0.1 na pendrive ze znajomym!' },
     { id: 'wheel_winner', icon: 'wheel', title: 'Szczęściarz z Przerwy', description: 'Zakręciłeś Kołem Fortuny ZSA!' }
   ];
 
@@ -195,7 +228,7 @@
       id: 'architekt_zsa',
       code: 'ZAKOŃCZENIE #2',
       title: 'Architekt Nowego ZSA',
-      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 8.0.',
+      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.0.1.',
       icon: 'crown'
     },
     {
@@ -231,6 +264,26 @@
     nextRankPoints: 150,
     isPremium: false,
     isUltra: false,
+    isMax: false,
+    isMaxOrUltra: false,
+    hasZSendAnywherePro: false,
+    includesAllStoreAppsPro: false,
+    storeCatalog: {
+      zsendanywhere: {
+        appId: 'zsendanywhere',
+        name: 'ZET',
+        version: '9.0.1',
+        installed: false,
+        installing: false
+      },
+      ztv: {
+        appId: 'ztv',
+        name: 'ZTV',
+        version: '9.0.1',
+        installed: false,
+        installing: false
+      }
+    },
     premiumExpiresAt: null,
     activeTheme: 'default',
     subscription: {
@@ -355,8 +408,8 @@
         { id: 'pluszak_pingwin_zsa', name: 'Pluszak Pingwin ZSA', description: 'Oficjalna maskotka pracowni sieciowej. Przytul, gdy MySQL rzuci błędem składni #1064.', priceCoins: 160, iconType: 'plush', isConsumable: false },
         { id: 'zloty_dlugopis_zsa', name: 'Złoty Długopis ZSA', description: 'Idealny do podpisywania kartkówek oraz 7-stronicowych Kontraktów Lojalnościowych ZSA.', priceCoins: 130, iconType: 'pen', isConsumable: false },
         { id: 'tarcza_anty_kontraktowa', name: 'Tarcza Anty-Kontraktowa', description: 'JEDNORAZOWA! Pochłania jedno wykroczenie ZSA Guardian bez utraty punktów i bez ostrzeżenia.', priceCoins: 150, iconType: 'shield', isConsumable: true },
-        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 8.0.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
-        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 8.0 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
+        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.0.1.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
+        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.0.1 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
         { id: 'plecak_zsa_pro', name: 'Plecak ZSA Pro 17"', description: 'Mieści laptopa, zasilacz, 3 kable RJ-45, kanapkę ze sklepiku oraz godność po niezdanym próbnym.', priceCoins: 310, iconType: 'backpack', isConsumable: false },
         { id: 'podkladka_inf03', name: 'Podkładka pod mysz INF.03 XXL', description: 'Z nadrukowaną ściągą z JOIN-ów SQL, flexboxa i kodów błędów HTTP. 100% legalna w domu.', priceCoins: 115, iconType: 'mousepad', isConsumable: false },
         { id: 'zwolnienie_egzamin', name: 'Zwolnienie z 1 Egzaminu Startowego', description: 'JEDNORAZOWE! Pozwala pominąć 1 poranny egzamin startowy INF.03 bez utraty punktów.', priceCoins: 180, iconType: 'ticket', isConsumable: true },
@@ -675,7 +728,7 @@
     el.demoRefreshNews = document.getElementById('demo-refresh-news');
     el.demoResetStrikes = document.getElementById('demo-reset-strikes');
 
-    // Profil (Konto ZSA OS 9.0)
+    // Profil (Konto ZSA OS 9.0.1)
     el.profilGuestView = document.getElementById('profil-guest-view');
     el.profilConnectedView = document.getElementById('profil-connected-view');
     el.btnProfilConnectLibrus = document.getElementById('btn-profil-connect-librus');
@@ -716,6 +769,23 @@
     el.profilDevicesHeading = document.getElementById('profil-devices-heading');
     el.btnProfilDevicesSync = document.getElementById('btn-profil-devices-sync');
     el.profilDevicesList = document.getElementById('profil-devices-list');
+
+    // ZSA Store elements
+    el.btnStoreRefresh = document.getElementById('btn-store-refresh');
+    el.storeStatusBanner = document.getElementById('store-status-banner');
+    el.storeZsendVersion = document.getElementById('store-zsend-version');
+    el.storeZsendInstalledPill = document.getElementById('store-zsend-installed-pill');
+    el.storeZsendProStatus = document.getElementById('store-zsend-pro-status');
+    el.btnStoreInstallZsend = document.getElementById('btn-store-install-zsend');
+    el.btnStoreLaunchZsend = document.getElementById('btn-store-launch-zsend');
+    el.btnStoreUninstallZsend = document.getElementById('btn-store-uninstall-zsend');
+    el.btnStoreBuyZsendPro = document.getElementById('btn-store-buy-zsend-pro');
+    el.storeZtvVersion = document.getElementById('store-ztv-version');
+    el.storeZtvInstalledPill = document.getElementById('store-ztv-installed-pill');
+    el.btnStoreInstallZtv = document.getElementById('btn-store-install-ztv');
+    el.btnStoreLaunchZtv = document.getElementById('btn-store-launch-ztv');
+    el.btnStoreUninstallZtv = document.getElementById('btn-store-uninstall-ztv');
+    el.btnMarketGoStore = document.getElementById('btn-market-go-store');
   }
 
   // ------------------------------------------------------------------------
@@ -731,7 +801,11 @@
     if (typeof snapshot.rankLevel === 'number') state.rankLevel = snapshot.rankLevel;
     if (typeof snapshot.nextRankPoints === 'number') state.nextRankPoints = snapshot.nextRankPoints;
     if (typeof snapshot.isPremium === 'boolean') state.isPremium = snapshot.isPremium;
+    if (typeof snapshot.isMax === 'boolean') state.isMax = snapshot.isMax;
     if (typeof snapshot.isUltra === 'boolean') state.isUltra = snapshot.isUltra;
+    if (typeof snapshot.isMaxOrUltra === 'boolean') state.isMaxOrUltra = snapshot.isMaxOrUltra;
+    if (typeof snapshot.hasZSendAnywherePro === 'boolean') state.hasZSendAnywherePro = snapshot.hasZSendAnywherePro;
+    if (typeof snapshot.includesAllStoreAppsPro === 'boolean') state.includesAllStoreAppsPro = snapshot.includesAllStoreAppsPro;
     if (snapshot.premiumExpiresAt !== undefined) state.premiumExpiresAt = snapshot.premiumExpiresAt;
     if (snapshot.activeTheme) state.activeTheme = snapshot.activeTheme;
 
@@ -806,6 +880,7 @@
     if (snapshot.settings) Object.assign(state.settings, snapshot.settings);
     if (snapshot.legitymacja) Object.assign(state.legitymacja, snapshot.legitymacja);
     else if (snapshot.legitymacjaProfile) Object.assign(state.legitymacja, snapshot.legitymacjaProfile);
+    if (snapshot.appVersion) document.getElementById('indeks-version').textContent = 'ZSA OS ' + snapshot.appVersion;
     if (Array.isArray(snapshot.weeklySchedule)) state.weeklySchedule = snapshot.weeklySchedule;
     if (snapshot.liveSchedule !== undefined) state.liveSchedule = snapshot.liveSchedule;
     if (snapshot.currentNews) state.currentNews = snapshot.currentNews;
@@ -873,6 +948,7 @@
     if (el.statRank) el.statRank.textContent = state.rankTitle;
 
     const isUltra = Boolean(state.isUltra || (state.subscription && isUltraPlanId(state.subscription.planId)));
+    document.getElementById('indeks-plan-name').textContent = isUltra ? 'ULTRA' : state.isMax ? 'MAX' : state.isPremium ? 'Premium' : 'Free';
     const hasGoldAvatar = state.ownedMerch.includes('zloty_awatar') || state.isPremium || isUltra;
     if (el.profileAvatar) {
       el.profileAvatar.classList.toggle('is-vip', hasGoldAvatar);
@@ -893,8 +969,7 @@
       : (state.userName === 'Uczeń 3B AT Prog' && !isLibrusConnected ? 'Uczeń ZSA' : state.userName);
 
     if (el.profileName) {
-      const badge = isUltra ? ' (ULTRA)' : (state.isPremium ? ' (VIP)' : '');
-      el.profileName.textContent = `${displayUserName}${badge}`;
+      el.profileName.textContent = displayUserName;
     }
     if (el.profileClass) {
       el.profileClass.textContent = isLibrusConnected && state.librus.className
@@ -906,7 +981,7 @@
 
     if (el.sysInfoLicense) {
       const clsStr = isLibrusConnected && state.librus.className ? state.librus.className : 'Brak przypisanej klasy';
-      const planLabel = isUltra ? 'ZSA ULTRA' : (state.isPremium ? 'ZSA PREMIUM' : 'FREE');
+      const planLabel = isUltra ? 'ZSA ULTRA' : state.isMax ? 'ZSA MAX' : (state.isPremium ? 'ZSA PREMIUM' : 'FREE');
       el.sysInfoLicense.textContent = `Licencja AT MANS Łomża • ${planLabel} (${clsStr})`;
     }
 
@@ -926,7 +1001,7 @@
       el.statPremium.classList.toggle('is-ultra', isUltra);
       if (isUltra) {
         el.statPremium.innerHTML = `${icon('crown', 14)} <span>ZSA ULTRA</span>`;
-        el.statPremium.title = 'Aktywna subskrypcja ZSA ULTRA (5 urządzeń, Immunitet, Windows, Brak blokady Torrentów)';
+        el.statPremium.title = 'Aktywna subskrypcja ZSA ULTRA (10 urządzeń, Immunitet, Windows, Brak blokady Torrentów)';
       } else if (state.isPremium) {
         el.statPremium.innerHTML = `${icon('crown', 14)} <span>ZSA PREMIUM VIP</span>`;
         el.statPremium.title = 'Wszystkie przywileje VIP aktywne';
@@ -942,7 +1017,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // TAB 0: PROFIL (KONTO ZSA OS 9.0 — AVATAR, 2FA, SUBSCRIPTION, CLOUD)
+  // TAB 0: PROFIL (KONTO ZSA OS 9.0.1 — AVATAR, 2FA, SUBSCRIPTION, CLOUD)
   // ------------------------------------------------------------------------
   function makeSvgDataUrl(svg) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1099,16 +1174,16 @@
     const rawPlanId = sub.planId || (state.isUltra ? 'ultra_annual' : (state.isPremium ? 'monthly' : 'free'));
     const isUltra = Boolean(state.isUltra || isUltraPlanId(rawPlanId));
     const isPrem = Boolean(state.isPremium || rawPlanId === 'monthly' || rawPlanId === 'annual');
-    const maxDevices = sub.maxDevices || (isUltra ? 5 : rawPlanId === 'annual' ? 3 : rawPlanId === 'monthly' ? 2 : 1);
+    const maxDevices = sub.maxDevices || (isUltra ? 10 : state.isMax ? 5 : rawPlanId === 'annual' ? 3 : rawPlanId === 'monthly' ? 2 : 1);
 
     if (el.profilPlanPill) {
-      el.profilPlanPill.textContent = isUltra ? 'ULTRA' : (isPrem ? 'PREMIUM' : 'FREE');
+      el.profilPlanPill.textContent = isUltra ? 'ULTRA' : state.isMax ? 'MAX' : (isPrem ? 'PREMIUM' : 'FREE');
       el.profilPlanPill.className = 'profil-plan-pill' + (isUltra ? ' is-ultra' : (isPrem ? ' is-premium' : ''));
     }
     if (el.profilPlanTitle) {
       el.profilPlanTitle.textContent = isUltra
         ? 'ZSA ULTRA (Flagowy • Pełne uprawnienia)'
-        : (isPrem ? (rawPlanId === 'annual' ? 'ZSA PREMIUM Roczny (-40%)' : 'ZSA PREMIUM Miesięczny') : 'Plan Darmowy (FREE)');
+        : state.isMax ? 'ZSA MAX' : (isPrem ? (rawPlanId === 'annual' ? 'ZSA PREMIUM Roczny (-40%)' : 'ZSA PREMIUM Miesięczny') : 'Plan Darmowy (FREE)');
     }
     if (el.profilPlanExpiry) {
       el.profilPlanExpiry.textContent = sub.expiresAt
@@ -1219,28 +1294,34 @@
 
   function renderMarket() {
     const sub = state.subscription || {};
-    const rawPlanId = sub.planId || (state.isUltra ? 'ultra_annual' : (state.isPremium ? 'monthly' : 'free'));
+    const rawPlanId = sub.planId || (state.isUltra ? 'ultra_annual' : (state.isMax ? 'max_annual' : (state.isPremium ? 'monthly' : 'free')));
     const isUltraPlan = Boolean(state.isUltra || isUltraPlanId(rawPlanId));
-    const maxDevices = sub.maxDevices || (isUltraPlan ? 5 : rawPlanId === 'annual' ? 3 : rawPlanId === 'monthly' ? 2 : 1);
+    const isMaxOnlyPlan = Boolean(!isUltraPlan && (state.isMax || isMaxPlanId(rawPlanId)));
+    const isPremiumOnlyPlan = Boolean(!isUltraPlan && !isMaxOnlyPlan && (rawPlanId === 'monthly' || rawPlanId === 'annual' || state.isPremium));
+    const maxDevices = sub.maxDevices || (isUltraPlan ? 10 : isMaxOnlyPlan ? 5 : rawPlanId === 'annual' ? 3 : rawPlanId === 'monthly' ? 2 : 1);
 
     if (el.marketActiveSubCard) {
-      el.marketActiveSubCard.classList.toggle('is-premium', rawPlanId === 'monthly' || rawPlanId === 'annual');
+      el.marketActiveSubCard.classList.toggle('is-premium', isPremiumOnlyPlan || isMaxOnlyPlan);
       el.marketActiveSubCard.classList.toggle('is-ultra', isUltraPlan);
     }
     if (el.marketSubTitle && el.marketSubMeta) {
       if (isUltraPlan) {
         const cycleLbl = rawPlanId === 'ultra_monthly' ? 'MIESIĘCZNY' : 'ROCZNY (-40%)';
-        el.marketSubTitle.textContent = `ZSA ULTRA ${cycleLbl} (${maxDevices} urządzeń • IMMUNITET)`;
-        el.marketSubMeta.textContent = `0ms VIP Turbo • Immunitet na trollingi • Dostęp do Windows • Brak blokady Torrentów${sub.expiresAt ? ` • Ważny do: ${formatTimestamp(sub.expiresAt)}` : ''}${sub.licenseKeyMasked ? ` • Klucz: ${sub.licenseKeyMasked}` : ''}`;
+        el.marketSubTitle.textContent = `ZSA ULTRA — ALL-IN-ONE ${cycleLbl} (${maxDevices} PC • +25% COINS)`;
+        el.marketSubMeta.textContent = `Wszystko z MAX + ZET PRO i ZSA Store PRO w cenie • 25/5h, 100/tydz.${sub.expiresAt ? ` • Ważny do: ${formatTimestamp(sub.expiresAt)}` : ''}${sub.licenseKeyMasked ? ` • Klucz: ${sub.licenseKeyMasked}` : ''}`;
+      } else if (isMaxOnlyPlan) {
+        const cycleLbl = rawPlanId === 'max_monthly' ? 'MIESIĘCZNY' : 'ROCZNY (-40%)';
+        el.marketSubTitle.textContent = `ZSA MAX ${cycleLbl} (${maxDevices} PC • IMMUNITET)`;
+        el.marketSubMeta.textContent = `Immunitet • Dostęp do Windows • Brak blokady Torrentów • Cichy Veyon • Trolling 10/5h, 40/tydz.${sub.expiresAt ? ` • Ważny do: ${formatTimestamp(sub.expiresAt)}` : ''}`;
       } else if (rawPlanId === 'annual') {
-        el.marketSubTitle.textContent = `ZSA PREMIUM ROCZNY (${maxDevices} urządzenia • -40%)`;
+        el.marketSubTitle.textContent = `ZSA PREMIUM ROCZNY (${maxDevices} PC • -40%)`;
         el.marketSubMeta.textContent = `0ms VIP Turbo • ZERO reklam • CoinFlip OFF • Uczciwe egzaminy • Trolling 4/5h${sub.expiresAt ? ` • Ważny do: ${formatTimestamp(sub.expiresAt)}` : ''}`;
-      } else if (rawPlanId === 'monthly') {
-        el.marketSubTitle.textContent = `ZSA PREMIUM MIESIĘCZNY (${maxDevices} urządzenia)`;
+      } else if (rawPlanId === 'monthly' || isPremiumOnlyPlan) {
+        el.marketSubTitle.textContent = `ZSA PREMIUM MIESIĘCZNY (${maxDevices} PC)`;
         el.marketSubMeta.textContent = `0ms VIP Turbo • ZERO reklam • CoinFlip OFF • Uczciwe egzaminy • Trolling 2/5h${sub.expiresAt ? ` • Ważny do: ${formatTimestamp(sub.expiresAt)}` : ''}`;
       } else {
-        el.marketSubTitle.textContent = 'PLAN DARMOWY (FREE • 1 urządzenie)';
-        el.marketSubMeta.textContent = 'SpeedThrottle 5-7s aktywny • CoinFlip 33.3% co 10 min • Reklamy i trolling egzaminów aktywne';
+        el.marketSubTitle.textContent = 'PLAN DARMOWY (Free • 1 PC)';
+        el.marketSubMeta.textContent = 'SpeedThrottle 5-7s • Reklamy • CoinFlip 33.3% co 10 min • ZET Free (150 KB/s)';
       }
     }
 
@@ -1250,50 +1331,52 @@
       });
     }
 
-    // Dynamic ZSA ULTRA card bound to Monthly / Annual (-40%) billing toggle
+    // Dynamic 4-tier cards + ZET PRO bound to Monthly / Annual (-40%) billing toggle
     const isAnnual = (selectedBillingCycle === 'annual');
-    if (el.ultraTierRibbon) {
-      el.ultraTierRibbon.textContent = isAnnual ? 'NAJBARDZIEJ OPŁACALNY • BESTSELLER' : 'FLAGOWY • BESTSELLER';
+    const premPlanId = isAnnual ? 'annual' : 'monthly';
+    const premPriceEl = document.getElementById('premium-tier-price');
+    const premCapEl = document.getElementById('premium-tier-caption');
+    const premBtnEl = document.getElementById('btn-open-pay-premium');
+    if (premPriceEl) premPriceEl.textContent = isAnnual ? '11,99 zł' : '19,99 zł';
+    if (premCapEl) premCapEl.textContent = isAnnual ? '143,88 zł / rok (-40%) • 3 PC • kod ZSA2026' : '19,99 zł / mies. • 2 PC • lub 450 Coins';
+    if (premBtnEl) premBtnEl.dataset.plan = premPlanId;
+
+    for (const tier of ['max', 'ultra']) {
+      const planId = tier + (isAnnual ? '_annual' : '_monthly');
+      const meta = PLAN_META[planId];
+      const priceEl = document.getElementById(tier + '-tier-price');
+      const capEl = document.getElementById(tier + '-tier-caption');
+      const btnEl = document.getElementById('btn-open-pay-' + tier);
+      if (priceEl) priceEl.textContent = meta.priceLabel.split(' (')[0].replace('/mies.', '');
+      if (capEl) {
+        capEl.textContent = isAnnual
+          ? (tier === 'max' ? '287,88 zł / rok (-40%) • 5 PC • dawniej Ultra' : '431,88 zł / rok (-40%) • taniej niż osobno!')
+          : (tier === 'max' ? '39,99 zł / mies. • 5 PC • dawniej Ultra' : '59,99 zł / mies. • 10 PC • All-in-One!');
+      }
+      if (btnEl) btnEl.dataset.plan = planId;
     }
-    if (el.ultraTierEyebrow) {
-      el.ultraTierEyebrow.textContent = isAnnual ? 'FLAGOWY • -40% ROCZNIE' : 'FLAGOWY • ELASTYCZNY';
-    }
-    if (el.ultraTierName) {
-      el.ultraTierName.textContent = isAnnual ? 'ZSA ULTRA Roczny' : 'ZSA ULTRA Miesięczny';
-    }
-    if (el.ultraTierPrice) {
-      el.ultraTierPrice.textContent = isAnnual ? '23,99 zł' : '39,99 zł';
-    }
-    if (el.ultraTierPeriod) {
-      el.ultraTierPeriod.textContent = '/ mies.';
-    }
-    if (el.ultraTierSavingsPill) {
-      el.ultraTierSavingsPill.textContent = isAnnual
-        ? 'OSZCZĘDZASZ 192 ZŁ / ROK • -40%'
-        : 'Przełącz na Roczny i oszczędź 192 zł (-40%)';
-      el.ultraTierSavingsPill.classList.toggle('is-monthly', !isAnnual);
-    }
-    if (el.ultraTierCaption) {
-      el.ultraTierCaption.textContent = isAnnual
-        ? '287,88 zł / rok lub 2 200 Coins • 5 urządzeń • kod ZSA2026 (-20%)'
-        : '39,99 zł / mies. lub 900 Coins • 5 urządzeń • kod ZSA2026 (-20%)';
-    }
-    if (el.btnOpenPayUltra) {
-      el.btnOpenPayUltra.setAttribute('data-plan', isAnnual ? 'ultra_annual' : 'ultra_monthly');
-    }
-    if (el.btnUltraCtaLabel) {
-      el.btnUltraCtaLabel.textContent = isAnnual ? 'Wybierz ULTRA Roczny (-40%)' : 'Wybierz ULTRA Miesięczny';
-    }
+
+    const zsendPlanId = isAnnual ? 'zsend_pro_annual' : 'zsend_pro_monthly';
+    const zsendPriceEl = document.getElementById('zsend-tier-price');
+    const zsendCapEl = document.getElementById('zsend-tier-caption');
+    const zsendBtnEl = document.getElementById('btn-open-pay-zsend');
+    if (zsendPriceEl) zsendPriceEl.textContent = isAnnual ? '5,99 zł / mies.' : '9,99 zł / mies.';
+    if (zsendCapEl) zsendCapEl.textContent = isAnnual ? '71,88 zł / rok (-40%) • lub W CENIE ZSA ULTRA!' : '9,99 zł / mies. • lub W CENIE ZSA ULTRA!';
+    if (zsendBtnEl) zsendBtnEl.dataset.plan = zsendPlanId;
 
     if (el.tierCards) {
       el.tierCards.forEach(card => {
         const p = card.getAttribute('data-plan');
-        const isCurrent = (p === 'ultra') ? isUltraPlan : (p === rawPlanId);
+        const isCurrent = (p === 'ultra')
+          ? isUltraPlan
+          : (p === 'max'
+            ? isMaxOnlyPlan
+            : (p === 'premium' ? isPremiumOnlyPlan : (!isUltraPlan && !isMaxOnlyPlan && !isPremiumOnlyPlan && p === 'free')));
         card.classList.toggle('is-current-plan', isCurrent);
-        if (p === 'monthly') card.classList.toggle('is-highlighted', selectedBillingCycle === 'monthly');
-        if (p === 'annual') card.classList.toggle('is-highlighted', selectedBillingCycle === 'annual');
       });
     }
+
+    renderStore();
 
     if (el.merchGrid) {
       el.merchGrid.innerHTML = state.catalog.merch.map(item => {
@@ -1392,17 +1475,116 @@
   }
 
   // ------------------------------------------------------------------------
+  // ZSA Store (GitHub App Store + ZET)
+  // ------------------------------------------------------------------------
+  function requestStoreCatalog() {
+    window.ZsaBridge.send('store_get_catalog', {});
+  }
+
+  function setStoreBanner(message, isError) {
+    if (!el.storeStatusBanner) return;
+    if (!message) {
+      el.storeStatusBanner.style.display = 'none';
+      return;
+    }
+    el.storeStatusBanner.textContent = message;
+    el.storeStatusBanner.className = 'store-status-banner ' + (isError ? 'is-err' : 'is-ok');
+    el.storeStatusBanner.style.display = 'block';
+  }
+
+  function renderStoreCard(app, refs) {
+    const isInstalled = Boolean(app && app.installed);
+    const isInstalling = Boolean(app && app.installing);
+
+    if (refs.version) {
+      refs.version.textContent = `v${(app && app.version) || '9.0.1'}`;
+    }
+    if (refs.pill) {
+      refs.pill.textContent = isInstalling
+        ? 'Instalowanie...'
+        : (isInstalled ? 'Zainstalowana' : 'Niezainstalowana');
+      refs.pill.className = 'store-install-pill ' + (isInstalling ? 'installing' : (isInstalled ? 'installed' : 'not-installed'));
+    }
+    if (refs.installBtn) {
+      refs.installBtn.style.display = isInstalled ? 'none' : 'inline-flex';
+      refs.installBtn.disabled = isInstalling;
+      const span = refs.installBtn.querySelector('span');
+      if (span) span.textContent = isInstalling ? 'Pobieranie...' : 'Zainstaluj z GitHub';
+    }
+    if (refs.launchBtn) {
+      refs.launchBtn.style.display = isInstalled ? 'inline-flex' : 'none';
+      refs.launchBtn.disabled = isInstalling;
+    }
+    if (refs.uninstallBtn) {
+      refs.uninstallBtn.style.display = isInstalled ? 'inline-flex' : 'none';
+      refs.uninstallBtn.disabled = isInstalling;
+    }
+  }
+
+  function renderStore() {
+    const zetApp = state.storeCatalog.zsendanywhere || { version: '9.0.1', installed: false, installing: false };
+    const ztvApp = state.storeCatalog.ztv || { version: '9.0.1', installed: false, installing: false };
+    const hasPro = Boolean(state.hasZSendAnywherePro || state.isUltra || state.includesAllStoreAppsPro);
+
+    renderStoreCard(zetApp, {
+      version: el.storeZsendVersion,
+      pill: el.storeZsendInstalledPill,
+      installBtn: el.btnStoreInstallZsend,
+      launchBtn: el.btnStoreLaunchZsend,
+      uninstallBtn: el.btnStoreUninstallZsend
+    });
+
+    renderStoreCard(ztvApp, {
+      version: el.storeZtvVersion,
+      pill: el.storeZtvInstalledPill,
+      installBtn: el.btnStoreInstallZtv,
+      launchBtn: el.btnStoreLaunchZtv,
+      uninstallBtn: el.btnStoreUninstallZtv
+    });
+
+    if (el.storeZsendProStatus) {
+      if (state.isUltra || state.includesAllStoreAppsPro) {
+        el.storeZsendProStatus.innerHTML = `${icon('crown', 14)}<span>Aktywny poziom: <strong>ZET PRO — W CENIE ZSA ULTRA All-in-One!</strong> (bez limitu prędkości)</span>`;
+      } else if (hasPro) {
+        el.storeZsendProStatus.innerHTML = `${icon('check-circle', 14)}<span>Aktywny poziom: <strong>ZET PRO</strong> (bez limitu prędkości 150 KB/s)</span>`;
+      } else {
+        el.storeZsendProStatus.innerHTML = `${icon('shield', 14)}<span>Aktywny poziom: <strong>Free (150 KB/s, 10 min)</strong> — ulepsz do PRO (9,99 zł/m) lub ZSA ULTRA All-in-One!</span>`;
+      }
+    }
+
+    if (el.btnStoreBuyZsendPro) {
+      el.btnStoreBuyZsendPro.style.display = hasPro ? 'none' : 'inline-flex';
+      el.btnStoreBuyZsendPro.dataset.plan = selectedBillingCycle === 'monthly' ? 'zsend_pro_monthly' : 'zsend_pro_annual';
+    }
+  }
+
+  // ------------------------------------------------------------------------
   // ZSA Pay Modal (Stripe Checkout / Klucz Licencyjny / Demo BLIK & Coins)
   // ------------------------------------------------------------------------
   function openPayModal(planId, initialTab) {
     let resolved = planId;
     if (resolved === 'ultra') resolved = selectedBillingCycle === 'monthly' ? 'ultra_monthly' : 'ultra_annual';
+    if (resolved === 'max') resolved = selectedBillingCycle === 'monthly' ? 'max_monthly' : 'max_annual';
+    if (resolved === 'premium') resolved = selectedBillingCycle === 'monthly' ? 'monthly' : 'annual';
+    if (resolved === 'zsend_pro') resolved = selectedBillingCycle === 'monthly' ? 'zsend_pro_monthly' : 'zsend_pro_annual';
     activePayPlanId = PLAN_META[resolved] ? resolved : 'ultra_annual';
     const meta = PLAN_META[activePayPlanId];
 
     if (el.payTitle) el.payTitle.textContent = meta.name;
     if (el.payPriceSub) el.payPriceSub.textContent = meta.subLabel;
-    if (el.btnPayStripeLabel) el.btnPayStripeLabel.textContent = `Przejdź do Stripe — ${meta.priceLabel}`;
+    const checkoutKey = {
+      monthly: 'monthlyUrl',
+      annual: 'annualUrl',
+      max_monthly: 'maxMonthlyUrl',
+      max_annual: 'maxAnnualUrl',
+      ultra_monthly: 'ultraMonthlyUrl',
+      ultra_annual: 'ultraAnnualUrl',
+      zsend_pro_monthly: 'zSendProMonthlyUrl',
+      zsend_pro_annual: 'zSendProAnnualUrl'
+    }[activePayPlanId];
+    const canPayOnline = Boolean(state.billingConfig[checkoutKey]);
+    if (el.btnPayStripeGo) el.btnPayStripeGo.disabled = !canPayOnline;
+    if (el.btnPayStripeLabel) el.btnPayStripeLabel.textContent = !canPayOnline ? 'Płatność online jeszcze niedostępna' : `Przejdź do Stripe — ${meta.priceLabel}`;
     if (el.payCoinsCurrent) el.payCoinsCurrent.textContent = `${state.coins} Coins`;
     if (el.btnPayCoinsLabel) el.btnPayCoinsLabel.textContent = `Aktywuj za ${meta.coinsCost} ZSA Coins`;
     if (el.btnPayDemoCoins) el.btnPayDemoCoins.disabled = (state.coins < meta.coinsCost);
@@ -1431,14 +1613,15 @@
   function applyLocalDemoSubscription(planId, method) {
     if (window.ZsaBridge.isWebView && window.ZsaBridge.isWebView()) return;
     const isUltra = isUltraPlanId(planId);
-    const cycle = (planId === 'ultra_monthly' || planId === 'monthly') ? 'monthly' : 'annual';
+    const cycle = planId.endsWith('monthly') ? 'monthly' : 'annual';
     state.isPremium = true;
     state.isUltra = isUltra;
+    state.isMax = planId.startsWith("max");
     state.subscription = Object.assign({}, state.subscription, {
       planId: planId,
       billingCycle: cycle,
       activatedVia: method,
-      maxDevices: isUltra ? 5 : (planId === 'annual' ? 3 : 2),
+      maxDevices: isUltra ? 10 : state.isMax ? 5 : (planId === 'annual' ? 3 : 2),
       hasTrollImmunity: isUltra,
       hasWindowsAccess: isUltra,
       hasTorrentExemption: isUltra,
@@ -1648,10 +1831,23 @@
     return `${(b / 1073741824).toFixed(2)} GB`;
   }
 
+  let explorerFolderOrigin = null;
+
   function renderExplorerData(data) {
     if (!data || !el.explorerTbody) return;
     const curPath = data.currentPath || data.path || explorerCurrentPath;
+    const changedDirectory = curPath !== explorerCurrentPath || explorerFolderOrigin != null;
     explorerCurrentPath = curPath;
+    if (changedDirectory && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const table = el.explorerTbody;
+      const origin = explorerFolderOrigin ?? 0;
+      table.style.setProperty('--folder-top', origin + '%');
+      table.style.setProperty('--folder-bottom', (100 - origin) + '%');
+      table.classList.remove('indeks-table-enter');
+      void table.offsetHeight;
+      table.classList.add('indeks-table-enter');
+    }
+    explorerFolderOrigin = null;
     explorerParentPath = data.parentPath || data.parent || '';
     const entries = Array.isArray(data.entries) ? data.entries : (Array.isArray(data.items) ? data.items : []);
 
@@ -1687,10 +1883,16 @@
     }).join('');
 
     el.explorerTbody.querySelectorAll('.explorer-row').forEach(row => {
+      row.tabIndex = 0;
+      row.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); row.click(); } };
       row.onclick = () => {
         const entry = entries[parseInt(row.getAttribute('data-idx'), 10)];
         if (!entry) return;
         const isDir = Boolean(entry.isDir || entry.isDirectory);
+        if (isDir) {
+          const box = el.explorerTbody.getBoundingClientRect();
+          explorerFolderOrigin = Math.min(100, Math.max(0, (row.getBoundingClientRect().top + row.offsetHeight / 2 - box.top) * 100 / Math.max(1, box.height)));
+        }
         const fullPath = entry.fullPath || entry.path || '';
         if (window.ZsaBridge.isWebView && window.ZsaBridge.isWebView()) {
           window.ZsaBridge.send('explorer_open_entry', { fullPath: fullPath, isDir: isDir });
@@ -1745,7 +1947,7 @@
         guardianActive: state.settings.guardianEnabled,
         lastScannedTarget: 'ZsaOs.Shell (OK)',
         processes: [
-          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 8.0 — Hub' },
+          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.0.1 — Hub' },
           { pid: 3892, name: 'msedgewebview2.exe', ramMb: 245, windowTitle: 'ZSA 24 TV Wallpaper' },
           { pid: 1044, name: 'explorer.exe', ramMb: 92, windowTitle: 'Pulpit Windows' }
         ]
@@ -2065,7 +2267,7 @@
               <div class="device-card-icon">${icon('monitor', 16)}</div>
               <div>
                 <div class="device-name-row">
-                  <span>Ten komputer (ZSA OS 8.0)</span>
+                  <span>Ten komputer (ZSA OS 9.0.1)</span>
                   <span class="device-current-pill">TO URZĄDZENIE</span>
                 </div>
                 <div class="device-meta">Aktywna sesja lokalna • Limit planu: ${maxDev}</div>
@@ -2492,7 +2694,7 @@
   // Tab Navigation & Actions
   // ------------------------------------------------------------------------
   const VALID_TABS = [
-    'profil', 'market', 'trolling', 'games', 'legitymacja', 'plan', 'terminarz', 'dziennik', 'quest',
+    'profil', 'market', 'store', 'trolling', 'games', 'legitymacja', 'plan', 'terminarz', 'dziennik', 'quest',
     'wymowki', 'fiszki', 'kalkulator', 'codepad', 'ruletka', 'radio',
     'explorer', 'taskmgr', 'terminal', 'ustawienia'
   ];
@@ -2500,13 +2702,17 @@
   function syncPlanSubTabNav(subTab) {
     const activeNav = subTab === 'terminarz' ? 'terminarz' : 'plan';
     currentTab = activeNav;
+    document.body.dataset.activeTab = activeNav;
+    window.ZsaBridge.send('hub_tab_selected', { tab: activeNav });
     el.navItems.forEach(item => {
-      item.classList.toggle('active', item.getAttribute('data-tab') === activeNav);
+      item.classList.toggle('active', item.dataset.tab === activeNav);
+      if (item.dataset.tab === activeNav) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
     if (el.currentTabTitle) {
       el.currentTabTitle.textContent = subTab === 'terminarz'
-        ? 'Terminarz Sprawdzianów i Kartkówek'
-        : 'Plan Lekcji & Librus Synergia';
+        ? 'Terminarz'
+        : 'Plan lekcji';
     }
   }
 
@@ -2521,44 +2727,28 @@
     }
 
     currentTab = tabId;
+    window.ZsaBridge.send('hub_tab_selected', { tab: tabId });
+    document.body.dataset.activeTab = tabId;
     const paneTarget = (tabId === 'terminarz') ? 'plan' : tabId;
 
     el.navItems.forEach(item => {
-      item.classList.toggle('active', item.getAttribute('data-tab') === tabId);
+      item.classList.toggle('active', item.dataset.tab === tabId);
+      if (item.dataset.tab === tabId) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
 
     el.tabPanes.forEach(pane => {
       pane.classList.toggle('active', pane.id === `tab-${paneTarget}`);
     });
 
-    const titles = {
-      profil: 'Profil — Konto ZSA OS (Cloud Sync)',
-      market: 'ZSA Market — Sklep & Subskrypcje 8.0',
-      trolling: 'Centrum Trollingu ZSA (12 Trybów)',
-      games: 'Centrum Gier ZSA (HTML5)',
-      legitymacja: 'mZSA Legitymacja Ucznia (3D)',
-      plan: 'Plan Lekcji & Librus Synergia',
-      terminarz: 'Terminarz Sprawdzianów i Kartkówek',
-      dziennik: 'Dziennik Ucznia ZSA',
-      quest: 'Kwest Odblokowania AI i Gier',
-      wymowki: 'Generator Wymówek dla Nauczyciela',
-      fiszki: 'INF.03 Fiszkownik — Fiszki 3D',
-      kalkulator: 'Kalkulator ZSA (INF.03)',
-      codepad: 'ZSA CodePad — Notatnik INF.03',
-      ruletka: 'Koło Fortuny ZSA — Ruletka Przerw',
-      radio: 'ZSA Radio & Szkolny Soundboard',
-      explorer: 'ZSA Eksplorator Plików',
-      taskmgr: 'ZSA Menedżer Zadań (Podgląd Systemu)',
-      terminal: 'ZSA Terminal (zsa-sh)',
-      ustawienia: 'Ustawienia ZSA OS 8.0'
-    };
-
-    if (el.currentTabTitle) {
-      el.currentTabTitle.textContent = titles[tabId] || 'ZSA Hub';
-    }
+    const activeItem = Array.from(el.navItems).find(item => item.dataset.tab === tabId);
+    if (el.currentTabTitle) el.currentTabTitle.textContent = activeItem?.getAttribute('aria-label') || 'ZSA OS';
 
     if (tabId === 'games') {
       switchGame(currentGameId);
+    } else if (tabId === 'store') {
+      renderStore();
+      requestStoreCatalog();
     } else if (tabId === 'trolling') {
       renderTrollingHub();
     } else if (tabId === 'explorer') {
@@ -2651,7 +2841,7 @@
     if (!el.terminalForm || !el.terminalInput || !el.terminalOutput) return;
 
     printTerminalLine('system', '==========================================================');
-    printTerminalLine('system', '  ZSA OS 8.0 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
+    printTerminalLine('system', '  ZSA OS 9.0.1 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
     printTerminalLine('system', '  Wpisz "help", aby zobaczyć listę dostępnych poleceń.    ');
     printTerminalLine('system', '==========================================================');
 
@@ -2709,8 +2899,8 @@
       case 'help':
         printTerminalLine('system', 'Dostępne polecenia zsa-sh v5.0:');
         printTerminalLine('system', '  help         — wyświetla niniejszą pomoc');
-        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 8.0');
-        printTerminalLine('system', '  status       — stan ZSA Guardian 8.0, subskrypcji i kontraktów');
+        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.0.1');
+        printTerminalLine('system', '  status       — stan ZSA Guardian 9.0.1, subskrypcji i kontraktów');
         printTerminalLine('system', '  terminarz    — nadchodzące sprawdziany i kartkówki z Librusa');
         printTerminalLine('system', '  wymowka      — szybka wymówka dla nauczyciela (Chaos ZSA)');
         printTerminalLine('system', '  haker        — przechwycony sygnał Hakera M.');
@@ -2732,19 +2922,19 @@
         printTerminalLine('gold', `
        /\\_    _/\\      uczen@zsa-os
       /  \\___/  \\     ------------
-     (   Z S A   )    OS: ZSA OS 8.0 AT MANS Łomża Edition x86_64
-      \\  8 . 0  /     Kernel: ZSA-NT 8.0-mans-release
+     (   Z S A   )    OS: ZSA OS 9.0.1 AT MANS Łomża Edition x86_64
+      \\  8 . 0  /     Kernel: ZSA-NT 9.0.1-mans-release
        \\_______/      Shell: zsa-sh 5.0.0
        /       \\      Moduły: 18 (Market 8.0, Trolling, Eksplorator, TaskMgr)
       / AT MANS \\     Motyw: ${state.activeTheme.toUpperCase()}
      /___________\\    Klasa: ${clsText}
                       Punkty ZSA: ${state.points} pkt  |  Coins: ${state.coins}
-                      Status: ${state.isUltra ? 'ZSA ULTRA' : (state.isPremium ? 'PREMIUM VIP' : state.rankTitle)}`);
+                      Status: ${state.isUltra ? 'ZSA ULTRA' : state.isMax ? 'ZSA MAX' : (state.isPremium ? 'PREMIUM VIP' : state.rankTitle)}`);
         break;
       }
 
       case 'status':
-        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 8.0 (ZSA OS 8.0) ===');
+        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.0.1 (ZSA OS 9.0.1) ===');
         printTerminalLine('system', `Guardian aktywny: ${state.settings.guardianEnabled ? 'TAK' : 'NIE'}`);
         printTerminalLine('system', `Librus połączony: ${state.librus && state.librus.isConnected ? `TAK (${state.librus.className})` : 'NIE'}`);
         printTerminalLine('system', `Tryb tapety TV: ${state.settings.wallpaperMode || 'borderless'}`);
@@ -2920,6 +3110,20 @@
   // ------------------------------------------------------------------------
   function init() {
     cacheDom();
+    const nativeWindow = Boolean(window.chrome?.webview);
+    document.body.classList.toggle('native-window', nativeWindow);
+    const narrow = matchMedia('(max-width:610px)');
+    const navToggle = document.getElementById('toggle-nav');
+    function setCompactMenu(compact) {
+      document.body.classList.toggle('compact-menu', compact);
+      const label = compact ? 'Rozwiń menu aplikacji' : 'Zwiń menu aplikacji';
+      navToggle.setAttribute('aria-expanded', String(!compact));
+      navToggle.setAttribute('aria-label', label);
+      navToggle.title = label;
+    }
+    setCompactMenu(nativeWindow || narrow.matches);
+    narrow.addEventListener('change', event => setCompactMenu(event.matches));
+    navToggle.addEventListener('click', () => setCompactMenu(!document.body.classList.contains('compact-menu')));
     if (window.ZsaIcons) window.ZsaIcons.hydrate(document);
 
     if (window.ZsaBridge.isWebView && window.ZsaBridge.isWebView()) {
@@ -2975,7 +3179,62 @@
       }
     });
 
-    // Profil (Konto ZSA OS 9.0) bridge events
+    // ZSA Store (GitHub App Store) bridge events
+    window.ZsaBridge.on('store_catalog_data', function (payload) {
+      if (!payload) return;
+      if (typeof payload.hasPro === 'boolean') state.hasZSendAnywherePro = payload.hasPro;
+      if (typeof payload.isUltra === 'boolean') state.isUltra = payload.isUltra;
+      const apps = Array.isArray(payload.apps) ? payload.apps : [];
+      const zsend = apps.find(a => {
+        const id = String(a.appId || a.id || '').toLowerCase();
+        return id === 'zsendanywhere' || id === 'zet';
+      }) || payload.zsendanywhere;
+      if (zsend) {
+        state.storeCatalog.zsendanywhere = Object.assign({}, state.storeCatalog.zsendanywhere, {
+          appId: 'zsendanywhere',
+          version: zsend.version || '9.0.1',
+          installed: Boolean(zsend.installed ?? zsend.isInstalled),
+          installing: false
+        });
+      } else if (typeof payload.installed === 'boolean' || typeof payload.isInstalled === 'boolean') {
+        state.storeCatalog.zsendanywhere = Object.assign({}, state.storeCatalog.zsendanywhere, {
+          version: payload.version || '9.0.1',
+          installed: Boolean(payload.installed ?? payload.isInstalled),
+          installing: false
+        });
+      }
+
+      const ztv = apps.find(a => String(a.appId || a.id || '').toLowerCase() === 'ztv') || payload.ztv;
+      if (ztv) {
+        state.storeCatalog.ztv = Object.assign({}, state.storeCatalog.ztv, {
+          appId: 'ztv',
+          version: ztv.version || '9.0.1',
+          installed: Boolean(ztv.installed ?? ztv.isInstalled),
+          installing: false
+        });
+      }
+      renderStore();
+    });
+
+    window.ZsaBridge.on('store_install_result', function (payload) {
+      if (!payload) return;
+      const rawId = String(payload.appId || '').toLowerCase();
+      const targetKey = rawId === 'ztv' ? 'ztv' : 'zsendanywhere';
+      const entry = state.storeCatalog[targetKey];
+      const msg = payload.message || (payload.success ? 'Operacja ZSA Store zakończona pomyślnie.' : 'Błąd instalacji aplikacji ZSA Store.');
+      if (entry) {
+        entry.installing = false;
+        const isUninstall = payload.action === 'uninstall' || /odinstalowano/i.test(msg);
+        if (payload.success) {
+          entry.installed = !isUninstall;
+        }
+      }
+      setStoreBanner(msg, !payload.success);
+      showToast(msg, payload.success ? 'check-circle' : 'alert');
+      renderStore();
+    });
+
+    // Profil (Konto ZSA OS 9.0.1) bridge events
     window.ZsaBridge.on('profile_2fa_setup_result', function (payload) {
       if (!payload) return;
       if (!payload.success) {
@@ -3098,7 +3357,7 @@
     }
     if (el.btnProfilStripePortal) {
       el.btnProfilStripePortal.onclick = () => {
-        const base = ((state.settings && state.settings.billingServerUrl) || 'https://zsa-os-billing-v8.danyulya2009.workers.dev').replace(/\/+$/, '');
+        const base = ((state.settings && state.settings.billingServerUrl) || 'https://zsa-os-billing-v8.zsa-os.workers.dev').replace(/\/+$/, '');
         const portalUrl = (state.billingConfig && state.billingConfig.stripePortalUrl) || `${base}/api/billing/portal`;
         window.ZsaBridge.send('open_external_url', { url: portalUrl });
         showToast('Otwieranie Portalu Klienta Stripe...', 'credit-card');
@@ -3181,6 +3440,61 @@
       btn.onclick = () => openPayModal(btn.getAttribute('data-plan') || 'annual', 'stripe');
     });
 
+    if (el.btnMarketGoStore) {
+      el.btnMarketGoStore.onclick = () => switchTab('store');
+    }
+    if (el.btnStoreRefresh) {
+      el.btnStoreRefresh.onclick = () => {
+        setStoreBanner('', false);
+        requestStoreCatalog();
+        showToast('Odświeżanie katalogu ZSA Store...', 'refresh');
+      };
+    }
+    if (el.btnStoreInstallZsend) {
+      el.btnStoreInstallZsend.onclick = () => {
+        state.storeCatalog.zsendanywhere.installing = true;
+        setStoreBanner('Pobieranie i instalowanie ZET z GitHub Releases...', false);
+        renderStore();
+        window.ZsaBridge.send('store_install_app', { appId: 'zsendanywhere' });
+      };
+    }
+    if (el.btnStoreLaunchZsend) {
+      el.btnStoreLaunchZsend.onclick = () => {
+        window.ZsaBridge.send('store_launch_app', { appId: 'zsendanywhere' });
+        showToast('Uruchamianie ZET...', 'play');
+      };
+    }
+    if (el.btnStoreUninstallZsend) {
+      el.btnStoreUninstallZsend.onclick = () => {
+        state.storeCatalog.zsendanywhere.installing = true;
+        setStoreBanner('Odinstalowywanie ZET...', false);
+        renderStore();
+        window.ZsaBridge.send('store_uninstall_app', { appId: 'zsendanywhere' });
+      };
+    }
+    if (el.btnStoreInstallZtv) {
+      el.btnStoreInstallZtv.onclick = () => {
+        state.storeCatalog.ztv.installing = true;
+        setStoreBanner('Pobieranie i instalowanie ZTV z GitHub Releases...', false);
+        renderStore();
+        window.ZsaBridge.send('store_install_app', { appId: 'ztv' });
+      };
+    }
+    if (el.btnStoreLaunchZtv) {
+      el.btnStoreLaunchZtv.onclick = () => {
+        window.ZsaBridge.send('store_launch_app', { appId: 'ztv' });
+        showToast('Uruchamianie ZTV...', 'play');
+      };
+    }
+    if (el.btnStoreUninstallZtv) {
+      el.btnStoreUninstallZtv.onclick = () => {
+        state.storeCatalog.ztv.installing = true;
+        setStoreBanner('Odinstalowywanie ZTV...', false);
+        renderStore();
+        window.ZsaBridge.send('store_uninstall_app', { appId: 'ztv' });
+      };
+    }
+
     document.querySelectorAll('.btn-buy-coins-stripe').forEach(btn => {
       btn.onclick = () => {
         const packId = btn.getAttribute('data-pack') || 'coins_500';
@@ -3220,6 +3534,9 @@
         btn.onclick = () => setPayModalTab(btn.getAttribute('data-pay-tab') || 'stripe');
       });
     }
+    document.querySelectorAll('[data-launch]').forEach(button => {
+      button.onclick = () => window.ZsaBridge.send('open_app', { app: button.dataset.launch });
+    });
     if (el.btnPayStripeGo) {
       el.btnPayStripeGo.onclick = () => {
         window.ZsaBridge.send('subscription_buy_stripe', { planId: activePayPlanId });
@@ -3492,7 +3809,7 @@
     if (el.demoOpenBrowser) {
       el.demoOpenBrowser.onclick = () => {
         window.ZsaBridge.send('open_app', { app: 'browser' });
-        showToast('Uruchamianie Przeglądarki ZSA Net 8.0...', 'globe');
+        showToast('Uruchamianie Przeglądarki ZSA Net 9.0.1...', 'globe');
       };
     }
     if (el.demoPeriodicExam) {
@@ -3516,7 +3833,7 @@
     if (el.demoSecretEvent) {
       el.demoSecretEvent.onclick = () => {
         window.ZsaBridge.send('trigger_secret_event', {});
-        showToast('Uruchamianie Tajnego Eventu ZSA OS 8.0...', 'shield-alert');
+        showToast('Uruchamianie Tajnego Eventu ZSA OS 9.0.1...', 'shield-alert');
       };
     }
 

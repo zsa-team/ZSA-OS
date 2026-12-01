@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZET — Przesyłanie plików</title>
+  <link rel="stylesheet" href="shared/indeks.css" />
+  <link rel="stylesheet" href="app.css" />
+  <link rel="icon" type="image/svg+xml" href="shared/zet.svg" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <svg class="zet-logo" viewBox="0 0 64 48" width="32" height="24" fill="#2648C7" role="img" aria-label="ZET">
+          <polygon class="zet-upper" points="2,3 57,3 57,11 47,21 32,21 40,13 2,13" />
+          <polygon class="zet-lower" points="62,45 7,45 7,37 17,27 32,27 24,35 62,35" />
+        </svg>
+        <div class="brand-text">
+          <b class="brand-wordmark">ZET</b>
+          <span class="brand-sub">Przesyłanie plików</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Nawigacja ZET">
+        <button type="button" class="nav-item active" role="tab" data-tab="send" aria-controls="tab-send" aria-selected="true" aria-current="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15v-5h7 M7 4h8v8 M15 4l-8 8" /></svg>
+          <span>Wyślij</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" data-tab="receive" aria-controls="tab-receive" aria-selected="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v7h7 M6 6l5 5 M4 15h12" /></svg>
+          <span>Odbierz</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" data-tab="history" aria-controls="tab-history" aria-selected="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h12v13H4z M7 7h6 M7 11h4" /></svg>
+          <span>Historia</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" data-tab="profile" aria-controls="tab-profile" aria-selected="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6v6H7z M3 16v-2l3-3h8l3 3v2" /></svg>
+          <span>Profil</span>
+        </button>
+      </nav>
+
+      <button type="button" class="plan-chip" id="headerPlanChip" title="Otwórz zakładkę Profil">Free</button>
+    </header>
+
+    <main class="workspace">
+      <!-- TAB 1: SEND -->
+      <section class="tab-panel active" id="tab-send" role="tabpanel">
+        <header class="panel-header">
+          <h1>Wyślij pliki</h1>
+        </header>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Przeciągnij i upuść pliki tutaj lub wybierz pliki">
+          <svg class="transfer-mark" viewBox="0 0 64 48" width="56" height="42" fill="#2648C7" aria-hidden="true">
+            <polygon class="zet-upper" points="2,3 57,3 57,11 47,21 32,21 40,13 2,13" />
+            <polygon class="zet-lower" points="62,45 7,45 7,37 17,27 32,27 24,35 62,35" />
+          </svg>
+          <h2>Przeciągnij i upuść pliki tutaj</h2>
+          <button type="button" class="btn-primary btn-stamp" id="btnPickFiles">Wybierz pliki</button>
+        </div>
+
+        <!-- Selected Files List -->
+        <div class="card hidden" id="selectedFilesCard">
+          <div class="card-head">
+            <div>
+              <h3 id="selectedFilesTitle">Wybrane pliki (0)</h3>
+              <span class="muted" id="selectedFilesMeta">Gotowe do wysłania</span>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn-ghost" id="btnAddMoreFiles">+ Dodaj pliki</button>
+              <button type="button" class="btn-ghost danger-text" id="btnClearFiles">Wyczyść</button>
+            </div>
+          </div>
+          <ul class="file-list" id="selectedFilesList"></ul>
+
+          <!-- PRO Features Row: Encryption + Send Actions -->
+          <div class="pro-options-grid">
+            <div class="option-box" id="encOptionBox">
+              <div class="option-top">
+                <label class="toggle-label">
+                  <input type="checkbox" id="chkEncrypt" />
+                  <span>Szyfrowanie AES-256 (hasło)</span>
+                </label>
+                <span class="tag-pro" id="encProTag">PRO</span>
+              </div>
+              <input type="password" id="txtSendPassword" class="input-field hidden" placeholder="Hasło szyfrowania AES-256..." />
+            </div>
+
+            <div class="option-box">
+              <div class="option-top">
+                <span class="opt-title">Tryb transferu</span>
+                <span class="tag-pro" id="lanProTag">PRO</span>
+              </div>
+              <div class="send-action-row">
+                <button type="button" class="btn-primary btn-stamp flex-1" id="btnSendCloud">Wyślij i pobierz kod</button>
+                <button type="button" class="btn-ghost" id="btnStartLanTurbo" title="Bezpośredni transfer w lokalnej sieci Wi-Fi/LAN bez limitu rozmiaru">LAN Turbo Direct</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Progress -->
+        <div class="card hidden" id="sendProgressCard">
+          <div class="progress-head">
+            <span id="sendProgressStatus">Przygotowywanie transferu...</span>
+            <span class="speed-badge" id="sendSpeedBadge">—</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="sendProgressFill" style="width:0%"></div>
+          </div>
+          <div class="progress-foot">
+            <span id="sendProgressDetail">0%</span>
+            <button type="button" class="btn-ghost danger-text" id="btnCancelSend">Anuluj</button>
+          </div>
+        </div>
+
+        <!-- Cloud Transfer Result Card (Big 6-digit code + QR) -->
+        <div class="card result-card hidden" id="sendResultCard">
+          <div class="result-grid">
+            <div class="result-left">
+              <div class="eyebrow">GOTOWE DO ODBIORU · KOD 6-CYFROWY</div>
+              <div class="code-stamp-frame" id="codeStampFrame">
+                <div class="big-code" id="resultCodeDisplay">000 000</div>
+              </div>
+              <div class="result-file-meta" id="resultFileMeta">—</div>
+              <div class="result-badges" id="resultBadges"></div>
+              <div class="result-actions">
+                <button type="button" class="btn-primary btn-stamp" id="btnCopyCode">Kopiuj kod</button>
+                <button type="button" class="btn-ghost" id="btnCopyLink">Kopiuj link</button>
+                <button type="button" class="btn-ghost" id="btnNewSend">+ Nowy transfer</button>
+              </div>
+              <div class="expiry-line" id="resultExpiryText">Wygasa za: —</div>
+            </div>
+            <div class="result-qr-box">
+              <div class="qr-frame" id="cloudQrContainer"></div>
+              <div class="qr-caption">Zeskanuj aparatem telefonu</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAN Turbo Active Card -->
+        <div class="card lan-card hidden" id="lanTurboCard">
+          <div class="result-grid">
+            <div class="result-left">
+              <div class="eyebrow accent-text">LAN TURBO DIRECT · SERWER LOKALNY</div>
+              <div class="lan-url-display" id="lanUrlDisplay">http://192.168.0.1:47850/</div>
+              <div class="result-file-meta" id="lanFileMeta">—</div>
+              <div class="lan-warning hidden" id="lanWarningText"></div>
+              <div class="result-actions">
+                <button type="button" class="btn-primary btn-stamp" id="btnCopyLanUrl">Kopiuj adres LAN</button>
+                <button type="button" class="btn-ghost danger-text" id="btnStopLanTurbo">Zatrzymaj serwer LAN</button>
+              </div>
+              <div class="expiry-line" id="lanStatsText">Pobrania w tej sesji: 0 · Pełna prędkość sieci LAN</div>
+            </div>
+            <div class="result-qr-box">
+              <div class="qr-frame" id="lanQrContainer"></div>
+              <div class="qr-caption">Zeskanuj w tej samej sieci Wi-Fi</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RECEIVE -->
+      <section class="tab-panel" id="tab-receive" role="tabpanel">
+        <header class="panel-header">
+          <h1>Odbierz pliki</h1>
+        </header>
+
+        <div class="card receive-input-card">
+          <label class="field-label" for="txtReceiveCode">Wprowadź 6-cyfrowy kod odbioru</label>
+          <div class="code-input-row">
+            <input type="text" id="txtReceiveCode" class="code-input" maxlength="7" placeholder="482 917" autocomplete="off" />
+            <button type="button" class="btn-primary btn-stamp btn-lg" id="btnCheckCode">Sprawdź kod</button>
+          </div>
+
+          <div class="folder-row">
+            <div class="folder-info">
+              <span class="muted">Folder docelowy</span>
+              <strong id="receiveFolderText">—</strong>
+            </div>
+            <button type="button" class="btn-ghost" id="btnPickFolder">Zmień folder</button>
+          </div>
+        </div>
+
+        <!-- Remote File Info Card -->
+        <div class="card hidden" id="receiveInfoCard">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">ZNALEZIONO PLIK DO POBRANIA</div>
+              <h2 id="remoteFileName">—</h2>
+              <div class="muted" id="remoteFileDetails">—</div>
+            </div>
+            <div id="remoteEncryptedBadge" class="badge-lock hidden">AES-256</div>
+          </div>
+
+          <div class="receive-cta-row">
+            <button type="button" class="btn-primary btn-stamp btn-lg" id="btnStartDownload">Pobierz plik</button>
+          </div>
+        </div>
+
+        <!-- Download Progress -->
+        <div class="card hidden" id="receiveProgressCard">
+          <div class="progress-head">
+            <span id="receiveProgressStatus">Pobieranie...</span>
+            <span class="speed-badge" id="receiveSpeedBadge">—</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="receiveProgressFill" style="width:0%"></div>
+          </div>
+          <div class="progress-foot">
+            <span id="receiveProgressDetail">0%</span>
+            <div class="row-actions">
+              <button type="button" class="btn-ghost danger-text" id="btnCancelDownload">Anuluj</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Download Complete Card -->
+        <div class="card success-card hidden" id="receiveDoneCard">
+          <div class="done-badge">ZAPISANO</div>
+          <div>
+            <h3>Plik został zapisany</h3>
+            <div class="muted" id="receiveSavedPath">—</div>
+            <div class="result-actions">
+              <button type="button" class="btn-primary btn-stamp" id="btnOpenDownloadedFile">Otwórz plik</button>
+              <button type="button" class="btn-ghost" id="btnOpenDownloadedFolder">Pokaż w Eksploratorze</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HISTORY -->
+      <section class="tab-panel" id="tab-history" role="tabpanel">
+        <header class="panel-header">
+          <h1>Historia transferów</h1>
+          <button type="button" class="btn-ghost danger-text" id="btnClearHistory">Wyczyść historię</button>
+        </header>
+
+        <div class="card">
+          <div id="historyEmpty" class="empty-state">Historia jest pusta.</div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROFILE -->
+      <section class="tab-panel" id="tab-profile" role="tabpanel">
+        <header class="panel-header">
+          <h1>Profil</h1>
+        </header>
+
+        <dl class="profile-facts">
+          <div>
+            <dt>Aktualny plan</dt>
+            <dd id="profilePlan">Free</dd>
+          </div>
+          <div id="profileExpiryRow">
+            <dt>Ważny do</dt>
+            <dd id="profileExpiry">—</dd>
+          </div>
+          <div>
+            <dt>Stanowisko</dt>
+            <dd id="profileStation">—</dd>
+          </div>
+          <div>
+            <dt>Konto</dt>
+            <dd id="profileUser">—</dd>
+          </div>
+        </dl>
+
+        <div class="section-line">
+          <h2>Porównanie planów</h2>
+        </div>
+
+        <div class="comparison-scroll" tabindex="0" role="region" aria-label="Porównanie planów ZET">
+          <table class="plans" id="plansTable">
+            <thead>
+              <tr>
+                <th scope="col">Funkcja</th>
+                <th scope="col" data-plan-col="free">
+                  <span class="plan-th-name">Free</span>
+                  <span class="plan-th-price">0 zł</span>
+                </th>
+                <th scope="col" data-plan-col="pro">
+                  <span class="plan-th-name">ZET PRO</span>
+                  <span class="plan-th-price">9,99 zł/m · 71,88 zł/rok (-40%)</span>
+                </th>
+                <th scope="col" data-plan-col="ultra">
+                  <span class="plan-th-name">ZSA ULTRA All-in-One</span>
+                  <span class="plan-th-price">59,99 zł/m — wszystko w jednej</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Prędkość</th>
+                <td data-plan-col="free">150 KB/s</td>
+                <td data-plan-col="pro">Bez limitu + LAN Turbo</td>
+                <td data-plan-col="ultra">Bez limitu + LAN Turbo</td>
+              </tr>
+              <tr>
+                <th scope="row">Pliki naraz</th>
+                <td data-plan-col="free">1 plik (do 10 MB)</td>
+                <td data-plan-col="pro">Wiele plików (ZIP, 24 MB)</td>
+                <td data-plan-col="ultra">Wiele plików (ZIP, 24 MB)</td>
+              </tr>
+              <tr>
+                <th scope="row">Ważność kodu</th>
+                <td data-plan-col="free">15 min</td>
+                <td data-plan-col="pro">24 godz.</td>
+                <td data-plan-col="ultra">24 godz.</td>
+              </tr>
+              <tr>
+                <th scope="row">Szyfrowanie AES-256</th>
+                <td data-plan-col="free">—</td>
+                <td data-plan-col="pro">Tak</td>
+                <td data-plan-col="ultra">Tak</td>
+              </tr>
+              <tr>
+                <th scope="row">Reklamy</th>
+                <td data-plan-col="free">Banery</td>
+                <td data-plan-col="pro">Brak</td>
+                <td data-plan-col="ultra">Brak</td>
+              </tr>
+              <tr>
+                <th scope="row">Pozostałe aplikacje ZSA OS</th>
+                <td data-plan-col="free">—</td>
+                <td data-plan-col="pro">—</td>
+                <td data-plan-col="ultra">ZSA MAX + wszystkie ZSA Store PRO</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="plan-actions">
+          <button type="button" class="btn-ghost" data-checkout="zsend_pro" data-cycle="monthly" id="btnBuyProMonthly">Kup ZET PRO (Miesięcznie)</button>
+          <button type="button" class="btn-primary btn-stamp" data-checkout="zsend_pro" data-cycle="annual" id="btnBuyProAnnual">Kup ZET PRO (Rocznie -40%)</button>
+          <button type="button" class="btn-ink btn-stamp" data-checkout="ultra" data-cycle="monthly" id="btnBuyUltra">Przejdź na ZSA ULTRA All-in-One</button>
+        </div>
+        <p id="checkoutStatus" class="checkout-status" role="status" hidden></p>
+
+        <form class="license-box" id="licenseForm">
+          <label for="txtLicenseKey">Klucz licencyjny</label>
+          <div class="license-row">
+            <input id="txtLicenseKey" type="text" class="input-field" placeholder="ZSA9-DEMO-ZSEND-M, ZSA9-DEMO-ULTRA-M lub klucz ECDSA" spellcheck="false" autocomplete="off" />
+            <button type="submit" class="btn-primary btn-stamp" id="btnActivateKey">Aktywuj klucz</button>
+          </div>
+          <div id="licenseMsg" class="license-msg hidden" role="status"></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Free Multi-File Rule -->
+  <div class="modal-backdrop hidden" id="multiFileModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="multiFileHeading">
+      <div class="modal-badge">PLAN FREE</div>
+      <h2 id="multiFileHeading">Wybrano kilka plików naraz</h2>
+      <p class="modal-text" id="multiFileMessage"></p>
+      <div class="modal-actions-stack">
+        <button type="button" class="btn-primary btn-stamp btn-lg" id="btnMultiFileUpgrade">Porównaj plany w Profilu</button>
+        <button type="button" class="btn-ghost" id="btnMultiFileSendFirst">Wyślij pierwszy plik (1 po 1)</button>
+        <button type="button" class="btn-link" id="btnMultiFileClose">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AES-256 Decryption Prompt -->
+  <div class="modal-backdrop hidden" id="decryptModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="decryptHeading">
+      <div class="modal-badge">AES-256</div>
+      <h2 id="decryptHeading">Wprowadź hasło odszyfrowania</h2>
+      <p class="modal-text">Ten plik jest zaszyfrowany hasłem AES-256. Podaj hasło od nadawcy.</p>
+      <input type="password" id="txtDecryptPassword" class="input-field" placeholder="Hasło AES-256..." />
+      <div class="modal-error hidden" id="decryptError"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="btnDecryptCancel">Anuluj</button>
+        <button type="button" class="btn-primary btn-stamp" id="btnDecryptSubmit">Odszyfruj i zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

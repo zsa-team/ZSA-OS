@@ -1,12 +1,12 @@
 /**
- * ZSA OS 9.0 — Admin Panel 2FA & Fleet Control Controller (admin.js)
+ * ZSA OS 9.0.1 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
  * Zero embedded secrets or QR codes for Admin.
  * Communicates strictly with C# WebView2 host via window.ZsaBridge.
  */
 (function () {
   'use strict';
 
-  const DEFAULT_BILLING_URL = 'https://zsa-os-billing-v8.danyulya2009.workers.dev';
+  const DEFAULT_BILLING_URL = 'https://zsa-os-billing-v8.zsa-os.workers.dev';
 
   const ADMIN_TROLLS = [
     { id: 'fps1', label: 'Tryb 1 FPS (fps1)' },
@@ -184,6 +184,15 @@
     el.setVeyonKeyword = document.getElementById('set-veyon-keyword');
     el.setTeacherWebhook = document.getElementById('set-teacher-webhook');
 
+    // Panel Awaryjny (2FA-only)
+    el.btnEmgExitWindows = document.getElementById('btn-emg-exit-windows');
+    el.btnEmgUninstaller = document.getElementById('btn-emg-uninstaller');
+    el.btnEmgCloseAds = document.getElementById('btn-emg-close-ads');
+    el.btnEmgUnlockStuck = document.getElementById('btn-emg-unlock-stuck');
+    el.btnEmgRestartShell = document.getElementById('btn-emg-restart-shell');
+    el.btnEmgOpenBackup = document.getElementById('btn-emg-open-backup');
+    el.btnEmgOpenLogs = document.getElementById('btn-emg-open-logs');
+
     el.toastContainer = document.getElementById('admin-toast-container');
   }
 
@@ -253,6 +262,11 @@
     });
   }
 
+  function getDeviceDisplayName(d) {
+    if (!d) return '';
+    return d.stationDisplayName || d.hostName || d.deviceId || '';
+  }
+
   function setSelectedTarget(deviceId) {
     state.selectedDeviceId = deviceId || 'ALL';
     if (el.fleetTargetLabel) {
@@ -261,7 +275,7 @@
       } else {
         const dev = state.devices.find(d => d.deviceId === state.selectedDeviceId);
         el.fleetTargetLabel.textContent = dev
-          ? `${dev.hostName || dev.deviceId} (${dev.studentName || 'Uczeń'})`
+          ? `${getDeviceDisplayName(dev)} (${dev.studentName || 'Uczeń'})`
           : state.selectedDeviceId;
       }
     }
@@ -279,7 +293,7 @@
       const id = d.deviceId || '';
       if (!id) continue;
       const status = d.online ? 'ONLINE' : 'OFFLINE';
-      const label = `[${status}] ${d.hostName || id} — ${d.studentName || 'Uczeń ZSA'}`;
+      const label = `[${status}] ${getDeviceDisplayName(d)} — ${d.studentName || 'Uczeń ZSA'}`;
       opts.push(`<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`);
     }
     el.grantTargetSelect.innerHTML = opts.join('');
@@ -290,7 +304,7 @@
     const query = (el.fleetSearch ? el.fleetSearch.value : '').trim().toLowerCase();
     const list = state.devices.filter(d => {
       if (!query) return true;
-      const hay = `${d.hostName || ''} ${d.studentName || ''} ${d.deviceId || ''} ${d.activeApp || ''}`.toLowerCase();
+      const hay = `${d.stationDisplayName || ''} ${d.roomNumber || ''} ${d.hostName || ''} ${d.studentName || ''} ${d.deviceId || ''} ${d.activeApp || ''}`.toLowerCase();
       return hay.includes(query);
     });
 
@@ -308,11 +322,20 @@
     el.fleetTbody.innerHTML = list.map(d => {
       const id = d.deviceId || '';
       const isSelected = state.selectedDeviceId === id;
-      const planRaw = (d.plan || (d.isUltra ? 'ultra' : 'free')).toLowerCase();
+      const planRaw = (d.plan || (d.isUltra ? 'ultra' : (d.isMax ? 'max' : 'free'))).toLowerCase();
       const planClass = d.isUltra || planRaw.includes('ultra')
         ? 'is-ultra'
-        : (planRaw !== 'free' ? 'is-premium' : '');
-      const planLabel = d.isUltra ? 'ULTRA' : planRaw.toUpperCase();
+        : (d.isMax || planRaw.includes('max')
+          ? 'is-max'
+          : (planRaw !== 'free' ? 'is-premium' : ''));
+      const planLabel = d.isUltra || planRaw.includes('ultra')
+        ? 'ULTRA'
+        : (d.isMax || planRaw.includes('max') ? 'MAX' : planRaw.toUpperCase());
+      const primaryName = getDeviceDisplayName(d);
+      const showSubHost = d.stationDisplayName && d.hostName && d.stationDisplayName !== d.hostName;
+      const roomTag = d.roomNumber && !primaryName.toLowerCase().includes(`sala ${String(d.roomNumber).toLowerCase()}`)
+        ? `<span class="station-room-badge">Sala ${escapeHtml(d.roomNumber)}</span>`
+        : '';
       return `
         <tr data-device-id="${escapeHtml(id)}" class="${isSelected ? 'is-selected' : ''}">
           <td>
@@ -320,7 +343,13 @@
               ${d.online ? 'ONLINE' : 'OFFLINE'}
             </span>
           </td>
-          <td><strong>${escapeHtml(d.hostName || id)}</strong></td>
+          <td>
+            <div class="fleet-station-cell">
+              <strong class="fleet-station-name">${escapeHtml(primaryName)}</strong>
+              ${roomTag}
+              ${showSubHost ? `<div class="fleet-station-sub">${escapeHtml(d.hostName)}</div>` : ''}
+            </div>
+          </td>
           <td>${escapeHtml(d.studentName || 'Uczeń ZSA')}</td>
           <td>${escapeHtml(d.activeApp || '—')}</td>
           <td><span class="plan-pill ${planClass}">${escapeHtml(planLabel)}</span></td>
@@ -593,6 +622,63 @@
         window.ZsaBridge.send('admin_save_settings', payload);
         addLog('Zapisano ustawienia OTA & Cichego Panelu Nauczyciela.', true);
         showToast('Ustawienia bezpieczeństwa zapisane.', false);
+      };
+    }
+
+    // Panel Awaryjny (2FA-only)
+    if (el.btnEmgExitWindows) {
+      el.btnEmgExitWindows.onclick = () => {
+        window.ZsaBridge.send('admin_exit_windows', {});
+        addLog('Panel Awaryjny: Wyjdź do zwykłego Windowsa.', true);
+        showToast('Zamykanie nakładki i powrót do zwykłego Windowsa...', false);
+      };
+    }
+
+    if (el.btnEmgUninstaller) {
+      el.btnEmgUninstaller.onclick = () => {
+        window.ZsaBridge.send('admin_launch_uninstaller', {});
+        addLog('Panel Awaryjny: Uruchomiono Deinstalator.', true);
+        showToast('Uruchamianie ZSA_OS_Uninstaller.exe...', false);
+      };
+    }
+
+    if (el.btnEmgCloseAds) {
+      el.btnEmgCloseAds.onclick = () => {
+        window.ZsaBridge.send('admin_close_all_ads', {});
+        addLog('Panel Awaryjny: Zamknięto wszystkie reklamy.', true);
+        showToast('Zamykanie wszystkich okien reklamowych...', false);
+      };
+    }
+
+    if (el.btnEmgUnlockStuck) {
+      el.btnEmgUnlockStuck.onclick = () => {
+        window.ZsaBridge.send('admin_unlock_stuck', {});
+        addLog('Panel Awaryjny: Odblokowano zawieszone okna / Kontrakt / Egzamin.', true);
+        showToast('Odblokowywanie zawieszonych nakładek ZSA OS...', false);
+      };
+    }
+
+    if (el.btnEmgRestartShell) {
+      el.btnEmgRestartShell.onclick = () => {
+        window.ZsaBridge.send('admin_restart_shell', {});
+        addLog('Panel Awaryjny: Restart powłoki ZSA OS.', true);
+        showToast('Restartowanie powłoki ZSA OS 9.0.1...', false);
+      };
+    }
+
+    if (el.btnEmgOpenBackup) {
+      el.btnEmgOpenBackup.onclick = () => {
+        window.ZsaBridge.send('admin_open_backup_folder', {});
+        addLog('Panel Awaryjny: Otwarto folder kopii zapasowej.', true);
+        showToast('Otwieranie folderu kopii zapasowej...', false);
+      };
+    }
+
+    if (el.btnEmgOpenLogs) {
+      el.btnEmgOpenLogs.onclick = () => {
+        window.ZsaBridge.send('admin_open_logs', {});
+        addLog('Panel Awaryjny: Otwarto logi diagnostyczne.', true);
+        showToast('Otwieranie logów diagnostycznych...', false);
       };
     }
   }

@@ -104,11 +104,11 @@ public partial class AdPopupWindow : Window
         if (_nonSkippable)
         {
             NativeSkipButton.Visibility = Visibility.Collapsed;
-            NativeTopStatus.Text = "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 8.0";
+            NativeTopStatus.Text = "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 9.0.1";
         }
         else if (_isLongExamAd)
         {
-            NativeTopStatus.Text = "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 8.0";
+            NativeTopStatus.Text = "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 9.0.1";
         }
 
         double speed = chaosMode ? ChaosSpeedPxPerSec : NormalSpeedPxPerSec;
@@ -206,10 +206,10 @@ public partial class AdPopupWindow : Window
         if (DateTime.UtcNow > _altF4NoticeUntilUtc)
         {
             NativeTopStatus.Text = _nonSkippable
-                ? "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 8.0"
+                ? "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 9.0.1"
                 : (_isLongExamAd
-                    ? "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 8.0"
-                    : "ZSA ADS 8.0 • KURSOR ZATRZYMUJE OKNO");
+                    ? "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 9.0.1"
+                    : "ZSA ADS 9.0.1 • KURSOR ZATRZYMUJE OKNO");
         }
 
         if (_nonSkippable)

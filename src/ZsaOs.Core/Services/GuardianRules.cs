@@ -106,13 +106,15 @@ public static class GuardianRules
         bool isPremium,
         bool hasAiPass,
         bool hasGamesPass,
-        bool isUltra = false)
+        bool isUltra = false,
+        bool isMax = false)
     {
         if (settings is null || !settings.GuardianEnabled)
         {
             return null;
         }
 
+        bool isMaxOrUltra = isUltra || isMax;
         var proc = NormalizeProcessName(processName);
         var title = windowTitle ?? string.Empty;
 
@@ -138,8 +140,8 @@ public static class GuardianRules
             return null;
         }
 
-        // -2. Check BYPASS_TOOL processes & keywords (blocked on Free, Monthly & Annual; strictly exempt when isUltra == true!)
-        if (!isUltra)
+        // -2. Check BYPASS_TOOL processes & keywords (blocked on Free, Monthly & Annual; strictly exempt on ZSA MAX & ZSA ULTRA!)
+        if (!isMaxOrUltra)
         {
             if (!string.IsNullOrWhiteSpace(proc) && settings.BlockedBypassProcesses is { Count: > 0 })
             {
@@ -176,8 +178,8 @@ public static class GuardianRules
             }
         }
 
-        // -1. Check TORRENT clients & websites (blocked on Free, Monthly & Annual; ONLY ULTRA has torrent exemption!)
-        if (!isUltra)
+        // -1. Check TORRENT clients & websites (blocked on Free, Monthly & Annual; exempt on ZSA MAX & ZSA ULTRA!)
+        if (!isMaxOrUltra)
         {
             // Check BlockedTorrentProcesses EVEN WHEN windowTitle is empty
             if (!string.IsNullOrWhiteSpace(proc) && settings.BlockedTorrentProcesses is { Count: > 0 })
@@ -335,7 +337,8 @@ public static class GuardianRules
         bool isPremium,
         bool hasAiPass,
         bool hasGamesPass,
-        bool isUltra = false)
+        bool isUltra = false,
+        bool isMax = false)
     {
         if (settings is null || !settings.GuardianEnabled || string.IsNullOrWhiteSpace(text))
         {
@@ -347,7 +350,9 @@ public static class GuardianRules
             return null;
         }
 
-        if (!isUltra && settings.BlockedBypassKeywords is { Count: > 0 })
+        bool isMaxOrUltra = isUltra || isMax;
+
+        if (!isMaxOrUltra && settings.BlockedBypassKeywords is { Count: > 0 })
         {
             foreach (var bypassKw in settings.BlockedBypassKeywords)
             {
@@ -363,7 +368,7 @@ public static class GuardianRules
             }
         }
 
-        if (!isUltra && settings.BlockedTorrentKeywords is { Count: > 0 })
+        if (!isMaxOrUltra && settings.BlockedTorrentKeywords is { Count: > 0 })
         {
             foreach (var torrentKw in settings.BlockedTorrentKeywords)
             {

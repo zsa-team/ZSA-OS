@@ -15,7 +15,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.0 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// ZSA OS 9.0.1 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
 /// - Sends 15-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands.
 /// - Reports violations silently to /api/teacher/alert (+ optional TeacherWebhookUrl + veyon_alerts.log) with ZERO student popup,
 ///   and stays 100% silent on ZSA ULTRA.
@@ -129,16 +129,23 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             string deviceId = Environment.MachineName;
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
 
             string activeApp = await Task.Run(GetForegroundAppSummary).ConfigureAwait(false);
 
             var payload = new
             {
                 deviceId,
-                hostName = Environment.MachineName,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                roomNumber = snapshot.RoomNumber ?? string.Empty,
                 studentName = snapshot.UserName,
                 activeApp,
                 plan = snapshot.Subscription.PlanId,
+                isMax = snapshot.IsMax,
+                isMaxOrUltra = snapshot.IsMaxOrUltra,
                 isUltra = snapshot.IsUltra,
                 points = snapshot.Points,
                 strikes = snapshot.ViolationStrikes,
@@ -222,9 +229,9 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 {
                     case "admin_troll":
                     {
-                        if (snapshot.IsUltra)
+                        if (snapshot.IsMaxOrUltra)
                         {
-                            ZsaLogger.LogInfo("FleetVeyon", "Pominięto admin_troll — komputer posiada ZSA ULTRA (immunitet).");
+                            ZsaLogger.LogInfo("FleetVeyon", "Pominięto admin_troll — komputer posiada ZSA MAX / ULTRA (immunitet).");
                             break;
                         }
 
@@ -261,9 +268,9 @@ public sealed partial class FleetAndVeyonService : IDisposable
 
                     case "admin_ad":
                     {
-                        if (snapshot.IsUltra)
+                        if (snapshot.IsMaxOrUltra)
                         {
-                            ZsaLogger.LogInfo("FleetVeyon", "Pominięto admin_ad — komputer posiada ZSA ULTRA.");
+                            ZsaLogger.LogInfo("FleetVeyon", "Pominięto admin_ad — komputer posiada ZSA MAX / ULTRA.");
                             break;
                         }
 
@@ -332,26 +339,32 @@ public sealed partial class FleetAndVeyonService : IDisposable
         if (_disposed) return;
 
         var snapshot = _economy.GetSnapshot();
-        if (snapshot.IsUltra || !snapshot.Settings.VeyonSilentTeacherEnabled)
+        if (snapshot.IsMaxOrUltra || !snapshot.Settings.VeyonSilentTeacherEnabled)
         {
             return;
         }
 
         string deviceId = Environment.MachineName;
+        string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+            ? snapshot.StationDisplayName
+            : Environment.MachineName;
 
         var nowUtc = DateTimeOffset.UtcNow;
         var alertPayload = new
         {
             deviceId,
-            hostName = Environment.MachineName,
+            hostName = stationDisplayName,
+            stationDisplayName,
+            roomNumber = snapshot.RoomNumber ?? string.Empty,
             studentName = snapshot.UserName,
             violationType = violationType ?? "UNKNOWN",
             targetName = targetName ?? string.Empty,
             isUltra = false,
+            isMaxOrUltra = false,
             timestamp = nowUtc
         };
 
-        AppendSilentVeyonLog(nowUtc, deviceId, snapshot.UserName, violationType ?? "UNKNOWN", targetName ?? string.Empty);
+        AppendSilentVeyonLog(nowUtc, deviceId, stationDisplayName, snapshot.UserName, violationType ?? "UNKNOWN", targetName ?? string.Empty);
 
         var json = JsonSerializer.Serialize(alertPayload, ZsaJsonOptions.Default);
 
@@ -384,9 +397,11 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.0] {Environment.MachineName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.0.1] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
-                    hostName = Environment.MachineName,
+                    hostName = stationDisplayName,
+                    stationDisplayName,
+                    roomNumber = snapshot.RoomNumber ?? string.Empty,
                     studentName = snapshot.UserName,
                     violationType,
                     targetName,
@@ -403,7 +418,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
     }
 
-    private static void AppendSilentVeyonLog(DateTimeOffset utcNow, string deviceId, string studentName, string violationType, string targetName)
+    private static void AppendSilentVeyonLog(DateTimeOffset utcNow, string deviceId, string hostDisplayName, string studentName, string violationType, string targetName)
     {
         try
         {
@@ -413,7 +428,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 Directory.CreateDirectory(dir);
             }
 
-            var line = $"[{utcNow:yyyy-MM-dd HH:mm:ss}Z] device={deviceId} host={Environment.MachineName} student=\"{studentName}\" type={violationType} target=\"{targetName}\"{Environment.NewLine}";
+            var line = $"[{utcNow:yyyy-MM-dd HH:mm:ss}Z] device={deviceId} host=\"{hostDisplayName}\" student=\"{studentName}\" type={violationType} target=\"{targetName}\"{Environment.NewLine}";
             lock (VeyonLogLock)
             {
                 File.AppendAllText(VeyonAlertsLogPath, line, Encoding.UTF8);
@@ -547,7 +562,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.0";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.0.1";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -579,7 +594,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.0";
+            return "ZSA OS 9.0.1";
         }
     }
 

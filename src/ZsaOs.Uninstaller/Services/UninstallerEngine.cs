@@ -225,16 +225,18 @@ public sealed class UninstallerEngine
     {
         var desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var programsDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        var versions = new[] { "4", "5", "6", "7", "8", "9" };
+        var versionLabels = Enumerable.Range(4, 6)
+            .Select(major => $"ZSA OS {major}.0")
+            .Append("ZSA OS 9.0.1")
+            .ToArray();
         var shortcutPaths = new List<string>
         {
             Path.Combine(desktopDir, "Przywróć zwykły Windows.lnk")
         };
         var startMenuDirs = new List<string>();
 
-        foreach (var major in versions)
+        foreach (var verLabel in versionLabels)
         {
-            var verLabel = $"ZSA OS {major}.0";
             var startDir = Path.Combine(programsDir, verLabel);
             startMenuDirs.Add(startDir);
             shortcutPaths.Add(Path.Combine(desktopDir, $"{verLabel}.lnk"));

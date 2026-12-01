@@ -127,15 +127,15 @@ public partial class BootExamWindow : Window
         }
         else if (_isBootGate)
         {
-            title = "BRAMKA STARTOWA ZSA OS 8.0";
+            title = "BRAMKA STARTOWA ZSA OS 9.0.1";
         }
         else if (!string.IsNullOrWhiteSpace(_examReason))
         {
-            title = $"TEST OKRESOWY ZSA OS 8.0 • {subject}";
+            title = $"TEST OKRESOWY ZSA OS 9.0.1 • {subject}";
         }
         else
         {
-            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 8.0 • {subject}";
+            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 9.0.1 • {subject}";
         }
 
         var snapshot = _getSnapshot();
@@ -149,6 +149,8 @@ public partial class BootExamWindow : Window
             skipSplash = _skipSplash,
             examReason = _examReason,
             isPremium = snapshot.IsPremium,
+            isMax = snapshot.IsMax,
+            isMaxOrUltra = snapshot.IsMaxOrUltra,
             isUltra = snapshot.IsUltra,
             questions
         });

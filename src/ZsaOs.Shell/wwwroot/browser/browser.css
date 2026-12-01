@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 8.0 — Przeglądarka ZSA Net 8.0 Start Portal (browser.css)
+   ZSA OS 9.0.1 — Przeglądarka ZSA Net 9.0.1 Start Portal (browser.css)
    Obsidian-slate & gold-accent design • Free monetization vs VIP TURBO
    ========================================================================== */
 
@@ -7,7 +7,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 0%, #151E33 0%, #090C13 62%);
+  background: var(--zsa-canvas);
   color: var(--zsa-text);
   font-family: var(--zsa-font);
 }
@@ -28,8 +28,8 @@ html, body {
   justify-content: space-between;
   gap: 14px;
   padding: 10px 22px;
-  background: linear-gradient(90deg, #171209 0%, #1D160B 50%, #141926 100%);
-  border-bottom: 1px solid rgba(234, 179, 8, 0.34);
+  background: var(--zsa-surface);
+  border-bottom: 1px solid var(--zsa-border);
   flex-wrap: wrap;
 }
 
@@ -50,10 +50,10 @@ body.vip-turbo .free-only {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-danger);
   font-family: var(--zsa-font-mono);
   font-size: 0.72rem;
   font-weight: 800;
@@ -65,7 +65,7 @@ body.vip-turbo .free-only {
 }
 
 .lb-copy strong {
-  color: #FDE047;
+  color: var(--zsa-gold);
 }
 
 .lb-promo-chip {
@@ -73,10 +73,10 @@ body.vip-turbo .free-only {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px dashed rgba(234, 179, 8, 0.7);
-  background: rgba(234, 179, 8, 0.14);
-  color: #FDE047;
+  border-radius: 0;
+  border: 1px dashed var(--zsa-gold);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  color: var(--zsa-gold);
   font-family: var(--zsa-font-mono);
   font-size: 0.72rem;
   font-weight: 800;
@@ -84,7 +84,7 @@ body.vip-turbo .free-only {
 }
 
 .lb-promo-chip:hover {
-  background: rgba(234, 179, 8, 0.26);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
 }
 
 .lb-cta {
@@ -137,9 +137,9 @@ body.vip-turbo .portal-layout {
 .brand-emblem {
   width: 48px;
   height: 48px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #F97316 0%, #EAB308 100%);
-  color: #090C13;
+  border-radius: 0;
+  background: var(--zsa-surface);
+  color: var(--zsa-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -170,32 +170,32 @@ body.vip-turbo .portal-layout {
   align-items: center;
   gap: 7px;
   padding: 6px 13px;
-  border-radius: 999px;
+  border-radius: 0;
   font-family: var(--zsa-font-mono);
   font-size: 0.7rem;
   font-weight: 800;
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--zsa-surface-hover);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text-muted);
 }
 
 body.vip-turbo .tier-pill {
-  background: rgba(234, 179, 8, 0.16);
-  border-color: rgba(234, 179, 8, 0.5);
-  color: #FDE047;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border-color: var(--zsa-border);
+  color: var(--zsa-gold);
 }
 
 /* Search Card */
 .search-card {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 16px 18px 18px;
   box-shadow: var(--zsa-shadow);
 }
 
 body.vip-turbo .search-card {
-  border-color: rgba(234, 179, 8, 0.34);
+  border-color: var(--zsa-border);
 }
 
 .engine-tabs {
@@ -209,7 +209,7 @@ body.vip-turbo .search-card {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--zsa-chrome);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text-muted);
@@ -225,9 +225,9 @@ body.vip-turbo .search-card {
 }
 
 .engine-tab.active {
-  background: rgba(249, 115, 22, 0.16);
-  border-color: rgba(249, 115, 22, 0.55);
-  color: #FDBA74;
+  background: var(--zsa-orange-subtle);
+  border-color: var(--zsa-border);
+  color: var(--zsa-orange);
 }
 
 .search-form {
@@ -236,7 +236,7 @@ body.vip-turbo .search-card {
   gap: 10px;
   background: var(--zsa-chrome);
   border: 1px solid var(--zsa-border-hover);
-  border-radius: 11px;
+  border-radius: 0;
   padding: 6px 6px 6px 14px;
 }
 
@@ -267,7 +267,7 @@ body.vip-turbo .search-card {
 
 .search-submit {
   padding: 9px 18px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 /* Sections & Bookmarks */
@@ -301,10 +301,10 @@ body.vip-turbo .search-card {
   font-size: 0.65rem;
   font-weight: 800;
   padding: 2px 8px;
-  border-radius: 5px;
-  background: rgba(234, 179, 8, 0.14);
-  border: 1px solid rgba(234, 179, 8, 0.36);
-  color: #FDE047;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-gold);
 }
 
 .bookmarks-grid {
@@ -316,7 +316,7 @@ body.vip-turbo .search-card {
 .bookmark-tile {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 12px;
+  border-radius: 0;
   padding: 14px 10px;
   display: flex;
   flex-direction: column;
@@ -331,19 +331,19 @@ body.vip-turbo .search-card {
 .bookmark-tile:hover {
   transform: translateY(-2px);
   background: var(--zsa-surface-hover);
-  border-color: rgba(234, 179, 8, 0.48);
+  border-color: var(--zsa-border);
 }
 
 .bookmark-icon-box {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(249, 115, 22, 0.14);
-  border: 1px solid rgba(249, 115, 22, 0.34);
-  color: #FB923C;
+  background: var(--zsa-orange-subtle);
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-orange);
 }
 
 .bookmark-name {
@@ -366,9 +366,9 @@ body.vip-turbo .search-card {
 }
 
 .promoted-tile {
-  background: linear-gradient(135deg, rgba(26, 34, 52, 0.92) 0%, rgba(19, 25, 38, 0.96) 100%);
-  border: 1px solid rgba(234, 179, 8, 0.24);
-  border-radius: 12px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-radius: 0;
   padding: 13px 15px;
   display: flex;
   align-items: center;
@@ -381,15 +381,15 @@ body.vip-turbo .search-card {
 
 .promoted-tile:hover {
   transform: translateY(-2px);
-  border-color: rgba(234, 179, 8, 0.62);
+  border-color: var(--zsa-border);
 }
 
 .promoted-tile-icon {
   width: 38px;
   height: 38px;
-  border-radius: 9px;
-  background: rgba(234, 179, 8, 0.16);
-  color: #FACC15;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  color: var(--zsa-gold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -421,9 +421,9 @@ body.vip-turbo .search-card {
 }
 
 .sponsor-card {
-  background: linear-gradient(165deg, #161D2E 0%, #0E131E 100%);
-  border: 1px solid rgba(234, 179, 8, 0.3);
-  border-radius: 14px;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-radius: 0;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -439,10 +439,10 @@ body.vip-turbo .search-card {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 3px 8px;
-  border-radius: 5px;
-  background: rgba(234, 179, 8, 0.14);
-  color: #FDE047;
-  border: 1px solid rgba(234, 179, 8, 0.38);
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  color: var(--zsa-gold);
+  border: 1px solid var(--zsa-border);
 }
 
 .sponsor-title {
@@ -476,9 +476,9 @@ body.vip-turbo .search-card {
   align-items: center;
   gap: 16px;
   padding: 18px 20px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(234, 179, 8, 0.14) 0%, rgba(19, 25, 38, 0.94) 100%);
-  border: 1px solid rgba(234, 179, 8, 0.45);
+  border-radius: 0;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
 }
 
 .vip-turbo-panel.hidden {
@@ -488,9 +488,9 @@ body.vip-turbo .search-card {
 .vip-turbo-icon {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  background: rgba(234, 179, 8, 0.2);
-  color: #FDE047;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  color: var(--zsa-gold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -503,7 +503,7 @@ body.vip-turbo .search-card {
 
 .vip-turbo-copy h3 {
   font-size: 0.96rem;
-  color: #FDE047;
+  color: var(--zsa-gold);
   margin-bottom: 4px;
 }
 
@@ -518,10 +518,10 @@ body.vip-turbo .search-card {
   font-size: 0.7rem;
   font-weight: 800;
   padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(34, 197, 94, 0.16);
-  border: 1px solid rgba(34, 197, 94, 0.45);
-  color: #86EFAC;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-success);
   white-space: nowrap;
 }
 
@@ -531,11 +531,11 @@ body.vip-turbo .search-card {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%) translateY(16px);
-  background: #14532D;
-  border: 1px solid #22C55E;
-  color: #DCFCE7;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-success);
+  color: var(--zsa-success);
   padding: 8px 16px;
-  border-radius: 9px;
+  border-radius: 0;
   font-size: 0.8rem;
   font-weight: 700;
   opacity: 0;

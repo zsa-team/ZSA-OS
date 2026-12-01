@@ -16,7 +16,7 @@ public sealed record GuardianEnforcementEvent(
     int SecurityBypassAttempts = 0);
 
 /// <summary>
-/// Guardian 4.0 (ZSA OS 8.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
+/// Guardian 4.0 (ZSA OS 9.0.1) — UIPI-safe, off-UI-thread window &amp; process monitor.
 /// Combines WinEventHook (50ms debounce), 350ms window scan (even when title is empty),
 /// and 1.2s background Process.GetProcesses() scan to catch Games, AI, Installers, and
 /// Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA ULTRA).
@@ -101,7 +101,7 @@ public sealed class GuardianService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("Guardian", "ZSA Guardian 4.0 (ZSA OS 8.0) uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + blokada Torrent poza ULTRA).");
+        ZsaLogger.LogInfo("Guardian", "ZSA Guardian 4.0 (ZSA OS 9.0.1) uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + blokada Torrent poza MAX/ULTRA).");
     }
 
     public void Stop()
@@ -366,12 +366,12 @@ public sealed class GuardianService : IDisposable
         if (!settings.GuardianEnabled) return;
 
         bool isPremium = snapshot.IsPremium;
-        bool isUltra = snapshot.IsUltra;
+        bool isMaxOrUltra = snapshot.IsMaxOrUltra;
         bool hasAiPass = _economy.HasActiveAiPass();
         bool hasGamesPass = _economy.HasActiveGamesPass();
 
-        // ONLY ULTRA or active Teacher/Veyon exemption bypasses Guardian
-        if (isUltra || _economy.HasActiveTeacherExemption()) return;
+        // ONLY MAX / ULTRA / Admin or active Teacher/Veyon exemption bypasses Guardian
+        if (isMaxOrUltra || _economy.HasActiveTeacherExemption()) return;
 
         IntPtr foregroundHwnd = Win32Native.GetForegroundWindow();
 
@@ -379,7 +379,7 @@ public sealed class GuardianService : IDisposable
             ShellWin32.IsWindow(targetHwnd) &&
             Win32Native.IsWindowVisible(targetHwnd))
         {
-            if (TryEvaluateWindow(targetHwnd, isForeground: targetHwnd == foregroundHwnd, settings, isPremium, hasAiPass, hasGamesPass, isUltra))
+            if (TryEvaluateWindow(targetHwnd, isForeground: targetHwnd == foregroundHwnd, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra))
             {
                 return;
             }
@@ -387,7 +387,7 @@ public sealed class GuardianService : IDisposable
 
         if (foregroundHwnd != IntPtr.Zero && foregroundHwnd != targetHwnd)
         {
-            TryEvaluateWindow(foregroundHwnd, isForeground: true, settings, isPremium, hasAiPass, hasGamesPass, isUltra);
+            TryEvaluateWindow(foregroundHwnd, isForeground: true, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra);
         }
     }
 
@@ -400,13 +400,13 @@ public sealed class GuardianService : IDisposable
         if (!settings.GuardianEnabled) return;
 
         bool isPremium = snapshot.IsPremium;
-        bool isUltra = snapshot.IsUltra;
+        bool isMaxOrUltra = snapshot.IsMaxOrUltra;
         bool hasAiPass = _economy.HasActiveAiPass();
         bool hasGamesPass = _economy.HasActiveGamesPass();
 
-        if (isUltra)
+        if (isMaxOrUltra)
         {
-            RecordScanTelemetry("ZSA ULTRA — tryb pełnego immunitetu");
+            RecordScanTelemetry(snapshot.IsUltra ? "ZSA ULTRA — tryb pełnego immunitetu" : "ZSA MAX — tryb pełnego immunitetu");
             return;
         }
 
@@ -419,7 +419,7 @@ public sealed class GuardianService : IDisposable
         IntPtr foregroundHwnd = Win32Native.GetForegroundWindow();
 
         if (foregroundHwnd != IntPtr.Zero &&
-            TryEvaluateWindow(foregroundHwnd, isForeground: true, settings, isPremium, hasAiPass, hasGamesPass, isUltra))
+            TryEvaluateWindow(foregroundHwnd, isForeground: true, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra))
         {
             return;
         }
@@ -431,7 +431,7 @@ public sealed class GuardianService : IDisposable
             if (hwnd == IntPtr.Zero || hwnd == foregroundHwnd) return true;
             if (!Win32Native.IsWindowVisible(hwnd)) return true;
 
-            if (TryEvaluateWindow(hwnd, isForeground: false, settings, isPremium, hasAiPass, hasGamesPass, isUltra))
+            if (TryEvaluateWindow(hwnd, isForeground: false, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra))
             {
                 detected = true;
                 return false;
@@ -442,7 +442,7 @@ public sealed class GuardianService : IDisposable
     }
 
     /// <summary>
-    /// Background 1.2s process scan: catches blocked games, torrent clients (except ULTRA),
+    /// Background 1.2s process scan: catches blocked games, torrent clients (except MAX/ULTRA),
     /// and blocked installers even before they open a titled window or when elevated.
     /// </summary>
     private void ScanRunningProcesses()
@@ -454,11 +454,11 @@ public sealed class GuardianService : IDisposable
         if (!settings.GuardianEnabled) return;
 
         bool isPremium = snapshot.IsPremium;
-        bool isUltra = snapshot.IsUltra;
+        bool isMaxOrUltra = snapshot.IsMaxOrUltra;
         bool hasAiPass = _economy.HasActiveAiPass();
         bool hasGamesPass = _economy.HasActiveGamesPass();
 
-        if (isUltra || _economy.HasActiveTeacherExemption()) return;
+        if (isMaxOrUltra || _economy.HasActiveTeacherExemption()) return;
 
         Process[] processes;
         try
@@ -510,7 +510,8 @@ public sealed class GuardianService : IDisposable
                         isPremium,
                         hasAiPass,
                         hasGamesPass,
-                        isUltra);
+                        isMaxOrUltra,
+                        isMaxOrUltra);
 
                     if (match is not null)
                     {
@@ -553,7 +554,7 @@ public sealed class GuardianService : IDisposable
         bool isPremium,
         bool hasAiPass,
         bool hasGamesPass,
-        bool isUltra)
+        bool isMaxOrUltra)
     {
         Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
         if (pid == 0 || pid == (uint)Environment.ProcessId) return false;
@@ -590,7 +591,8 @@ public sealed class GuardianService : IDisposable
                 isPremium,
                 hasAiPass,
                 hasGamesPass,
-                isUltra);
+                isMaxOrUltra,
+                isMaxOrUltra);
 
             if (match is null) return false;
 

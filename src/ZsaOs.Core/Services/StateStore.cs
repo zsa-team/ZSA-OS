@@ -53,7 +53,15 @@ public sealed class StateStore
                     SaveInternal(state);
                 }
 
+                var previousUrl = state.Settings?.BillingServerUrl;
+                var previousSchema = state.Settings?.SettingsSchemaVersion;
                 NormalizeState(state);
+                if (state.Settings is { } updated && (previousUrl != updated.BillingServerUrl || previousSchema != updated.SettingsSchemaVersion))
+                {
+                    try { SaveInternal(state); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
                 return state;
             }
             catch
@@ -274,6 +282,7 @@ public sealed class StateStore
         bool needsV7Migration = state.Settings.SettingsSchemaVersion < 7;
         bool needsV8Migration = state.Settings.SettingsSchemaVersion < 8;
         bool needsV9Migration = state.Settings.SettingsSchemaVersion < 9;
+        bool needsV10Migration = state.Settings.SettingsSchemaVersion < 10;
 
         if (needsV6Migration)
         {
@@ -405,11 +414,33 @@ public sealed class StateStore
             state.Settings.BlockedBypassKeywords ??= new List<string>();
         }
 
+        if (needsV10Migration)
+        {
+            if (string.IsNullOrWhiteSpace(state.Settings.GitHubRepo) ||
+                string.Equals(state.Settings.GitHubRepo.Trim(), "ZSA-OS/ZSA-OS", StringComparison.OrdinalIgnoreCase))
+            {
+                state.Settings.GitHubRepo = "zsa-team/ZSA-OS";
+            }
+
+            state.Settings.SettingsSchemaVersion = 10;
+        }
+
+        state.Settings.BillingServerUrl = BillingEndpoint.Normalize(state.Settings.BillingServerUrl);
+
         state.Settings.GitHubRepo ??= defaults.GitHubRepo;
         state.Settings.VeyonApprovalKeyword ??= defaults.VeyonApprovalKeyword;
         state.Settings.TeacherWebhookUrl ??= string.Empty;
-        state.Settings.BillingServerUrl ??= string.Empty;
         state.Settings.VirusTotalApiKey ??= string.Empty;
+        state.Settings.RoomNumber ??= string.Empty;
+        state.Settings.ComputerNumberOrName ??= string.Empty;
+        if (string.IsNullOrWhiteSpace(state.Settings.StationDisplayName) &&
+            (!string.IsNullOrWhiteSpace(state.Settings.RoomNumber) || !string.IsNullOrWhiteSpace(state.Settings.ComputerNumberOrName)))
+        {
+            state.Settings.StationDisplayName = StationIdentityHelper.FormatStationName(
+                state.Settings.RoomNumber,
+                state.Settings.ComputerNumberOrName);
+        }
+        state.Settings.StationDisplayName ??= string.Empty;
         state.Settings.CoinFlipIntervalMinutes = Math.Clamp(
             state.Settings.CoinFlipIntervalMinutes <= 0 ? 10 : state.Settings.CoinFlipIntervalMinutes,
             1,
@@ -425,7 +456,7 @@ public sealed class StateStore
     {
         var sub = state.Subscription;
         sub.PlanId = (sub.PlanId ?? "free").Trim().ToLowerInvariant();
-        if (sub.PlanId is not ("free" or "monthly" or "annual" or "ultra" or "ultra_monthly" or "ultra_annual"))
+        if (sub.PlanId is not ("free" or "monthly" or "annual" or "max" or "max_monthly" or "max_annual" or "ultra" or "ultra_monthly" or "ultra_annual"))
         {
             sub.PlanId = "free";
         }
@@ -440,9 +471,13 @@ public sealed class StateStore
             sub.HasTrollImmunity = false;
             sub.HasWindowsAccess = false;
             sub.HasTorrentExemption = false;
+            sub.HasBypassExemption = false;
+            sub.HasSilentVeyon = false;
             sub.TrollLimit5h = 0;
             sub.TrollLimitWeekly = 0;
             sub.CanTrollAllPcs = false;
+            sub.CoinRewardBonusPercent = 0;
+            sub.IncludesAllStoreAppsPro = false;
         }
         else if (sub.PlanId == "monthly")
         {
@@ -452,7 +487,11 @@ public sealed class StateStore
             sub.HasTrollImmunity = false;
             sub.HasWindowsAccess = false;
             sub.HasTorrentExemption = false;
+            sub.HasBypassExemption = false;
+            sub.HasSilentVeyon = false;
             sub.CanTrollAllPcs = false;
+            sub.CoinRewardBonusPercent = 0;
+            sub.IncludesAllStoreAppsPro = false;
         }
         else if (sub.PlanId == "annual")
         {
@@ -462,9 +501,13 @@ public sealed class StateStore
             sub.HasTrollImmunity = false;
             sub.HasWindowsAccess = false;
             sub.HasTorrentExemption = false;
+            sub.HasBypassExemption = false;
+            sub.HasSilentVeyon = false;
             sub.CanTrollAllPcs = false;
+            sub.CoinRewardBonusPercent = 0;
+            sub.IncludesAllStoreAppsPro = false;
         }
-        else if (sub.PlanId is "ultra" or "ultra_monthly" or "ultra_annual")
+        else if (sub.PlanId is "max" or "max_monthly" or "max_annual")
         {
             sub.MaxDevices = Math.Max(5, sub.MaxDevices);
             if (sub.TrollLimit5h <= 0) sub.TrollLimit5h = 10;
@@ -472,7 +515,25 @@ public sealed class StateStore
             sub.HasTrollImmunity = true;
             sub.HasWindowsAccess = true;
             sub.HasTorrentExemption = true;
+            sub.HasBypassExemption = true;
+            sub.HasSilentVeyon = true;
             sub.CanTrollAllPcs = true;
+            sub.CoinRewardBonusPercent = 0;
+            sub.IncludesAllStoreAppsPro = false;
+        }
+        else if (sub.PlanId is "ultra" or "ultra_monthly" or "ultra_annual")
+        {
+            sub.MaxDevices = Math.Max(10, sub.MaxDevices);
+            if (sub.TrollLimit5h < 25) sub.TrollLimit5h = 25;
+            if (sub.TrollLimitWeekly < 100) sub.TrollLimitWeekly = 100;
+            sub.HasTrollImmunity = true;
+            sub.HasWindowsAccess = true;
+            sub.HasTorrentExemption = true;
+            sub.HasBypassExemption = true;
+            sub.HasSilentVeyon = true;
+            sub.CanTrollAllPcs = true;
+            sub.CoinRewardBonusPercent = 25;
+            sub.IncludesAllStoreAppsPro = true;
         }
     }
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 8.0 — Minimal OS Boot Splash, INF.03/INF.04 Exam & Trolling Engine (exam.css)
+   ZSA OS 9.0.1 — Minimal OS Boot Splash, INF.03/INF.04 Exam & Trolling Engine (exam.css)
    ========================================================================== */
 
 body {
@@ -27,7 +27,7 @@ body {
 .boot-splash {
   position: fixed;
   inset: 0;
-  background: #07090F;
+  background: var(--zsa-canvas);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -104,8 +104,8 @@ body {
   width: 100%;
   max-width: 340px;
   height: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  background: var(--zsa-surface-hover);
+  border-radius: 0;
   overflow: hidden;
   margin-bottom: 26px;
 }
@@ -119,9 +119,9 @@ body {
 
 .boot-terminal {
   width: 100%;
-  background: rgba(14, 19, 30, 0.65);
+  background: var(--zsa-canvas);
   border: 1px solid var(--zsa-border);
-  border-radius: 10px;
+  border-radius: 0;
   text-align: left;
   overflow: hidden;
 }
@@ -183,14 +183,14 @@ body {
   width: 40px;
   height: 40px;
   background: var(--zsa-orange);
-  color: #FFFFFF;
+  color: var(--zsa-text-dark);
   font-weight: 800;
   font-size: 0.88rem;
   letter-spacing: 0.04em;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 0;
   flex-shrink: 0;
 }
 
@@ -215,9 +215,9 @@ body {
   text-transform: uppercase;
   background: var(--zsa-orange-subtle);
   color: var(--zsa-orange-light);
-  border: 1px solid rgba(249, 115, 22, 0.3);
+  border: 1px solid var(--zsa-border);
   padding: 2px 8px;
-  border-radius: 5px;
+  border-radius: 0;
   letter-spacing: 0.04em;
 }
 
@@ -227,17 +227,17 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   padding: 2px 8px;
-  border-radius: 5px;
+  border-radius: 0;
   letter-spacing: 0.05em;
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--zsa-surface-hover);
   color: var(--zsa-text-muted);
   border: 1px solid var(--zsa-border);
 }
 
 .tier-status-badge.vip {
-  background: rgba(234, 179, 8, 0.16);
-  color: #FDE047;
-  border-color: rgba(234, 179, 8, 0.45);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  color: var(--zsa-gold);
+  border-color: var(--zsa-border);
 }
 
 .exam-meta {
@@ -250,7 +250,7 @@ body {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -275,8 +275,8 @@ body {
 .exam-progress-track {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 999px;
+  background: var(--zsa-surface-hover);
+  border-radius: 0;
   overflow: hidden;
   margin-bottom: 18px;
 }
@@ -295,11 +295,11 @@ body {
   gap: 10px;
   padding: 10px 16px;
   margin-bottom: 14px;
-  border-radius: 10px;
-  background: linear-gradient(90deg, rgba(220, 38, 38, 0.18) 0%, rgba(245, 158, 11, 0.16) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.52);
-  border-left: 4px solid #EF4444;
-  color: #FEF3C7;
+  border-radius: 0;
+  background: var(--zsa-surface);
+  border: 1px solid var(--zsa-border);
+  border-left: 4px solid var(--zsa-danger);
+  color: var(--zsa-gold);
   font-size: 0.85rem;
   font-weight: 600;
   animation: zsa-panel-in 0.25s var(--zsa-ease);
@@ -310,7 +310,7 @@ body {
 }
 
 .reason-icon {
-  color: #FBBF24;
+  color: var(--zsa-gold);
   display: inline-flex;
   flex-shrink: 0;
 }
@@ -320,12 +320,12 @@ body {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #FCA5A5;
+  color: var(--zsa-danger);
   white-space: nowrap;
 }
 
 .reason-text {
-  color: #FFFBEB;
+  color: var(--zsa-text);
   line-height: 1.35;
 }
 
@@ -337,10 +337,10 @@ body {
   gap: 10px;
   padding: 9px 16px;
   margin-bottom: 12px;
-  border-radius: 10px;
-  background: linear-gradient(90deg, rgba(185, 28, 28, 0.38) 0%, rgba(127, 29, 29, 0.52) 100%);
-  border: 1.5px solid #EF4444;
-  color: #FEE2E2;
+  border-radius: 0;
+  background: var(--zsa-surface);
+  border: 1.5px solid var(--zsa-danger);
+  color: var(--zsa-text);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -352,7 +352,7 @@ body {
 }
 
 .bomb-icon {
-  color: #FCA5A5;
+  color: var(--zsa-danger);
   display: inline-flex;
 }
 
@@ -364,11 +364,11 @@ body {
   font-family: var(--zsa-font-mono);
   font-size: 1.06rem;
   font-weight: 900;
-  color: #FDE047;
-  background: rgba(9, 12, 19, 0.78);
+  color: var(--zsa-gold);
+  background: var(--zsa-canvas);
   padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 0;
+  border: 1px solid var(--zsa-border);
 }
 
 @keyframes bomb-pulse {
@@ -387,7 +387,7 @@ body {
 .question-card {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 14px;
+  border-radius: 0;
   padding: 24px 28px;
   box-shadow: var(--zsa-shadow-sm);
   transition: transform 0.35s var(--zsa-ease), border-color 0.25s ease;
@@ -395,7 +395,7 @@ body {
 
 .question-card.tilted-card {
   transform: rotate(3deg);
-  border-color: rgba(234, 179, 8, 0.45);
+  border-color: var(--zsa-border);
 }
 
 .question-card-top {
@@ -420,19 +420,19 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(234, 179, 8, 0.14);
-  border: 1px solid rgba(234, 179, 8, 0.42);
-  color: #FDE047;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-gold);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 0;
   cursor: pointer;
   transition: background-color 0.16s ease;
 }
 
 .tilt-upsell-link:hover {
-  background: rgba(234, 179, 8, 0.28);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
 }
 
 .tilt-upsell-link.hidden {
@@ -458,7 +458,7 @@ body {
 .option-card {
   background: var(--zsa-chrome);
   border: 1px solid var(--zsa-border);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 14px 17px;
   display: flex;
   align-items: center;
@@ -476,19 +476,19 @@ body {
 
 .option-card.troll-swapped {
   animation: swap-flash 0.48s ease;
-  border-color: rgba(234, 179, 8, 0.72);
+  border-color: var(--zsa-gold);
 }
 
 @keyframes swap-flash {
-  0% { transform: scale(0.96); background: rgba(234, 179, 8, 0.25); }
-  50% { transform: scale(1.02); background: rgba(249, 115, 22, 0.22); }
+  0% { transform: scale(0.96); background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface)); }
+  50% { transform: scale(1.02); background: var(--zsa-orange-subtle); }
   100% { transform: scale(1); }
 }
 
 .option-letter {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--zsa-surface-elevated);
   border: 1px solid var(--zsa-border);
   display: flex;
@@ -508,25 +508,25 @@ body {
 }
 
 .option-card.correct {
-  background: rgba(34, 197, 94, 0.14) !important;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface)) !important;
   border-color: var(--zsa-success) !important;
 }
 
 .option-card.correct .option-letter {
   background: var(--zsa-success);
-  color: #090C13;
+  color: var(--zsa-text);
   border-color: var(--zsa-success);
 }
 
 .option-card.wrong {
-  background: rgba(239, 68, 68, 0.14) !important;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface)) !important;
   border-color: var(--zsa-danger) !important;
   animation: zsa-shake 0.32s ease;
 }
 
 .option-card.wrong .option-letter {
   background: var(--zsa-danger);
-  color: #FFFFFF;
+  color: var(--zsa-text-dark);
   border-color: var(--zsa-danger);
 }
 
@@ -546,11 +546,11 @@ body {
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   margin-bottom: 10px;
-  background: rgba(234, 179, 8, 0.14);
-  border: 1px solid rgba(234, 179, 8, 0.5);
-  color: #FEF08A;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-gold);
   font-size: 0.83rem;
   font-weight: 700;
   animation: zsa-panel-in 0.2s var(--zsa-ease);
@@ -561,7 +561,7 @@ body {
 }
 
 .troll-banner-icon {
-  color: #FACC15;
+  color: var(--zsa-gold);
   display: inline-flex;
   flex-shrink: 0;
 }
@@ -572,7 +572,7 @@ body {
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 0.86rem;
   font-weight: 600;
   animation: zsa-panel-in 0.2s var(--zsa-ease);
@@ -581,15 +581,15 @@ body {
 .reaction-banner.hidden { display: none; }
 
 .reaction-banner.correct {
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #86EFAC;
+  background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-success);
 }
 
 .reaction-banner.wrong {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #FCA5A5;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-danger);
 }
 
 /* Lifeline Bar */
@@ -612,10 +612,10 @@ body {
 
 .btn-lifeline {
   background: var(--zsa-surface);
-  border: 1px solid rgba(234, 179, 8, 0.38);
+  border: 1px solid var(--zsa-border);
   color: var(--zsa-gold-light);
   padding: 9px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -626,17 +626,17 @@ body {
 }
 
 .btn-lifeline:hover:not(:disabled) {
-  background: rgba(234, 179, 8, 0.14);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
   border-color: var(--zsa-gold);
 }
 
 .btn-skip-lifeline {
-  border-color: rgba(249, 115, 22, 0.42);
-  color: #FDBA74;
+  border-color: var(--zsa-border);
+  color: var(--zsa-orange);
 }
 
 .btn-skip-lifeline:hover:not(:disabled) {
-  background: rgba(249, 115, 22, 0.14);
+  background: var(--zsa-orange-subtle);
   border-color: var(--zsa-orange);
 }
 
@@ -666,7 +666,7 @@ body {
 .result-card {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 36px 40px;
   max-width: 520px;
   width: 100%;
@@ -677,9 +677,9 @@ body {
 .result-badge-icon {
   width: 72px;
   height: 72px;
-  border-radius: 16px;
-  background: rgba(234, 179, 8, 0.12);
-  border: 1px solid rgba(234, 179, 8, 0.35);
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
   color: var(--zsa-gold);
   margin: 0 auto 16px;
   display: flex;
@@ -688,8 +688,8 @@ body {
 }
 
 .result-badge-icon.failed {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.35);
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border-color: var(--zsa-border);
   color: var(--zsa-danger);
 }
 
@@ -717,20 +717,20 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(234, 179, 8, 0.12);
-  border: 1px solid rgba(234, 179, 8, 0.35);
+  background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
   color: var(--zsa-gold-light);
   font-weight: 700;
   font-size: 0.85rem;
   padding: 7px 16px;
-  border-radius: 999px;
+  border-radius: 0;
   margin-bottom: 18px;
 }
 
 .reward-pill.penalty {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.38);
-  color: #FCA5A5;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border-color: var(--zsa-border);
+  color: var(--zsa-danger);
 }
 
 .result-message {
@@ -743,11 +743,11 @@ body {
 .btn-primary-action {
   background: var(--zsa-orange);
   border: none;
-  color: #FFFFFF;
+  color: var(--zsa-text-dark);
   font-size: 0.96rem;
   font-weight: 700;
   padding: 13px 28px;
-  border-radius: 10px;
+  border-radius: 0;
   cursor: pointer;
   transition: background-color 0.18s var(--zsa-ease);
   width: 100%;
@@ -776,7 +776,7 @@ body {
 .emergency-hint kbd {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 2px 5px;
   font-family: var(--zsa-font-mono);
   font-size: 0.68rem;
@@ -790,8 +790,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 400;
-  background: rgba(5, 8, 15, 0.84);
-  backdrop-filter: blur(6px);
+  background: var(--zsa-canvas);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -805,9 +804,9 @@ body {
 .buffer-modal-card {
   width: 100%;
   max-width: 470px;
-  background: #101624;
-  border: 1px solid rgba(234, 179, 8, 0.35);
-  border-radius: 16px;
+  background: var(--zsa-canvas);
+  border: 1px solid var(--zsa-border);
+  border-radius: 0;
   padding: 26px 28px;
   text-align: center;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
@@ -819,10 +818,10 @@ body {
   align-items: center;
   gap: 7px;
   padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-danger);
   font-family: var(--zsa-font-mono);
   font-size: 0.7rem;
   font-weight: 800;
@@ -843,8 +842,8 @@ body {
 .buffer-spinner {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  border: 4px solid var(--zsa-border);
   border-top-color: #EAB308;
   border-right-color: #F97316;
   animation: spin-2g 1.15s linear infinite;
@@ -858,7 +857,7 @@ body {
   font-family: var(--zsa-font-mono);
   font-size: 1rem;
   font-weight: 800;
-  color: #FDE047;
+  color: var(--zsa-gold);
 }
 
 .buffer-title {
@@ -878,8 +877,8 @@ body {
 .buffer-bar-track {
   width: 100%;
   height: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  background: var(--zsa-surface-hover);
+  border-radius: 0;
   overflow: hidden;
   margin-bottom: 20px;
 }
@@ -887,7 +886,7 @@ body {
 .buffer-bar-fill {
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #F97316, #EAB308);
+  background: var(--zsa-orange);
   transition: width 0.25s linear;
 }
 
@@ -898,10 +897,10 @@ body {
   justify-content: center;
   gap: 8px;
   padding: 12px 18px;
-  border-radius: 10px;
+  border-radius: 0;
   border: none;
-  background: linear-gradient(135deg, #FACC15 0%, #CA8A04 100%);
-  color: #090C13;
+  background: var(--zsa-surface);
+  color: var(--zsa-text);
   font-family: var(--zsa-font);
   font-size: 0.88rem;
   font-weight: 800;
@@ -919,9 +918,9 @@ body {
 .guardian-modal-card {
   width: 100%;
   max-width: 480px;
-  background: #131926;
-  border: 1.5px solid rgba(239, 68, 68, 0.55);
-  border-radius: 16px;
+  background: var(--zsa-canvas);
+  border: 1.5px solid var(--zsa-border);
+  border-radius: 0;
   padding: 26px 28px;
   text-align: center;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
@@ -933,10 +932,10 @@ body {
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #FCA5A5;
+  border-radius: 0;
+  background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
+  border: 1px solid var(--zsa-border);
+  color: var(--zsa-danger);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -967,10 +966,10 @@ body {
 /* Intentionally SWAPPED colors: Swear = Danger Crimson, Confess = Inviting Green */
 .btn-guardian-swear {
   padding: 12px 14px;
-  border-radius: 9px;
-  border: 1px solid #EF4444;
-  background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
-  color: #FFFFFF;
+  border-radius: 0;
+  border: 1px solid var(--zsa-danger);
+  background: var(--zsa-surface);
+  color: var(--zsa-text);
   font-weight: 800;
   font-size: 0.85rem;
   cursor: pointer;
@@ -983,10 +982,10 @@ body {
 
 .btn-guardian-confess {
   padding: 12px 14px;
-  border-radius: 9px;
-  border: 1px solid #22C55E;
-  background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
-  color: #052E16;
+  border-radius: 0;
+  border: 1px solid var(--zsa-success);
+  background: var(--zsa-surface);
+  color: var(--zsa-success);
   font-weight: 800;
   font-size: 0.85rem;
   cursor: pointer;

@@ -922,7 +922,7 @@ html, body {
 .cctv-rec-dot {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #EF4444;
   animation: tv-dot-blink 0.9s steps(2) infinite;
 }
@@ -2036,7 +2036,7 @@ html, body {
 }
 
 /* ==========================================================================
-   SCENE 10: TABLICA DNIA AT MANS ŁOMŻA (LIVE 3B AT PROG BROADCAST BOARD)
+   SCENE 10: TABLICA DNIA AT MANS ŁOMŻA (LIVE SCHEDULE BROADCAST BOARD)
    ========================================================================== */
 .sched-stage {
   position: absolute;
@@ -2475,7 +2475,7 @@ html, body {
 }
 
 /* ==========================================================================
-   SCENE 11 (v8.0): RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI (update_changelog)
+   SCENE 11 (v9.0.1): RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI (update_changelog)
    ========================================================================== */
 .upd-bg-grid {
   position: absolute;
@@ -2608,7 +2608,7 @@ html, body {
 .upd-item:nth-child(2) { animation-delay: 0.08s; border-left-color: var(--tv-orange); }
 .upd-item:nth-child(3) { animation-delay: 0.16s; border-left-color: var(--tv-crimson); }
 .upd-item:nth-child(4) { animation-delay: 0.24s; border-left-color: #22C55E; }
-.upd-item:nth-child(5) { animation-delay: 0.32s; border-left-color: #A855F7; }
+.upd-item:nth-child(5) { animation-delay: 0.32s; border-left-color: #2648C7; }
 
 @keyframes upd-row-in {
   from { opacity: 0; transform: translateX(-14px); }
@@ -2692,7 +2692,7 @@ html, body {
 }
 
 /* ==========================================================================
-   SCENE 12 (v8.0): PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M. (secret_breach)
+   SCENE 12 (v9.0.1): PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M. (secret_breach)
    ========================================================================== */
 .breach-canvas {
   z-index: 1;
@@ -2751,7 +2751,7 @@ html, body {
 .breach-rec-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 0;
   background: #EF4444;
   animation: tv-dot-blink 0.7s infinite;
 }
@@ -2900,3 +2900,41 @@ html, body {
   font-size: 0.66rem;
   color: #CBD5E1;
 }
+
+/* The player occupies the wallpaper's reserved taskbar strip. */
+.ztv-player { --tv-safe-bottom: 48px; }
+.ztv-player .taskbar-safe-zone, .ztv-player #btn-acknowledge { display: none; }
+.player-controls:not([hidden]) {
+  position: fixed; inset: auto 0 0; height: var(--tv-safe-bottom); z-index: 90;
+  display: flex; align-items: center; gap: 8px; padding: 0 14px;
+  background: #f5f2e8; color: #222421; border-top: 1px solid #c8c8bc;
+  font: 14px/1.2 "Segoe UI", sans-serif;
+}
+.player-channel { display: flex; align-items: center; gap: 9px; margin-right: auto; font-weight: 650; }
+.channel-mark { width: 8px; height: 8px; background: #2648c7; }
+.channel-city { color: #595c55; font-weight: 400; }
+.player-controls button {
+  padding: 6px 10px; min-height: 31px; border: 0; border-radius: 0;
+  background: transparent; color: #222421; font: inherit; cursor: pointer;
+}
+.player-controls #player-next { color: #2648c7; font-weight: 650; }
+.player-controls button:hover, .player-controls [aria-pressed=true] { background: #e5e3d8; }
+.player-controls button:focus-visible { outline: 2px solid #2648c7; outline-offset: 1px; }
+@media (max-width: 550px) {
+  .channel-city { display: none; }
+  .player-controls:not([hidden]) { gap: 2px; padding-inline: 5px; font-size: 12px; }
+}
+
+.ztv-player .channel-mark { width: 23px; height: 17px; mask: url("../shared/ztv.svg") center/contain no-repeat; }
+.ztv-player .scene-wipe.active { display: block; opacity: 1; background: transparent; }
+.ztv-player .scene-wipe .wipe-blade, .ztv-player .scene-wipe .wipe-logo { display: none; }
+.ztv-player .scene-wipe::before, .ztv-player .scene-wipe::after {
+  content: ""; position: absolute; inset: 0; background: #f5f2e8; pointer-events: none;
+}
+.ztv-player .scene-wipe::before { clip-path: polygon(0 0,100% 0,0 100%); }
+.ztv-player .scene-wipe::after { clip-path: polygon(100% 0,100% 100%,0 100%); background: #2648c7; }
+.ztv-player .scene-wipe.active::before { animation: studio-gate-top 640ms cubic-bezier(.4,0,.35,1) both; }
+.ztv-player .scene-wipe.active::after { animation: studio-gate-bottom 640ms cubic-bezier(.4,0,.35,1) both; }
+@keyframes studio-gate-top { 0%,100% { transform: translate(-52%,-52%); } 43%,54% { transform: translate(0); } }
+@keyframes studio-gate-bottom { 0%,100% { transform: translate(52%,52%); } 43%,54% { transform: translate(0); } }
+@media(prefers-reduced-motion:reduce) { .ztv-player .scene-wipe { display: none !important; } }

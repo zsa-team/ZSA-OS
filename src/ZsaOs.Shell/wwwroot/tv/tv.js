@@ -1,5 +1,5 @@
 /**
- * ZSA 24 — Real Polish 24-Hour Live TV Broadcast Engine (ZSA OS 8.0)
+ * ZSA 24 — Real Polish 24-Hour Live TV Broadcast Engine (ZSA OS 9.0.1)
  * AT MANS w Łomży Edition — 12 Auto-Directed Live Broadcast Scenes
  * Zero emojis • Zero chapter tabs • 56px bottom safe zone • Full ZsaBridge compatibility
  */
@@ -26,14 +26,14 @@
     studio: 'ŁOMŻA • STUDIO GŁÓWNE ZSA 24',
     corridor: 'ŁOMŻA • KORYTARZ VI PIĘTRO',
     cafeteria: 'ŁOMŻA • BUFET AT MANS',
-    lab204: 'ŁOMŻA • PRACOWNIA 606 • ZSA OS 8.0',
+    lab204: 'ŁOMŻA • PRACOWNIA 606 • ZSA OS 9.0.1',
     interview: 'ŁOMŻA • AT MANS • ANONIMOWO',
     cctv: 'CAM-606 • PRACOWNIA PROGRAMOWANIA',
     weather: 'ŁOMŻA • STUDIO METEO AT MANS',
     contracts: 'ŁOMŻA • BIURO KONTRAKTÓW ZSA',
     room603: 'ŁOMŻA • SALA 603 • STREFA SPECJALNA',
     schedule_live: 'ŁOMŻA • TABLICA DNIA AT MANS',
-    update_changelog: 'ZSA OS 8.0 • RAPORT PO AKTUALIZACJI',
+    update_changelog: 'ZSA OS 9.0.1 • RAPORT PO AKTUALIZACJI',
     secret_breach: 'SYGNAŁ PRZECHWYCONY • HAKER M.'
   };
 
@@ -48,7 +48,7 @@
     return VALID_SCENES.indexOf(key) !== -1 ? key : '';
   }
 
-  // ==================== EXACT 3B AT PROG SCHEDULE FALLBACK (AT MANS ŁOMŻA) ====================
+  // ==================== SCHEDULE FALLBACK (AT MANS ŁOMŻA) ====================
   const BELL_SLOTS = [
     { slot: 1, start: '08:00', end: '08:45' },
     { slot: 2, start: '08:55', end: '09:40' },
@@ -151,7 +151,7 @@
       otsLead: 'Po 16:45 spod drzwi 603 wydobywała się bursztynowa poświata i cichy śpiew „SELECT * FROM dusza WHERE sala = 603”.'
     },
     {
-      title: 'ALARM RYGORU 999%: UCZNIOWIE 3B AT PROG STANĘLI NA BACZNOŚĆ SŁYSZĄC KROKI MISTER E. NA VI PIĘTRZE',
+      title: 'ALARM RYGORU 999%: UCZNIOWIE PRACOWNI STANĘLI NA BACZNOŚĆ SŁYSZĄC KROKI MISTER E. NA VI PIĘTRZE',
       category: 'ŚLEDZTWO • SALA 603',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -170,7 +170,7 @@
       sceneHint: 'room603',
       locationTag: 'ŁOMŻA • VI PIĘTRO • SEKTOR 603',
       otsTopic: 'room603',
-      otsLead: 'Świadkowie z 3B AT Prog donoszą o unoszących się w powietrzu znakach NULL i klamrach z niedomkniętego skryptu.'
+      otsLead: 'Świadkowie z pracowni donoszą o unoszących się w powietrzu znakach NULL i klamrach z niedomkniętego skryptu.'
     },
     {
       title: 'LIBRUS SYNERGIA: PONIEDZIAŁKOWE ZASTĘPSTWO PRZENIESIONE DO SALI 603 — MISTER E. SPRAWDZI ZESZYTY',
@@ -195,17 +195,17 @@
       otsLead: 'W dzienniku rezerwacji znaleziono jedynie podpis złożony w kodzie szesnastkowym 0x603 oraz pachnący ozonem kabel krosowy.'
     },
 
-    // --- SCENE 10: SCHEDULE LIVE (TABLICA DNIA 3B AT PROG) ---
+    // --- SCENE 10: SCHEDULE LIVE (TABLICA DNIA AT MANS ŁOMŻA) ---
     {
-      title: 'TABLICA DNIA 3B AT PROG: WTORKOWY MARATON 4 PRACOWNI PROGRAMOWANIA W SALI 606',
+      title: 'TABLICA DNIA AT MANS: WTORKOWY MARATON 4 PRACOWNI PROGRAMOWANIA W SALI 606',
       category: 'PLAN LEKCJI LIVE',
       source: 'ZSA 24 • AT MANS ŁOMŻA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'schedule_live',
-      locationTag: 'ŁOMŻA • TABLICA DNIA 3B AT PROG',
+      locationTag: 'ŁOMŻA • TABLICA DNIA AT MANS',
       otsTopic: 'schedule',
-      otsLead: 'Web, Mobile, Aplikacje Internetowe i Desktopowe jednego dnia w s. 606 — klawiatury w 3B AT Prog pracują w trybie turbo.'
+      otsLead: 'Web, Mobile, Aplikacje Internetowe i Desktopowe jednego dnia w s. 606 — klawiatury w pracowni pracują w trybie turbo.'
     },
     {
       title: 'CZWARTEK W AT MANS ŁOMŻA: OD CHEMII W LAB5 PRZEZ BAZY W S. 308 AŻ DO S. 606 I S. 600',
@@ -214,18 +214,18 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'schedule_live',
-      locationTag: 'ŁOMŻA • PLAN 3B AT PROG',
+      locationTag: 'ŁOMŻA • PLAN AT MANS',
       otsTopic: 'schedule',
-      otsLead: 'Uczniowie 3B AT Prog pokonują sześć pięter w 10-minutowej przerwie, ustanawiając nowy rekord kondycyjny szkoły.'
+      otsLead: 'Uczniowie AT MANS pokonują sześć pięter w 10-minutowej przerwie, ustanawiając nowy rekord kondycyjny szkoły.'
     },
     {
-      title: 'PIĄTKOWY ROZKŁAD 3B AT PROG: PORANNY KOD W S. 509, DWIE GODZINY WF W S. H2 I ANGIELSKI W S. 502',
+      title: 'PIĄTKOWY ROZKŁAD AT MANS: PORANNY KOD W S. 509, DWIE GODZINY WF W S. H2 I ANGIELSKI W S. 502',
       category: 'PLAN LEKCJI LIVE',
       source: 'ZSA 24 • AT MANS ŁOMŻA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'schedule_live',
-      locationTag: 'ŁOMŻA • TABLICA DNIA 3B AT PROG',
+      locationTag: 'ŁOMŻA • TABLICA DNIA AT MANS',
       otsTopic: 'schedule',
       otsLead: 'Długa przerwa 11:30–11:50 pozostaje kluczowym oknem logistycznym na regenerację w bufecie AT MANS.'
     },
@@ -236,9 +236,9 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'schedule_live',
-      locationTag: 'ŁOMŻA • TABLICA DNIA 3B AT PROG',
+      locationTag: 'ŁOMŻA • TABLICA DNIA AT MANS',
       otsTopic: 'schedule',
-      otsLead: 'System ZSA 24 na bieżąco synchronizuje dziesięć godzin lekcyjnych od 08:00 do 16:45 dla klasy 3B AT Prog.'
+      otsLead: 'System ZSA 24 na bieżąco synchronizuje dziesięć godzin lekcyjnych od 08:00 do 16:45 dla Twojej klasy w AT MANS.'
     },
     {
       title: 'PONIEDZIAŁEK MARATOŃCZYKÓW: 10 GODZIN OD 08:00 W S. 606 DO 16:45 Z PRZYSTANKIEM W S. 603',
@@ -247,20 +247,20 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'schedule_live',
-      locationTag: 'ŁOMŻA • PLAN 3B AT PROG',
+      locationTag: 'ŁOMŻA • PLAN AT MANS',
       otsTopic: 'schedule',
-      otsLead: 'Na trasie 3B AT Prog: s. 606, s. 306, s. 104, s. H3, strefa 603, s. 100, s. 505, s. 308 i powrót do s. 606.'
+      otsLead: 'Na szkolnej trasie AT MANS: s. 606, s. 306, s. 104, s. H3, strefa 603, s. 100, s. 505, s. 308 i powrót do s. 606.'
     },
 
     // --- SCENE 4: PRACOWNIA 606 / 509 / 308 (ID: lab204 / ALIAS: lab606) ---
     {
-      title: 'PRACOWNIA 606 BIJE REKORD: 16 STANOWISK 3B AT PROG URUCHOMIŁO XAMPP BEZ WYBUCHU ZASILACZA',
+      title: 'PRACOWNIA 606 BIJE REKORD: 16 STANOWISK AT MANS URUCHOMIŁO XAMPP BEZ WYBUCHU ZASILACZA',
       category: 'PRACOWNIA 606',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'lab204',
-      locationTag: 'ŁOMŻA • PRACOWNIA 606 • 3B AT PROG',
+      locationTag: 'ŁOMŻA • PRACOWNIA 606 • AT MANS',
       otsTopic: 'inf03',
       otsLead: 'Technicy AT MANS Łomża potwierdzają: usługa MySQL wstała za pierwszym kliknięciem w całym rzędzie pod oknem.'
     },
@@ -271,7 +271,7 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'lab204',
-      locationTag: 'ŁOMŻA • PRACOWNIA 606 • 3B AT PROG',
+      locationTag: 'ŁOMŻA • PRACOWNIA 606 • AT MANS',
       otsTopic: 'inf03',
       otsLead: 'Urządzenie wypuściło obłok dymu podczas próby wydruku 120-stronicowej dokumentacji projektu WPF.'
     },
@@ -295,7 +295,7 @@
       sceneHint: 'lab204',
       locationTag: 'ŁOMŻA • PRACOWNIA 509 • MOBILE',
       otsTopic: 'inf03',
-      otsLead: 'Emulator Androida uruchomił się przed końcem lekcji — klasa 3B AT Prog nagrodziła kompilator oklaskami.'
+      otsLead: 'Emulator Androida uruchomił się przed końcem lekcji — uczniowie pracowni nagrodzili kompilator oklaskami.'
     },
     {
       title: 'STARY SKRYPT PHP 5.6 NA SERWERZE W AT MANS ŁOMŻA NADAL DZIAŁA — NIKT NIE ŚMIE GO DOTKNĄĆ',
@@ -304,18 +304,18 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'lab204',
-      locationTag: 'ŁOMŻA • PRACOWNIA 606 • 3B AT PROG',
+      locationTag: 'ŁOMŻA • PRACOWNIA 606 • AT MANS',
       otsTopic: 'inf03',
       otsLead: 'Komentarz w linii pierwszej ostrzega: // nie usuwaj, bo zniknie rozkład dzwonków na VI piętrze.'
     },
     {
-      title: 'UCZEŃ 3B AT PROG URUCHOMIŁ ARCH LINUXA Z PENDRIVE W SALI 606 I OGŁOSIŁ TO KLASIE W 9 SEKUND',
+      title: 'UCZEŃ PRACOWNI URUCHOMIŁ ARCH LINUXA Z PENDRIVE W SALI 606 I OGŁOSIŁ TO KLASIE W 9 SEKUND',
       category: 'PRACOWNIA 606',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'lab204',
-      locationTag: 'ŁOMŻA • PRACOWNIA 606 • 3B AT PROG',
+      locationTag: 'ŁOMŻA • PRACOWNIA 606 • AT MANS',
       otsTopic: 'inf03',
       otsLead: 'Rekord czasu wypowiedzenia formuły „używam Arch Linuxa” został wpisany do kroniki pracowni 606.'
     },
@@ -401,7 +401,7 @@
 
     // --- SCENE 3: CAFETERIA (BUFET AT MANS ŁOMŻA) ---
     {
-      title: 'PILNY KOMUNIKAT Z BUFETU AT MANS: OSTATNI PĄCZEK Z RÓŻĄ POD OCHRONĄ KOLEJKI Z 3B AT PROG',
+      title: 'PILNY KOMUNIKAT Z BUFETU AT MANS: OSTATNI PĄCZEK Z RÓŻĄ POD OCHRONĄ KOLEJKI UCZNIÓW AT MANS',
       category: 'RELACJA NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -445,7 +445,7 @@
       otsLead: 'Niestety liczba niezamkniętych znaczników </table> wzrosła w tym samym czasie o 19 procent.'
     },
     {
-      title: 'SZYBKI SPRINT PO WF W HALI H2 DO BUFETU AT MANS: KLASA 3B AT PROG POBIŁA REKORD SZKOŁY',
+      title: 'SZYBKI SPRINT PO WF W HALI H2 DO BUFETU AT MANS: UCZNIOWIE AT MANS POBILI REKORD SZKOŁY',
       category: 'RELACJA NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -466,7 +466,7 @@
       sceneHint: 'corridor',
       locationTag: 'ŁOMŻA • KORYTARZ VI PIĘTRO',
       otsTopic: 'wifi',
-      otsLead: 'Nasz reporter jest między drzwiami 606 a 603. Uczniowie 3B AT Prog weryfikują doniesienia w Librusie.'
+      otsLead: 'Nasz reporter jest między drzwiami 606 a 603. Uczniowie AT MANS weryfikują doniesienia w Librusie.'
     },
     {
       title: 'DZWONEK NA DŁUGĄ PRZERWĘ 11:30 SPÓŹNIŁ SIĘ O 4 SEKUNDY — SAMORZĄD AT MANS ZAPOWIADA NOTĘ',
@@ -480,7 +480,7 @@
       otsLead: 'Na korytarzu VI piętra panowało napięcie porównywalne z oczekiwaniem na wejście do sali 603.'
     },
     {
-      title: 'UCZEŃ 3B AT PROG ZROBIŁ GIT PUSH FORCE NA MAIN — ZESPÓŁ SZUKA GO MIĘDZY S. 606 A S. 509',
+      title: 'UCZEŃ PRACOWNI ZROBIŁ GIT PUSH FORCE NA MAIN — ZESPÓŁ SZUKA GO MIĘDZY S. 606 A S. 509',
       category: 'RELACJA NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -491,7 +491,7 @@
       otsLead: 'Grupa projektowa próbuje odzyskać 300 linii kodu z lokalnego refloga przed dzwonkiem na lekcję.'
     },
     {
-      title: 'DYŻURNY 3B AT PROG ZGŁOSIŁ ZAGINIĘCIE MARKERA DO TABLICY I TRZECH KLAWISZY CTRL W S. 509',
+      title: 'DYŻURNY PRACOWNI ZGŁOSIŁ ZAGINIĘCIE MARKERA DO TABLICY I TRZECH KLAWISZY CTRL W S. 509',
       category: 'RELACJA NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -502,7 +502,7 @@
       otsLead: 'Klawisz F5 w pracowni baz danych 308 również wymaga wymiany po przedegzaminacyjnym maratonie.'
     },
     {
-      title: 'KONTROLA HOLOGRAMÓW mZSA LEGITYMACJI NA KORYTARZU VI PIĘTRA — WSZYSCY Z PIECZĄTKĄ 3B AT PROG',
+      title: 'KONTROLA HOLOGRAMÓW mZSA LEGITYMACJI NA KORYTARZU VI PIĘTRA — WSZYSCY Z PIECZĄTKĄ AT MANS',
       category: 'mZSA LEGITYMACJA',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -513,27 +513,27 @@
       otsLead: 'Uczniowie dumnie prezentują cyfrowe odznaki „Przetrwał Salę 603” oraz „Czysty Kod bez AI”.'
     },
 
-    // --- SCENE 5: INTERVIEW (3B AT PROG ŁOMŻA) ---
+    // --- SCENE 5: INTERVIEW (AT MANS ŁOMŻA) ---
     {
-      title: 'WYWIAD NA ŻYWO: ANONIMOWY UCZEŃ 3B AT PROG ZDRADZA PRAWDĘ O ŚREDNIKU W SALI 606',
+      title: 'WYWIAD NA ŻYWO: ANONIMOWY UCZEŃ AT MANS ZDRADZA PRAWDĘ O ŚREDNIKU W SALI 606',
       category: 'WYWIAD NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'interview',
-      locationTag: 'ŁOMŻA • 3B AT PROG • ANONIMOWO',
-      interviewSpeaker: 'UCZEŃ 3B AT PROG (ŁOMŻA) • GŁOS I WIZERUNEK ZMIENIONE',
+      locationTag: 'ŁOMŻA • AT MANS • ANONIMOWO',
+      interviewSpeaker: 'UCZEŃ AT MANS (ŁOMŻA) • GŁOS I WIZERUNEK ZMIENIONE',
       interviewQuote: '„Szukałem tego średnika przez dwie lekcje w pracowni 606. Okazało się, że edytowałem kopię pliku na pulpicie.”'
     },
     {
-      title: 'ŚWIADEK Z 3B AT PROG NAPISAŁ POPRAWNY INNER JOIN W SALI 308 Z PAMIĘCI — KOLEDZY W SZOKU',
+      title: 'ŚWIADEK Z AT MANS NAPISAŁ POPRAWNY INNER JOIN W SALI 308 Z PAMIĘCI — KOLEDZY W SZOKU',
       category: 'WYWIAD NA ŻYWO',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'interview',
-      locationTag: 'ŁOMŻA • 3B AT PROG • SALA 308',
-      interviewSpeaker: 'ŚWIADEK Z 3B AT PROG (ŁOMŻA) • GŁOS ZMODULOWANY',
+      locationTag: 'ŁOMŻA • AT MANS • SALA 308',
+      interviewSpeaker: 'ŚWIADEK Z AT MANS (ŁOMŻA) • GŁOS ZMODULOWANY',
       interviewQuote: '„Nie otworzył żadnej notatki, po prostu wpisał INNER JOIN ON w sali 308 i serwer zwrócił wszystkie rekordy!”'
     },
     {
@@ -543,8 +543,8 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'interview',
-      locationTag: 'ŁOMŻA • 3B AT PROG • ANONIMOWO',
-      interviewSpeaker: 'UCZEŃ 3B AT PROG (ŁOMŻA) • WIZERUNEK UKRYTY',
+      locationTag: 'ŁOMŻA • AT MANS • ANONIMOWO',
+      interviewSpeaker: 'UCZEŃ AT MANS (ŁOMŻA) • WIZERUNEK UKRYTY',
       interviewQuote: '„Wiedziałem, że to źle, ale dzwonek w sali 509 był za minutę. Przepraszam cały konsorcjum W3C.”'
     },
     {
@@ -554,8 +554,8 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'interview',
-      locationTag: 'ŁOMŻA • 3B AT PROG • SALA 603',
-      interviewSpeaker: 'OCALAŁY Z S. 603 • 3B AT PROG (ŁOMŻA)',
+      locationTag: 'ŁOMŻA • AT MANS • SALA 603',
+      interviewSpeaker: 'OCALAŁY Z S. 603 • AT MANS (ŁOMŻA)',
       interviewQuote: '„Kiedy na Librusie wyskoczyła sala 603, wyłączyłem nawet wibracje w zegarku. Za to dostałem pieczątkę w mZSA!”'
     },
     {
@@ -565,8 +565,8 @@
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'interview',
-      locationTag: 'ŁOMŻA • 3B AT PROG • ANONIMOWO',
-      interviewSpeaker: 'UCZEŃ 3B AT PROG (ŁOMŻA) • WIZERUNEK ZAMAZANY',
+      locationTag: 'ŁOMŻA • AT MANS • ANONIMOWO',
+      interviewSpeaker: 'UCZEŃ AT MANS (ŁOMŻA) • WIZERUNEK ZAMAZANY',
       interviewQuote: '„Switch w sali 606 ma dwadzieścia cztery porty, więc byłem pewien, że pracuje w warstwie dwudziestej czwartej.”'
     },
 
@@ -618,7 +618,7 @@
 
     // --- SCENE 8: CONTRACTS (BIURO KONTRAKTÓW ZSA ŁOMŻA) ---
     {
-      title: 'BIURO KONTRAKTÓW ZSA ŁOMŻA: REKORDOWA LICZBA PODPISÓW 3B AT PROG PRZED WYSTAWIANIEM OCEN',
+      title: 'BIURO KONTRAKTÓW ZSA ŁOMŻA: REKORDOWA LICZBA PODPISÓW UCZNIÓW AT MANS PRZED WYSTAWIANIEM OCEN',
       category: 'RAPORT KONTRAKTÓW',
       source: 'ZSA 24 • ZSA BIZNES ŁOMŻA',
       isFiction: true,
@@ -648,10 +648,10 @@
       sceneHint: 'contracts',
       locationTag: 'ŁOMŻA • BIURO KONTRAKTÓW ZSA',
       otsTopic: 'contract',
-      otsLead: 'Jeden z uczniów 3B AT Prog podpisał akt rysując pingwina z wyraźnym dziobem i odznaką mZSA.'
+      otsLead: 'Jeden z uczniów AT MANS podpisał akt rysując pingwina z wyraźnym dziobem i odznaką mZSA.'
     },
     {
-      title: 'KOŁO FORTUNY ZSA: TRZY OSOBY Z 3B AT PROG TRAFIŁY NA BŁYSKAWICZNĄ KARTKÓWKĘ Z INF.03',
+      title: 'KOŁO FORTUNY ZSA: TRZY OSOBY Z AT MANS TRAFIŁY NA BŁYSKAWICZNĄ KARTKÓWKĘ Z INF.03',
       category: 'ZSA BIZNES',
       source: 'ZSA 24 • ZSA BIZNES ŁOMŻA',
       isFiction: true,
@@ -675,7 +675,7 @@
       otsLead: 'Komisja egzaminacyjna analizuje ponad 400 arkuszy z użyciem 47 reguł !important w jednym pliku.'
     },
     {
-      title: 'PREMIERA mZSA LEGITYMACJI 8.0 W AT MANS ŁOMŻA: HOLOGRAM ŚWIECI JAŚNIEJ NIŻ PROJEKTOR W S. 100',
+      title: 'PREMIERA mZSA LEGITYMACJI 9.0.1 W AT MANS ŁOMŻA: HOLOGRAM ŚWIECI JAŚNIEJ NIŻ PROJEKTOR W S. 100',
       category: 'mZSA LEGITYMACJA',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -697,7 +697,7 @@
       otsLead: 'Po restarcie routera ping z sali 606 do sali 308 spadł z 999 ms do stabilnych 420 ms.'
     },
     {
-      title: 'PRZEŁOM W 3B AT PROG: UCZEŃ WYŚRODKOWAŁ DIV W PIONIE ZA PIERWSZYM PODEJŚCIEM BEZ DOKUMENTACJI',
+      title: 'PRZEŁOM W AT MANS: UCZEŃ WYŚRODKOWAŁ DIV W PIONIE ZA PIERWSZYM PODEJŚCIEM BEZ DOKUMENTACJI',
       category: 'KRAJ I SZKOŁA',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -749,25 +749,25 @@
       sceneHint: 'studio',
       locationTag: 'ŁOMŻA • STUDIO GŁÓWNE ZSA 24',
       otsTopic: 'zsa',
-      otsLead: 'Dział Promocji ZSA potwierdza rekordową liczbę dobrowolnych instalacji ZSA OS 8.0 w Łomży.'
+      otsLead: 'Dział Promocji ZSA potwierdza rekordową liczbę dobrowolnych instalacji ZSA OS 9.0.1 w Łomży.'
     },
 
-    // --- SCENE 11: UPDATE CHANGELOG (ZSA OS 8.0) ---
+    // --- SCENE 11: UPDATE CHANGELOG (ZSA OS 9.0.1) ---
     {
-      title: 'BARDZO WAŻNA AKTUALIZACJA ZSA OS 8.0 ZAINSTALOWANA: RYGOR SALI 603 WZROSŁ O 14 PROCENT',
-      category: 'AKTUALIZACJA 8.0',
+      title: 'BARDZO WAŻNA AKTUALIZACJA ZSA OS 9.0.1 ZAINSTALOWANA: RYGOR SALI 603 WZROSŁ O 14 PROCENT',
+      category: 'AKTUALIZACJA 9.0.1',
       source: 'ZSA 24 • CENTRUM AKTUALIZACJI',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'update_changelog',
-      locationTag: 'ZSA OS 8.0 • RAPORT PO AKTUALIZACJI',
+      locationTag: 'ZSA OS 9.0.1 • RAPORT PO AKTUALIZACJI',
       otsTopic: 'zsa',
       otsLead: 'Nowa łatka usprawniła liczenie punktów w Dzienniku, uszczelniła bufet oraz zoptymalizowała hologram mZSA.'
     },
 
     // --- SCENE 12: SECRET BREACH (HAKER M.) ---
     {
-      title: 'ZAKŁÓCENIA NA ANTENIE ZSA 24: TAJEMNICZY HAKER M. NADAJE SYGNAŁ Z WNĘTRZA RDZENIA ZSA OS 8.0',
+      title: 'ZAKŁÓCENIA NA ANTENIE ZSA 24: TAJEMNICZY HAKER M. NADAJE SYGNAŁ Z WNĘTRZA RDZENIA ZSA OS 9.0.1',
       category: 'PRZEŁAMANIE • HAKER M.',
       source: 'ZSA 24 • SYGNAŁ NIEZNANY',
       isFiction: true,
@@ -781,19 +781,19 @@
 
   const INTERVIEW_FALLBACK_QUOTES = [
     {
-      speaker: 'UCZEŃ 3B AT PROG (ŁOMŻA) • GŁOS I WIZERUNEK ZMIENIONE',
+      speaker: 'UCZEŃ AT MANS (ŁOMŻA) • GŁOS I WIZERUNEK ZMIENIONE',
       quote: '„U mnie na localhost w pracowni 606 wszystko działało pięć minut temu, przysięgam na wszystkie tabele SQL z sali 308!”'
     },
     {
-      speaker: 'UCZEŃ 3B AT PROG (ŁOMŻA) • WIZERUNEK UKRYTY',
+      speaker: 'UCZEŃ AT MANS (ŁOMŻA) • WIZERUNEK UKRYTY',
       quote: '„Kliknąłem Poki.com całkowicie przypadkiem, myszka sama zjechała mi z Librusa na pasek zakładek!”'
     },
     {
-      speaker: 'DYŻURNY 3B AT PROG (ŁOMŻA) • GŁOS ZMODULOWANY',
+      speaker: 'DYŻURNY AT MANS (ŁOMŻA) • GŁOS ZMODULOWANY',
       quote: '„W bufecie AT MANS widziałem ostatnią zapiekankę o 11:31. Minutę później zniknęła bez śladu.”'
     },
     {
-      speaker: 'OCALAŁY Z S. 603 • 3B AT PROG (ŁOMŻA)',
+      speaker: 'OCALAŁY Z S. 603 • AT MANS (ŁOMŻA)',
       quote: '„Kiedy Mister E. wszedł do sali 603, nawet wentylatory komputerów w sąsiedniej 606 przeszły w tryb bezgłośny.”'
     }
   ];
@@ -803,6 +803,7 @@
   let playlistIndex = 0;
   let isTransitioning = false;
   let autoDirectorTimer = null;
+  let holdProgram = false;
   let talkingTimeout = null;
   let stingerTimeout = null;
   let currentNews = Object.assign({}, FALLBACK_PLAYLIST.find((item) => item.sceneHint === 'studio') || FALLBACK_PLAYLIST[0]); // Start on Studio (AT MANS Łomża)
@@ -812,12 +813,12 @@
   let liveScheduleOverride = null; // Optional liveSchedule payload from C# state_update
   let librusState = null; // Optional state.librus { isConnected, className, weeklySchedule }
   let latestUpdateChangelog = {
-    version: 'ZSA OS 8.0',
+    version: 'ZSA OS 9.0.1',
     title: 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI',
     highlights: [
       'Zwiększono rygor Mister E. w Sali 603 o dodatkowe 14% bez zapowiedzi.',
       'Dodano automatyczną kalibrację ciszy przed kartkówkami z SQL w pracowni 308.',
-      'Zoptymalizowano hologram mZSA Legitymacji 8.0 — świeci mocniej niż rzutnik w s. 100.',
+      'Zoptymalizowano hologram mZSA Legitymacji 9.0.1 — świeci mocniej niż rzutnik w s. 100.',
       'Naprawiono rzadki błąd pozwalający zamknąć reklamę ZSA w 14. sekundzie.',
       'Zaktualizowano kurs pączka z różą w bufecie AT MANS oraz stabilność BufetFS.'
     ]
@@ -953,7 +954,7 @@
         return `<svg viewBox="0 0 120 120" fill="none">
           <rect x="14" y="20" width="92" height="82" fill="#0F172A" stroke="#3B82F6" stroke-width="3"/>
           <rect x="14" y="20" width="92" height="18" fill="#F97316"/>
-          <text x="60" y="33" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#060B17">3B AT PROG</text>
+          <text x="60" y="33" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="800" font-size="11" fill="#060B17">AT MANS</text>
           <line x1="24" y1="52" x2="96" y2="52" stroke="#F8FAFC" stroke-width="3"/>
           <line x1="24" y1="68" x2="88" y2="68" stroke="#F97316" stroke-width="3"/>
           <line x1="24" y1="84" x2="76" y2="84" stroke="#94A3B8" stroke-width="3"/>
@@ -1180,7 +1181,7 @@
     }, durationMs || 7500);
   }
 
-  // ==================== LIVE 3B AT PROG SCHEDULE ENGINE (SCENE 10) ====================
+  // ==================== LIVE SCHEDULE ENGINE (SCENE 10) ====================
   function parseTimeToSec(hhmm) {
     const parts = String(hhmm || '00:00').split(':');
     const h = parseInt(parts[0], 10) || 0;
@@ -1227,7 +1228,7 @@
         return {
           slot: slotNum,
           time: timeStr,
-          subject: l.subject || l.Subject || 'Zajęcia 3B AT Prog',
+          subject: l.subject || l.Subject || 'Zajęcia AT MANS',
           room: l.room || l.Room || 's. 606',
           isSubstitution: Boolean(l.isSubstitution || l.IsSubstitution),
           note: l.note || l.Note || ''
@@ -1326,7 +1327,7 @@
     if (!updHighlightsListEl) return;
     const changelog = latestUpdateChangelog || {};
     const title = (news && news.changelogTitle) || changelog.title || 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI';
-    const ver = (news && news.version) || changelog.version || 'ZSA OS 8.0';
+    const ver = (news && news.version) || changelog.version || 'ZSA OS 9.0.1';
     const rawList = (news && Array.isArray(news.highlights) && news.highlights.length > 0)
       ? news.highlights
       : (Array.isArray(changelog.highlights) && changelog.highlights.length > 0
@@ -1334,7 +1335,7 @@
         : [
           'Zwiększono rygor Mister E. w Sali 603 o dodatkowe 14%.',
           'Dodano inteligentne testy przed nadchodzącymi sprawdzianami z Terminarza.',
-          'Zoptymalizowano hologram mZSA Legitymacji 8.0 oraz silnik gier.'
+          'Zoptymalizowano hologram mZSA Legitymacji 9.0.1 oraz silnik gier.'
         ]);
 
     if (updHeadingEl) updHeadingEl.textContent = String(title).toUpperCase();
@@ -1343,7 +1344,7 @@
       updEngineerNoteEl.textContent = news.otsLead;
     }
 
-    const tags = ['WDROŻONO', 'RYGOR 603', 'KRYTYCZNE', 'ZSA 8.0', 'OPTYMALIZACJA'];
+    const tags = ['WDROŻONO', 'RYGOR 603', 'KRYTYCZNE', 'ZSA 9.0.1', 'OPTYMALIZACJA'];
     updHighlightsListEl.innerHTML = rawList.slice(0, 5).map((item, idx) => `
       <li class="upd-item">
         <span class="upd-num">0${idx + 1}</span>
@@ -1370,7 +1371,7 @@
       return;
     }
 
-    const activeClassName = (librusState && librusState.className) || (liveScheduleOverride && liveScheduleOverride.className) || '3B AT PROG';
+    const activeClassName = (librusState && librusState.className) || (liveScheduleOverride && liveScheduleOverride.className) || 'TWOJA KLASA';
     if (schedHeadingEl) schedHeadingEl.textContent = `PLAN LEKCJI • KLASA ${String(activeClassName).toUpperCase()}`;
 
     const view = computeTodayScheduleView();
@@ -1393,7 +1394,7 @@
         schedBellLabelEl.textContent = 'DO LEKCJI';
         schedCountdownEl.textContent = formatMmSs(view.remainingSec);
       } else if (view.mode === 'weekend') {
-        schedBellLabelEl.textContent = 'WEEKEND • 3B';
+        schedBellLabelEl.textContent = 'WEEKEND • AT MANS';
         schedCountdownEl.textContent = 'PN 08:00';
       } else {
         schedBellLabelEl.textContent = 'PO LEKCJACH';
@@ -1444,7 +1445,7 @@
         schedNextTimeEl.textContent = `${afterNext.slot}. lekcja (${afterNext.time})`;
       } else {
         schedNextSubjectEl.textContent = 'Brak kolejnych lekcji w tym dniu';
-        schedNextTimeEl.textContent = 'AT MANS w Łomży • 3B AT Prog';
+        schedNextTimeEl.textContent = 'AT MANS w Łomży • ' + activeClassName;
       }
     }
 
@@ -1453,9 +1454,9 @@
       if (view.liveBanner) {
         schedBannerNoteEl.textContent = view.liveBanner;
       } else if (view.room603Lesson) {
-        schedBannerNoteEl.textContent = 'Uwaga 3B AT Prog: w dzisiejszym planie widnieje s. 603 (Zastępstwo • Mister E.). Długa przerwa: 11:30–11:50.';
+        schedBannerNoteEl.textContent = `Uwaga ${activeClassName}: w dzisiejszym planie widnieje s. 603 (Zastępstwo • Mister E.). Długa przerwa: 11:30–11:50.`;
       } else {
-        schedBannerNoteEl.textContent = 'Synchronizacja planu 3B AT Prog (AT MANS w Łomży). Pracownie: s. 606, s. 509, s. 308, Lab5. Długa przerwa: 11:30–11:50.';
+        schedBannerNoteEl.textContent = `Synchronizacja planu ${activeClassName} (AT MANS w Łomży). Pracownie: s. 606, s. 509, s. 308, Lab5. Długa przerwa: 11:30–11:50.`;
       }
     }
 
@@ -1520,7 +1521,7 @@
 
   function cutToScene(targetScene, withWipe) {
     const safeScene = normalizeSceneName(targetScene) || 'studio';
-    if (!withWipe || !sceneWipeEl || safeScene === activeScene) {
+    if (!withWipe || !sceneWipeEl || safeScene === activeScene || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       activateSceneDom(safeScene);
       return;
     }
@@ -1541,6 +1542,10 @@
   }
 
   function triggerBreakingStinger(titleText, subtitleText, onMidCut) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (onMidCut) onMidCut();
+      return;
+    }
     if (stingerTimeout) clearTimeout(stingerTimeout);
     if (stingerTitleEl) stingerTitleEl.textContent = titleText || 'WYDANIE SPECJALNE • PILNE';
     if (stingerSubtitleEl) stingerSubtitleEl.textContent = subtitleText || 'PRZERYWAMY PROGRAM • AT MANS ŁOMŻA NA ŻYWO';
@@ -1667,7 +1672,7 @@
       if (breachHeadlineEl) breachHeadlineEl.textContent = titleText;
       if (breachLeadEl) {
         breachLeadEl.textContent = currentNews.otsLead ||
-          'Sygnał Hakera M. przedarł się przez zaporę ZSA OS 8.0. Wciśnij CTRL+ALT+ENTER, jeśli odważysz się wejść do rdzenia.';
+          'Sygnał Hakera M. przedarł się przez zaporę ZSA OS 9.0.1. Wciśnij CTRL+ALT+ENTER, jeśli odważysz się wejść do rdzenia.';
       }
     }
 
@@ -1689,7 +1694,8 @@
 
   // ==================== AUTO-DIRECTOR (15–20S SEAMLESS 10-SCENE CUTS) ====================
   function scheduleNextDirectorCut() {
-    if (autoDirectorTimer) clearTimeout(autoDirectorTimer);
+    clearTimeout(autoDirectorTimer);
+    if (holdProgram) return;
     const delayMs = 15500 + Math.floor(Math.random() * 4000); // 15.5s – 19.5s
     autoDirectorTimer = setTimeout(() => {
       if (!isTransitioning) {
@@ -1802,7 +1808,7 @@
     if (!tickerTrackEl) return;
 
     const baseItems = [
-      `<span class="ticker-item"><span class="ticker-cat">AT MANS ŁOMŻA • 3B AT PROG:</span> PRACOWNIE 606 / 509 / 308 ONLINE • DŁUGA PRZERWA 11:30–11:50</span>`,
+      `<span class="ticker-item"><span class="ticker-cat">AT MANS ŁOMŻA:</span> PRACOWNIE 606 / 509 / 308 ONLINE • DŁUGA PRZERWA 11:30–11:50</span>`,
       `<span class="ticker-item"><span class="ticker-cat">ALERT SALI 603:</span> RYGOR MISTER E. 999% • DETEKTOR SZEPTU 0.0 dB • ŚLEDZTWO: KULT AGENTA P.</span>`,
       `<span class="ticker-item"><span class="ticker-cat">KONTRAKTY ${yearlyContracts.year || 2026}:</span> ${yearlyContracts.totalSigned || 342} PODPISANE <span class="ticker-up">+${Math.abs(yearlyContracts.deltaPercent || 18.4).toFixed(1)}%</span> • BIURO ŁOMŻA</span>`,
       `<span class="ticker-item"><span class="ticker-cat">BUFET AT MANS:</span> PĄCZEK 6.50 ZSA <span class="ticker-up">+8.3%</span> • ZAPIEKANKA SER: BRAK • KAWA 500%: GORĄCA</span>`,
@@ -1947,11 +1953,11 @@
   // Pracownia 606 / 509 / 308 Monitor Scrolling Code Lines
   const LAB_CODE_LINES = [
     'SELECT id, imie, ocena FROM uczniowie',
-    'WHERE klasa = "3B AT Prog" AND sala = 308;',
+    'WHERE szkola = "AT MANS" AND sala = 308;',
     '<?php $conn = mysqli_connect("mans-lomza");',
     'if (!$conn) { die("Błąd XAMPP s. 606"); }',
     '<div class="pracownia-606-desktop">',
-    '  <header>AT MANS ŁOMŻA • 3B AT PROG</header>',
+    '  <header>AT MANS ŁOMŻA • PRACOWNIA IT</header>',
     '  <section id="aplikacje-web-509">',
     'while($row = mysqli_fetch_assoc($res)) {',
     '  echo "<li>" . $row["przedmiot"] . "</li>";',
@@ -2089,7 +2095,7 @@
     cctvCtx.fillRect(0, rollY, w, 14);
   }
 
-  // Live Financial Candlestick Chart (ZSA COIN + ŚREDNIA 3B AT PROG)
+  // Live Financial Candlestick Chart (ZSA COIN + ŚREDNIA AT MANS)
   const candles = [];
   let lastClose = 421.5;
   for (let i = 0; i < 28; i++) {
@@ -2305,7 +2311,7 @@
       if (state.lastUpdateChangelog || state.pendingUpdateChangelog) {
         const cl = state.lastUpdateChangelog || state.pendingUpdateChangelog;
         latestUpdateChangelog = {
-          version: cl.version || cl.Version || 'ZSA OS 8.0',
+          version: cl.version || cl.Version || 'ZSA OS 9.0.1',
           title: cl.title || cl.Title || 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI',
           highlights: cl.highlights || cl.Highlights || latestUpdateChangelog.highlights
         };
@@ -2400,6 +2406,22 @@
   }
 
   // ==================== INITIALIZATION ====================
+  if (new URLSearchParams(location.search).get('player') === '1') {
+    document.documentElement.classList.add('ztv-player');
+    document.querySelector('.player-controls').hidden = false;
+    const hold = document.getElementById('player-hold');
+    hold.addEventListener('click', () => {
+      holdProgram = !holdProgram;
+      hold.setAttribute('aria-pressed', String(holdProgram));
+      hold.textContent = holdProgram ? 'Wznów zmianę programu' : 'Zatrzymaj zmianę programu';
+      scheduleNextDirectorCut();
+    });
+    document.getElementById('player-next').addEventListener('click', () => {
+      if (isTransitioning) return;
+      advanceBroadcastDirector();
+      scheduleNextDirectorCut();
+    });
+  }
   renderCctvLog();
   renderMonthlyChart(false);
   renderScheduleBoard();

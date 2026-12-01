@@ -12,9 +12,6 @@ namespace ZsaOs.Shell.Windows;
 
 public partial class TaskbarWindow : Window
 {
-    private static readonly SolidColorBrush PointsGoodBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80)));
-    private static readonly SolidColorBrush PointsMidBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16)));
-    private static readonly SolidColorBrush PointsLowBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71)));
 
     private readonly Action _onToggleStartMenu;
     private readonly Action<string> _onOpenApp;
@@ -38,6 +35,7 @@ public partial class TaskbarWindow : Window
         _onOpenApp = onOpenApp;
         _onToggleTrayFlyout = onToggleTrayFlyout;
         _windowTracker = windowTracker;
+        ZsaOs.Indeks.WindowMotion.TaskbarButton = TaskbarAnchor;
 
         _windowTracker.WindowsChanged += OnTrackedWindowsChanged;
 
@@ -56,9 +54,19 @@ public partial class TaskbarWindow : Window
 
         Closed += (_, _) =>
         {
+            ZsaOs.Indeks.WindowMotion.TaskbarButton = null;
             _clockTimer.Stop();
             _windowTracker.WindowsChanged -= OnTrackedWindowsChanged;
         };
+    }
+
+    private Rect? TaskbarAnchor(IntPtr handle)
+    {
+        var item = OpenWindowsItems.Items.OfType<TrackedWindowItem>().FirstOrDefault(entry => entry.Handle == handle);
+        if (item == null || OpenWindowsItems.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement element) return null;
+        var rect = ZsaOs.Indeks.WindowMotion.ScreenBounds(element);
+        rect.Intersect(ZsaOs.Indeks.WindowMotion.ScreenBounds(TabsScrollViewer));
+        return rect.IsEmpty ? null : rect;
     }
 
     public void ForceClose()
@@ -104,27 +112,6 @@ public partial class TaskbarWindow : Window
         _aiPassRemainingSec = snapshot.AiPassRemainingSec;
         _gamesPassRemainingSec = snapshot.GamesPassRemainingSec;
 
-        TxtPoints.Text = $"{snapshot.Points} pkt";
-        if (snapshot.Points >= 100)
-        {
-            PointsIcon.Stroke = PointsGoodBrush;
-            TxtPoints.Foreground = PointsGoodBrush;
-        }
-        else if (snapshot.Points >= 0)
-        {
-            PointsIcon.Stroke = PointsMidBrush;
-            TxtPoints.Foreground = Brushes.White;
-        }
-        else
-        {
-            PointsIcon.Stroke = PointsLowBrush;
-            TxtPoints.Foreground = PointsLowBrush;
-        }
-
-        TxtCoins.Text = snapshot.Coins.ToString();
-        PremiumPill.Visibility = snapshot.IsPremium ? Visibility.Visible : Visibility.Collapsed;
-        TxtPremiumPill.Text = snapshot.IsUltra ? "ULTRA" : "VIP";
-
         if (snapshot.ViolationStrikes > 0)
         {
             StrikesBadge.Visibility = Visibility.Visible;
@@ -141,28 +128,8 @@ public partial class TaskbarWindow : Window
             ? "Szybkie ustawienia ZSA OS (dźwięki włączone)"
             : "Szybkie ustawienia ZSA OS (dźwięki wyciszone)";
 
-        // Restrained modern OS theme accents (Default Obsidian/Orange vs VIP Gold vs Matrix)
-        if (string.Equals(snapshot.ActiveTheme, "gold", StringComparison.OrdinalIgnoreCase) && snapshot.IsPremium)
-        {
-            var gold = Freeze(new SolidColorBrush(Color.FromRgb(0xF5, 0xC5, 0x42)));
-            RootBar.Background = Freeze(new SolidColorBrush(Color.FromArgb(0xF4, 0x10, 0x0E, 0x08)));
-            RootBar.BorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x3C, 0x1A)));
-            Resources["TabActiveAccentBrush"] = gold;
-        }
-        else if (string.Equals(snapshot.ActiveTheme, "matrix", StringComparison.OrdinalIgnoreCase))
-        {
-            var green = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E)));
-            RootBar.Background = Freeze(new SolidColorBrush(Color.FromArgb(0xF4, 0x06, 0x10, 0x0A)));
-            RootBar.BorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x3D, 0x24)));
-            Resources["TabActiveAccentBrush"] = green;
-        }
-        else
-        {
-            var orange = Freeze(new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16)));
-            RootBar.Background = Freeze(new SolidColorBrush(Color.FromArgb(0xF2, 0x0A, 0x0D, 0x14)));
-            RootBar.BorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0x2B, 0x3E)));
-            Resources["TabActiveAccentBrush"] = orange;
-        }
+        ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
+        Resources["TabActiveAccentBrush"] = FindResource("IndeksBlue");
 
         RefreshPassBadge();
     }
@@ -213,18 +180,13 @@ public partial class TaskbarWindow : Window
         TxtDate.Text = now.ToString("dd.MM.yyyy");
     }
 
-    private static SolidColorBrush Freeze(SolidColorBrush brush)
-    {
-        brush.Freeze();
-        return brush;
-    }
-
     private void OnStartClick(object sender, RoutedEventArgs e) => _onToggleStartMenu();
 
     private void OnQuickAppClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is string app)
         {
+            ZsaOs.Indeks.WindowMotion.RememberLauncher(btn);
             _onOpenApp(app);
         }
     }
@@ -234,10 +196,6 @@ public partial class TaskbarWindow : Window
     private void OnNotificationsClick(object sender, RoutedEventArgs e) => _onToggleTrayFlyout("notifications");
 
     private void OnClockClick(object sender, RoutedEventArgs e) => _onToggleTrayFlyout("calendar");
-
-    private void OnPointsBadgeClick(object sender, MouseButtonEventArgs e) => _onOpenApp("dziennik");
-
-    private void OnCoinsBadgeClick(object sender, MouseButtonEventArgs e) => _onOpenApp("market");
 
     private void OnStrikesBadgeClick(object sender, MouseButtonEventArgs e) => _onOpenApp("quest");
 

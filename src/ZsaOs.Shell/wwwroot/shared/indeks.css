@@ -1,0 +1,59 @@
+/* Indeks. The same paper, ink and fold as the native window frame. */
+:root {
+  color-scheme: light;
+  --zsa-canvas: #f5f2e8; --zsa-chrome: #eeece1; --zsa-surface: #fcfaf3;
+  --zsa-surface-hover: #eae9df; --zsa-surface-elevated: #fffdf7;
+  --zsa-text: #222421; --zsa-text-muted: #595c55; --zsa-text-dim: #63665c;
+  --zsa-text-dark: #fff; --zsa-border: #c8c8bc; --zsa-border-hover: #898d80;
+  --zsa-orange: #2648c7; --zsa-orange-light: #203da8; --zsa-orange-dark: #19328e;
+  --zsa-orange-subtle: #e6eaf7; --zsa-orange-glow: transparent;
+  --zsa-success: #166045; --zsa-danger: #9f3541; --zsa-warning: #855008; --zsa-info: #2648c7;
+  --zsa-gold: #80530c; --zsa-gold-light: #79500d; --zsa-gold-glow: transparent;
+  --zsa-font: "Segoe UI Variable Text","Segoe UI",sans-serif;
+  --zsa-font-mono: "Cascadia Mono",Consolas,monospace;
+  --indeks-display: Georgia,"Times New Roman",serif;
+  --zsa-radius-sm: 0; --zsa-radius-md: 0; --zsa-radius-lg: 0; --zsa-radius-full: 0;
+  --zsa-shadow: 0 7px 20px #272a2012; --zsa-shadow-sm: none;
+  --zsa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+body {
+  --zsa-navy-deep: var(--zsa-canvas); --zsa-navy: var(--zsa-chrome);
+  --zsa-navy-accent: var(--zsa-surface-hover); --zsa-navy-light: var(--zsa-surface-elevated);
+  --zsa-glass: var(--zsa-chrome); --zsa-glass-card: var(--zsa-surface);
+  --zsa-glass-topbar: var(--zsa-canvas); --zsa-border-glass: var(--zsa-border);
+}
+body.theme-gold, body.theme-matrix { color-scheme: dark; --zsa-text-dark: #101210; }
+body.theme-gold { --zsa-success: #82d5a6; --zsa-danger: #ffaab1; --zsa-warning: #f1c96f; --zsa-info: #a7c3ff; }
+body.theme-matrix { --zsa-success: #81dfa0; --zsa-danger: #ffaab1; --zsa-warning: #eec76e; --zsa-info: #93dfbf; }
+.indeks-mark { display: inline-block; flex: none; width: 30px; aspect-ratio: 100/70; background: var(--zsa-orange);
+  mask: url("./zakladka.svg") center/contain no-repeat; }
+.indeks-wordmark { font: 400 21px/1 var(--zsa-font); letter-spacing: -.055em; color: var(--zsa-text); white-space: nowrap; }
+.indeks-wordmark b { font-weight: 750; }
+.indeks-wordmark::after { content: "."; color: var(--zsa-orange); font-weight: 800; }
+:focus-visible { outline: 2px solid var(--zsa-orange); outline-offset: 2px; }
+button, input, select, textarea { font-family: inherit; }
+button:disabled { cursor: default; }
+.zsa-btn { border-radius: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; box-shadow: none; transition: background-color 180ms var(--zsa-ease), border-color 180ms var(--zsa-ease), transform 180ms var(--zsa-ease); }
+.zsa-btn-primary { background: var(--zsa-orange); color: var(--zsa-text-dark); border: 1px solid var(--zsa-orange); }
+.zsa-btn-primary:hover { background: var(--zsa-orange-light); }
+.zsa-btn-primary:active:not(:disabled) { transform: translate(1px, 1px) scale(0.985); background: var(--zsa-orange-dark); }
+.zsa-btn-secondary { background: var(--zsa-surface); color: var(--zsa-text); border: 1px solid var(--zsa-border); }
+.zsa-btn-secondary:hover { background: var(--zsa-surface-hover); border-color: var(--zsa-border-hover); }
+.zsa-section-title { color: var(--zsa-text); text-transform: none; letter-spacing: -.015em; font-weight: 600; }
+:is(input,textarea,[contenteditable="true"],pre,code) { user-select: text; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important;
+    animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}
+
+.zsa-btn-gold, .zsa-btn-gold:hover:not(:disabled) {
+  background:var(--zsa-surface); border:1px solid var(--zsa-border-hover); color:var(--zsa-text); box-shadow:none;
+}
+.zsa-btn-danger { background:var(--zsa-surface); color:var(--zsa-danger); border:1px solid var(--zsa-border); }
+
+/* Indeks chrome has square corners. Keep the shapes inside illustrations, clock faces and charts. */
+:where(button, input, select, textarea, progress, fieldset, nav, [role=dialog], [role=menu], [role=menuitem],
+  [role=tab], [role=tablist], [role=button], [role=tooltip], [class*="card"], [class*="modal"], [class*="panel"],
+  [class*="banner"], [class*="badge"], [class*="pill"], [class*="chip"], [class*="toast"], [class*="tooltip"],
+  [class*="menu-item"], [class*="nav-item"], [class*="progress-"], [class*="toggle-"], .switch, .slider),
+:where(.switch,.slider)::before { border-radius: 0 !important; }

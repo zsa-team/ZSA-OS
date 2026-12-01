@@ -1,5 +1,7 @@
+import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
+
 /**
- * ZSA OS 9.0 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts & 2FA Worker
+ * ZSA OS 9.0.1 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA & ZET Worker
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
@@ -8,24 +10,28 @@
  *   POST /api/troll/send        — Wysyłka trollingu z weryfikacją limitów, opt-in i immunitetu ULTRA
  *   GET  /api/troll/poll        — Pobieranie kolejki trollingów dla podłączonego PC (opt-in, bez ULTRA)
  *
- * Endpointy v9:
+ * Endpointy v9 / v9.0.1:
  *   POST /api/admin/login       — RFC 6238 TOTP (6 cyfr, 30s, ±1 krok, anti-replay, rate-limit) -> 15-min HMAC token
  *   POST /api/admin/logout      — Unieważnienie tokena admina w ZSA_KV (revoked_token:<jti>, TTL 900s)
  *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia (co 15s) + odbiór oczekujących komend (per-device i ALL)
  *   GET  /api/admin/devices     — Lista aktywnych urządzeń floty (fleet:*)
  *   POST /api/admin/command     — Kolejkowanie komend administracyjnych dla urządzenia lub ALL
- *   POST /api/admin/grant       — Podpisane ECDSA P-256 (IEEE P1363) nadanie pakietu/monet/przepustki
+ *   POST /api/admin/grant       — Podpisane ECDSA P-256 (IEEE P1363) nadanie pakietu/monet/przepustki/ZSend PRO
  *   POST /api/teacher/alert     — Cichy alert nauczyciela (ZERO popupu u ucznia; ULTRA ignorowane)
  *   GET  /api/teacher/alerts    — Lista alertów dla panelu nauczyciela (Admin Token lub X-Teacher-Pin)
  *   POST /api/teacher/allow     — Zezwolenie nauczyciela (teacher_allow) dla PC (Admin Token lub X-Teacher-Pin)
- *   GET  /teacher               — Responsywny ciemny panel WWW dla nauczyciela (PL/RU, bez instalacji)
- *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), limity urządzeń, 2FA, granty
+ *   GET  /teacher               — Responsywny ciemny panel WWW dla nauczyciela (100% PL, bez instalacji)
+ *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), limity urządzeń, 2FA, granty, ZSend PRO
  *   POST /api/account/avatar    — Zapis awatara konta (max 90 KB)
  *   POST /api/account/unlink-device — Odpięcie urządzenia od konta
  *   POST /api/account/2fa/setup     — Konfiguracja TOTP ucznia + 4 kody zapasowe SHA-256
  *   POST /api/account/2fa/confirm   — Potwierdzenie i aktywacja 2FA ucznia
  *   POST /api/account/2fa/verify    — Weryfikacja kodu TOTP lub kodu zapasowego
  *   POST /api/account/2fa/disable   — Wyłączenie 2FA ucznia
+ *   POST /api/zsend/create          — ZET: wysłanie pliku i wygenerowanie 6-cyfrowego kodu
+ *   GET  /api/zsend/info            — ZET: metadane pliku po 6-cyfrowym kodzie
+ *   GET  /api/zsend/download        — ZET: pobranie pliku (binarnie lub ?format=json)
+ *   GET  /send                      — ZET: mobilny panel WWW (100% PL, QR, AES-256 WebCrypto)
  *
  * Bezpieczeństwo: ZERO zakodowanych sekretów w kodzie źródłowym!
  * Sekrety wstrzykiwane wyłącznie przez `wrangler secret put`:
@@ -37,17 +43,22 @@
  */
 
 const PLAN_LIMITS = {
-  free: { maxDevices: 1, troll5h: 0, trollWeekly: 0, immunity: false, canAll: false, rank: 0 },
-  monthly: { maxDevices: 2, troll5h: 2, trollWeekly: 6, immunity: false, canAll: false, rank: 1 },
-  annual: { maxDevices: 3, troll5h: 4, trollWeekly: 15, immunity: false, canAll: false, rank: 2 },
-  ultra_monthly: { maxDevices: 5, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 3 },
-  ultra_annual: { maxDevices: 5, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4 },
-  ultra: { maxDevices: 5, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4 }
+  free: { maxDevices: 1, troll5h: 0, trollWeekly: 0, immunity: false, canAll: false, rank: 0, zsendPro: false },
+  monthly: { maxDevices: 2, troll5h: 2, trollWeekly: 6, immunity: false, canAll: false, rank: 1, zsendPro: false },
+  annual: { maxDevices: 3, troll5h: 4, trollWeekly: 15, immunity: false, canAll: false, rank: 2, zsendPro: false },
+  max: { maxDevices: 5, troll5h: 6, trollWeekly: 25, immunity: false, canAll: false, rank: 3, zsendPro: false },
+  max_monthly: { maxDevices: 5, troll5h: 6, trollWeekly: 25, immunity: false, canAll: false, rank: 3, zsendPro: false },
+  max_annual: { maxDevices: 5, troll5h: 6, trollWeekly: 25, immunity: false, canAll: false, rank: 3, zsendPro: false },
+  ultra: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true },
+  ultra_monthly: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true },
+  ultra_annual: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true }
 };
 
 const DEMO_KEYS = {
   "ZSA8-DEMO-MONTHLY": { planId: "monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
   "ZSA8-DEMO-ANNUAL": { planId: "annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
+  "ZSA8-DEMO-MAX-M": { planId: "max_monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
+  "ZSA8-DEMO-MAX-Y": { planId: "max_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
   "ZSA8-DEMO-ULTRA-M": { planId: "ultra_monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
   "ZSA8-DEMO-ULTRA-Y": { planId: "ultra_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
   "ZSA8-DEMO-ULTRA": { planId: "ultra_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" }
@@ -66,8 +77,14 @@ const ALLOWED_ADMIN_COMMANDS = new Set([
 const ALLOWED_GRANT_TYPES = new Set([
   "monthly",
   "annual",
+  "max",
+  "max_monthly",
+  "max_annual",
+  "ultra",
   "ultra_monthly",
   "ultra_annual",
+  "zsend_pro_monthly",
+  "zsend_pro_annual",
   "troll_one",
   "troll_all",
   "coins",
@@ -80,6 +97,10 @@ const ADMIN_TOKEN_TTL_SECONDS = 900; // strict 15 minutes
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
 const RATE_LIMIT_BLOCK_SECONDS = 900; // 15 minutes
 const MAX_AVATAR_BYTES = 90 * 1024; // 90 KB
+const ZSEND_FREE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const ZSEND_PRO_MAX_BYTES = 24 * 1024 * 1024; // 24 MB (KV value limit = 25 MiB)
+const ZSEND_FREE_TTL_SECONDS = 600; // 10 minutes
+const ZSEND_PRO_TTL_SECONDS = 86400; // 24 hours
 
 function corsHeaders(extra = {}) {
   return {
@@ -127,6 +148,27 @@ function fromBase64Url(str) {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
+}
+
+function base64ToBytes(b64) {
+  const clean = String(b64 || "").replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function bytesToBase64(bytes) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const CHUNK = 0x8000;
+  let binary = "";
+  for (let i = 0; i < arr.length; i += CHUNK) {
+    const slice = arr.subarray(i, Math.min(i + CHUNK, arr.length));
+    binary += String.fromCharCode.apply(null, slice);
+  }
+  return btoa(binary);
 }
 
 function bytesToHex(bytes) {
@@ -671,6 +713,9 @@ async function getCloudAccount(env, librusHash) {
         className: parsed.className || "",
         planId: parsed.planId || "free",
         subscriptionExpiresAtUtc: parsed.subscriptionExpiresAtUtc || null,
+        zsendPro: Boolean(parsed.zsendPro),
+        zsendProPlan: parsed.zsendProPlan || null,
+        zsendProExpiresAtUtc: parsed.zsendProExpiresAtUtc || null,
         optIn: typeof parsed.optIn === "boolean" ? parsed.optIn : true,
         coins: Number(parsed.coins || 0),
         inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
@@ -700,6 +745,9 @@ async function getCloudAccount(env, librusHash) {
     className: "",
     planId: "free",
     subscriptionExpiresAtUtc: null,
+    zsendPro: false,
+    zsendProPlan: null,
+    zsendProExpiresAtUtc: null,
     optIn: true,
     coins: 0,
     inventory: [],
@@ -1075,9 +1123,9 @@ async function handleAdminGrant(request, env) {
   let expMs;
   if (durationMinutes > 0) {
     expMs = nowMs + durationMinutes * 60_000;
-  } else if (grantType === "monthly" || grantType === "ultra_monthly") {
+  } else if (["monthly", "max_monthly", "ultra_monthly", "zsend_pro_monthly"].includes(grantType)) {
     expMs = nowMs + 30 * 86400_000;
-  } else if (grantType === "annual" || grantType === "ultra_annual") {
+  } else if (["annual", "max", "max_annual", "ultra", "ultra_annual", "zsend_pro_annual"].includes(grantType)) {
     expMs = nowMs + 365 * 86400_000;
   } else {
     expMs = nowMs + 24 * 3600_000;
@@ -1121,9 +1169,13 @@ async function handleAdminGrant(request, env) {
   if (librusHash) {
     const acct = await getCloudAccount(env, librusHash);
     acct.serverGrants = [...(acct.serverGrants || []), grantPayload].slice(-30);
-    if (["monthly", "annual", "ultra_monthly", "ultra_annual"].includes(grantType)) {
+    if (["monthly", "annual", "max", "max_monthly", "max_annual", "ultra", "ultra_monthly", "ultra_annual"].includes(grantType)) {
       acct.planId = grantType;
       acct.subscriptionExpiresAtUtc = expiresAtUtc;
+    } else if (grantType === "zsend_pro_monthly" || grantType === "zsend_pro_annual") {
+      acct.zsendPro = true;
+      acct.zsendProPlan = grantType;
+      acct.zsendProExpiresAtUtc = expiresAtUtc;
     } else if (grantType === "coins" && amount > 0) {
       acct.bonusCoins = (acct.bonusCoins || 0) + amount;
     } else if (grantType === "troll_one" && amount > 0) {
@@ -1286,7 +1338,7 @@ function renderTeacherDashboardHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ZSA OS 9.0 — Panel Nauczyciela</title>
+  <title>Panel nauczyciela</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -1352,16 +1404,18 @@ function renderTeacherDashboardHtml() {
     .err { color: #fca5a5; margin-top: 8px; font-size: 0.9rem; }
     .empty { text-align: center; color: var(--muted); padding: 36px 12px; }
     .hidden { display: none !important; }
+
+    ${pageStyle}
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div class="brand">
-        <span class="dot"></span>
+        <span class="indeks-symbol">${bookmark}</span>
         <div>
-          <h1 id="t-title">ZSA OS 9.0 — Cichy Panel Nauczyciela</h1>
-          <div class="sub" id="t-sub">Monitorowanie klasy w czasie rzeczywistym • bez instalacji</div>
+          <h1 id="t-title">Panel nauczyciela</h1>
+          <div class="sub" id="t-sub">ZSA OS · Stanowiska klasy</div>
         </div>
       </div>
       <div class="row">
@@ -1402,8 +1456,8 @@ function renderTeacherDashboardHtml() {
 
   <script>
     const TEXT = {
-      title: "ZSA OS 9.0 — Cichy Panel Nauczyciela",
-      sub: "Monitorowanie klasy w czasie rzeczywistym • bez instalacji",
+      title: "Panel nauczyciela",
+      sub: "ZSA OS · Stanowiska klasy",
       loginH: "Logowanie nauczyciela",
       loginDesc: "Wpisz 6-cyfrowy PIN nauczyciela lub kod Admin TOTP (Google Authenticator).",
       loginBtn: "Zaloguj",
@@ -1621,6 +1675,20 @@ async function handleAccountSync(request, env) {
         );
       }
     }
+    if (body.localSubscription.zsendPro === true || ["zsend_pro_monthly", "zsend_pro_annual"].includes(localPlan)) {
+      acct.zsendPro = true;
+      if (["zsend_pro_monthly", "zsend_pro_annual"].includes(localPlan)) {
+        acct.zsendProPlan = localPlan;
+      } else if (body.localSubscription.zsendProPlan) {
+        acct.zsendProPlan = String(body.localSubscription.zsendProPlan);
+      }
+      if (body.localSubscription.zsendProExpiresAtUtc) {
+        acct.zsendProExpiresAtUtc = String(body.localSubscription.zsendProExpiresAtUtc);
+      }
+    }
+  }
+  if (body.localZsendPro === true) {
+    acct.zsendPro = true;
   }
 
   const planId = PLAN_LIMITS[acct.planId] ? acct.planId : "free";
@@ -1671,6 +1739,16 @@ async function handleAccountSync(request, env) {
   const verifiedDevices = Array.isArray(twoFa?.verifiedDevices) ? twoFa.verifiedDevices : [];
   const requiresTwoFactor = twoFactorEnabled && !verifiedDevices.includes(deviceId);
 
+  const standaloneZsendProActive = Boolean(
+    acct.zsendPro &&
+      (!acct.zsendProExpiresAtUtc || Date.parse(acct.zsendProExpiresAtUtc) > Date.now())
+  );
+  const hasZsendPro = Boolean(limits.zsendPro || standaloneZsendProActive);
+  const effectiveZsendProPlan = limits.zsendPro ? planId : (standaloneZsendProActive ? (acct.zsendProPlan || "zsend_pro_monthly") : null);
+  const effectiveZsendProExpires = limits.zsendPro
+    ? (acct.subscriptionExpiresAtUtc || null)
+    : (standaloneZsendProActive ? (acct.zsendProExpiresAtUtc || null) : null);
+
   return jsonResponse({
     ok: true,
     account: {
@@ -1678,6 +1756,9 @@ async function handleAccountSync(request, env) {
       studentName: acct.studentName,
       className: acct.className,
       planId,
+      zsendPro: hasZsendPro,
+      zsendProPlan: effectiveZsendProPlan,
+      zsendProExpiresAtUtc: effectiveZsendProExpires,
       coins: acct.coins,
       inventory: acct.inventory,
       optIn: acct.optIn,
@@ -1691,6 +1772,9 @@ async function handleAccountSync(request, env) {
       planId,
       maxDevices: limits.maxDevices,
       hasTrollImmunity: limits.immunity,
+      zsendPro: hasZsendPro,
+      zsendProPlan: effectiveZsendProPlan,
+      zsendProExpiresAtUtc: effectiveZsendProExpires,
       expiresAtUtc: acct.subscriptionExpiresAtUtc || null
     },
     serverGrants: acct.serverGrants || [],
@@ -1698,6 +1782,7 @@ async function handleAccountSync(request, env) {
     planId,
     maxDevices: limits.maxDevices,
     hasTrollImmunity: limits.immunity,
+    zsendPro: hasZsendPro,
     devices: acct.boundDevices,
     grantedCoins,
     grantedTrollOneCredits: grantedOne,
@@ -2082,10 +2167,32 @@ async function handleStripeWebhook(request, env) {
     }
 
     const rawPlan = String(meta.plan || "").toLowerCase();
-    const planId = ["monthly", "annual", "ultra_monthly", "ultra_annual", "ultra"].includes(rawPlan)
-      ? (rawPlan === "ultra" ? "ultra_annual" : rawPlan)
+    if (rawPlan === "zsend_pro_monthly" || rawPlan === "zsend_pro_annual") {
+      const days = rawPlan === "zsend_pro_annual" ? 365 : 30;
+      const expiresAtUtc = new Date(Date.now() + days * 86400_000).toISOString();
+      if (accountHash) {
+        const acct = await getCloudAccount(env, accountHash);
+        acct.zsendPro = true;
+        acct.zsendProPlan = rawPlan;
+        acct.zsendProExpiresAtUtc = expiresAtUtc;
+        await saveCloudAccount(env, accountHash, acct);
+      }
+      return jsonResponse({ ok: true, planId: rawPlan, zsendPro: true, expiresAtUtc });
+    }
+
+    const planId = [
+      "monthly",
+      "annual",
+      "max",
+      "max_monthly",
+      "max_annual",
+      "ultra_monthly",
+      "ultra_annual",
+      "ultra"
+    ].includes(rawPlan)
+      ? (rawPlan === "ultra" ? "ultra_annual" : rawPlan === "max" ? "max_annual" : rawPlan)
       : "monthly";
-    const days = planId === "annual" || planId === "ultra_annual" ? 365 : 30;
+    const days = ["annual", "max_annual", "ultra_annual"].includes(planId) ? 365 : 30;
     const expiryToken = formatExpiryYyyyMmDd(days);
 
     let issuedKey = null;
@@ -2314,6 +2421,776 @@ async function handleTrollPoll(url, env) {
 }
 
 // ============================================================================
+// 5. ZET — Cross-Device File Relay (PC <-> PC & Phone <-> PC)
+// ============================================================================
+
+function sanitizeZsendFileName(rawName) {
+  const base = String(rawName || "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop()
+    .replace(/[\x00-\x1f\x7f<>:"|?*]/g, "_")
+    .trim();
+  return base.slice(0, 200);
+}
+
+function asciiFallbackFileName(name) {
+  const safe = String(name || "plik")
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/["\\]/g, "_")
+    .trim();
+  return safe || "plik";
+}
+
+function generateSixDigitCode() {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+
+async function handleZsendCreate(request, env) {
+  if (!env.ZSA_KV) {
+    return jsonResponse({ ok: false, error: "Magazyn ZSA_KV jest niedostępny." }, 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const fileName = sanitizeZsendFileName(body.fileName);
+  if (!fileName) {
+    return jsonResponse({ ok: false, error: "Wymagane pole fileName." }, 400);
+  }
+
+  const dataBase64 = typeof body.dataBase64 === "string" ? body.dataBase64.trim() : "";
+  if (!dataBase64) {
+    return jsonResponse({ ok: false, error: "Wymagane pole dataBase64." }, 400);
+  }
+
+  let bytes;
+  try {
+    bytes = base64ToBytes(dataBase64);
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowe kodowanie Base64 w polu dataBase64." }, 400);
+  }
+
+  const actualSize = bytes.byteLength;
+  if (actualSize <= 0) {
+    return jsonResponse({ ok: false, error: "Przesyłany plik nie może być pusty." }, 400);
+  }
+
+  const isPro = Boolean(body.isPro);
+  const maxBytes = isPro ? ZSEND_PRO_MAX_BYTES : ZSEND_FREE_MAX_BYTES;
+  if (actualSize > maxBytes) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: isPro
+          ? "Plik przekracza maksymalny rozmiar 24 MB dla pakietu ZSend PRO."
+          : "Plik przekracza maksymalny rozmiar 10 MB dla wersji darmowej. Przejdź na ZSend PRO (do 24 MB)."
+      },
+      413
+    );
+  }
+
+  const maxTtlSeconds = isPro ? ZSEND_PRO_TTL_SECONDS : ZSEND_FREE_TTL_SECONDS;
+  let ttlSeconds = maxTtlSeconds;
+  if (body.ttlMinutes !== undefined && body.ttlMinutes !== null && body.ttlMinutes !== "") {
+    const reqMinutes = Number(body.ttlMinutes);
+    if (Number.isFinite(reqMinutes) && reqMinutes > 0) {
+      ttlSeconds = Math.max(60, Math.min(maxTtlSeconds, Math.floor(reqMinutes * 60)));
+    }
+  }
+
+  let code = null;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const candidate = generateSixDigitCode();
+    const existing = await env.ZSA_KV.get(`zsend_meta:${candidate}`);
+    if (!existing) {
+      code = candidate;
+      break;
+    }
+  }
+  if (!code) {
+    return jsonResponse({ ok: false, error: "Nie udało się wygenerować unikalnego kodu. Spróbuj ponownie." }, 503);
+  }
+
+  const nowMs = Date.now();
+  const createdAtUtc = new Date(nowMs).toISOString();
+  const expiresAtUtc = new Date(nowMs + ttlSeconds * 1000).toISOString();
+  const contentType = String(body.contentType || "application/octet-stream").trim().slice(0, 120) || "application/octet-stream";
+  const senderStation = String(body.senderStation || "Urządzenie ZSA").trim().slice(0, 80);
+  const encrypted = Boolean(body.encrypted);
+
+  const meta = {
+    code,
+    fileName,
+    contentType,
+    sizeBytes: actualSize,
+    encrypted,
+    isPro,
+    senderStation,
+    createdAtUtc,
+    expiresAtUtc,
+    ttlSeconds
+  };
+
+  await env.ZSA_KV.put(`zsend_data:${code}`, bytes.buffer, { expirationTtl: ttlSeconds });
+  await env.ZSA_KV.put(`zsend_meta:${code}`, JSON.stringify(meta), { expirationTtl: ttlSeconds });
+
+  return jsonResponse({
+    ok: true,
+    code,
+    expiresAtUtc,
+    ttlSeconds,
+    shareUrl: `${new URL(request.url).origin}/send?code=${code}`
+  });
+}
+
+async function handleZsendInfo(url, env) {
+  if (!env.ZSA_KV) {
+    return jsonResponse({ ok: false, error: "Magazyn ZSA_KV jest niedostępny." }, 500);
+  }
+
+  const code = String(url.searchParams.get("code") || "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) {
+    return jsonResponse({ ok: false, error: "Wymagany poprawny 6-cyfrowy kod." }, 400);
+  }
+
+  const raw = await env.ZSA_KV.get(`zsend_meta:${code}`);
+  if (!raw) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono pliku lub kod wygasł." }, 404);
+  }
+
+  let meta;
+  try {
+    meta = JSON.parse(raw);
+  } catch {
+    return jsonResponse({ ok: false, error: "Uszkodzone metadane pliku." }, 500);
+  }
+
+  return jsonResponse({
+    ok: true,
+    code: meta.code,
+    fileName: meta.fileName,
+    contentType: meta.contentType || "application/octet-stream",
+    sizeBytes: Number(meta.sizeBytes || 0),
+    encrypted: Boolean(meta.encrypted),
+    isPro: Boolean(meta.isPro),
+    senderStation: meta.senderStation || "",
+    expiresAtUtc: meta.expiresAtUtc
+  });
+}
+
+async function handleZsendDownload(url, env) {
+  if (!env.ZSA_KV) {
+    return jsonResponse({ ok: false, error: "Magazyn ZSA_KV jest niedostępny." }, 500);
+  }
+
+  const code = String(url.searchParams.get("code") || "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) {
+    return jsonResponse({ ok: false, error: "Wymagany poprawny 6-cyfrowy kod." }, 400);
+  }
+
+  const metaRaw = await env.ZSA_KV.get(`zsend_meta:${code}`);
+  if (!metaRaw) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono pliku lub kod wygasł." }, 404);
+  }
+
+  let meta;
+  try {
+    meta = JSON.parse(metaRaw);
+  } catch {
+    return jsonResponse({ ok: false, error: "Uszkodzone metadane pliku." }, 500);
+  }
+
+  const dataBuf = await env.ZSA_KV.get(`zsend_data:${code}`, "arrayBuffer");
+  if (!dataBuf) {
+    return jsonResponse({ ok: false, error: "Zawartość pliku wygasła lub nie istnieje." }, 404);
+  }
+
+  const format = String(url.searchParams.get("format") || "").toLowerCase();
+  if (format === "json") {
+    return jsonResponse({
+      ok: true,
+      dataBase64: bytesToBase64(new Uint8Array(dataBuf)),
+      fileName: meta.fileName,
+      contentType: meta.contentType || "application/octet-stream",
+      sizeBytes: dataBuf.byteLength,
+      encrypted: Boolean(meta.encrypted)
+    });
+  }
+
+  const asciiName = asciiFallbackFileName(meta.fileName);
+  const encodedName = encodeURIComponent(meta.fileName || "plik");
+  return new Response(dataBuf, {
+    status: 200,
+    headers: corsHeaders({
+      "Content-Type": meta.contentType || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
+      "Content-Length": String(dataBuf.byteLength),
+      "Cache-Control": "no-store"
+    })
+  });
+}
+
+function renderZsendPageHtml() {
+  return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+  <title>ZET — Przesyłanie plików ZSA OS 9.0.1</title>
+  <style>
+    :root {
+      --bg: #090d1a;
+      --bg2: #11182c;
+      --card: #141d36;
+      --border: #25335a;
+      --text: #edf2ff;
+      --muted: #94a6cf;
+      --accent: #3b82f6;
+      --accent2: #6366f1;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #18254a 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 18px 14px 44px;
+    }
+    .app { width: 100%; max-width: 560px; }
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(59,130,246,0.16); color: #93c5fd;
+      border: 1px solid rgba(59,130,246,0.32);
+      margin-bottom: 10px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--bg2); padding: 6px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: none; border-radius: 10px; padding: 12px 10px;
+      font: inherit; font-weight: 700; font-size: 0.9rem;
+      background: transparent; color: var(--muted); cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(59,130,246,0.32);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
+    input[type="text"], input[type="password"] {
+      width: 100%; font: inherit; border-radius: 12px;
+      border: 1px solid var(--border); background: #0c1326;
+      color: var(--text); padding: 13px 14px; outline: none;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+    .code-input {
+      text-align: center; font-size: 2rem; font-weight: 800;
+      letter-spacing: 0.35em; padding: 14px 10px !important;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 14px 16px;
+      font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; margin-top: 12px;
+      transition: transform .08s ease, opacity .15s ease;
+    }
+    .btn:hover { opacity: 0.94; }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ok { background: linear-gradient(135deg, #10b981, #059669); color: #032217; }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text); font-size: 0.9rem; padding: 11px 14px;
+    }
+    .file-box {
+      margin-top: 16px; padding: 16px; border-radius: 14px;
+      background: #0d152b; border: 1px solid #22325c;
+    }
+    .file-name { font-weight: 700; font-size: 1.05rem; word-break: break-word; margin-bottom: 8px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.84rem; color: var(--muted); }
+    .meta-item strong { color: var(--text); display: block; font-size: 0.9rem; margin-top: 2px; }
+    .pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; margin-top: 10px;
+    }
+    .pill-enc { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .pill-plain { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 16px;
+      padding: 26px 16px; text-align: center; cursor: pointer;
+      background: #0c1326; transition: border-color .15s ease, background .15s ease;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(59,130,246,0.1); }
+    .dropzone-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .dropzone-sub { color: var(--muted); font-size: 0.84rem; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 14px; font-size: 0.9rem; color: var(--text); cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .big-code-box {
+      text-align: center; padding: 22px 14px; border-radius: 16px;
+      background: #0b1328; border: 1px solid rgba(16,185,129,0.45);
+      margin-top: 16px;
+    }
+    .big-code {
+      font-size: 2.8rem; font-weight: 900; letter-spacing: 0.18em;
+      color: #6ee7b7; font-variant-numeric: tabular-nums; margin: 8px 0;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .msg { margin-top: 12px; font-size: 0.9rem; border-radius: 10px; padding: 10px 12px; }
+    .msg-err { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    .msg-ok { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+    .field { margin-top: 12px; }
+    .hidden { display: none !important; }
+    footer { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 18px; }
+
+    ${pageStyle}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><span class="indeks-symbol">${zetMark}</span> ZET</div>
+      <h1>Prześlij plik</h1>
+      <p class="subtitle">Między telefonem a komputerem</p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button id="tabRecvBtn" class="tab-btn active" type="button">Odbierz plik</button>
+      <button id="tabSendBtn" class="tab-btn" type="button">Wyślij plik</button>
+    </div>
+
+    <section id="tabRecv" class="card">
+      <label for="codeInput">Wpisz 6-cyfrowy kod odbioru</label>
+      <input id="codeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+      <button id="checkBtn" class="btn" type="button">Sprawdź plik</button>
+
+      <div id="recvMsg" class="msg hidden"></div>
+
+      <div id="fileInfoBox" class="file-box hidden">
+        <div id="fiName" class="file-name"></div>
+        <div class="meta-grid">
+          <div class="meta-item">Rozmiar<strong id="fiSize"></strong></div>
+          <div class="meta-item">Nadawca<strong id="fiSender"></strong></div>
+          <div class="meta-item">Wygasa<strong id="fiExpires"></strong></div>
+          <div class="meta-item">Kod<strong id="fiCode"></strong></div>
+        </div>
+        <div id="fiBadge"></div>
+
+        <div id="decryptBox" class="field hidden">
+          <label for="decryptPass">Hasło szyfrowania AES-256</label>
+          <input id="decryptPass" type="password" placeholder="Wpisz hasło, aby odszyfrować plik" autocomplete="off" />
+        </div>
+
+        <button id="downloadBtn" class="btn btn-ok" type="button">Pobierz plik</button>
+      </div>
+    </section>
+
+    <section id="tabSend" class="card hidden">
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-title">Kliknij, aby wybrać plik z telefonu lub PC</div>
+        <div class="dropzone-sub">Maksymalny rozmiar: 10 MB (ważność kodu: 10 minut)</div>
+        <input id="fileInput" type="file" class="hidden" />
+      </div>
+
+      <div id="selectedFileBox" class="file-box hidden">
+        <div id="sfName" class="file-name"></div>
+        <div class="dropzone-sub" id="sfSize"></div>
+      </div>
+
+      <div class="field">
+        <label for="senderName">Nazwa nadawcy (opcjonalnie)</label>
+        <input id="senderName" type="text" maxlength="60" value="Telefon" placeholder="np. Telefon ucznia" />
+      </div>
+
+      <label class="check-row">
+        <input id="encryptToggle" type="checkbox" />
+        <span>Zaszyfruj plik hasłem w przeglądarce (AES-256-GCM)</span>
+      </label>
+
+      <div id="encryptPassBox" class="field hidden">
+        <label for="encryptPass">Hasło szyfrowania AES-256</label>
+        <input id="encryptPass" type="password" placeholder="Ustaw hasło dla odbiorcy" autocomplete="new-password" />
+      </div>
+
+      <button id="uploadBtn" class="btn" type="button">Wyślij i wygeneruj kod</button>
+
+      <div id="sendMsg" class="msg hidden"></div>
+
+      <div id="resultBox" class="big-code-box hidden">
+        <div class="dropzone-sub">Wpisz ten 6-cyfrowy kod w ZSA OS na komputerze:</div>
+        <div id="resultCode" class="big-code">000 000</div>
+        <div id="resultExpiry" class="dropzone-sub">Kod ważny przez 10 minut</div>
+        <div class="row2">
+          <button id="copyCodeBtn" class="btn btn-ok" type="button" style="margin-top:0;">Kopiuj kod</button>
+          <button id="copyLinkBtn" class="btn btn-ghost" type="button" style="margin-top:0;">Kopiuj link</button>
+        </div>
+        <button id="sendAnotherBtn" class="btn btn-ghost" type="button">Wyślij kolejny plik</button>
+      </div>
+    </section>
+
+    <footer>Pliki są usuwane po wygaśnięciu kodu.</footer>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const MAX_FREE_BYTES = 10 * 1024 * 1024;
+    let currentMeta = null;
+    let selectedFile = null;
+    let lastUpload = null;
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 1024) return (bytes || 0) + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function showMsg(el, text, isErr) {
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "msg-err" : "msg-ok");
+      el.classList.remove("hidden");
+    }
+
+    function hideMsg(el) {
+      el.classList.add("hidden");
+      el.textContent = "";
+    }
+
+    function switchTab(mode) {
+      const recv = mode === "recv";
+      $("tabRecv").classList.toggle("hidden", !recv);
+      $("tabSend").classList.toggle("hidden", recv);
+      $("tabRecvBtn").classList.toggle("active", recv);
+      $("tabSendBtn").classList.toggle("active", !recv);
+    }
+
+    $("tabRecvBtn").addEventListener("click", () => switchTab("recv"));
+    $("tabSendBtn").addEventListener("click", () => switchTab("send"));
+
+    async function deriveAesKey(password, salt) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptBytesAes256(plainBytes, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(password, salt);
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plainBytes);
+      const cipher = new Uint8Array(cipherBuf);
+      const magic = new Uint8Array([0x5a, 0x53, 0x41, 0x31]); // ZSA1
+      const out = new Uint8Array(4 + 16 + 12 + cipher.length);
+      out.set(magic, 0);
+      out.set(salt, 4);
+      out.set(iv, 20);
+      out.set(cipher, 32);
+      return out;
+    }
+
+    async function decryptBytesAes256(packedBytes, password) {
+      let offset = 0;
+      if (
+        packedBytes.length >= 4 &&
+        packedBytes[0] === 0x5a &&
+        packedBytes[1] === 0x53 &&
+        packedBytes[2] === 0x41 &&
+        packedBytes[3] === 0x31
+      ) {
+        offset = 4;
+      } else if (packedBytes[0] === 0x5a && packedBytes[1] === 0x53 && packedBytes[2] === 0x4e &&
+                 packedBytes[3] === 0x44 && packedBytes[4] === 1) {
+        offset = 5;
+      }
+      if (packedBytes.length < offset + 16 + 12 + 16) {
+        throw new Error("Nieprawidłowy format zaszyfrowanego pliku.");
+      }
+      const salt = packedBytes.slice(offset, offset + 16);
+      const iv = packedBytes.slice(offset + 16, offset + 28);
+      const cipher = packedBytes.slice(offset + 28);
+      const key = await deriveAesKey(password, salt);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+      return new Uint8Array(plainBuf);
+    }
+
+    function bytesToBase64(bytes) {
+      const CHUNK = 0x8000;
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
+      }
+      return btoa(bin);
+    }
+
+    async function checkCode() {
+      hideMsg($("recvMsg"));
+      $("fileInfoBox").classList.add("hidden");
+      currentMeta = null;
+
+      const code = $("codeInput").value.replace(/\\D/g, "").slice(0, 6);
+      $("codeInput").value = code;
+      if (code.length !== 6) {
+        showMsg($("recvMsg"), "Wpisz pełny 6-cyfrowy kod.", true);
+        return;
+      }
+
+      $("checkBtn").disabled = true;
+      $("checkBtn").textContent = "Sprawdzanie...";
+      try {
+        const res = await fetch("/api/zsend/info?code=" + encodeURIComponent(code));
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showMsg($("recvMsg"), data.error || "Nie znaleziono pliku lub kod wygasł.", true);
+          return;
+        }
+        currentMeta = data;
+        $("fiName").textContent = data.fileName;
+        $("fiSize").textContent = formatBytes(data.sizeBytes);
+        $("fiSender").textContent = data.senderStation || "Urządzenie ZSA";
+        $("fiCode").textContent = data.code;
+        const expDate = new Date(data.expiresAtUtc);
+        $("fiExpires").textContent = isNaN(expDate.getTime())
+          ? data.expiresAtUtc
+          : expDate.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+
+        if (data.encrypted) {
+          $("fiBadge").innerHTML = '<span class="pill pill-enc">🔒 Plik zaszyfrowany (AES-256)</span>';
+          $("decryptBox").classList.remove("hidden");
+          $("downloadBtn").textContent = "Odszyfruj i pobierz plik";
+        } else {
+          $("fiBadge").innerHTML = '<span class="pill pill-plain">✓ Gotowy do pobrania</span>';
+          $("decryptBox").classList.add("hidden");
+          $("downloadBtn").textContent = "Pobierz plik";
+        }
+        $("fileInfoBox").classList.remove("hidden");
+      } catch {
+        showMsg($("recvMsg"), "Błąd połączenia z serwerem ZET.", true);
+      } finally {
+        $("checkBtn").disabled = false;
+        $("checkBtn").textContent = "Sprawdź plik";
+      }
+    }
+
+    async function downloadCurrentFile() {
+      if (!currentMeta) return;
+      hideMsg($("recvMsg"));
+
+      if (!currentMeta.encrypted) {
+        window.location.href = "/api/zsend/download?code=" + encodeURIComponent(currentMeta.code);
+        return;
+      }
+
+      const pass = $("decryptPass").value;
+      if (!pass) {
+        showMsg($("recvMsg"), "Wpisz hasło, aby odszyfrować plik.", true);
+        return;
+      }
+
+      $("downloadBtn").disabled = true;
+      $("downloadBtn").textContent = "Pobieranie i odszyfrowywanie...";
+      try {
+        const res = await fetch("/api/zsend/download?code=" + encodeURIComponent(currentMeta.code));
+        if (!res.ok) {
+          showMsg($("recvMsg"), "Nie udało się pobrać pliku (kod mógł wygasnąć).", true);
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        const plain = await decryptBytesAes256(new Uint8Array(buf), pass);
+        const blob = new Blob([plain], { type: currentMeta.contentType || "application/octet-stream" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = currentMeta.fileName || "plik";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showMsg($("recvMsg"), "Plik został odszyfrowany i pobrany.", false);
+      } catch {
+        showMsg($("recvMsg"), "Nieprawidłowe hasło lub uszkodzony plik zaszyfrowany.", true);
+      } finally {
+        $("downloadBtn").disabled = false;
+        $("downloadBtn").textContent = "Odszyfruj i pobierz plik";
+      }
+    }
+
+    $("checkBtn").addEventListener("click", checkCode);
+    $("codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") checkCode(); });
+    $("downloadBtn").addEventListener("click", downloadCurrentFile);
+
+    // Send tab logic
+    function setSelectedFile(file) {
+      hideMsg($("sendMsg"));
+      $("resultBox").classList.add("hidden");
+      if (!file) {
+        selectedFile = null;
+        $("selectedFileBox").classList.add("hidden");
+        return;
+      }
+      if (file.size > MAX_FREE_BYTES) {
+        selectedFile = null;
+        $("selectedFileBox").classList.add("hidden");
+        showMsg($("sendMsg"), "Wybrany plik jest za duży (maksymalnie 10 MB).", true);
+        return;
+      }
+      selectedFile = file;
+      $("sfName").textContent = file.name;
+      $("sfSize").textContent = "Rozmiar: " + formatBytes(file.size);
+      $("selectedFileBox").classList.remove("hidden");
+    }
+
+    $("dropzone").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => setSelectedFile(e.target.files[0]));
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("drag"));
+    $("dropzone").addEventListener("drop", (e) => {
+      e.preventDefault();
+      $("dropzone").classList.remove("drag");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) setSelectedFile(e.dataTransfer.files[0]);
+    });
+
+    $("encryptToggle").addEventListener("change", () => {
+      $("encryptPassBox").classList.toggle("hidden", !$("encryptToggle").checked);
+    });
+
+    $("uploadBtn").addEventListener("click", async () => {
+      hideMsg($("sendMsg"));
+      if (!selectedFile) {
+        showMsg($("sendMsg"), "Najpierw wybierz plik do wysłania.", true);
+        return;
+      }
+      const encrypted = $("encryptToggle").checked;
+      const pass = $("encryptPass").value;
+      if (encrypted && !pass) {
+        showMsg($("sendMsg"), "Wpisz hasło szyfrowania AES-256 lub wyłącz szyfrowanie.", true);
+        return;
+      }
+
+      $("uploadBtn").disabled = true;
+      $("uploadBtn").textContent = "Wysyłanie pliku...";
+      try {
+        const rawBuf = await selectedFile.arrayBuffer();
+        let payloadBytes = new Uint8Array(rawBuf);
+        if (encrypted) {
+          payloadBytes = await encryptBytesAes256(payloadBytes, pass);
+        }
+        const dataBase64 = bytesToBase64(payloadBytes);
+        const res = await fetch("/api/zsend/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: selectedFile.name,
+            contentType: selectedFile.type || "application/octet-stream",
+            dataBase64,
+            sizeBytes: payloadBytes.byteLength,
+            isPro: false,
+            encrypted,
+            ttlMinutes: 10,
+            senderStation: $("senderName").value.trim() || "Telefon"
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showMsg($("sendMsg"), data.error || "Nie udało się wysłać pliku.", true);
+          return;
+        }
+        lastUpload = data;
+        $("resultCode").textContent = data.code.slice(0, 3) + " " + data.code.slice(3);
+        const expDate = new Date(data.expiresAtUtc);
+        $("resultExpiry").textContent = "Kod ważny 10 minut (do " + expDate.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) + ")";
+        $("resultBox").classList.remove("hidden");
+        showMsg($("sendMsg"), "Plik wysłany! Wpisz kod na komputerze.", false);
+      } catch {
+        showMsg($("sendMsg"), "Błąd podczas wysyłania pliku.", true);
+      } finally {
+        $("uploadBtn").disabled = false;
+        $("uploadBtn").textContent = "Wyślij i wygeneruj kod";
+      }
+    });
+
+    $("copyCodeBtn").addEventListener("click", async () => {
+      if (!lastUpload) return;
+      try {
+        await navigator.clipboard.writeText(lastUpload.code);
+        showMsg($("sendMsg"), "Skopiowano kod: " + lastUpload.code, false);
+      } catch {
+        showMsg($("sendMsg"), "Kod: " + lastUpload.code, false);
+      }
+    });
+
+    $("copyLinkBtn").addEventListener("click", async () => {
+      if (!lastUpload) return;
+      try {
+        await navigator.clipboard.writeText(lastUpload.shareUrl);
+        showMsg($("sendMsg"), "Skopiowano link do odbioru pliku.", false);
+      } catch {
+        showMsg($("sendMsg"), lastUpload.shareUrl, false);
+      }
+    });
+
+    $("sendAnotherBtn").addEventListener("click", () => {
+      $("fileInput").value = "";
+      setSelectedFile(null);
+      $("encryptPass").value = "";
+      $("resultBox").classList.add("hidden");
+      hideMsg($("sendMsg"));
+    });
+
+    // Auto-fill ?code= from URL (when scanned via QR code on phone)
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const qCode = (params.get("code") || "").replace(/\\D/g, "").slice(0, 6);
+      if (qCode) {
+        $("codeInput").value = qCode;
+        switchTab("recv");
+        if (qCode.length === 6) {
+          checkCode();
+        }
+      }
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+// ============================================================================
 // Main Router
 // ============================================================================
 
@@ -2326,12 +3203,26 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // Health & Teacher Web Dashboard
+    // Health, Teacher Web Dashboard & ZET Web UI
     if (request.method === "GET" && path === "/health") {
-      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.0.0" });
+      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.0.1" });
     }
     if (request.method === "GET" && path === "/teacher") {
       return htmlResponse(renderTeacherDashboardHtml());
+    }
+    if (request.method === "GET" && path === "/send") {
+      return htmlResponse(renderZsendPageHtml());
+    }
+
+    // 5. ZET API
+    if (request.method === "POST" && path === "/api/zsend/create") {
+      return handleZsendCreate(request, env);
+    }
+    if (request.method === "GET" && path === "/api/zsend/info") {
+      return handleZsendInfo(url, env);
+    }
+    if (request.method === "GET" && path === "/api/zsend/download") {
+      return handleZsendDownload(url, env);
     }
 
     // 1. Admin Auth

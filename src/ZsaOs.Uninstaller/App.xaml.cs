@@ -34,9 +34,9 @@ public partial class App : Application
             return;
         }
 
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
         var window = new MainWindow();
         MainWindow = window;
-        window.Closed += (_, _) => Shutdown(0);
         window.Show();
     }
 }
