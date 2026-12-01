@@ -213,11 +213,11 @@ public sealed class BillingPublicConfig
     public string AnnualUrl { get; set; } = "https://buy.stripe.com/3cI5kD1H696M6RS4a74Ja01";
     public string MaxMonthlyUrl { get; set; } = "https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02";
     public string MaxAnnualUrl { get; set; } = "https://buy.stripe.com/3cI28r85u6YE5NO21Z4Ja03";
-    public string UltraMonthlyUrl { get; set; } = string.Empty;
-    public string UltraAnnualUrl { get; set; } = string.Empty;
-    public string UltraUrl { get; set; } = string.Empty;
-    public string ZSendProMonthlyUrl { get; set; } = string.Empty;
-    public string ZSendProAnnualUrl { get; set; } = string.Empty;
+    public string UltraMonthlyUrl { get; set; } = "https://buy.stripe.com/28E9AT4Ti96Mdgg0XV4Ja09";
+    public string UltraAnnualUrl { get; set; } = "https://buy.stripe.com/3cI14nfxWfva2BC0XV4Ja0a";
+    public string UltraUrl { get; set; } = "https://buy.stripe.com/3cI14nfxWfva2BC0XV4Ja0a";
+    public string ZSendProMonthlyUrl { get; set; } = "https://buy.stripe.com/00w28rfxWfvaccc21Z4Ja0b";
+    public string ZSendProAnnualUrl { get; set; } = "https://buy.stripe.com/28E00jbhGbeUa44bCz4Ja0c";
     public string CustomerPortalUrl { get; set; } = "https://billing.stripe.com/p/login/dRm8wPadCbeUdgggWT4Ja00";
     public string Coins500Url { get; set; } = "https://buy.stripe.com/aFa4gzfxW2Iodggayv4Ja04";
     public string Coins1500Url { get; set; } = "https://buy.stripe.com/bJe9ATdpO6YE2BC5eb4Ja05";
