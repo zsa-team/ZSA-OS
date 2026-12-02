@@ -38,7 +38,7 @@
 
   const state = {
     serialNumber: 'ZSA/2026/0842',
-    userName: 'Lenovo LOQ',
+    userName: 'Uczeń ZSA',
     date: '25 listopada 2026 r.',
     points: -150,
     strikes: 3,
