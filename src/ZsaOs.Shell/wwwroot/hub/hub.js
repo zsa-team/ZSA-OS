@@ -296,11 +296,14 @@
       }
     },
     storeReviews: {
-      zet: { averageRating: 4.8, count: 0, reviews: [], loaded: false },
-      ztv: { averageRating: 4.9, count: 0, reviews: [], loaded: false },
-      zas: { averageRating: 4.9, count: 0, reviews: [], loaded: false }
+      zet: { averageRating: 0, count: 0, reviews: [], loaded: false },
+      ztv: { averageRating: 0, count: 0, reviews: [], loaded: false },
+      zas: { averageRating: 0, count: 0, reviews: [], loaded: false }
     },
     premiumExpiresAt: null,
+    trialUsed: false,
+    isTrialActive: false,
+    trialExpiredPromptPending: false,
     activeTheme: 'default',
     subscription: {
       planId: 'free',
@@ -326,6 +329,10 @@
       usedWeekly: 0,
       limitWeekly: 0,
       remainingWeekly: 0,
+      fiveHourResetAt: null,
+      weeklyResetAt: null,
+      fiveHourResetInSeconds: 0,
+      weeklyResetInSeconds: 0,
       bonusTrollOneCredits: 0,
       bonusTrollAllCredits: 0,
       canSendOne: false,
@@ -502,6 +509,10 @@
   let selectedBillingCycle = 'annual';
   let activePayPlanId = 'annual';
   let activePayTab = 'stripe';
+  let trialEndedModalOpen = false;
+  let profilEditingNick = false;
+  let storeReviewEditingAppId = null;
+  let storeReviewsFetchedOnce = false;
 
   // Trolling Hub local UI state
   let selectedTrollTarget = 'self';
@@ -577,15 +588,47 @@
     el.trollImmunityText = document.getElementById('troll-immunity-text');
     el.trollQuota5hLabel = document.getElementById('troll-quota-5h-label');
     el.trollQuota5hFill = document.getElementById('troll-quota-5h-fill');
+    el.trollQuota5hReset = document.getElementById('troll-quota-5h-reset');
     el.trollQuotaWeekLabel = document.getElementById('troll-quota-week-label');
     el.trollQuotaWeekFill = document.getElementById('troll-quota-week-fill');
+    el.trollQuotaWeekReset = document.getElementById('troll-quota-week-reset');
     el.trollCreditOne = document.getElementById('troll-credit-one');
     el.trollCreditAll = document.getElementById('troll-credit-all');
     el.trollTargetCards = document.querySelectorAll('.troll-target-card');
+    el.trollTargetOneWrap = document.getElementById('troll-target-one-wrap');
+    el.trollLockOne = document.getElementById('troll-lock-one');
+    el.trollTargetAllWrap = document.getElementById('troll-target-all-wrap');
+    el.trollLockAll = document.getElementById('troll-lock-all');
+    el.trollModesPanel = document.getElementById('troll-modes-panel');
+    el.trollModesLockOverlay = document.getElementById('troll-modes-lock-overlay');
+    el.trollModesLockTier = document.getElementById('troll-modes-lock-tier');
     el.btnTrollBuyOne = document.getElementById('btn-troll-buy-one');
     el.btnTrollBuyAll = document.getElementById('btn-troll-buy-all');
     el.trollUsePaidCredit = document.getElementById('troll-use-paid-credit');
     el.trollCardsGrid = document.getElementById('troll-cards-grid');
+
+    // Trial-Ended Modal (9.1.1)
+    el.trialEndedModal = document.getElementById('zsa-trial-ended-modal');
+    el.btnCloseTrialEndedModal = document.getElementById('btn-close-trial-ended-modal');
+    el.btnTrialEndedMonthly = document.getElementById('btn-trial-ended-monthly');
+    el.btnTrialEndedAnnual = document.getElementById('btn-trial-ended-annual');
+    el.btnTrialEndedMarket = document.getElementById('btn-trial-ended-market');
+
+    // Profile Nickname Editor & Trial Status (9.1.1)
+    el.btnProfilEditNick = document.getElementById('btn-profil-edit-nick');
+    el.profilNickEditRow = document.getElementById('profil-nick-edit-row');
+    el.profilNickInput = document.getElementById('profil-nick-input');
+    el.btnProfilNickSave = document.getElementById('btn-profil-nick-save');
+    el.btnProfilNickCancel = document.getElementById('btn-profil-nick-cancel');
+    el.profilTrialStatus = document.getElementById('profil-trial-status');
+
+    // Store Reviews Enhanced (9.1.1)
+    el.storeMyReviewBox = document.getElementById('store-my-review-box');
+    el.storeReviewAnonRow = document.getElementById('store-review-anon-row');
+    el.storeReviewAnon = document.getElementById('store-review-anon');
+    el.storeReviewAnonText = document.getElementById('store-review-anon-text');
+    el.btnStoreReviewCancel = document.getElementById('btn-store-review-cancel');
+    el.btnStoreReviewSubmitLabel = document.getElementById('btn-store-review-submit-label');
     el.trollConfigExam = document.getElementById('troll-config-exam');
     el.trollExamSubject = document.getElementById('troll-exam-subject');
     el.trollExamLevel = document.getElementById('troll-exam-level');
@@ -850,6 +893,9 @@
     if (typeof snapshot.hasZSendAnywherePro === 'boolean') state.hasZSendAnywherePro = snapshot.hasZSendAnywherePro;
     if (typeof snapshot.includesAllStoreAppsPro === 'boolean') state.includesAllStoreAppsPro = snapshot.includesAllStoreAppsPro;
     if (snapshot.premiumExpiresAt !== undefined) state.premiumExpiresAt = snapshot.premiumExpiresAt;
+    if (typeof snapshot.trialUsed === 'boolean') state.trialUsed = snapshot.trialUsed;
+    if (typeof snapshot.isTrialActive === 'boolean') state.isTrialActive = snapshot.isTrialActive;
+    if (typeof snapshot.trialExpiredPromptPending === 'boolean') state.trialExpiredPromptPending = snapshot.trialExpiredPromptPending;
     if (snapshot.activeTheme) state.activeTheme = snapshot.activeTheme;
 
     if (snapshot.subscription) {
@@ -865,7 +911,11 @@
     if (snapshot.hellSchedule) state.hellSchedule = Object.assign({}, state.hellSchedule, snapshot.hellSchedule);
     if (snapshot.billingConfig) state.billingConfig = Object.assign({}, state.billingConfig, snapshot.billingConfig);
     if (typeof snapshot.securityBypassAttempts === 'number') state.securityBypassAttempts = snapshot.securityBypassAttempts;
+    const prevLibrusHash = state.librusAccountHash;
     if (typeof snapshot.librusAccountHash === 'string') state.librusAccountHash = snapshot.librusAccountHash;
+    if (state.librusAccountHash !== prevLibrusHash) {
+      storeReviewsFetchedOnce = false;
+    }
     if (snapshot.profileAvatarDataUrl !== undefined) state.profileAvatarDataUrl = snapshot.profileAvatarDataUrl || '';
     if (typeof snapshot.accountTwoFactorEnabled === 'boolean') state.accountTwoFactorEnabled = snapshot.accountTwoFactorEnabled;
     if (snapshot.accountSessionExpiresAt !== undefined) state.accountSessionExpiresAt = snapshot.accountSessionExpiresAt;
@@ -932,6 +982,10 @@
     applyTheme(state.activeTheme);
     renderAll();
 
+    if (state.trialExpiredPromptPending === true && !trialEndedModalOpen) {
+      openTrialEndedModal();
+    }
+
     if (window.ZsaApps) {
       window.ZsaApps.onStateUpdate(state);
     }
@@ -984,6 +1038,16 @@
     }
   }
 
+  function getDisplayUserName() {
+    const rawNick = (state.userName || '').trim();
+    const isDefaultNick = !rawNick || rawNick === 'Uczeń ZSA' || rawNick === 'Uczeń 3B AT Prog';
+    if (!isDefaultNick) return rawNick;
+    if (state.librus && state.librus.isConnected && state.librus.studentDisplayName) {
+      return state.librus.studentDisplayName;
+    }
+    return 'Uczeń ZSA';
+  }
+
   function renderTopBar() {
     renderWastedCounter();
     if (el.statPoints) el.statPoints.textContent = `${state.points} pkt`;
@@ -1007,9 +1071,7 @@
     }
 
     const isLibrusConnected = Boolean(state.librus && state.librus.isConnected);
-    const displayUserName = (isLibrusConnected && state.librus.studentDisplayName)
-      ? state.librus.studentDisplayName
-      : (state.userName === 'Uczeń 3B AT Prog' && !isLibrusConnected ? 'Uczeń ZSA' : state.userName);
+    const displayUserName = getDisplayUserName();
 
     if (el.profileName) {
       el.profileName.textContent = displayUserName;
@@ -1166,12 +1228,30 @@
     el.profilConnectedView.style.display = connected ? 'flex' : 'none';
     if (!connected) return;
 
-    const studentName = state.librus.studentDisplayName || state.userName || 'Uczeń ZSA';
+    const studentName = getDisplayUserName();
     const className = state.librus.className || 'Brak klasy';
     const schoolName = state.librus.schoolName || 'Akademickie Technikum MANS w Łomży';
 
     if (el.profilStudentName) el.profilStudentName.textContent = studentName;
     if (el.profilStudentClass) el.profilStudentClass.textContent = `Klasa: ${className} • ${schoolName}`;
+    if (el.profilNickEditRow) {
+      el.profilNickEditRow.style.display = profilEditingNick ? 'flex' : 'none';
+    }
+    if (el.btnProfilEditNick) {
+      el.btnProfilEditNick.style.display = profilEditingNick ? 'none' : 'inline-flex';
+    }
+    if (el.profilTrialStatus) {
+      if (state.isTrialActive) {
+        el.profilTrialStatus.textContent = 'Okres próbny 10 min: AKTYWNY (ZSA Premium)';
+        el.profilTrialStatus.classList.add('is-active');
+      } else if (state.trialUsed) {
+        el.profilTrialStatus.textContent = 'Okres próbny 10 min: Wykorzystany';
+        el.profilTrialStatus.classList.remove('is-active');
+      } else {
+        el.profilTrialStatus.textContent = 'Okres próbny 10 min: Dostępny (ZSA Premium)';
+        el.profilTrialStatus.classList.remove('is-active');
+      }
+    }
 
     if (el.profilAvatarPreview) {
       if (state.profileAvatarDataUrl) {
@@ -1365,6 +1445,30 @@
       } else {
         el.marketSubTitle.textContent = 'PLAN DARMOWY (Free • 1 PC)';
         el.marketSubMeta.textContent = 'SpeedThrottle 5-7s • Reklamy • CoinFlip 33.3% co 10 min • ZET Free (150 KB/s)';
+      }
+    }
+
+    if (el.btnTrialPremium) {
+      const isLibrusConnected = Boolean(state.librus && state.librus.isConnected);
+      const hasPaidPlan = Boolean(isUltraPlan || isMaxOnlyPlan || (isPremiumOnlyPlan && !state.isTrialActive));
+      const trialUsed = Boolean(state.trialUsed);
+      const isTrialActive = Boolean(state.isTrialActive);
+      const labelSpan = el.btnTrialPremium.querySelector('span');
+      if (isTrialActive) {
+        el.btnTrialPremium.disabled = true;
+        if (labelSpan) labelSpan.textContent = 'Okres próbny 10 min aktywny';
+      } else if (trialUsed) {
+        el.btnTrialPremium.disabled = true;
+        if (labelSpan) labelSpan.textContent = 'Okres próbny 10 min wykorzystany';
+      } else if (hasPaidPlan) {
+        el.btnTrialPremium.disabled = true;
+        if (labelSpan) labelSpan.textContent = 'Aktywny plan płatny';
+      } else if (!isLibrusConnected) {
+        el.btnTrialPremium.disabled = true;
+        if (labelSpan) labelSpan.textContent = 'Zaloguj się przez Librus (test 10 min)';
+      } else {
+        el.btnTrialPremium.disabled = false;
+        if (labelSpan) labelSpan.textContent = 'Darmowy trial ZSA Premium (10 min)';
       }
     }
 
@@ -1663,14 +1767,114 @@
     return state.storeCatalog[id];
   }
 
+  function getBillingServerBase() {
+    return ((state.settings && state.settings.billingServerUrl) || 'https://zsa-os-billing-v8.zsa-os.workers.dev').replace(/\/+$/, '');
+  }
+
   function getStoreRatingSummary(appId) {
     const id = normalizeStoreAppId(appId);
-    const meta = getStoreMeta(id);
     const rev = state.storeReviews[id];
-    if (rev && rev.count > 0 && typeof rev.averageRating === 'number') {
-      return { avg: rev.averageRating.toFixed(1), count: rev.count };
+    const count = (rev && typeof rev.count === 'number') ? rev.count : 0;
+    if (count > 0 && typeof rev.averageRating === 'number') {
+      return { avg: rev.averageRating.toFixed(1), count: count, hasRatings: true };
     }
-    return { avg: meta.defaultRating.toFixed(1), count: (rev && rev.count) || 0 };
+    return { avg: '—', count: count, hasRatings: false };
+  }
+
+  function applyStoreReviewsPayload(appId, data) {
+    const id = normalizeStoreAppId(appId);
+    const reviews = Array.isArray(data && data.reviews) ? data.reviews : [];
+    const count = typeof (data && data.reviewCount) === 'number'
+      ? data.reviewCount
+      : (typeof (data && data.count) === 'number' ? data.count : reviews.length);
+    const avg = typeof (data && data.averageRating) === 'number'
+      ? data.averageRating
+      : (count > 0 ? reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / count : 0);
+    state.storeReviews[id] = {
+      averageRating: avg,
+      count: count,
+      reviews: reviews,
+      loaded: true
+    };
+  }
+
+  async function fetchStoreReviews(appId) {
+    const id = normalizeStoreAppId(appId);
+    const base = getBillingServerBase();
+    const viewerHash = state.librusAccountHash || '';
+    const url = `${base}/api/store/reviews?appId=${encodeURIComponent(id)}&viewerHash=${encodeURIComponent(viewerHash)}`;
+    try {
+      const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      applyStoreReviewsPayload(id, data);
+      renderStore();
+    } catch (_) {
+      window.ZsaBridge.send('store_get_reviews', { appId: id });
+    }
+  }
+
+  function fetchAllStoreReviews() {
+    storeReviewsFetchedOnce = true;
+    ['zet', 'ztv', 'zas'].forEach(id => {
+      fetchStoreReviews(id);
+    });
+  }
+
+  function renderReviewAvatarHtml(r) {
+    if (r && r.isAnonymous) {
+      return `
+        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+          <rect width="36" height="36" fill="#E6EAF7"/>
+          <rect x="13" y="8" width="10" height="10" fill="#2648C7"/>
+          <path d="M7 31 L7 22 L29 22 L29 31 Z" fill="#2648C7"/>
+        </svg>
+      `;
+    }
+    const avatarUrl = (r && typeof r.avatarDataUrl === 'string') ? r.avatarDataUrl.trim() : '';
+    if (avatarUrl && avatarUrl.startsWith('data:image/')) {
+      return `<img src="${escapeHtml(avatarUrl)}" alt="Awatar recenzenta">`;
+    }
+    const initials = getInitials((r && r.authorName) || 'UZ');
+    return `
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+        <rect width="36" height="36" fill="#F5F2E8"/>
+        <rect x="0" y="0" width="36" height="4" fill="#2648C7"/>
+        <text x="18" y="23" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#222421">${escapeHtml(initials)}</text>
+      </svg>
+    `;
+  }
+
+  async function deleteStoreReview(appId) {
+    const id = normalizeStoreAppId(appId);
+    if (!state.librus || !state.librus.isConnected || !state.librusAccountHash) {
+      showToast('Zaloguj się przez Librus, aby usunąć opinię.', 'lock');
+      return;
+    }
+    const base = getBillingServerBase();
+    try {
+      const resp = await fetch(`${base}/api/store/reviews`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appId: id, librusHash: state.librusAccountHash })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.ok === false) {
+        showToast(data.error || 'Nie udało się usunąć opinii.', 'alert');
+        return;
+      }
+      storeReviewEditingAppId = null;
+      if (el.storeReviewText) el.storeReviewText.value = '';
+      if (Array.isArray(data.reviews)) {
+        applyStoreReviewsPayload(id, data);
+        renderStore();
+      } else {
+        await fetchStoreReviews(id);
+      }
+      showToast('Twoja opinia została usunięta.', 'trash');
+    } catch (_) {
+      showToast('Błąd połączenia z serwerem podczas usuwania opinii.', 'alert');
+    }
   }
 
   function triggerStoreInstall(appId) {
@@ -1717,14 +1921,16 @@
   function openStoreDetail(appId) {
     const id = normalizeStoreAppId(appId);
     storeSelectedAppId = id;
+    storeReviewEditingAppId = null;
     if (el.storeCatalogView) el.storeCatalogView.style.display = 'none';
     if (el.storeDetailView) el.storeDetailView.style.display = 'flex';
     renderStoreDetail();
-    window.ZsaBridge.send('store_get_reviews', { appId: id });
+    fetchStoreReviews(id);
   }
 
   function closeStoreDetail() {
     storeSelectedAppId = null;
+    storeReviewEditingAppId = null;
     if (el.storeDetailView) el.storeDetailView.style.display = 'none';
     if (el.storeCatalogView) el.storeCatalogView.style.display = 'block';
     renderStore();
@@ -1743,21 +1949,101 @@
       el.storeReviewsCountLabel.textContent = `${summary.count} opinii`;
     }
 
+    const list = Array.isArray(revState.reviews) ? revState.reviews : [];
     const isLibrusConnected = Boolean(state.librus && state.librus.isConnected);
+    const myReview = isLibrusConnected ? list.find(r => r && r.isMine === true) : null;
+    const isEditingMine = Boolean(myReview && storeReviewEditingAppId === id);
+    const canPostAnon = Boolean(state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+
     if (el.storeReviewLoginPrompt) {
       el.storeReviewLoginPrompt.style.display = isLibrusConnected ? 'none' : 'flex';
     }
+
+    if (el.storeMyReviewBox) {
+      if (isLibrusConnected && myReview && !isEditingMine) {
+        const myStarsNum = Math.max(1, Math.min(5, parseInt(myReview.rating, 10) || 5));
+        const myStarsStr = '★'.repeat(myStarsNum) + '☆'.repeat(5 - myStarsNum);
+        const myDateStr = myReview.updatedAt || myReview.createdAt ? formatTimestamp(myReview.updatedAt || myReview.createdAt) : '';
+        const anonTag = myReview.isAnonymous ? '<span class="store-review-anon-badge">Anonimowo</span>' : '';
+        el.storeMyReviewBox.style.display = 'block';
+        el.storeMyReviewBox.innerHTML = `
+          <div class="store-my-review-head">
+            <div>
+              <span class="store-my-review-label">Twoja opinia</span>
+              <span class="store-review-stars" style="margin-left: 8px;">${myStarsStr}</span>
+              ${anonTag}
+              ${myDateStr ? `<span class="store-review-date tabular-nums" style="margin-left: 8px;">${escapeHtml(myDateStr)}</span>` : ''}
+            </div>
+            <div class="store-my-review-actions">
+              <button type="button" id="btn-store-edit-my-review" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                <i data-icon="edit" data-size="13"></i>
+                <span>Edytuj opinię</span>
+              </button>
+              <button type="button" id="btn-store-delete-my-review" class="zsa-btn zsa-btn-danger zsa-btn-sm">
+                <i data-icon="trash" data-size="13"></i>
+                <span>Usuń opinię</span>
+              </button>
+            </div>
+          </div>
+          <p class="store-review-body">${escapeHtml(myReview.text || '')}</p>
+        `;
+        const editBtn = document.getElementById('btn-store-edit-my-review');
+        const delBtn = document.getElementById('btn-store-delete-my-review');
+        if (editBtn) {
+          editBtn.onclick = () => {
+            storeReviewEditingAppId = id;
+            setStoreReviewStars(myReview.rating || 5);
+            if (el.storeReviewText) el.storeReviewText.value = myReview.text || '';
+            if (el.storeReviewAnon) el.storeReviewAnon.checked = Boolean(canPostAnon && myReview.isAnonymous);
+            renderStoreReviews(id);
+            if (el.storeReviewText) el.storeReviewText.focus();
+          };
+        }
+        if (delBtn) {
+          delBtn.onclick = () => {
+            delBtn.disabled = true;
+            deleteStoreReview(id);
+          };
+        }
+      } else {
+        el.storeMyReviewBox.style.display = 'none';
+        el.storeMyReviewBox.innerHTML = '';
+      }
+    }
+
     if (el.storeReviewForm) {
-      el.storeReviewForm.style.display = isLibrusConnected ? 'flex' : 'none';
+      const showForm = isLibrusConnected && (!myReview || isEditingMine);
+      el.storeReviewForm.style.display = showForm ? 'flex' : 'none';
+    }
+    if (el.btnStoreReviewCancel) {
+      el.btnStoreReviewCancel.style.display = isEditingMine ? 'inline-flex' : 'none';
+    }
+    if (el.btnStoreReviewSubmitLabel) {
+      el.btnStoreReviewSubmitLabel.textContent = isEditingMine ? 'Zapisz zmiany' : 'Opublikuj opinię';
+    }
+    if (el.storeReviewAnon && el.storeReviewAnonText) {
+      const anonLabel = el.storeReviewAnon.closest('.store-review-anon-label');
+      if (canPostAnon) {
+        el.storeReviewAnon.disabled = false;
+        el.storeReviewAnonText.textContent = 'Opublikuj anonimowo';
+        if (anonLabel) anonLabel.classList.remove('is-disabled');
+      } else {
+        el.storeReviewAnon.checked = false;
+        el.storeReviewAnon.disabled = true;
+        el.storeReviewAnonText.textContent = 'Anonimowe opinie dostępne od ZSA Premium';
+        if (anonLabel) anonLabel.classList.add('is-disabled');
+      }
     }
     if (el.storeReviewAuthorNote && isLibrusConnected) {
-      const sName = state.librus.studentDisplayName || state.userName || 'Uczeń ZSA';
+      const sName = getDisplayUserName();
       const sClass = state.librus.className ? ` (${state.librus.className})` : '';
-      el.storeReviewAuthorNote.textContent = `Publikujesz jako: ${sName}${sClass} · zweryfikowane konto Librus.`;
+      const isAnonChecked = Boolean(canPostAnon && el.storeReviewAnon && el.storeReviewAnon.checked);
+      el.storeReviewAuthorNote.textContent = isAnonChecked
+        ? 'Publikujesz jako: Anonimowy uczeń ZSA · tryb anonimowy (Premium+).'
+        : `Publikujesz jako: ${sName}${sClass} · zweryfikowane konto Librus.`;
     }
 
     if (!el.storeReviewsList) return;
-    const list = Array.isArray(revState.reviews) ? revState.reviews : [];
     if (list.length === 0) {
       el.storeReviewsList.innerHTML = '<div class="store-reviews-empty">Brak opinii dla tej aplikacji. Bądź pierwszą osobą, która wystawi ocenę!</div>';
       return;
@@ -1766,19 +2052,25 @@
     el.storeReviewsList.innerHTML = list.map(r => {
       const starsNum = Math.max(1, Math.min(5, parseInt(r.rating, 10) || 5));
       const starsStr = '★'.repeat(starsNum) + '☆'.repeat(5 - starsNum);
-      const author = r.authorName || 'Uczeń ZSA';
-      const cls = r.authorClass ? ` · ${r.authorClass}` : '';
+      const isAnon = Boolean(r.isAnonymous);
+      const author = isAnon ? 'Anonimowy uczeń ZSA' : (r.authorName || 'Uczeń ZSA');
+      const cls = (!isAnon && r.authorClass) ? ` · ${r.authorClass}` : '';
       const dateStr = r.updatedAt || r.createdAt ? formatTimestamp(r.updatedAt || r.createdAt) : '';
+      const mineBadge = r.isMine ? '<span class="store-review-anon-badge">Twoja</span>' : '';
       return `
         <article class="store-review-card">
-          <div class="store-review-card-head">
-            <div>
-              <span class="store-review-author">${escapeHtml(author + cls)}</span>
-              <span class="store-review-stars" style="margin-left: 8px;">${starsStr}</span>
+          <div class="store-review-avatar">${renderReviewAvatarHtml(r)}</div>
+          <div class="store-review-content">
+            <div class="store-review-card-head">
+              <div>
+                <span class="store-review-author">${escapeHtml(author + cls)}</span>
+                ${mineBadge}
+                <span class="store-review-stars" style="margin-left: 8px;">${starsStr}</span>
+              </div>
+              <span class="store-review-date tabular-nums">${escapeHtml(dateStr)}</span>
             </div>
-            <span class="store-review-date tabular-nums">${escapeHtml(dateStr)}</span>
+            <p class="store-review-body">${escapeHtml(r.text || '')}</p>
           </div>
-          <p class="store-review-body">${escapeHtml(r.text || '')}</p>
         </article>
       `;
     }).join('');
@@ -1849,6 +2141,9 @@
   }
 
   function renderStore() {
+    if (!storeReviewsFetchedOnce) {
+      fetchAllStoreReviews();
+    }
     if (el.storeFlagshipGrid) {
       const q = storeSearchQuery.trim().toLowerCase();
       const filtered = STORE_APPS_META.filter(meta => {
@@ -1896,7 +2191,7 @@
                 </div>
                 <p class="indeks-store-app-sub">${escapeHtml(meta.tagline)}</p>
                 <div class="store-card-meta-row tabular-nums">
-                  <span class="store-rating-chip">★ ${rating.avg}</span>
+                  <span class="store-rating-chip">★ ${rating.avg} (${rating.count})</span>
                   <span class="store-cat-pill">${escapeHtml(meta.categoryLabel)}</span>
                 </div>
               </div>
@@ -2026,15 +2321,57 @@
   // ------------------------------------------------------------------------
   // CENTRUM TROLLINGU ZSA (12 modes + 20-Meme Picker + 5h/Weekly Quotas)
   // ------------------------------------------------------------------------
+  function formatTrollResetCountdown(seconds, isWeekly) {
+    const s = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (s <= 0) return 'Pełny limit';
+    if (s >= 86400) {
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const dLabel = d === 1 ? 'dzień' : 'dni';
+      return h > 0 ? `Reset za: ${d} ${dLabel} ${h}g` : `Reset za: ${d} ${dLabel}`;
+    }
+    if (s >= 3600) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `Reset za: ${h}g ${m}m`;
+    }
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return isWeekly
+      ? `Reset za: ${m}m ${rem < 10 ? '0' : ''}${rem}s`
+      : `Reset za: ${m}m ${rem < 10 ? '0' : ''}${rem}s`;
+  }
+
+  function updateTrollResetTimers() {
+    const q = state.trollQuota || {};
+    if (el.trollQuota5hReset) {
+      const s5 = Number(q.fiveHourResetInSeconds || 0);
+      el.trollQuota5hReset.textContent = s5 > 0 ? formatTrollResetCountdown(s5, false) : 'Reset za: — (pełny limit)';
+    }
+    if (el.trollQuotaWeekReset) {
+      const sw = Number(q.weeklyResetInSeconds || 0);
+      el.trollQuotaWeekReset.textContent = sw > 0 ? formatTrollResetCountdown(sw, true) : 'Reset za: — (pełny limit)';
+    }
+  }
+
   function renderTrollingHub() {
     const q = state.trollQuota || {};
     const sub = state.subscription || {};
     const isUltra = Boolean(state.isUltra || sub.hasTrollImmunity || q.hasImmunity);
+    const canOnePc = Boolean(state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive || (q.bonusTrollOneCredits || 0) > 0);
+    const canAllPcs = Boolean(state.isUltra || state.isAdminSessionActive || (q.bonusTrollAllCredits || 0) > 0);
 
     const used5h = Number(q.used5h || 0);
     const limit5h = Number(q.limit5h !== undefined ? q.limit5h : (sub.trollLimit5h || 0));
+    const remaining5h = typeof q.remaining5h === 'number' && limit5h > 0
+      ? Math.max(0, Math.min(limit5h, q.remaining5h))
+      : Math.max(0, limit5h - used5h);
+
     const usedW = Number(q.usedWeekly || 0);
     const limitW = Number(q.limitWeekly !== undefined ? q.limitWeekly : (sub.trollLimitWeekly || 0));
+    const remainingW = typeof q.remainingWeekly === 'number' && limitW > 0
+      ? Math.max(0, Math.min(limitW, q.remainingWeekly))
+      : Math.max(0, limitW - usedW);
 
     if (el.trollImmunityBadge && el.trollImmunityText) {
       el.trollImmunityBadge.classList.toggle('is-immune', isUltra);
@@ -2044,20 +2381,45 @@
         : 'BRAK IMMUNITETU (Dostępny w ZSA ULTRA)';
     }
 
-    if (el.trollQuota5hLabel) el.trollQuota5hLabel.textContent = `Użyto w 5h: ${used5h} / ${limit5h}`;
+    if (el.trollQuota5hLabel) el.trollQuota5hLabel.textContent = `Pozostało w 5h: ${remaining5h} / ${limit5h}`;
     if (el.trollQuota5hFill) {
-      const pct = limit5h > 0 ? Math.min(100, Math.round((used5h / limit5h) * 100)) : 0;
+      const pct = limit5h > 0 ? Math.max(0, Math.min(100, (remaining5h / limit5h) * 100)) : 0;
       el.trollQuota5hFill.style.width = `${pct}%`;
     }
 
-    if (el.trollQuotaWeekLabel) el.trollQuotaWeekLabel.textContent = `Użyto w tygodniu: ${usedW} / ${limitW}`;
+    if (el.trollQuotaWeekLabel) el.trollQuotaWeekLabel.textContent = `Pozostało w tygodniu: ${remainingW} / ${limitW}`;
     if (el.trollQuotaWeekFill) {
-      const pctW = limitW > 0 ? Math.min(100, Math.round((usedW / limitW) * 100)) : 0;
+      const pctW = limitW > 0 ? Math.max(0, Math.min(100, (remainingW / limitW) * 100)) : 0;
       el.trollQuotaWeekFill.style.width = `${pctW}%`;
     }
 
+    updateTrollResetTimers();
+
     if (el.trollCreditOne) el.trollCreditOne.textContent = String(q.bonusTrollOneCredits || 0);
     if (el.trollCreditAll) el.trollCreditAll.textContent = String(q.bonusTrollAllCredits || 0);
+
+    // Subscription Lock Overlays on locked targets & multiplayer cards
+    if (el.trollTargetOneWrap && el.trollLockOne) {
+      el.trollTargetOneWrap.classList.toggle('is-gated', !canOnePc);
+      el.trollLockOne.style.display = canOnePc ? 'none' : 'flex';
+    }
+    if (el.trollTargetAllWrap && el.trollLockAll) {
+      el.trollTargetAllWrap.classList.toggle('is-gated', !canAllPcs);
+      el.trollLockAll.style.display = canAllPcs ? 'none' : 'flex';
+    }
+
+    const isSelectedTargetLocked =
+      (selectedTrollTarget === 'one_random' && !canOnePc) ||
+      (selectedTrollTarget === 'all_pcs' && !canAllPcs);
+    if (el.trollModesPanel && el.trollModesLockOverlay) {
+      el.trollModesPanel.classList.toggle('is-gated', isSelectedTargetLocked);
+      el.trollModesLockOverlay.style.display = isSelectedTargetLocked ? 'flex' : 'none';
+      if (el.trollModesLockTier) {
+        el.trollModesLockTier.textContent = selectedTrollTarget === 'all_pcs'
+          ? 'Wymagany ZSA ULTRA'
+          : 'Wymagany ZSA Premium';
+      }
+    }
 
     if (el.trollTargetCards) {
       el.trollTargetCards.forEach(card => {
@@ -2629,7 +2991,7 @@
 
   function renderDevicesAndQuarantine() {
     const sub = state.subscription || {};
-    const maxDev = sub.maxDevices || (state.isUltra ? 5 : (state.isPremium ? 2 : 1));
+    const maxDev = (sub.maxDevices > 0 ? sub.maxDevices : null) || (state.isUltra ? 10 : state.isMax ? 5 : (sub.planId === 'annual' ? 3 : (state.isPremium ? 2 : 1)));
     const devices = Array.isArray(state.boundDevices) ? state.boundDevices : [];
 
     if (el.devicesSectionTitle) {
@@ -3059,6 +3421,7 @@
     } else if (tabId === 'store') {
       renderStore();
       requestStoreCatalog();
+      fetchAllStoreReviews();
     } else if (tabId === 'trolling') {
       renderTrollingHub();
     } else if (tabId === 'explorer') {
@@ -3079,9 +3442,33 @@
     }
   }
 
+  function openTrialEndedModal() {
+    if (!el.trialEndedModal) return;
+    trialEndedModalOpen = true;
+    el.trialEndedModal.style.display = 'flex';
+  }
+
+  function closeTrialEndedModal(consumePrompt) {
+    if (el.trialEndedModal) el.trialEndedModal.style.display = 'none';
+    trialEndedModalOpen = false;
+    if (consumePrompt !== false) {
+      state.trialExpiredPromptPending = false;
+      window.ZsaBridge.send('consume_trial_expired_prompt', {});
+    }
+  }
+
   function buyPremium(isTrial) {
     if (!isTrial) {
       openPayModal(selectedBillingCycle === 'monthly' ? 'monthly' : 'annual', 'stripe');
+      return;
+    }
+
+    if (!state.librus || !state.librus.isConnected) {
+      showToast('Zaloguj się przez Librus w zakładce Profil, aby aktywować jednorazowy test 10 min.', 'lock');
+      return;
+    }
+    if (state.trialUsed) {
+      showToast('Jednorazowy okres próbny ZSA Premium (10 min) został już wykorzystany na tym koncie.', 'alert');
       return;
     }
 
@@ -3090,12 +3477,14 @@
 
     if (!window.ZsaBridge.isWebView || !window.ZsaBridge.isWebView()) {
       state.isPremium = true;
+      state.trialUsed = true;
+      state.isTrialActive = true;
       state.activeTheme = 'gold';
       applyTheme('gold');
       renderAll();
     }
 
-    showToast('Aktywowano 10-minutowy darmowy okres próbny ZSA PREMIUM.', 'crown');
+    showToast('Aktywowano jednorazowy 10-minutowy okres próbny ZSA PREMIUM.', 'crown');
   }
 
   function buyMerch(itemId) {
@@ -3534,12 +3923,7 @@
     window.ZsaBridge.on('store_reviews_data', function (payload) {
       if (!payload) return;
       const id = normalizeStoreAppId(payload.appId || storeSelectedAppId || 'zet');
-      state.storeReviews[id] = {
-        averageRating: typeof payload.averageRating === 'number' ? payload.averageRating : getStoreMeta(id).defaultRating,
-        count: typeof payload.count === 'number' ? payload.count : (Array.isArray(payload.reviews) ? payload.reviews.length : 0),
-        reviews: Array.isArray(payload.reviews) ? payload.reviews : [],
-        loaded: true
-      };
+      applyStoreReviewsPayload(id, payload);
       renderStore();
     });
 
@@ -3548,11 +3932,25 @@
       if (el.btnStoreReviewSubmit) el.btnStoreReviewSubmit.disabled = false;
       const id = normalizeStoreAppId(payload.appId || storeSelectedAppId || 'zet');
       if (payload.success || payload.ok) {
+        storeReviewEditingAppId = null;
         if (el.storeReviewText) el.storeReviewText.value = '';
         showToast(payload.message || 'Twoja opinia została opublikowana w ZSA Store!', 'check-circle');
-        window.ZsaBridge.send('store_get_reviews', { appId: id });
+        fetchStoreReviews(id);
       } else {
         showToast(payload.message || 'Nie udało się opublikować opinii.', 'alert');
+      }
+    });
+
+    window.ZsaBridge.on('update_nickname_result', function (payload) {
+      if (!payload) return;
+      if (payload.success || payload.ok) {
+        if (payload.nickname) state.userName = payload.nickname;
+        profilEditingNick = false;
+        renderTopBar();
+        renderProfil();
+        showToast(payload.message || 'Zapisano nowy nick.', 'check-circle');
+      } else {
+        showToast(payload.message || 'Nie udało się zmienić nicku.', 'alert');
       }
     });
 
@@ -3704,6 +4102,54 @@
       el.btnProfilGoMarket.onclick = () => switchTab('market');
     }
 
+    // Profile inline nickname editing (9.1.1)
+    const submitProfileNickname = () => {
+      if (!el.profilNickInput) return;
+      const nick = el.profilNickInput.value.trim();
+      if (nick.length < 2 || nick.length > 24) {
+        showToast('Nick musi mieć od 2 do 24 znaków.', 'alert');
+        el.profilNickInput.focus();
+        return;
+      }
+      state.userName = nick;
+      profilEditingNick = false;
+      window.ZsaBridge.send('update_nickname', { nickname: nick });
+      renderTopBar();
+      renderProfil();
+      showToast(`Zapisywanie nicku: ${nick}...`, 'check');
+    };
+    if (el.btnProfilEditNick) {
+      el.btnProfilEditNick.onclick = () => {
+        profilEditingNick = true;
+        renderProfil();
+        if (el.profilNickInput) {
+          el.profilNickInput.value = getDisplayUserName();
+          el.profilNickInput.focus();
+          el.profilNickInput.select();
+        }
+      };
+    }
+    if (el.btnProfilNickSave) {
+      el.btnProfilNickSave.onclick = submitProfileNickname;
+    }
+    if (el.btnProfilNickCancel) {
+      el.btnProfilNickCancel.onclick = () => {
+        profilEditingNick = false;
+        renderProfil();
+      };
+    }
+    if (el.profilNickInput) {
+      el.profilNickInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitProfileNickname();
+        } else if (e.key === 'Escape') {
+          profilEditingNick = false;
+          renderProfil();
+        }
+      });
+    }
+
     el.navItems.forEach(item => {
       item.onclick = function () {
         switchTab(this.getAttribute('data-tab'));
@@ -3784,9 +4230,7 @@
       el.btnStoreRefresh.onclick = () => {
         setStoreBanner('', false);
         requestStoreCatalog();
-        if (storeSelectedAppId) {
-          window.ZsaBridge.send('store_get_reviews', { appId: storeSelectedAppId });
-        }
+        fetchAllStoreReviews();
         showToast('Odświeżanie katalogu ZSA Store...', 'refresh');
       };
     }
@@ -3818,11 +4262,24 @@
         btn.onclick = () => setStoreReviewStars(btn.getAttribute('data-star'));
       });
     }
+    if (el.btnStoreReviewCancel) {
+      el.btnStoreReviewCancel.onclick = () => {
+        storeReviewEditingAppId = null;
+        if (el.storeReviewText) el.storeReviewText.value = '';
+        if (storeSelectedAppId) renderStoreReviews(storeSelectedAppId);
+      };
+    }
+    if (el.storeReviewAnon) {
+      el.storeReviewAnon.onchange = () => {
+        if (storeSelectedAppId) renderStoreReviews(storeSelectedAppId);
+      };
+    }
     if (el.storeReviewForm) {
-      el.storeReviewForm.onsubmit = (e) => {
+      el.storeReviewForm.onsubmit = async (e) => {
         e.preventDefault();
         if (!storeSelectedAppId) return;
-        if (!state.librus || !state.librus.isConnected) {
+        const id = storeSelectedAppId;
+        if (!state.librus || !state.librus.isConnected || !state.librusAccountHash) {
           showToast('Zaloguj się przez Librus w zakładce Profil, aby dodać opinię.', 'lock');
           return;
         }
@@ -3831,13 +4288,48 @@
           showToast('Opinia musi mieć co najmniej 3 znaki.', 'alert');
           return;
         }
+        const canPostAnon = Boolean(state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+        const isAnonymous = canPostAnon && Boolean(el.storeReviewAnon && el.storeReviewAnon.checked);
+        const isEdit = storeReviewEditingAppId === id;
         if (el.btnStoreReviewSubmit) el.btnStoreReviewSubmit.disabled = true;
-        window.ZsaBridge.send('store_post_review', {
-          appId: storeSelectedAppId,
-          rating: storeReviewRating,
-          text: text
-        });
-        showToast('Publikowanie opinii w ZSA Store...', 'check');
+
+        try {
+          const base = getBillingServerBase();
+          const resp = await fetch(`${base}/api/store/reviews`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              appId: id,
+              librusHash: state.librusAccountHash,
+              authorName: getDisplayUserName(),
+              authorClass: (state.librus && state.librus.className) || '',
+              rating: storeReviewRating,
+              text: text,
+              avatarDataUrl: state.profileAvatarDataUrl || '',
+              isAnonymous: isAnonymous
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || data.ok === false) {
+            showToast(data.error || 'Nie udało się zapisać opinii.', 'alert');
+          } else {
+            storeReviewEditingAppId = null;
+            if (el.storeReviewText) el.storeReviewText.value = '';
+            showToast(isEdit ? 'Zaktualizowano Twoją opinię w ZSA Store!' : 'Twoja opinia została opublikowana w ZSA Store!', 'check-circle');
+            await fetchStoreReviews(id);
+          }
+        } catch (_) {
+          window.ZsaBridge.send('store_post_review', {
+            appId: id,
+            rating: storeReviewRating,
+            text: text,
+            avatarDataUrl: state.profileAvatarDataUrl || '',
+            isAnonymous: isAnonymous
+          });
+          showToast('Publikowanie opinii w ZSA Store...', 'check');
+        } finally {
+          if (el.btnStoreReviewSubmit) el.btnStoreReviewSubmit.disabled = false;
+        }
       };
     }
 
@@ -3857,10 +4349,45 @@
       };
     }
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && el.payModal && el.payModal.style.display !== 'none') {
-        closePayModal();
+      if (e.key === 'Escape') {
+        if (el.payModal && el.payModal.style.display !== 'none') {
+          closePayModal();
+        }
+        if (el.trialEndedModal && el.trialEndedModal.style.display !== 'none') {
+          closeTrialEndedModal(true);
+        }
       }
     });
+
+    // Trial-Ended Modal controls (9.1.1)
+    if (el.btnCloseTrialEndedModal) {
+      el.btnCloseTrialEndedModal.onclick = () => closeTrialEndedModal(true);
+    }
+    if (el.trialEndedModal) {
+      el.trialEndedModal.onclick = (e) => {
+        if (e.target === el.trialEndedModal) closeTrialEndedModal(true);
+      };
+    }
+    if (el.btnTrialEndedMonthly) {
+      el.btnTrialEndedMonthly.onclick = () => {
+        window.ZsaBridge.send('open_stripe_checkout', { plan: 'monthly' });
+        closeTrialEndedModal(true);
+        showToast('Otwieranie płatności Stripe — ZSA Premium Miesięczny (19,99 zł/m)...', 'credit-card');
+      };
+    }
+    if (el.btnTrialEndedAnnual) {
+      el.btnTrialEndedAnnual.onclick = () => {
+        window.ZsaBridge.send('open_stripe_checkout', { plan: 'annual' });
+        closeTrialEndedModal(true);
+        showToast('Otwieranie płatności Stripe — ZSA Premium Roczny (-40%, 11,99 zł/m)...', 'credit-card');
+      };
+    }
+    if (el.btnTrialEndedMarket) {
+      el.btnTrialEndedMarket.onclick = () => {
+        closeTrialEndedModal(true);
+        switchTab('market');
+      };
+    }
     if (el.payTabBtns) {
       el.payTabBtns.forEach(btn => {
         btn.onclick = () => setPayModalTab(btn.getAttribute('data-pay-tab') || 'stripe');
@@ -3923,6 +4450,12 @@
     if (el.trollExamSubject) el.trollExamSubject.onchange = updateTrollSummary;
     if (el.trollExamLevel) el.trollExamLevel.onchange = updateTrollSummary;
     if (el.btnTrollLaunch) el.btnTrollLaunch.onclick = launchSelectedTroll;
+    document.querySelectorAll('.btn-troll-unlock-market').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        switchTab('market');
+      };
+    });
 
     // ZSA Eksplorator Plików bindings
     if (el.btnExplorerUpgrade) el.btnExplorerUpgrade.onclick = () => switchTab('market');
@@ -4101,6 +4634,20 @@
       }
       if (currentTab === 'profil') {
         updateProfilSessionCountdown();
+      }
+      if (state.trollQuota) {
+        let ticked = false;
+        if (state.trollQuota.fiveHourResetInSeconds > 0) {
+          state.trollQuota.fiveHourResetInSeconds--;
+          ticked = true;
+        }
+        if (state.trollQuota.weeklyResetInSeconds > 0) {
+          state.trollQuota.weeklyResetInSeconds--;
+          ticked = true;
+        }
+        if (ticked && currentTab === 'trolling') {
+          updateTrollResetTimers();
+        }
       }
     }, 1000);
 

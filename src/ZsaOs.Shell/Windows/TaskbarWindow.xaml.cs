@@ -102,9 +102,25 @@ public partial class TaskbarWindow : Window
         _ = isVisible;
     }
 
-    public void UpdateMascotIndicator(bool isVisible)
+    public void UpdateInstalledPlugins(bool ztvInstalled, bool zasInstalled)
     {
-        MascotActiveDot.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => UpdateInstalledPlugins(ztvInstalled, zasInstalled));
+            return;
+        }
+
+        BtnPluginZtv.Visibility = ztvInstalled ? Visibility.Visible : Visibility.Collapsed;
+        BtnPluginZas.Visibility = zasInstalled ? Visibility.Visible : Visibility.Collapsed;
+        BtnPluginZtv.Margin = (ztvInstalled && zasInstalled) ? new Thickness(0, 0, 0, 4) : new Thickness(0);
+
+        bool anyInstalled = ztvInstalled || zasInstalled;
+        PluginsHost.Visibility = anyInstalled ? Visibility.Visible : Visibility.Collapsed;
+        BtnPlugins.Visibility = anyInstalled ? Visibility.Visible : Visibility.Collapsed;
+        if (!anyInstalled)
+        {
+            PluginsPopup.IsOpen = false;
+        }
     }
 
     public void UpdateState(ZsaStateSnapshot snapshot)

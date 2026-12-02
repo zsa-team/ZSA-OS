@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -43,10 +44,10 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.1.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.1.1, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
-        new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pan zsa pomoc czat", "IconBot"),
+        new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "IconBot"),
         new("exam", "Egzamin INF.03", "Szybki test kwalifikacyjny", "egzamin inf03 inf.03 test quiz kartkowka", "IconGraduation")
     };
 
@@ -64,9 +65,11 @@ public partial class StartMenuWindow : Window
     private readonly Action<string> _onLaunchWindowsApp;
     private readonly Action _onRestartZsa;
     private readonly Action _onExitZsaUltra;
+    private readonly Action<bool>? _onSystemPowerAction;
 
     private bool _showAll;
     private bool _isHiding;
+    private string? _pendingPowerAction;
     private static readonly string[] Pinned = ["plan", "dziennik", "explorer", "ustawienia"];
     private List<StartMenuTileItem> _filteredZsa = new();
     private List<StartMenuTileItem> _filteredWin = new();
@@ -78,13 +81,15 @@ public partial class StartMenuWindow : Window
         Action<string> onOpenZsaApp,
         Action<string> onLaunchWindowsApp,
         Action onRestartZsa,
-        Action onExitZsaUltra)
+        Action onExitZsaUltra,
+        Action<bool>? onSystemPowerAction = null)
     {
         InitializeComponent();
         _onOpenZsaApp = onOpenZsaApp;
         _onLaunchWindowsApp = onLaunchWindowsApp;
         _onRestartZsa = onRestartZsa;
         _onExitZsaUltra = onExitZsaUltra;
+        _onSystemPowerAction = onSystemPowerAction;
 
         _allZsaApps = BaseZsaApps.Select(ResolveIcon).ToList();
         _allWinApps = BaseWinApps.Select(ResolveIcon).ToList();
@@ -102,6 +107,7 @@ public partial class StartMenuWindow : Window
             {
                 _isHiding = false;
                 _showAll = false;
+                ClearPowerConfirm();
                 TxtSearch.Text = string.Empty;
                 ApplyFilter(string.Empty);
                 PlayOpenAnimation();
@@ -300,5 +306,62 @@ public partial class StartMenuWindow : Window
     {
         HideAnimated();
         _onExitZsaUltra();
+    }
+
+    private void OnPowerRestartClick(object sender, RoutedEventArgs e)
+    {
+        _pendingPowerAction = "restart";
+        TxtPowerConfirmPrompt.Text = "Czy na pewno uruchomić ponownie komputer?";
+        PowerConfirmBar.Visibility = Visibility.Visible;
+    }
+
+    private void OnPowerShutdownClick(object sender, RoutedEventArgs e)
+    {
+        _pendingPowerAction = "shutdown";
+        TxtPowerConfirmPrompt.Text = "Czy na pewno wyłączyć komputer?";
+        PowerConfirmBar.Visibility = Visibility.Visible;
+    }
+
+    private void OnPowerConfirmCancelClick(object sender, RoutedEventArgs e)
+    {
+        ClearPowerConfirm();
+    }
+
+    private void OnPowerConfirmYesClick(object sender, RoutedEventArgs e)
+    {
+        string? action = _pendingPowerAction;
+        ClearPowerConfirm();
+        if (string.IsNullOrEmpty(action)) return;
+
+        bool isRestart = string.Equals(action, "restart", StringComparison.OrdinalIgnoreCase);
+        HideAnimated();
+
+        if (_onSystemPowerAction is not null)
+        {
+            _onSystemPowerAction(isRestart);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("shutdown.exe", isRestart ? "/r /t 0" : "/s /t 0")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+        }
+        catch
+        {
+            // Ignore shutdown invocation failure
+        }
+    }
+
+    private void ClearPowerConfirm()
+    {
+        _pendingPowerAction = null;
+        if (PowerConfirmBar is not null)
+        {
+            PowerConfirmBar.Visibility = Visibility.Collapsed;
+        }
     }
 }

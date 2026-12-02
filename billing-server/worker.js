@@ -1,7 +1,7 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.1.0 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
+ * ZSA OS 9.1.1 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
@@ -10,10 +10,10 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   POST /api/troll/send        — Wysyłka trollingu z weryfikacją limitów, opt-in i immunitetu ULTRA
  *   GET  /api/troll/poll        — Pobieranie kolejki trollingów dla podłączonego PC (opt-in, bez ULTRA)
  *
- * Endpointy v9 / v9.0.1 / v9.1.0:
+ * Endpointy v9 / v9.0.1 / v9.1.0 / v9.1.1:
  *   POST /api/admin/login       — RFC 6238 TOTP (6 cyfr, 30s, ±1 krok, anti-replay, rate-limit) -> 15-min HMAC token
  *   POST /api/admin/logout      — Unieważnienie tokena admina w ZSA_KV (revoked_token:<jti>, TTL 900s)
- *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia (co 15s) + odbiór oczekujących komend (per-device i ALL)
+ *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia + odbiór oczekujących komend (KV write throttled 10 min / zmiana stanu)
  *   GET  /api/admin/devices     — Lista aktywnych urządzeń floty (fleet:*)
  *   POST /api/admin/command     — Kolejkowanie komend administracyjnych dla urządzenia lub ALL
  *   POST /api/admin/grant       — Podpisane ECDSA P-256 (IEEE P1363) nadanie pakietu/monet/przepustki/ZSend PRO
@@ -21,7 +21,8 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   GET  /api/teacher/alerts    — Lista alertów dla panelu nauczyciela (Admin Token lub X-Teacher-Pin)
  *   POST /api/teacher/allow     — Zezwolenie nauczyciela (teacher_allow) dla PC (Admin Token lub X-Teacher-Pin)
  *   GET  /teacher               — Responsywny ciemny panel WWW dla nauczyciela (100% PL, bez instalacji)
- *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), limity urządzeń, 2FA, granty, ZSend PRO
+ *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), nickname, limity urządzeń, 2FA, granty, ZSend PRO
+ *   POST /api/account/trial     — Jednorazowy okres próbny 10 min (weryfikowany serwerowo w ZSA_KV)
  *   POST /api/account/avatar    — Zapis awatara konta (max 90 KB)
  *   POST /api/account/unlink-device — Odpięcie urządzenia od konta
  *   POST /api/account/2fa/setup     — Konfiguracja TOTP ucznia + 4 kody zapasowe SHA-256
@@ -34,6 +35,7 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   GET  /send                      — ZET: mobilny panel WWW (100% PL, QR, AES-256 WebCrypto)
  *   GET  /api/store/reviews         — ZSA Store: pobranie opinii i średniej oceny (appId: zet|ztv|zas)
  *   POST /api/store/reviews         — ZSA Store: dodanie/aktualizacja opinii (wymagany librusHash)
+ *   DELETE /api/store/reviews       — ZSA Store: usunięcie własnej opinii (wymagany librusHash)
  *   POST /api/reports/block         — Zgłoszenie serwisu do bloklisty (kolejka 200 zgłoszeń w ZSA_KV)
  *   GET  /api/admin/block-reports   — Pobranie kolejki zgłoszeń bloklisty (wymagany Admin Bearer token)
  *   POST /api/ai/chat               — Poufne proxy AI dla asystenta ZAS (Groq lub Gemini, sekret ZSA_AI_API_KEY)
@@ -58,16 +60,6 @@ const PLAN_LIMITS = {
   ultra: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true },
   ultra_monthly: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true },
   ultra_annual: { maxDevices: 10, troll5h: 10, trollWeekly: 40, immunity: true, canAll: true, rank: 4, zsendPro: true }
-};
-
-const DEMO_KEYS = {
-  "ZSA8-DEMO-MONTHLY": { planId: "monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-ANNUAL": { planId: "annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-MAX-M": { planId: "max_monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-MAX-Y": { planId: "max_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-ULTRA-M": { planId: "ultra_monthly", billingCycle: "monthly", days: 30, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-ULTRA-Y": { planId: "ultra_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" },
-  "ZSA8-DEMO-ULTRA": { planId: "ultra_annual", billingCycle: "annual", days: 365, activatedVia: "blik_demo" }
 };
 
 const ALLOWED_ADMIN_COMMANDS = new Set([
@@ -103,6 +95,7 @@ const ADMIN_TOKEN_TTL_SECONDS = 900; // strict 15 minutes
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
 const RATE_LIMIT_BLOCK_SECONDS = 900; // 15 minutes
 const MAX_AVATAR_BYTES = 90 * 1024; // 90 KB
+const MAX_REVIEW_AVATAR_BYTES = 40 * 1024; // 40 KB
 const ZSEND_FREE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ZSEND_PRO_MAX_BYTES = 24 * 1024 * 1024; // 24 MB (KV value limit = 25 MiB)
 const ZSEND_FREE_TTL_SECONDS = 600; // 10 minutes
@@ -112,12 +105,46 @@ const STORE_REVIEWS_MAX_ITEMS = 100;
 const ALLOWED_BLOCK_REPORT_CATEGORIES = new Set(["AI", "GAME", "TORRENT", "BYPASS", "OTHER"]);
 const BLOCK_REPORTS_MAX_ITEMS = 200;
 const AI_HISTORY_MAX_ITEMS = 8;
+const FLEET_KV_WRITE_INTERVAL_MS = 600_000; // 10 minutes
+const FLEET_KV_TTL_SECONDS = 900; // 15 minutes
+const LIBRUS_HASH_RE = /^[a-f0-9]{16,64}$/i;
+
+if (!(globalThis.__fleetKvWriteAt instanceof Map)) {
+  globalThis.__fleetKvWriteAt = new Map();
+}
+
+function normalizeLibrusHash(val) {
+  const s = String(val || "").trim();
+  if (!LIBRUS_HASH_RE.test(s)) return null;
+  return s.toLowerCase();
+}
+
+function sanitizeNickname(raw) {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\x00-\x1f\x7f<>`"'\\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 24);
+  if (cleaned.length < 2) return null;
+  return cleaned;
+}
+
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer"
+};
+
+const HTML_CSP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
 function corsHeaders(extra = {}) {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, Stripe-Signature, X-Teacher-Pin",
+    ...SECURITY_HEADERS,
     ...extra
   };
 }
@@ -136,7 +163,9 @@ function htmlResponse(html, status = 200) {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      ...SECURITY_HEADERS,
+      "Content-Security-Policy": HTML_CSP
     }
   });
 }
@@ -614,19 +643,6 @@ async function signZsaLicenseKey(plan, expiryToken, privateKeyPem) {
 
 async function verifyZsaLicenseKey(rawKey, publicKeyPem) {
   const trimmed = String(rawKey || "").trim();
-  const upper = trimmed.toUpperCase();
-
-  if (DEMO_KEYS[upper]) {
-    const demo = DEMO_KEYS[upper];
-    return {
-      valid: true,
-      planId: demo.planId,
-      billingCycle: demo.billingCycle,
-      activatedVia: demo.activatedVia,
-      expiresAt: new Date(Date.now() + (demo.days || 30) * 86400_000).toISOString(),
-      message: "Zweryfikowano klucz demonstracyjny ZSA OS."
-    };
-  }
 
   const match = trimmed.match(/^([^-]+)-([^-]+)-([^-]+)-([^-]+)-(.+)$/);
   if (!match || match[1].toUpperCase() !== "ZSA8") {
@@ -638,7 +654,7 @@ async function verifyZsaLicenseKey(rawKey, publicKeyPem) {
   const expiry = expiryRaw.toUpperCase();
   const rand = randRaw.toUpperCase();
 
-  if (!["MONTHLY", "ANNUAL", "ULTRA", "ULTRA_MONTHLY", "ULTRA_ANNUAL"].includes(plan)) {
+  if (!["MONTHLY", "ANNUAL", "MAX", "MAX_MONTHLY", "MAX_ANNUAL", "ULTRA", "ULTRA_MONTHLY", "ULTRA_ANNUAL"].includes(plan)) {
     return { valid: false, message: "Nieznany pakiet w kluczu licencyjnym." };
   }
 
@@ -721,12 +737,16 @@ async function getCloudAccount(env, librusHash) {
         librusHash,
         accountHash: librusHash,
         studentName: parsed.studentName || "",
+        nickname: parsed.nickname || "",
         className: parsed.className || "",
         planId: parsed.planId || "free",
         subscriptionExpiresAtUtc: parsed.subscriptionExpiresAtUtc || null,
         zsendPro: Boolean(parsed.zsendPro),
         zsendProPlan: parsed.zsendProPlan || null,
         zsendProExpiresAtUtc: parsed.zsendProExpiresAtUtc || null,
+        trialUsed: Boolean(parsed.trialUsed),
+        trialStartedAt: parsed.trialStartedAt || null,
+        trialExpiresAt: parsed.trialExpiresAt || null,
         optIn: typeof parsed.optIn === "boolean" ? parsed.optIn : true,
         coins: Number(parsed.coins || 0),
         inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
@@ -753,12 +773,16 @@ async function getCloudAccount(env, librusHash) {
     librusHash,
     accountHash: librusHash,
     studentName: "",
+    nickname: "",
     className: "",
     planId: "free",
     subscriptionExpiresAtUtc: null,
     zsendPro: false,
     zsendProPlan: null,
     zsendProExpiresAtUtc: null,
+    trialUsed: false,
+    trialStartedAt: null,
+    trialExpiresAt: null,
     optIn: true,
     coins: 0,
     inventory: [],
@@ -988,23 +1012,44 @@ async function handleFleetHeartbeat(request, env) {
     return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
   }
 
-  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const userName = String(body.studentName || body.userName || "").trim();
+  const stationName = String(body.hostName || body.stationName || "").trim();
+  const plan = String(body.plan || "free").trim();
+  const status = String(body.status || "online").trim();
   const record = {
     deviceId,
-    hostName: String(body.hostName || "").trim(),
-    studentName: String(body.studentName || "").trim(),
+    hostName: stationName,
+    studentName: userName,
     activeApp: String(body.activeApp || "").trim(),
-    plan: String(body.plan || "free").trim(),
+    plan,
+    status,
     isUltra: Boolean(body.isUltra),
     points: Number(body.points || 0),
     strikes: Number(body.strikes || 0),
-    version: String(body.version || "9.0.0").trim(),
+    version: String(body.version || "9.1.1").trim(),
     librusHash: String(body.librusHash || "").trim(),
     lastSeenUtc: nowIso
   };
 
   if (env.ZSA_KV) {
-    await env.ZSA_KV.put(`fleet:${deviceId}`, JSON.stringify(record), { expirationTtl: 120 });
+    if (!(globalThis.__fleetKvWriteAt instanceof Map)) {
+      globalThis.__fleetKvWriteAt = new Map();
+    }
+    const fingerprint = `${userName}|${plan}|${stationName}|${status}`;
+    const prev = globalThis.__fleetKvWriteAt.get(deviceId);
+    const shouldWrite = !prev || nowMs - prev.ts >= FLEET_KV_WRITE_INTERVAL_MS || prev.fp !== fingerprint;
+    if (shouldWrite) {
+      await env.ZSA_KV.put(`fleet:${deviceId}`, JSON.stringify(record), { expirationTtl: FLEET_KV_TTL_SECONDS });
+      globalThis.__fleetKvWriteAt.set(deviceId, { ts: nowMs, fp: fingerprint });
+      if (globalThis.__fleetKvWriteAt.size > 2000) {
+        const cutoff = nowMs - FLEET_KV_TTL_SECONDS * 1000;
+        for (const [k, v] of globalThis.__fleetKvWriteAt.entries()) {
+          if (v.ts < cutoff) globalThis.__fleetKvWriteAt.delete(k);
+        }
+      }
+    }
   }
 
   const commands = await dequeueCommandsForDevice(env, deviceId);
@@ -1035,7 +1080,7 @@ async function handleAdminDevices(request, env) {
           const ageSec = Number.isFinite(lastMs) ? Math.max(0, Math.floor((nowMs - lastMs) / 1000)) : 999;
           return {
             ...d,
-            online: ageSec <= 90,
+            online: ageSec <= 720,
             secondsSinceHeartbeat: ageSec
           };
         } catch {
@@ -1639,11 +1684,14 @@ async function handleAccountSync(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || body.accountHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash || body.accountHash);
   const deviceId = String(body.deviceId || "").trim();
   const deviceName = String(body.deviceName || "Stanowisko ZSA").trim();
   if (!librusHash || !deviceId) {
-    return jsonResponse({ ok: false, error: "Wymagane pola: librusHash (lub accountHash) oraz deviceId." }, 400);
+    return jsonResponse(
+      { ok: false, error: "Wymagane prawidłowe pola: librusHash (hex 16-64 znaków) oraz deviceId." },
+      400
+    );
   }
 
   const acct = await getCloudAccount(env, librusHash);
@@ -1655,6 +1703,17 @@ async function handleAccountSync(request, env) {
   }
   if (body.className) {
     acct.className = String(body.className).trim().slice(0, 40);
+  }
+  if (body.nickname !== undefined) {
+    const rawNick = String(body.nickname ?? "").trim();
+    if (rawNick === "") {
+      acct.nickname = "";
+    } else {
+      const cleanedNick = sanitizeNickname(rawNick);
+      if (cleanedNick) {
+        acct.nickname = cleanedNick;
+      }
+    }
   }
 
   // Merge local coins (never decrease)
@@ -1673,34 +1732,8 @@ async function handleAccountSync(request, env) {
     acct.inventory = Array.from(merged).slice(0, 200);
   }
 
-  // Merge localSubscription if higher tier (never downgrade an active server subscription)
-  if (body.localSubscription && typeof body.localSubscription === "object") {
-    const localPlan = String(body.localSubscription.planId || body.localSubscription.plan || "").toLowerCase();
-    const currentRank = (PLAN_LIMITS[acct.planId] || PLAN_LIMITS.free).rank;
-    const localRank = PLAN_LIMITS[localPlan] ? PLAN_LIMITS[localPlan].rank : -1;
-    if (localRank > currentRank) {
-      acct.planId = localPlan;
-      if (body.localSubscription.expiresAtUtc || body.localSubscription.expiresAt) {
-        acct.subscriptionExpiresAtUtc = String(
-          body.localSubscription.expiresAtUtc || body.localSubscription.expiresAt
-        );
-      }
-    }
-    if (body.localSubscription.zsendPro === true || ["zsend_pro_monthly", "zsend_pro_annual"].includes(localPlan)) {
-      acct.zsendPro = true;
-      if (["zsend_pro_monthly", "zsend_pro_annual"].includes(localPlan)) {
-        acct.zsendProPlan = localPlan;
-      } else if (body.localSubscription.zsendProPlan) {
-        acct.zsendProPlan = String(body.localSubscription.zsendProPlan);
-      }
-      if (body.localSubscription.zsendProExpiresAtUtc) {
-        acct.zsendProExpiresAtUtc = String(body.localSubscription.zsendProExpiresAtUtc);
-      }
-    }
-  }
-  if (body.localZsendPro === true) {
-    acct.zsendPro = true;
-  }
+  // Server KV is the sole source of truth for subscription, zsendPro, trialUsed and serverGrants.
+  // Never allow client payload to overwrite paid tiers, zsendPro, trialUsed, or grants upward.
 
   const planId = PLAN_LIMITS[acct.planId] ? acct.planId : "free";
   const limits = PLAN_LIMITS[planId];
@@ -1765,16 +1798,22 @@ async function handleAccountSync(request, env) {
     account: {
       librusHash: acct.librusHash,
       studentName: acct.studentName,
+      nickname: acct.nickname || "",
       className: acct.className,
       planId,
       zsendPro: hasZsendPro,
       zsendProPlan: effectiveZsendProPlan,
       zsendProExpiresAtUtc: effectiveZsendProExpires,
+      trialUsed: Boolean(acct.trialUsed),
+      trialExpiresAt: acct.trialExpiresAt || null,
       coins: acct.coins,
       inventory: acct.inventory,
       optIn: acct.optIn,
       updatedAtUtc: acct.updatedAtUtc
     },
+    nickname: acct.nickname || "",
+    trialUsed: Boolean(acct.trialUsed),
+    trialExpiresAt: acct.trialExpiresAt || null,
     twoFactorEnabled,
     requiresTwoFactor,
     avatarDataUrl: acct.avatarDataUrl || null,
@@ -1801,6 +1840,45 @@ async function handleAccountSync(request, env) {
   });
 }
 
+async function handleAccountTrial(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const librusHash = normalizeLibrusHash(body.librusHash || body.accountHash);
+  if (!librusHash) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." },
+      400
+    );
+  }
+
+  const acct = await getCloudAccount(env, librusHash);
+  if (acct.trialUsed) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "Jednorazowy okres próbny 10 min został już wykorzystany na tym koncie."
+      },
+      409
+    );
+  }
+
+  const nowMs = Date.now();
+  acct.trialUsed = true;
+  acct.trialStartedAt = new Date(nowMs).toISOString();
+  acct.trialExpiresAt = new Date(nowMs + 10 * 60_000).toISOString();
+  await saveCloudAccount(env, librusHash, acct);
+
+  return jsonResponse({
+    ok: true,
+    trialExpiresAt: acct.trialExpiresAt
+  });
+}
+
 async function handleAccountAvatar(request, env) {
   let body;
   try {
@@ -1809,10 +1887,10 @@ async function handleAccountAvatar(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   const avatarDataUrl = body.avatarDataUrl == null ? "" : String(body.avatarDataUrl).trim();
   if (!librusHash) {
-    return jsonResponse({ ok: false, error: "Wymagane pole librusHash." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." }, 400);
   }
 
   if (avatarDataUrl) {
@@ -1843,10 +1921,10 @@ async function handleAccountUnlinkDevice(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   const deviceId = String(body.deviceId || "").trim();
   if (!librusHash || !deviceId) {
-    return jsonResponse({ ok: false, error: "Wymagane pola: librusHash oraz deviceId." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pola: librusHash (hex 16-64 znaków) oraz deviceId." }, 400);
   }
 
   const acct = await getCloudAccount(env, librusHash);
@@ -1891,9 +1969,9 @@ async function handleAccount2faSetup(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   if (!librusHash) {
-    return jsonResponse({ ok: false, error: "Wymagane pole librusHash." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." }, 400);
   }
 
   const existing = await getUser2faRecord(env, librusHash);
@@ -1933,11 +2011,11 @@ async function handleAccount2faConfirm(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   const code = String(body.code || "").replace(/\s+/g, "");
   const deviceId = String(body.deviceId || "").trim();
   if (!librusHash || !code) {
-    return jsonResponse({ ok: false, error: "Wymagane pola: librusHash oraz code." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pola: librusHash (hex 16-64 znaków) oraz code." }, 400);
   }
 
   const rlKey = `ratelimit:user_2fa:${librusHash}`;
@@ -2033,10 +2111,10 @@ async function handleAccount2faVerify(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   const deviceId = String(body.deviceId || "").trim();
   if (!librusHash) {
-    return jsonResponse({ ok: false, error: "Wymagane pole librusHash." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." }, 400);
   }
 
   const rlKey = `ratelimit:user_2fa:${librusHash}`;
@@ -2087,9 +2165,9 @@ async function handleAccount2faDisable(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  const librusHash = String(body.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body.librusHash);
   if (!librusHash) {
-    return jsonResponse({ ok: false, error: "Wymagane pole librusHash." }, 400);
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." }, 400);
   }
 
   const rlKey = `ratelimit:user_2fa:${librusHash}`;
@@ -2654,7 +2732,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.0.1</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.1.1</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -3233,6 +3311,56 @@ async function readStoreReviews(env, appId) {
   }
 }
 
+function isAccountPremiumTier(acct) {
+  if (!acct) return false;
+  const planId = String(acct.planId || "free").toLowerCase();
+  const limits = PLAN_LIMITS[planId];
+  if (!limits || limits.rank <= 0) return false;
+  if (acct.subscriptionExpiresAtUtc) {
+    const exp = Date.parse(acct.subscriptionExpiresAtUtc);
+    if (Number.isFinite(exp) && exp <= Date.now()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sanitizeReviewAvatar(raw) {
+  if (raw == null) return { ok: true, value: "" };
+  const s = String(raw).trim();
+  if (!s) return { ok: true, value: "" };
+  if (/^[a-z0-9_-]{1,32}$/i.test(s)) {
+    return { ok: true, value: s };
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) {
+    const byteLen = new TextEncoder().encode(s).length;
+    if (byteLen > MAX_REVIEW_AVATAR_BYTES) {
+      return { ok: false, status: 413, error: "Awatar opinii przekracza maksymalny rozmiar 40 KB." };
+    }
+    return { ok: true, value: s };
+  }
+  return { ok: true, value: "" };
+}
+
+function formatReviewForViewer(r, viewerHash) {
+  const internalHash = String(r.authorHash || r.librusHash || "").trim().toLowerCase();
+  const isMine = Boolean(viewerHash && internalHash && internalHash === viewerHash);
+  const isAnon = Boolean(r.isAnonymous);
+  return {
+    id: r.id,
+    appId: r.appId,
+    authorName: isAnon ? "Anonimowy uczeń ZSA" : (r.authorName || "Uczeń ZSA"),
+    authorClass: isAnon ? "" : (r.authorClass || ""),
+    avatarDataUrl: isAnon ? "" : (r.avatarDataUrl || ""),
+    isAnonymous: isAnon,
+    isMine,
+    rating: Number(r.rating || 0),
+    text: r.text || "",
+    createdAtUtc: r.createdAtUtc,
+    updatedAtUtc: r.updatedAtUtc
+  };
+}
+
 async function handleStoreReviewsGet(url, env) {
   const appId = String(url.searchParams.get("appId") || "").trim().toLowerCase();
   if (!ALLOWED_STORE_APP_IDS.has(appId)) {
@@ -3242,15 +3370,18 @@ async function handleStoreReviewsGet(url, env) {
     );
   }
 
+  const viewerHash = normalizeLibrusHash(url.searchParams.get("viewerHash")) || "";
   const reviews = await readStoreReviews(env, appId);
   const count = reviews.length;
   const averageRating = computeAverageRating(reviews);
+  const publicReviews = reviews.map((r) => formatReviewForViewer(r, viewerHash));
   return jsonResponse({
     ok: true,
     appId,
     averageRating,
     count,
-    reviews
+    reviewCount: count,
+    reviews: publicReviews
   });
 }
 
@@ -3270,10 +3401,10 @@ async function handleStoreReviewsPost(request, env) {
     );
   }
 
-  const librusHash = String(body?.librusHash || "").trim();
+  const librusHash = normalizeLibrusHash(body?.librusHash);
   if (!librusHash) {
     return jsonResponse(
-      { ok: false, error: "Wymagane logowanie Librus (brak librusHash)." },
+      { ok: false, error: "Wymagane logowanie Librus (prawidłowy librusHash)." },
       401
     );
   }
@@ -3294,12 +3425,23 @@ async function handleStoreReviewsPost(request, env) {
     );
   }
 
-  const authorName = String(body?.authorName || "").trim().slice(0, 80) || "Uczeń ZSA";
-  const authorClass = String(body?.authorClass || "").trim().slice(0, 24);
+  const avatarCheck = sanitizeReviewAvatar(body?.avatarDataUrl);
+  if (!avatarCheck.ok) {
+    return jsonResponse({ ok: false, error: avatarCheck.error }, avatarCheck.status || 400);
+  }
+
+  const acct = await getCloudAccount(env, librusHash);
+  const canBeAnonymous = isAccountPremiumTier(acct);
+  const isAnonymous = Boolean(body?.isAnonymous) && canBeAnonymous;
+
+  const authorName = String(body?.authorName || acct.nickname || acct.studentName || "").trim().slice(0, 80) || "Uczeń ZSA";
+  const authorClass = String(body?.authorClass || acct.className || "").trim().slice(0, 24);
   const nowIso = new Date().toISOString();
 
   const reviews = await readStoreReviews(env, appId);
-  const existingIdx = reviews.findIndex((r) => r && r.librusHash === librusHash);
+  const existingIdx = reviews.findIndex(
+    (r) => r && String(r.authorHash || r.librusHash || "").trim().toLowerCase() === librusHash
+  );
 
   let savedReview;
   if (existingIdx !== -1) {
@@ -3307,23 +3449,26 @@ async function handleStoreReviewsPost(request, env) {
     savedReview = {
       id: prev.id || `rev_${randomHex(8)}`,
       appId,
-      librusHash,
+      authorHash: librusHash,
       authorName,
       authorClass,
+      avatarDataUrl: avatarCheck.value,
+      isAnonymous,
       rating,
       text,
       createdAtUtc: prev.createdAtUtc || nowIso,
       updatedAtUtc: nowIso
     };
-    reviews.splice(existingIdx, 1);
-    reviews.unshift(savedReview);
+    reviews[existingIdx] = savedReview;
   } else {
     savedReview = {
       id: `rev_${randomHex(8)}`,
       appId,
-      librusHash,
+      authorHash: librusHash,
       authorName,
       authorClass,
+      avatarDataUrl: avatarCheck.value,
+      isAnonymous,
       rating,
       text,
       createdAtUtc: nowIso,
@@ -3341,9 +3486,64 @@ async function handleStoreReviewsPost(request, env) {
   const averageRating = computeAverageRating(trimmed);
   return jsonResponse({
     ok: true,
+    appId,
     averageRating,
     count,
-    review: savedReview
+    reviewCount: count,
+    review: formatReviewForViewer(savedReview, librusHash),
+    reviews: trimmed.map((r) => formatReviewForViewer(r, librusHash))
+  });
+}
+
+async function handleStoreReviewsDelete(request, env) {
+  const url = new URL(request.url);
+  let body = {};
+  try {
+    const rawText = await request.text();
+    if (rawText && rawText.trim()) {
+      body = JSON.parse(rawText);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const appId = String(body?.appId || url.searchParams.get("appId") || "").trim().toLowerCase();
+  if (!ALLOWED_STORE_APP_IDS.has(appId)) {
+    return jsonResponse(
+      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas)." },
+      400
+    );
+  }
+
+  const librusHash = normalizeLibrusHash(body?.librusHash || url.searchParams.get("librusHash"));
+  if (!librusHash) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane logowanie Librus (prawidłowy librusHash)." },
+      401
+    );
+  }
+
+  const reviews = await readStoreReviews(env, appId);
+  const before = reviews.length;
+  const remaining = reviews.filter(
+    (r) => !(r && String(r.authorHash || r.librusHash || "").trim().toLowerCase() === librusHash)
+  );
+  const deleted = remaining.length < before;
+
+  if (env.ZSA_KV && deleted) {
+    await env.ZSA_KV.put(`store_reviews:${appId}`, JSON.stringify(remaining));
+  }
+
+  const count = remaining.length;
+  const averageRating = computeAverageRating(remaining);
+  return jsonResponse({
+    ok: true,
+    appId,
+    deleted,
+    averageRating,
+    count,
+    reviewCount: count,
+    reviews: remaining.map((r) => formatReviewForViewer(r, librusHash))
   });
 }
 
@@ -3608,7 +3808,7 @@ export default {
 
     // Health, Teacher Web Dashboard & ZET Web UI
     if (request.method === "GET" && path === "/health") {
-      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.0" });
+      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.1" });
     }
     if (request.method === "GET" && path === "/teacher") {
       return htmlResponse(renderTeacherDashboardHtml());
@@ -3623,6 +3823,9 @@ export default {
     }
     if (request.method === "POST" && path === "/api/store/reviews") {
       return handleStoreReviewsPost(request, env);
+    }
+    if (request.method === "DELETE" && path === "/api/store/reviews") {
+      return handleStoreReviewsDelete(request, env);
     }
 
     // 7. Confidential Blocklist Report Queue
@@ -3685,6 +3888,9 @@ export default {
     // 4. Cloud Accounts & Per-User 2FA
     if (request.method === "POST" && path === "/api/account/sync") {
       return handleAccountSync(request, env);
+    }
+    if (request.method === "POST" && path === "/api/account/trial") {
+      return handleAccountTrial(request, env);
     }
     if (request.method === "POST" && path === "/api/account/avatar") {
       return handleAccountAvatar(request, env);

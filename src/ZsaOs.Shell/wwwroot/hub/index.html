@@ -163,7 +163,7 @@
               </span>
               <div>
                 <h2 class="indeks-profil-wordmark"><b>PROFIL</b> UCZNIA</h2>
-                <span class="indeks-profil-sub">Konto ZSA OS 9.1.0 · ZSA Synchronizacja</span>
+                <span class="indeks-profil-sub">Konto ZSA OS 9.1.1 · ZSA Synchronizacja</span>
               </div>
             </div>
           </div>
@@ -223,8 +223,25 @@
                     <i data-icon="check-circle" data-size="14"></i>
                     <span>Zweryfikowano przez Librus • ZSA Synchronizacja</span>
                   </div>
-                  <h2 id="profil-student-name" class="profil-student-name">Uczeń ZSA</h2>
+                  <div class="profil-name-row">
+                    <h2 id="profil-student-name" class="profil-student-name">Uczeń ZSA</h2>
+                    <button id="btn-profil-edit-nick" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm profil-edit-nick-btn">
+                      <i data-icon="edit" data-size="13"></i>
+                      <span>Zmień nick</span>
+                    </button>
+                  </div>
+                  <div id="profil-nick-edit-row" class="profil-nick-edit-row" style="display: none;">
+                    <input id="profil-nick-input" type="text" class="leg-input profil-nick-input" minlength="2" maxlength="24" placeholder="Nowy nick (2–24 znaki)" autocomplete="off">
+                    <button id="btn-profil-nick-save" type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+                      <i data-icon="check" data-size="13"></i>
+                      <span>Zapisz</span>
+                    </button>
+                    <button id="btn-profil-nick-cancel" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
+                      <span>Anuluj</span>
+                    </button>
+                  </div>
                   <div id="profil-student-class" class="profil-student-class">Klasa: — • Akademickie Technikum MANS w Łomży</div>
+                  <div id="profil-trial-status" class="profil-trial-status tabular-nums">Okres próbny 10 min: Dostępny (ZSA Premium)</div>
                   <div class="profil-presets-row">
                     <span class="profil-presets-label">Szybkie awatary ZSA:</span>
                     <div id="profil-avatar-presets" class="profil-avatar-presets"></div>
@@ -800,6 +817,9 @@
                 <button id="btn-store-review-go-profil" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">Przejdź do Profilu</button>
               </div>
 
+              <!-- MY EXISTING REVIEW BOX (SHOWN WHEN USER ALREADY REVIEWED THIS APP) -->
+              <div id="store-my-review-box" class="store-my-review-box" style="display: none;"></div>
+
               <form id="store-review-form" class="store-review-form" style="display: none;">
                 <div class="store-review-form-top">
                   <span class="tags-label" style="margin: 0;">Twoja ocena:</span>
@@ -813,12 +833,23 @@
                   <span id="store-review-star-label" class="store-meta-chip tabular-nums">5 / 5</span>
                 </div>
                 <textarea id="store-review-text" class="tag-input report-textarea" rows="3" minlength="3" maxlength="500" required placeholder="Napisz opinię o aplikacji (min. 3 znaki)..."></textarea>
+                <div id="store-review-anon-row" class="store-review-anon-row">
+                  <label class="store-review-anon-label">
+                    <input id="store-review-anon" type="checkbox">
+                    <span id="store-review-anon-text">Opublikuj anonimowo</span>
+                  </label>
+                </div>
                 <div class="store-review-form-foot">
                   <span id="store-review-author-note" class="settings-helper-text" style="margin: 0;">Opinia zostanie podpisana Twoim zweryfikowanym kontem Librus.</span>
-                  <button id="btn-store-review-submit" type="submit" class="zsa-btn zsa-btn-primary zsa-btn-sm">
-                    <i data-icon="check" data-size="14"></i>
-                    <span>Opublikuj opinię</span>
-                  </button>
+                  <div class="store-review-form-btns">
+                    <button id="btn-store-review-cancel" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm" style="display: none;">
+                      <span>Anuluj</span>
+                    </button>
+                    <button id="btn-store-review-submit" type="submit" class="zsa-btn zsa-btn-primary zsa-btn-sm">
+                      <i data-icon="check" data-size="14"></i>
+                      <span id="btn-store-review-submit-label">Opublikuj opinię</span>
+                    </button>
+                  </div>
                 </div>
               </form>
 
@@ -849,20 +880,22 @@
               <div class="troll-quota-box">
                 <div class="troll-quota-row tabular-nums">
                   <span>Limit 5-godzinny</span>
-                  <strong id="troll-quota-5h-label">Użyto w 5h: 0 / 0</strong>
+                  <strong id="troll-quota-5h-label">Pozostało w 5h: 0 / 0</strong>
                 </div>
-                <div class="banner-progress-bar">
-                  <div id="troll-quota-5h-fill" class="banner-progress-fill" style="width: 0%;"></div>
+                <div class="banner-progress-bar troll-depleting-bar">
+                  <div id="troll-quota-5h-fill" class="banner-progress-fill troll-depleting-fill" style="width: 0%;"></div>
                 </div>
+                <div id="troll-quota-5h-reset" class="troll-quota-reset tabular-nums">Reset za: —</div>
               </div>
               <div class="troll-quota-box">
                 <div class="troll-quota-row tabular-nums">
                   <span>Limit tygodniowy</span>
-                  <strong id="troll-quota-week-label">Użyto w tygodniu: 0 / 0</strong>
+                  <strong id="troll-quota-week-label">Pozostało w tygodniu: 0 / 0</strong>
                 </div>
-                <div class="banner-progress-bar">
-                  <div id="troll-quota-week-fill" class="banner-progress-fill" style="width: 0%;"></div>
+                <div class="banner-progress-bar troll-depleting-bar">
+                  <div id="troll-quota-week-fill" class="banner-progress-fill troll-depleting-fill" style="width: 0%;"></div>
                 </div>
+                <div id="troll-quota-week-reset" class="troll-quota-reset tabular-nums">Reset za: —</div>
               </div>
               <div class="troll-credits-box">
                 <div class="troll-credit-pill tabular-nums">
@@ -881,21 +914,41 @@
           <div class="troll-target-panel">
             <h3 class="zsa-section-title">1. Wybierz cel operacji</h3>
             <div class="troll-target-grid" id="troll-target-grid">
-              <button type="button" class="troll-target-card active" data-target="self">
-                <div class="tt-card-icon"><i data-icon="monitor" data-size="20"></i></div>
-                <div class="tt-card-title">Test lokalny (Na sobie)</div>
-                <div class="tt-card-desc">Bezpieczny podgląd na własnym ekranie — nie zużywa kwoty multiplayer.</div>
-              </button>
-              <button type="button" class="troll-target-card" data-target="one_random">
-                <div class="tt-card-icon"><i data-icon="zap" data-size="20"></i></div>
-                <div class="tt-card-title">1 Losowy Komputer ZSA OS</div>
-                <div class="tt-card-desc">9,99 zł (Stripe BLIK/Karta) lub kwota Premium/ULTRA (z pominięciem immunitetu).</div>
-              </button>
-              <button type="button" class="troll-target-card" data-target="all_pcs">
-                <div class="tt-card-icon"><i data-icon="globe" data-size="20"></i></div>
-                <div class="tt-card-title">WSZYSTKIE Komputery ZSA OS</div>
-                <div class="tt-card-desc">39,99 zł (Stripe BLIK/Karta) lub ranga ZSA ULTRA — masowa transmisja w sieci!</div>
-              </button>
+              <div class="troll-target-wrap">
+                <button type="button" class="troll-target-card active" data-target="self">
+                  <div class="tt-card-icon"><i data-icon="monitor" data-size="20"></i></div>
+                  <div class="tt-card-title">Test lokalny (Na sobie)</div>
+                  <div class="tt-card-desc">Bezpieczny podgląd na własnym ekranie — nie zużywa kwoty multiplayer.</div>
+                </button>
+              </div>
+              <div id="troll-target-one-wrap" class="troll-target-wrap settings-gateable">
+                <button type="button" class="troll-target-card" data-target="one_random">
+                  <div class="tt-card-icon"><i data-icon="zap" data-size="20"></i></div>
+                  <div class="tt-card-title">1 Losowy Komputer ZSA OS</div>
+                  <div class="tt-card-desc">9,99 zł (Stripe BLIK/Karta) lub kwota Premium/MAX/ULTRA (z pominięciem immunitetu).</div>
+                </button>
+                <div id="troll-lock-one" class="settings-lock-overlay troll-card-lock-overlay" style="display: none;">
+                  <div class="settings-lock-box troll-lock-box">
+                    <div class="settings-lock-eyebrow"><i data-icon="lock" data-size="13"></i><span>Wymagany ZSA Premium</span></div>
+                    <p>Wysyłanie trollingów na inne stanowiska wymaga planu ZSA Premium+ lub kredytu 1 PC.</p>
+                    <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm btn-troll-unlock-market">Odblokuj w ZSA Market</button>
+                  </div>
+                </div>
+              </div>
+              <div id="troll-target-all-wrap" class="troll-target-wrap settings-gateable">
+                <button type="button" class="troll-target-card" data-target="all_pcs">
+                  <div class="tt-card-icon"><i data-icon="globe" data-size="20"></i></div>
+                  <div class="tt-card-title">WSZYSTKIE Komputery ZSA OS</div>
+                  <div class="tt-card-desc">39,99 zł (Stripe BLIK/Karta) lub ranga ZSA ULTRA — masowa transmisja w sieci!</div>
+                </button>
+                <div id="troll-lock-all" class="settings-lock-overlay troll-card-lock-overlay" style="display: none;">
+                  <div class="settings-lock-box troll-lock-box">
+                    <div class="settings-lock-eyebrow"><i data-icon="lock" data-size="13"></i><span>Wymagany ZSA ULTRA</span></div>
+                    <p>Masowy trolling na wszystkie komputery w sieci wymaga planu ZSA ULTRA lub kredytu ALL PCs.</p>
+                    <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm btn-troll-unlock-market">Odblokuj w ZSA Market</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="troll-buy-credits-row">
               <button id="btn-troll-buy-one" type="button" class="zsa-btn zsa-btn-secondary zsa-btn-sm">
@@ -914,9 +967,17 @@
           </div>
 
           <!-- 12 TROLL CARDS -->
-          <div class="troll-modes-panel">
+          <div id="troll-modes-panel" class="troll-modes-panel settings-gateable">
             <h3 class="zsa-section-title">2. Wybierz moduł trollingu (12 trybów)</h3>
             <div id="troll-cards-grid" class="troll-cards-grid"></div>
+            <div id="troll-modes-lock-overlay" class="settings-lock-overlay" style="display: none;">
+              <div class="settings-lock-box">
+                <div class="settings-lock-eyebrow"><i data-icon="lock" data-size="14"></i><span id="troll-modes-lock-tier">Wymagany ZSA Premium</span></div>
+                <h4>Moduły multiplayer zablokowane na planie Free</h4>
+                <p>Aktywuj ZSA Premium, MAX lub ULTRA (albo użyj płatnego kredytu), aby uruchamiać trollingi zdalnie. Tryb „Test lokalny (Na sobie)” działa zawsze.</p>
+                <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm btn-troll-unlock-market">Odblokuj w ZSA Market</button>
+              </div>
+            </div>
           </div>
 
           <!-- CONDITIONAL CONFIG: EXAM 30 -->
@@ -1934,7 +1995,7 @@
                 </button>
                 <button id="codepad-lint-btn" class="zsa-btn zsa-btn-primary zsa-btn-sm">
                   <i data-icon="search" data-size="13"></i>
-                  <span>Sprawdź kod (Pan ZSA Linter)</span>
+                  <span>Sprawdź kod (ZSA Linter)</span>
                 </button>
               </div>
             </div>
@@ -1949,14 +2010,14 @@
                 <div class="linter-header">
                   <span class="linter-mascot"><i data-icon="shield" data-size="20"></i></span>
                   <div>
-                    <h4>Pan ZSA Linter</h4>
+                    <h4>ZSA Linter</h4>
                     <span class="linter-sub">Audytor Składni INF.03</span>
                   </div>
                 </div>
                 <div id="codepad-lint-output" class="linter-output">
                   <div class="lint-item info">
                     <span class="lint-badge">GOTOWY</span>
-                    <div>Kliknij <strong>„Sprawdź kod (Pan ZSA Linter)”</strong>, aby przeprowadzić inspekcję zgodności ze standardem CKE INF.03.</div>
+                    <div>Kliknij <strong>„Sprawdź kod (ZSA Linter)”</strong>, aby przeprowadzić inspekcję zgodności ze standardem CKE INF.03.</div>
                   </div>
                 </div>
                 <div class="codepad-status-bar">
@@ -2658,8 +2719,8 @@
 
               <div class="toggle-row">
                 <div class="toggle-info">
-                  <h4>Asystent Pan ZSA</h4>
-                  <p>Pomocny asystent pulpitu dyrekcji</p>
+                  <h4>Asystent ZAS</h4>
+                  <p>Pomocny asystent pulpitu ZSA OS</p>
                 </div>
                 <label class="switch">
                   <input id="toggle-mascot" type="checkbox" checked>
@@ -2843,6 +2904,40 @@
               <span id="btn-pay-coins-label">Aktywuj za 450 ZSA Coins</span>
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TRIAL-ENDED MODAL (Indeks 0px — 10-Minute ZSA Premium Trial Expired)
+       ========================================================================= -->
+  <div id="zsa-trial-ended-modal" class="zsa-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="trial-ended-title">
+    <div class="zsa-trial-ended-dialog">
+      <div class="zsa-trial-ended-head">
+        <div>
+          <div class="zsa-trial-ended-eyebrow"><i data-icon="clock" data-size="13"></i> ZSA PREMIUM • KONIEC OKRESU PRÓBNEGO</div>
+          <h2 id="trial-ended-title">Okres próbny ZSA Premium dobiegł końca</h2>
+        </div>
+        <button id="btn-close-trial-ended-modal" type="button" class="btn-icon" aria-label="Zamknij okno">
+          <i data-icon="x" data-size="16"></i>
+        </button>
+      </div>
+      <div class="zsa-trial-ended-body">
+        <p class="zsa-trial-ended-subtitle">Twoje 10 minut z ZSA Premium właśnie się zakończyło. Kontynuuj bez reklam, z 0ms VIP Turbo i pełną personalizacją:</p>
+        <div class="zsa-trial-ended-actions">
+          <button id="btn-trial-ended-monthly" type="button" class="zsa-btn zsa-btn-secondary zsa-trial-ended-btn">
+            <i data-icon="credit-card" data-size="15"></i>
+            <span>Przedłuż Premium — Miesięcznie (19,99 zł/m)</span>
+          </button>
+          <button id="btn-trial-ended-annual" type="button" class="zsa-btn zsa-btn-primary zsa-trial-ended-btn">
+            <i data-icon="crown" data-size="15"></i>
+            <span>Przedłuż Premium — Rocznie (-40%, 11,99 zł/m)</span>
+          </button>
+          <button id="btn-trial-ended-market" type="button" class="zsa-btn zsa-btn-secondary zsa-trial-ended-btn">
+            <i data-icon="market" data-size="15"></i>
+            <span>Zobacz inne plany (MAX / ULTRA)</span>
+          </button>
         </div>
       </div>
     </div>

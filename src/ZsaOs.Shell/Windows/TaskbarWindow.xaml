@@ -399,12 +399,12 @@
                 </Border>
             </StackPanel>
 
-            <!-- Far Right: Wtyczki (Plugins), Pan ZSA, Quick Controls, Notifications Bell, Clock & Date -->
+            <!-- Far Right: Wtyczki (Plugins), Quick Controls, Notifications Bell, Clock & Date -->
             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Width="1" Height="20" Background="{DynamicResource IndeksSheet}" Margin="4,0,4,0" VerticalAlignment="Center" />
 
                 <!-- Dedicated «Wtyczki» (Plugins) Button + Indeks Flyout Popup -->
-                <Grid VerticalAlignment="Center">
+                <Grid x:Name="PluginsHost" VerticalAlignment="Center" Visibility="Collapsed">
                     <Button x:Name="BtnPlugins"
                             AutomationProperties.Name="Wtyczki"
                             ToolTip="Wtyczki ZSA (ZTV, ZAS)"
@@ -570,18 +570,6 @@
                         </Border>
                     </Popup>
                 </Grid>
-
-                <Button x:Name="BtnMascotToggle"
-                        Tag="mascot_toggle" AutomationProperties.Name="Pan ZSA"
-                        ToolTip="Pokaż / Ukryj asystenta AI Pan ZSA"
-                        Style="{StaticResource TrayButton}"
-                        Click="OnQuickAppClick">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource IconBot}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="15" Height="15" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
-
-                        <Ellipse x:Name="MascotActiveDot" Width="5" Height="5" Fill="{DynamicResource IndeksBlue}" Margin="5,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
 
                 <Button x:Name="BtnQuickControls"
                         Width="34"

@@ -271,6 +271,10 @@ public partial class LibrusWindow : Window
 
         string className = root.TryGetProperty("className", out var clsProp) ? (clsProp.GetString() ?? string.Empty).Trim() : string.Empty;
         string studentDisplayName = root.TryGetProperty("studentDisplayName", out var nameProp) ? (nameProp.GetString() ?? string.Empty).Trim() : string.Empty;
+        if (!IsValidStudentDisplayName(studentDisplayName))
+        {
+            studentDisplayName = string.Empty;
+        }
 
         var schedule = ParseScheduleFromJson(root);
         var terminarz = ParseTerminarzFromJson(root);
@@ -444,6 +448,15 @@ public partial class LibrusWindow : Window
         return list.OrderBy(t => t.DateIso, StringComparer.Ordinal).Take(40).ToList();
     }
 
+    private static bool IsValidStudentDisplayName(string candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate)) return false;
+        if (candidate.Contains('@')) return false;
+        if (candidate.All(char.IsDigit)) return false;
+        int letterCount = candidate.Count(char.IsLetter);
+        return letterCount >= 2;
+    }
+
     private static string NormalizeTerminarzType(string raw)
     {
         var lower = (raw ?? string.Empty).Trim().ToLowerInvariant();
@@ -476,10 +489,18 @@ public partial class LibrusWindow : Window
             return String(str || '').replace(/\s+/g, ' ').trim();
           }
 
+          function cleanClassCandidate(raw) {
+            const firstLine = String(raw || '').split(/[\r\n|]/)[0];
+            return cleanText(firstLine)
+              .replace(/\b(?:wychowawca|rok|semestr|szkoła|uczeń|numer)\b.*$/i, '')
+              .trim();
+          }
+
           function extractClassFromDoc(doc) {
             const selectors = ['#user-section', '.user-section', '#header', 'header', '.container-background h2', '.container-background .subtitle'];
             const patterns = [
               /\b([1-5][A-Za-z]{1,3}\s+(?:AT|ALO|LO|T)(?:\s+[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż]{1,10})?)\b/i,
+              /Klasa:\s*([1-5][A-Za-z0-9\s\-]{1,18})/i,
               /klasa[:\s]+([1-5][A-Za-z0-9\s\-]{1,18})/i,
               /\b([1-5][A-Z]{1,2}\s*(?:AT|ALO))\b/i,
               /\b([1-5][a-zA-Z]{1,2})\b/
@@ -494,24 +515,90 @@ public partial class LibrusWindow : Window
               for (const rx of patterns) {
                 const m = txt.match(rx);
                 if (m && m[1]) {
-                  const candidate = cleanText(m[1]);
+                  const candidate = cleanClassCandidate(m[1]);
                   if (candidate.length >= 2 && candidate.length <= 24) {
                     return candidate;
                   }
                 }
               }
             }
+
+            // Broader search in .container-background, tables, and body text for explicit "Klasa: 3B AT"
+            const explicitClassRx = /Klasa:\s*([1-5][A-Za-z0-9\s\-]{1,18})/i;
+            const broadNodes = [
+              ...Array.from(doc.querySelectorAll('.container-background')),
+              ...Array.from(doc.querySelectorAll('table')),
+              doc.body
+            ];
+            for (const node of broadNodes) {
+              if (!node) continue;
+              const rawTxt = String(node.innerText || node.textContent || '');
+              if (!rawTxt) continue;
+              const m = rawTxt.match(explicitClassRx);
+              if (m && m[1]) {
+                const candidate = cleanClassCandidate(m[1]);
+                if (candidate.length >= 2 && candidate.length <= 24) {
+                  return candidate;
+                }
+              }
+            }
+
             return '';
           }
 
-          function extractFirstName(doc) {
-            const el = doc.querySelector('#user-section b, #user-section strong, .user-section b');
-            if (!el) return '';
-            const raw = cleanText(el.textContent);
-            if (!raw || raw.includes('@')) return '';
-            // Keep only first token (optional first name) to respect privacy
-            const parts = raw.split(' ').filter(Boolean);
-            return parts.length > 0 && parts[0].length <= 24 ? parts[0] : '';
+          function normalizeStudentCandidate(raw) {
+            return cleanText(String(raw || '').split(/[\r\n|<]/)[0])
+              .replace(/\s*\([^)]*\)\s*$/g, '')
+              .trim();
+          }
+
+          function isValidStudentCandidate(raw) {
+            const candidate = normalizeStudentCandidate(raw);
+            if (!candidate || candidate.includes('@')) return false;
+            if (/^\d+$/.test(candidate)) return false;
+            const letters = candidate.match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/g);
+            if (!letters || letters.length < 2) return false;
+            return candidate.length <= 64;
+          }
+
+          function extractStudentIdentity(doc) {
+            // 1. Primary: #user-section "Jesteś zalogowany jako: <Full Name>"
+            const userSec = doc.querySelector('#user-section, .user-section');
+            if (userSec) {
+              const userTxt = String(userSec.innerText || userSec.textContent || '');
+              const loggedMatch = userTxt.match(/Jesteś zalogowany jako:\s*([^|(<\n]+)/i);
+              if (loggedMatch && loggedMatch[1]) {
+                const candidate = normalizeStudentCandidate(loggedMatch[1]);
+                if (isValidStudentCandidate(candidate)) {
+                  return candidate;
+                }
+              }
+            }
+
+            // 2. Fallback: "Uczeń: <Full Name>" in .container-background or body
+            const containers = [doc.querySelector('.container-background'), doc.body];
+            for (const container of containers) {
+              if (!container) continue;
+              const txt = String(container.innerText || container.textContent || '');
+              const studentMatch = txt.match(/Uczeń:\s*([^\n<]+)/i);
+              if (studentMatch && studentMatch[1]) {
+                const candidate = normalizeStudentCandidate(studentMatch[1]);
+                if (isValidStudentCandidate(candidate)) {
+                  return candidate;
+                }
+              }
+            }
+
+            // 3. Fallback: iterate #user-section b, #user-section strong skipping pure digits (e.g. szczęśliwy numerek "22")
+            const boldNodes = Array.from(doc.querySelectorAll('#user-section b, #user-section strong, .user-section b, .user-section strong'));
+            for (const node of boldNodes) {
+              const candidate = normalizeStudentCandidate(node.textContent);
+              if (isValidStudentCandidate(candidate)) {
+                return candidate;
+              }
+            }
+
+            return '';
           }
 
           function extractRoomToken(rawLine) {
@@ -667,7 +754,7 @@ public partial class LibrusWindow : Window
 
           try {
             result.className = extractClassFromDoc(document);
-            result.studentDisplayName = extractFirstName(document);
+            result.studentDisplayName = extractStudentIdentity(document);
 
             const pathNow = String(location.pathname || '').toLowerCase();
             if (pathNow.includes('plan_lekcji')) {
@@ -681,6 +768,7 @@ public partial class LibrusWindow : Window
               const planDoc = await fetchDocSafe('/przegladaj_plan_lekcji');
               if (planDoc) {
                 if (!result.className) result.className = extractClassFromDoc(planDoc);
+                if (!result.studentDisplayName) result.studentDisplayName = extractStudentIdentity(planDoc);
                 result.schedule = parseTimetableDoc(planDoc);
               }
             }
@@ -689,6 +777,7 @@ public partial class LibrusWindow : Window
               const termDoc = await fetchDocSafe('/terminarz');
               if (termDoc) {
                 if (!result.className) result.className = extractClassFromDoc(termDoc);
+                if (!result.studentDisplayName) result.studentDisplayName = extractStudentIdentity(termDoc);
                 result.terminarz = parseTerminarzDoc(termDoc);
               }
             }

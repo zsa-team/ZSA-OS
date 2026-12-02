@@ -10,7 +10,7 @@ namespace ZsaOs.Core.Services;
 /// </summary>
 public sealed class OtaUpdateService
 {
-    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.1.0";
+    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.1.1";
 
     private static readonly HttpClient SharedHttpClient = CreateDefaultClient();
     private readonly HttpClient _http;

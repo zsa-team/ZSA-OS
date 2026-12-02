@@ -15,8 +15,8 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.1.0 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
-/// - Sends 15-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands.
+/// ZSA OS 9.1.1 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands.
 /// - Reports violations silently to /api/teacher/alert (+ optional TeacherWebhookUrl + veyon_alerts.log) with ZERO student popup,
 ///   and stays 100% silent on ZSA ULTRA.
 /// - Watches visible Veyon worker message windows for teacher approval keywords (ZSA-OK / ZSA-ALLOW &lt;minutes&gt;).
@@ -82,7 +82,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
 
         _heartbeatTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(15)
+            Interval = TimeSpan.FromSeconds(60)
         };
         _heartbeatTimer.Tick += async (_, _) => await SendHeartbeatAsync();
 
@@ -108,7 +108,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             _veyonWatcherTimer.Start();
         }
 
-        ZsaLogger.LogInfo("FleetVeyon", "Uruchomiono Fleet Heartbeat (15s) oraz obserwator Veyon (3s).");
+        ZsaLogger.LogInfo("FleetVeyon", "Uruchomiono Fleet Heartbeat (60s) oraz obserwator Veyon (3s).");
     }
 
     public void Stop()
@@ -397,7 +397,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.1.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.1.1] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
                     hostName = stationDisplayName,
                     stationDisplayName,
@@ -562,7 +562,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.1.0";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.1.1";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -594,7 +594,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.1.0";
+            return "ZSA OS 9.1.1";
         }
     }
 

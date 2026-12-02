@@ -6,7 +6,7 @@ using ZsaOs.Core.Models;
 namespace ZsaOs.Core.Services;
 
 /// <summary>
-/// Offline ECDSA P-256 license key verifier for ZSA OS 9.1.0.
+/// Offline ECDSA P-256 license key verifier for ZSA OS 9.1.1.
 /// Contains ONLY the public verification key PEM (NEVER any private key or secret Stripe key).
 /// Format: ZSA8-&lt;PLAN&gt;-&lt;EXPIRY_YYYYMMDD|LIFE&gt;-&lt;RAND&gt;-&lt;B64URL_SIG&gt; (also accepts ZSA9- prefix)
 /// </summary>
@@ -29,61 +29,10 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIcMlpF9hSEpovWAzxkYDux+OLu9i
         {
             return new LicenseVerificationResult(
                 false, "free", "none", "none", null, string.Empty,
-                "Wprowadź klucz licencyjny ZSA OS 9.1.0.");
+                "Wprowadź klucz licencyjny ZSA OS 9.1.1.");
         }
 
         var trimmed = rawKey.Trim();
-        var upper = trimmed.ToUpperInvariant();
-
-        // Internal unit-test compatibility keys (not exposed in UI; UI uses real Stripe BLIK/P24/Card + ECDSA keys)
-        if (upper is "ZSA8-DEMO-MONTHLY" or "ZSA9-DEMO-MONTHLY")
-        {
-            return new LicenseVerificationResult(
-                true, "monthly", "monthly", "blik_demo", current.AddDays(30), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA Premium Miesięczny (30 dni).");
-        }
-        if (upper is "ZSA8-DEMO-ANNUAL" or "ZSA9-DEMO-ANNUAL")
-        {
-            return new LicenseVerificationResult(
-                true, "annual", "annual", "blik_demo", current.AddDays(365), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA Premium Roczny (365 dni).");
-        }
-        if (upper is "ZSA8-DEMO-MAX-M" or "ZSA9-DEMO-MAX-M")
-        {
-            return new LicenseVerificationResult(
-                true, "max_monthly", "monthly", "blik_demo", current.AddDays(30), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA MAX Miesięczny (30 dni).");
-        }
-        if (upper is "ZSA8-DEMO-MAX-Y" or "ZSA9-DEMO-MAX-Y" or "ZSA8-DEMO-MAX" or "ZSA9-DEMO-MAX")
-        {
-            return new LicenseVerificationResult(
-                true, "max_annual", "annual", "blik_demo", current.AddDays(365), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA MAX Roczny -40% (365 dni).");
-        }
-        if (upper is "ZSA8-DEMO-ULTRA-M" or "ZSA9-DEMO-ULTRA-M")
-        {
-            return new LicenseVerificationResult(
-                true, "ultra_monthly", "monthly", "blik_demo", current.AddDays(30), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA ULTRA All-in-One Miesięczny (30 dni).");
-        }
-        if (upper is "ZSA8-DEMO-ULTRA-Y" or "ZSA9-DEMO-ULTRA-Y" or "ZSA8-DEMO-ULTRA" or "ZSA9-DEMO-ULTRA")
-        {
-            return new LicenseVerificationResult(
-                true, "ultra_annual", "annual", "blik_demo", current.AddDays(365), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZSA ULTRA All-in-One Roczny -40% (365 dni).");
-        }
-        if (upper is "ZSA8-DEMO-ZSEND-M" or "ZSA9-DEMO-ZSEND-M")
-        {
-            return new LicenseVerificationResult(
-                true, "zsend_pro_monthly", "monthly", "blik_demo", current.AddDays(30), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZET PRO Miesięczny (30 dni).");
-        }
-        if (upper is "ZSA8-DEMO-ZSEND-Y" or "ZSA9-DEMO-ZSEND-Y" or "ZSA9-DEMO-ZSEND")
-        {
-            return new LicenseVerificationResult(
-                true, "zsend_pro_annual", "annual", "blik_demo", current.AddDays(365), MaskKey(upper),
-                "Aktywowano wewnętrzny klucz testowy ZET PRO Roczny -40% (365 dni).");
-        }
 
         var parts = trimmed.Split('-', 5, StringSplitOptions.None);
         var prefixUpper = parts.Length > 0 ? parts[0].Trim().ToUpperInvariant() : string.Empty;

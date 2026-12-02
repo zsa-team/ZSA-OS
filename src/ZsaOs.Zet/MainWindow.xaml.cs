@@ -183,7 +183,7 @@ public partial class MainWindow : Window
                 case "open_url":
                     if (Uri.TryCreate(GetString(payload, "url"), UriKind.Absolute, out var checkout) &&
                         checkout.Scheme == Uri.UriSchemeHttps && checkout.Host == "buy.stripe.com")
-                        OpenPathWithShell(checkout.AbsoluteUri);
+                        OpenStripeCheckoutWindow(checkout.AbsoluteUri);
                     break;
 
                 case "copy_text":
@@ -515,6 +515,19 @@ public partial class MainWindow : Window
             }
         }
         catch { }
+    }
+
+    private void OpenStripeCheckoutWindow(string checkoutUrl)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            var checkoutWindow = new StripeCheckoutWindow(checkoutUrl)
+            {
+                Owner = this
+            };
+            checkoutWindow.ShowDialog();
+            PushInitState();
+        });
     }
 
     private static void OpenPathWithShell(string pathOrUrl)

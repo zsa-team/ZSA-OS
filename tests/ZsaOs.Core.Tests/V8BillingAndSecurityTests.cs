@@ -58,11 +58,11 @@ public sealed class V8BillingAndSecurityTests : IDisposable
     [Fact]
     public void MaxHasFiveDevicesAndZetCanBeAddedIndependently()
     {
-        Assert.True(_economy.ActivateLicenseKey("ZSA9-DEMO-MAX-M").Success);
+        Assert.True(_economy.ActivateSubscription("max_monthly", "stripe").Success);
         Assert.True(_economy.GetSnapshot().IsMax);
         Assert.Equal(5, _economy.GetSnapshot().Subscription.MaxDevices);
         Assert.False(_economy.GetSnapshot().HasZSendAnywherePro);
-        Assert.True(_economy.ActivateLicenseKey("ZSA9-DEMO-ZSEND-M").Success);
+        Assert.True(_economy.ActivateZSendPro("zsend_pro_monthly", "stripe").Success);
         var snapshot = _economy.GetSnapshot();
         Assert.True(snapshot.HasZSendAnywherePro);
         Assert.Equal("max_monthly", snapshot.Subscription.PlanId);
@@ -213,7 +213,7 @@ public sealed class V8BillingAndSecurityTests : IDisposable
     }
 
     [Fact]
-    public void LicenseService_VerifiesBuiltInPublicPem_DemoKeys_AndEcdsaP256SignedKeys()
+    public void LicenseService_VerifiesBuiltInPublicPem_RejectsDemoKeys_AndVerifiesEcdsaP256SignedKeys()
     {
         // Embedded default public PEM loads cleanly into ECDsa
         using (var check = ECDsa.Create())
@@ -222,37 +222,14 @@ public sealed class V8BillingAndSecurityTests : IDisposable
             Assert.Equal(256, check.KeySize);
         }
 
-        // Demo keys -> blik_demo
-        var demoM = LicenseService.VerifyKey("ZSA8-DEMO-MONTHLY");
-        Assert.True(demoM.IsValid);
-        Assert.Equal("monthly", demoM.PlanId);
-        Assert.Equal("blik_demo", demoM.ActivatedVia);
-
-        var demoA = LicenseService.VerifyKey("ZSA8-DEMO-ANNUAL");
-        Assert.True(demoA.IsValid);
-        Assert.Equal("annual", demoA.PlanId);
-        Assert.Equal("blik_demo", demoA.ActivatedVia);
-
-        var demoUm = LicenseService.VerifyKey("ZSA8-DEMO-ULTRA-M");
-        Assert.True(demoUm.IsValid);
-        Assert.Equal("ultra_monthly", demoUm.PlanId);
-        Assert.Equal("monthly", demoUm.BillingCycle);
-        Assert.Equal("blik_demo", demoUm.ActivatedVia);
-        Assert.NotNull(demoUm.ExpiresAt);
-
-        var demoUy = LicenseService.VerifyKey("ZSA8-DEMO-ULTRA-Y");
-        Assert.True(demoUy.IsValid);
-        Assert.Equal("ultra_annual", demoUy.PlanId);
-        Assert.Equal("annual", demoUy.BillingCycle);
-        Assert.Equal("blik_demo", demoUy.ActivatedVia);
-        Assert.NotNull(demoUy.ExpiresAt);
-
-        var demoU = LicenseService.VerifyKey("ZSA8-DEMO-ULTRA");
-        Assert.True(demoU.IsValid);
-        Assert.Equal("ultra_annual", demoU.PlanId);
-        Assert.Equal("annual", demoU.BillingCycle);
-        Assert.Equal("blik_demo", demoU.ActivatedVia);
-        Assert.NotNull(demoU.ExpiresAt);
+        // Legacy demo keys are permanently disabled in ZSA OS 9.1.1+
+        Assert.False(LicenseService.VerifyKey("ZSA8-DEMO-MONTHLY").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA8-DEMO-ANNUAL").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA8-DEMO-ULTRA-M").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA8-DEMO-ULTRA-Y").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA8-DEMO-ULTRA").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA9-DEMO-MAX-M").IsValid);
+        Assert.False(LicenseService.VerifyKey("ZSA9-DEMO-ZSEND-M").IsValid);
 
         // Real ECDSA P-256 round-trip using ephemeral test keypair
         using var testKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -343,8 +320,8 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.True(_economy.RegisterCurrentDevice("pc-3", "Sala 606 #3").Success);
         Assert.False(_economy.RegisterCurrentDevice("pc-4", "Sala 606 #4").Success);
 
-        // ULTRA Monthly (30 days) via demo key & ActivateSubscription
-        Assert.True(_economy.ActivateLicenseKey("ZSA8-DEMO-ULTRA-M").Success);
+        // ULTRA Monthly (30 days) via Stripe
+        Assert.True(_economy.ActivateSubscription("ultra_monthly", "stripe").Success);
         var ultraMonthlySnap = _economy.GetSnapshot();
         Assert.True(ultraMonthlySnap.IsUltra);
         Assert.Equal("ultra_monthly", ultraMonthlySnap.Subscription.PlanId);
@@ -352,15 +329,19 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.NotNull(ultraMonthlySnap.Subscription.ExpiresAt);
         Assert.InRange((ultraMonthlySnap.Subscription.ExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 29, 31);
 
-        // ULTRA Annual (365 days) via demo license key: MaxDevices = 10, Immunity = true, WindowsAccess = true, TorrentExemption = true, CanTrollAll = true
-        Assert.True(_economy.ActivateLicenseKey("ZSA8-DEMO-ULTRA-Y").Success);
+        // ULTRA Annual (365 days) via ECDSA P-256 license key: MaxDevices = 10, Immunity = true, WindowsAccess = true, TorrentExemption = true, CanTrollAll = true
+        using var testKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        string pubPem = testKey.ExportSubjectPublicKeyInfoPem();
+        string expiryToken = DateTimeOffset.UtcNow.AddDays(365).ToString("yyyyMMdd");
+        string ultraAnnualKey = LicenseService.SignKeyWithEcdsa("ULTRA_ANNUAL", expiryToken, "TEST9110", testKey);
+        Assert.True(_economy.ActivateLicenseKey(ultraAnnualKey, pubPem).Success);
         var ultraSnap = _economy.GetSnapshot();
         Assert.True(ultraSnap.IsUltra);
         Assert.Equal("ultra_annual", ultraSnap.Subscription.PlanId);
         Assert.Equal("annual", ultraSnap.Subscription.BillingCycle);
         Assert.NotNull(ultraSnap.Subscription.ExpiresAt);
-        Assert.InRange((ultraSnap.Subscription.ExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 364, 366);
-        Assert.Equal("blik_demo", ultraSnap.Subscription.ActivatedVia);
+        Assert.InRange((ultraSnap.Subscription.ExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 363, 367);
+        Assert.Equal("license_key", ultraSnap.Subscription.ActivatedVia);
         Assert.Equal(10, ultraSnap.Subscription.MaxDevices);
         Assert.True(ultraSnap.HasZSendAnywherePro);
         Assert.True(ultraSnap.Subscription.HasTrollImmunity);

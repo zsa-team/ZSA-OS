@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.1.0";
-    public const string DisplayVersion = "ZSA OS 9.1.0";
-    public const int BuildNumber = 9100;
+    public const string AppVersion = "9.1.1";
+    public const string DisplayVersion = "ZSA OS 9.1.1";
+    public const int BuildNumber = 9110;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 
@@ -72,6 +72,9 @@ public sealed class ZsaState
     public int Coins { get; set; } = 30;
     public bool IsPremium { get; set; }
     public DateTimeOffset? PremiumExpiresAt { get; set; }
+    public bool TrialUsed { get; set; }
+    public bool IsTrialActive { get; set; }
+    public bool TrialExpiredPromptPending { get; set; }
     public string ActiveTheme { get; set; } = "default";
 
     public string LibrusAccountHash { get; set; } = string.Empty;
@@ -185,6 +188,10 @@ public sealed class TrollQuotaStatus
     public bool CanSendOne { get; set; }
     public bool CanSendAll { get; set; }
     public bool HasImmunity { get; set; }
+    public DateTimeOffset? FiveHourResetAt { get; set; }
+    public DateTimeOffset? WeeklyResetAt { get; set; }
+    public int FiveHourResetInSeconds { get; set; }
+    public int WeeklyResetInSeconds { get; set; }
 }
 
 public sealed class QuarantineEntry
@@ -602,6 +609,9 @@ public sealed class ZsaStateSnapshot
     public DateTimeOffset? ZSendProExpiresAt { get; set; }
     public bool IncludesAllStoreAppsPro { get; set; }
     public DateTimeOffset? PremiumExpiresAt { get; set; }
+    public bool TrialUsed { get; set; }
+    public bool IsTrialActive { get; set; }
+    public bool TrialExpiredPromptPending { get; set; }
     public string ActiveTheme { get; set; } = "default";
     public string RoomNumber { get; set; } = string.Empty;
     public string ComputerNumberOrName { get; set; } = string.Empty;

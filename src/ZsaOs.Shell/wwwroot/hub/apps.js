@@ -1,7 +1,7 @@
 /**
  * ZSA OS 9.1.0 — Built-in Apps Controller (apps.js)
  * 1. Kalkulator ZSA (INF.03 + Free-tier division upsell gag)
- * 2. ZSA CodePad (Notatnik INF.03 + Pan ZSA Linter + Free export badge + localStorage auto-save)
+ * 2. ZSA CodePad (Notatnik INF.03 + ZSA Linter + Free export badge + localStorage auto-save)
  * 3. Koło Fortuny ZSA (HTML5 Canvas prize wheel synced with wheel_spin / wheel_result)
  * 4. ZSA Radio & Soundboard (Offline WebAudio Synth Radio + 60fps Visualizer + 6 Sound Pads)
  * 5. mZSA Legitymacja Ucznia (3D Holographic Card, Privacy Shield, Local Photo Cropper & 8 Stamps)
@@ -300,7 +300,7 @@
           const trivialQuips = [
             'Na egzaminie INF.03 policzysz to w głowie.',
             `Naprawdę użyłeś kalkulatora do ${exprStr}? Na INF.03 policzysz to w głowie.`,
-            'Pan ZSA patrzy z politowaniem — takie sumy liczy się w pamięci.'
+            'Asystent ZAS patrzy z politowaniem — takie sumy liczy się w pamięci.'
           ];
           if ((a === 2 && b === 2) || (a === 1 && b === 1) || Math.random() < 0.65) {
             quip = trivialQuips[Math.floor(Math.random() * trivialQuips.length)];
@@ -384,7 +384,7 @@
     },
 
     // ========================================================================
-    // APP 2: ZSA CODEPAD (NOTATNIK INF.03 + PAN ZSA LINTER)
+    // APP 2: ZSA CODEPAD (NOTATNIK INF.03 + ZSA LINTER)
     // ========================================================================
     codepad: {
       activeFile: 'index.html',
@@ -672,7 +672,7 @@ mysqli_close($conn);
         }
 
         if (findings.length === 0) {
-          findings.push({ level: 'ok', tag: '+5 MORALE', msg: 'Pan ZSA Linter nie znalazł żadnych błędów. Kod zgodny ze standardem egzaminu INF.03.' });
+          findings.push({ level: 'ok', tag: '+5 MORALE', msg: 'ZSA Linter nie znalazł żadnych błędów. Kod zgodny ze standardem egzaminu INF.03.' });
           if (global.ZsaBridge) global.ZsaBridge.playSound('pass');
         } else if (findings.some(f => f.level === 'error')) {
           if (global.ZsaBridge) global.ZsaBridge.playSound('fail');
@@ -2730,7 +2730,7 @@ mysqli_close($conn);
           'Podczas robienia zadania z {subject} kliknąłem w ZSA Empire Clicker i serwerownia w piwnicy MANS przegrzała mój zasilacz.',
           'ZSA Guardian pomylił mój zeszyt do {subject} z nieautoryzowanym promptem i wystawił mi akt oskarżenia na 7 stron kontraktu.',
           'Na przerwie przed {subject} zakręciłem Kołem Fortuny ZSA, wypadła niezapowiedziana kartkówka i musiałem ewakuować się z {room} przez okno dialogowe.',
-          'Pan ZSA z pulpitu zablokował mi kursor myszy i zażądał 150 ZSA Coins okupu za odblokowanie prezentacji na {subject}.',
+          'Asystent ZAS z pulpitu zablokował mi kursor myszy i zażądał 150 ZSA Coins okupu za odblokowanie prezentacji na {subject}.',
           'Kawa 500% kofeiny z automatu na parterze rozlała się na moją klawiaturę RGB bez klawisza AI, kasując całą pracę z {subject}.',
           'W {room} nastąpiła anomalia czasoprzestrzenna po zastępstwie w sali 603 — przyszedłem na {subject} punktualnie, ale zegar ZSA OS był w innej strefie!',
           'Mister W. wysłał dyplomatyczną depeszę do ZSA 24 TV, która zasłoniła mi cały pulpit podczas pisania pracy z {subject}.',

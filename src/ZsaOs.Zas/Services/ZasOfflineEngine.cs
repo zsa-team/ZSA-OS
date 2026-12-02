@@ -321,7 +321,7 @@ public sealed class ZasOfflineEngine
 
         if (ContainsAny(norm, "zsa os", "sala 603", "zet", "ztv", "mans"))
         {
-            return "**Ekosystem ZSA OS 9.1.0 (AT MANS Łomża):**\n" +
+            return "**Ekosystem ZSA OS 9.1.1 (AT MANS Łomża):**\n" +
                    "• **ZSA OS** — główna powłoka szkolna (Plan lekcji Librus, Terminarz, ZSA Store, Strażnik).\n" +
                    "• **ZET** — szybkie przesyłanie plików kodem 6-cyfrowym, QR i LAN Turbo Direct.\n" +
                    "• **ZTV** — telewizja szkolna i wiadomości AT MANS Łomża.\n" +

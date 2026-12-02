@@ -14,8 +14,8 @@ namespace ZsaOs.Shell.Services;
 public sealed record TrollDispatchResult(bool Success, string Message);
 
 /// <summary>
-/// Orchestrates all 12 ZSA OS 9.1.0 troll modes locally ("self") or over the network via BillingServerUrl
-/// (/api/troll/send and 15s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsMaxOrUltra).
+/// Orchestrates all 12 ZSA OS 9.1.1 troll modes locally ("self") or over the network via BillingServerUrl
+/// (/api/troll/send and 30s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsMaxOrUltra).
 /// Always respects Ctrl+Shift+Alt+W owner emergency safety on overlays &amp; ad barrages.
 /// </summary>
 public sealed class TrollDirectorService : IDisposable
@@ -89,7 +89,7 @@ public sealed class TrollDirectorService : IDisposable
 
         _pollTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(15)
+            Interval = TimeSpan.FromSeconds(30)
         };
         _pollTimer.Tick += async (_, _) => await PollRemoteTrollsAsync();
     }
@@ -279,7 +279,8 @@ public sealed class TrollDirectorService : IDisposable
         if (_disposed) return;
 
         var mode = NormalizeTrollId(trollId);
-        ZsaLogger.LogInfo("TrollDirector", $"Uruchamiam tryb trollingu '{mode}' od '{senderLabel}'.");
+        var safeSender = string.IsNullOrWhiteSpace(senderLabel) ? "ZSA TROLLING ENGINE" : senderLabel.Trim();
+        ZsaLogger.LogInfo("TrollDirector", $"Uruchamiam tryb trollingu '{mode}' od '{safeSender}'.");
         _audio.Play("alarm");
 
         switch (mode)
@@ -287,50 +288,56 @@ public sealed class TrollDirectorService : IDisposable
             case "exam_30":
                 {
                     var (resolvedSubject, resolvedLevel, questions) = ExamBank.GetExamForTroll(30, subject, level);
-                    _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): 30 pytań z przedmiotu {resolvedSubject} ({resolvedLevel})!", "angry");
-                    _onLaunchTrollExam(resolvedSubject, resolvedLevel, questions);
+                    if (questions is null || questions.Count == 0)
+                    {
+                        ZsaLogger.LogWarn("TrollDirector", "ExamBank.GetExamForTroll zwrócił pustą listę pytań.");
+                        _onMascotSay($"CENTRUM TROLLINGU ({safeSender}): Brak pytań w banku dla przedmiotu {resolvedSubject}.", "neutral");
+                        break;
+                    }
+                    _onMascotSay($"CENTRUM TROLLINGU ({safeSender}): 30 pytań z przedmiotu {resolvedSubject} ({resolvedLevel})!", "angry");
+                    _onLaunchTrollExam?.Invoke(resolvedSubject, resolvedLevel, questions);
                     break;
                 }
 
             case "ads_10":
-                StartTenMinuteAdBarrage(senderLabel);
+                StartTenMinuteAdBarrage(safeSender);
                 break;
 
             case "force_contract":
-                _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): Wymuszono natychmiastowe podpisanie Kontraktu Lojalnościowego ZSA!", "angry");
-                _onForceContract();
+                _onMascotSay($"CENTRUM TROLLINGU ({safeSender}): Wymuszono natychmiastowe podpisanie Kontraktu Lojalnościowego ZSA!", "angry");
+                _onForceContract?.Invoke();
                 break;
 
             case "news_5m":
-                StartFiveMinuteNewsStorm(senderLabel);
+                StartFiveMinuteNewsStorm(safeSender);
                 break;
 
             case "double_coinflip":
-                _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): Podwójny rzut monetą restartu (2 x 33.3%)!", "angry");
-                _onLaunchCoinFlip(true);
+                _onMascotSay($"CENTRUM TROLLINGU ({safeSender}): Podwójny rzut monetą restartu (2 x 33.3%)!", "angry");
+                _onLaunchCoinFlip?.Invoke(true);
                 break;
 
             case "fps_1":
-                LaunchDesktopEffectOverlay("fps_1", 30, senderLabel, enable1FpsTimer: true);
+                LaunchDesktopEffectOverlay("fps_1", 30, safeSender);
                 break;
 
             case "upside_down":
-                LaunchDesktopEffectOverlay("upside_down", 30, senderLabel, enable1FpsTimer: false);
+                LaunchDesktopEffectOverlay("upside_down", 30, safeSender);
                 break;
 
             case "black_mono":
-                LaunchDesktopEffectOverlay("black_mono", 40, senderLabel, enable1FpsTimer: false);
+                LaunchDesktopEffectOverlay("black_mono", 40, safeSender);
                 break;
 
             case "meme_5m":
-                LaunchMemeOverlay(senderLabel, memeId);
+                LaunchMemeOverlay(safeSender, memeId);
                 break;
 
             case "mega_snake":
                 LaunchOverlay(
                     trollId: "mega_snake",
                     durationSeconds: 120,
-                    senderLabel: senderLabel,
+                    senderLabel: safeSender,
                     screenshotDataUrl: null,
                     memeUrl: null,
                     memeTitle: null,
@@ -342,7 +349,7 @@ public sealed class TrollDirectorService : IDisposable
                 LaunchOverlay(
                     trollId: "hell_schedule",
                     durationSeconds: 120,
-                    senderLabel: senderLabel,
+                    senderLabel: safeSender,
                     screenshotDataUrl: null,
                     memeUrl: null,
                     memeTitle: null,
@@ -354,7 +361,7 @@ public sealed class TrollDirectorService : IDisposable
                 LaunchOverlay(
                     trollId: "click_monetize",
                     durationSeconds: 45,
-                    senderLabel: senderLabel,
+                    senderLabel: safeSender,
                     screenshotDataUrl: null,
                     memeUrl: null,
                     memeTitle: null,
@@ -363,56 +370,36 @@ public sealed class TrollDirectorService : IDisposable
                 break;
 
             default:
-                LaunchDesktopEffectOverlay("fps_1", 30, senderLabel, enable1FpsTimer: true);
+                LaunchDesktopEffectOverlay("fps_1", 30, safeSender);
                 break;
         }
     }
 
-    private void LaunchDesktopEffectOverlay(string mode, int durationSeconds, string senderLabel, bool enable1FpsTimer)
+    private void LaunchDesktopEffectOverlay(string mode, int durationSeconds, string senderLabel)
     {
-        var initialShot = ScreenCaptureHelper.CapturePrimaryDesktopJpeg(enable1FpsTimer ? 70 : 82);
+        StopFpsCaptureTimer();
+        _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): {GetPolishTrollName(mode)} — tryb click-through aktywny!", "angry");
         LaunchOverlay(
             trollId: mode,
             durationSeconds: durationSeconds,
             senderLabel: senderLabel,
-            screenshotDataUrl: initialShot.DataUrl,
+            screenshotDataUrl: null,
             memeUrl: null,
             memeTitle: null,
             memeCaption: null,
             targetScore: 10);
-
-        if (enable1FpsTimer)
-        {
-            StopFpsCaptureTimer();
-            _fpsCaptureTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(1000)
-            };
-            _fpsCaptureTimer.Tick += (_, _) =>
-            {
-                var overlay = _activeOverlay;
-                if (_disposed || overlay is null || !string.Equals(overlay.TrollId, "fps_1", StringComparison.OrdinalIgnoreCase))
-                {
-                    StopFpsCaptureTimer();
-                    return;
-                }
-
-                _ = Task.Run(() =>
-                {
-                    var capture = ScreenCaptureHelper.CapturePrimaryDesktopJpeg(66);
-                    if (!string.IsNullOrWhiteSpace(capture.DataUrl))
-                    {
-                        overlay.PushFrame(capture.DataUrl);
-                    }
-                });
-            };
-            _fpsCaptureTimer.Start();
-        }
     }
 
     private void LaunchMemeOverlay(string senderLabel, string? memeId)
     {
         var catalog = CatalogData.MemeCatalog;
+        if (catalog is null || catalog.Count == 0)
+        {
+            ZsaLogger.LogWarn("TrollDirector", "Katalog memów jest pusty — pomijam nakładkę meme_5m.");
+            _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): Brak memów w katalogu ZSA.", "neutral");
+            return;
+        }
+
         MemeItem meme;
         if (!string.IsNullOrWhiteSpace(memeId))
         {
@@ -466,9 +453,10 @@ public sealed class TrollDirectorService : IDisposable
             },
             onHellScheduleSubmit: (subject, reason) =>
             {
-                _economy.ActivateHellSchedule(subject, reason, minutes: 5);
+                var safeSubject = string.IsNullOrWhiteSpace(subject) ? "Matematyka" : subject.Trim();
+                _economy.ActivateHellSchedule(safeSubject, reason ?? string.Empty, minutes: 5);
                 _onStateChanged();
-                _onMascotSay($"Piekielny Plan Lekcji aktywny przez 5 minut: 20 godzin dziennie przedmiotu {subject}!", "angry");
+                _onMascotSay($"Piekielny Plan Lekcji aktywny przez 5 minut: 20 godzin dziennie przedmiotu {safeSubject}!", "angry");
             },
             onOpenApp: app => _onOpenApp(app),
             onPlaySound: sound => _audio.Play(sound),
@@ -489,7 +477,10 @@ public sealed class TrollDirectorService : IDisposable
 
         _activeOverlay = overlay;
         overlay.Show();
-        WebViewHostHelper.ForceBringToFront(overlay);
+        if (!TrollOverlayWindow.IsDesktopVisualTroll(trollId))
+        {
+            WebViewHostHelper.ForceBringToFront(overlay);
+        }
     }
 
     private void StartTenMinuteAdBarrage(string senderLabel)

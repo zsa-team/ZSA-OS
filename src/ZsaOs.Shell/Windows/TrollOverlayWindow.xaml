@@ -12,6 +12,39 @@
     <Grid>
         <wv2:WebView2 x:Name="TrollWebView" />
 
+        <Image x:Name="DesktopEffectImage"
+               Visibility="Collapsed"
+               Stretch="Fill"
+               RenderTransformOrigin="0.5,0.5"
+               IsHitTestVisible="False" />
+
+        <Border x:Name="DesktopEffectHud"
+                Visibility="Collapsed"
+                VerticalAlignment="Top"
+                HorizontalAlignment="Right"
+                Margin="0,18,18,0"
+                Padding="12,8"
+                CornerRadius="4"
+                Background="#CC0F172A"
+                BorderBrush="#9938BDF8"
+                BorderThickness="1"
+                IsHitTestVisible="False">
+            <StackPanel Orientation="Vertical">
+                <TextBlock x:Name="DesktopEffectTitle"
+                           Text="ZSA TROLLING ENGINE"
+                           Foreground="#F8FAFC"
+                           FontFamily="Segoe UI"
+                           FontSize="12"
+                           FontWeight="Bold" />
+                <TextBlock x:Name="DesktopEffectSubtitle"
+                           Text="Pozostało: 30s"
+                           Foreground="#94A3B8"
+                           FontFamily="Segoe UI"
+                           FontSize="11"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </Border>
+
         <Border x:Name="AltF4Toast"
                 Visibility="Collapsed"
                 VerticalAlignment="Top"

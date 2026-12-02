@@ -44,7 +44,6 @@ public partial class TrayFlyoutWindow : Window
     private readonly Action _onToggleSound;
     private readonly Action<string> _onChangeWallpaperMode;
     private readonly Action _onToggleTvVisibility;
-    private readonly Action _onToggleMascot;
     private readonly Action _onToggleGuardian;
     private readonly Action _onOpenAllSettings;
     private readonly Action _onClearNotifications;
@@ -66,7 +65,6 @@ public partial class TrayFlyoutWindow : Window
         Action onToggleSound,
         Action<string> onChangeWallpaperMode,
         Action onToggleTvVisibility,
-        Action onToggleMascot,
         Action onToggleGuardian,
         Action onOpenAllSettings,
         Action onClearNotifications,
@@ -77,7 +75,6 @@ public partial class TrayFlyoutWindow : Window
         _onToggleSound = onToggleSound;
         _onChangeWallpaperMode = onChangeWallpaperMode;
         _onToggleTvVisibility = onToggleTvVisibility;
-        _onToggleMascot = onToggleMascot;
         _onToggleGuardian = onToggleGuardian;
         _onOpenAllSettings = onOpenAllSettings;
         _onClearNotifications = onClearNotifications;
@@ -181,15 +178,10 @@ public partial class TrayFlyoutWindow : Window
             };
         BtnToggleTvVisible.Content = isTvVisible ? "Ukryj TV" : "Pokaż TV";
 
-        // Mascot & Guardian toggles
-        ApplyToggleVisual(PillQuickMascot, KnobQuickMascot, settings.MascotEnabled);
-        TxtQuickMascotSub.Text = settings.MascotEnabled
-            ? "Asystent Pan ZSA widoczny na pulpicie"
-            : "Asystent Pan ZSA ukryty";
-
+        // Guardian toggle
         ApplyToggleVisual(PillQuickGuardian, KnobQuickGuardian, settings.GuardianEnabled);
         TxtQuickGuardianSub.Text = settings.GuardianEnabled
-            ? "Aktywna ochrona Guardian 9.1.0 (AI, gry, strony)"
+            ? "Aktywna ochrona Guardian 9.1.1 (AI, gry, strony)"
             : "Ochrona ZSA Guardian wstrzymana";
 
         if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
@@ -257,7 +249,7 @@ public partial class TrayFlyoutWindow : Window
                 HeaderIcon.Data = (Geometry)FindResource("IconBell");
                 break;
             case "quick":
-                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.1.0";
+                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.1.1";
                 HeaderIcon.Data = (Geometry)FindResource("IconSliders");
                 break;
             default:
@@ -719,8 +711,6 @@ public partial class TrayFlyoutWindow : Window
             _onChangeWallpaperMode(mode);
         }
     }
-
-    private void OnToggleMascotClick(object sender, RoutedEventArgs e) => _onToggleMascot();
 
     private void OnToggleGuardianClick(object sender, RoutedEventArgs e) => _onToggleGuardian();
 

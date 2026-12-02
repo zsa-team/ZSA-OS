@@ -72,11 +72,25 @@ public sealed class EconomyServiceTests : IDisposable
     [Fact]
     public void BuyPremium_TrialAndPermanent_WorksCorrectly()
     {
+        // Trial requires Librus connection in ZSA OS 9.1.1+
+        var trialWithoutLibrus = _economy.BuyPremium(isTrial: true);
+        Assert.False(trialWithoutLibrus.Success);
+
+        _economy.ConnectLibrus(
+            "3B AT",
+            "Janek",
+            SchoolScheduleData.GetDemoWeeklySchedule(),
+            SchoolScheduleData.GetDemoTerminarz(new DateTime(2026, 11, 25)),
+            isDemo: false,
+            librusIdentityKey: "librus_janek_3b");
+
         var trial = _economy.BuyPremium(isTrial: true);
         Assert.True(trial.Success);
 
         var snap = _economy.GetSnapshot();
         Assert.True(snap.IsPremium);
+        Assert.True(snap.TrialUsed);
+        Assert.True(snap.IsTrialActive);
         Assert.NotNull(snap.PremiumExpiresAt);
         Assert.Contains("vip_member", snap.Achievements);
 
@@ -87,6 +101,7 @@ public sealed class EconomyServiceTests : IDisposable
 
         var snapPerm = _economy.GetSnapshot();
         Assert.True(snapPerm.IsPremium);
+        Assert.False(snapPerm.IsTrialActive);
         Assert.Null(snapPerm.PremiumExpiresAt);
         Assert.True(_economy.SetTheme("gold"));
         Assert.Equal("gold", _economy.GetSnapshot().ActiveTheme);

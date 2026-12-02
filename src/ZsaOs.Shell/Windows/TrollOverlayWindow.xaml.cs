@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ZsaOs.Shell.Infrastructure;
 
@@ -9,7 +11,10 @@ namespace ZsaOs.Shell.Windows;
 
 public partial class TrollOverlayWindow : Window
 {
+    private const long WS_EX_LAYERED = 0x00080000L;
+
     private readonly string _trollId;
+    private readonly bool _isDesktopVisualTroll;
     private readonly int _durationSeconds;
     private readonly string _senderLabel;
     private readonly string? _screenshotDataUrl;
@@ -25,11 +30,22 @@ public partial class TrollOverlayWindow : Window
 
     private readonly DispatcherTimer _toastTimer;
     private readonly DispatcherTimer _safetyTimer;
+    private DispatcherTimer? _desktopCaptureTimer;
+    private DispatcherTimer? _desktopDurationTimer;
+    private int _remainingDesktopSeconds;
+    private int _captureInFlight;
 
     private bool _finished;
     private bool _allowClose;
 
     public string TrollId => _trollId;
+
+    public static bool IsDesktopVisualTroll(string? trollId)
+    {
+        return string.Equals(trollId, "fps_1", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trollId, "upside_down", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trollId, "black_mono", StringComparison.OrdinalIgnoreCase);
+    }
 
     public TrollOverlayWindow(
         string trollId,
@@ -49,7 +65,9 @@ public partial class TrollOverlayWindow : Window
         InitializeComponent();
 
         _trollId = string.IsNullOrWhiteSpace(trollId) ? "fps_1" : trollId.Trim();
+        _isDesktopVisualTroll = IsDesktopVisualTroll(_trollId);
         _durationSeconds = Math.Clamp(durationSeconds, 5, 600);
+        _remainingDesktopSeconds = _durationSeconds;
         _senderLabel = string.IsNullOrWhiteSpace(senderLabel) ? "ZSA TROLLING ENGINE" : senderLabel.Trim();
         _screenshotDataUrl = screenshotDataUrl;
         _memeUrl = memeUrl;
@@ -61,6 +79,32 @@ public partial class TrollOverlayWindow : Window
         _onOpenApp = onOpenApp;
         _onPlaySound = onPlaySound;
         _onEmergencyExit = onEmergencyExit;
+
+        if (_isDesktopVisualTroll)
+        {
+            ShowActivated = false;
+            IsHitTestVisible = false;
+            Background = Brushes.Black;
+            TrollWebView.Visibility = Visibility.Collapsed;
+            DesktopEffectImage.Visibility = Visibility.Visible;
+            DesktopEffectHud.Visibility = Visibility.Visible;
+
+            if (string.Equals(_trollId, "upside_down", StringComparison.OrdinalIgnoreCase))
+            {
+                DesktopEffectImage.RenderTransform = new ScaleTransform(-1.0, -1.0);
+                DesktopEffectTitle.Text = "EKRAN DO GÓRY NOGAMI 180°";
+            }
+            else if (string.Equals(_trollId, "black_mono", StringComparison.OrdinalIgnoreCase))
+            {
+                DesktopEffectTitle.Text = "TRYB CZARNO-BIAŁY NOIR";
+            }
+            else
+            {
+                DesktopEffectTitle.Text = "TRYB 1 FPS";
+            }
+
+            DesktopEffectSubtitle.Text = $"{_senderLabel} • Pozostało: {_remainingDesktopSeconds}s";
+        }
 
         _toastTimer = new DispatcherTimer
         {
@@ -97,26 +141,37 @@ public partial class TrollOverlayWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        if (string.Equals(_trollId, "fps_1", StringComparison.OrdinalIgnoreCase))
+        if (!_isDesktopVisualTroll) return;
+
+        try
         {
-            try
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
             {
-                var hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd != IntPtr.Zero)
-                {
-                    ShellWin32.SetWindowDisplayAffinity(hwnd, ShellWin32.WDA_EXCLUDEFROMCAPTURE);
-                }
+                // Make desktop visual trolls 100% click-through & non-activating so the user can use their PC normally
+                long exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+                exStyle |= ShellWin32.WS_EX_TRANSPARENT | WS_EX_LAYERED | ShellWin32.WS_EX_NOACTIVATE | ShellWin32.WS_EX_TOOLWINDOW;
+                ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE, exStyle);
+
+                // Exclude this overlay from BitBlt screen capture on ALL 3 visual desktop modes
+                ShellWin32.SetWindowDisplayAffinity(hwnd, ShellWin32.WDA_EXCLUDEFROMCAPTURE);
             }
-            catch (Exception ex)
-            {
-                ZsaLogger.LogWarn("TrollOverlay", "SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE) nie powiodło się.", ex);
-            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("TrollOverlay", $"Konfiguracja click-through / WDA_EXCLUDEFROMCAPTURE dla {_trollId} nie powiodła się.", ex);
         }
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         _safetyTimer.Start();
+
+        if (_isDesktopVisualTroll)
+        {
+            StartNativeDesktopEffect();
+            return;
+        }
 
         try
         {
@@ -147,9 +202,169 @@ public partial class TrollOverlayWindow : Window
         }
     }
 
+    private void StartNativeDesktopEffect()
+    {
+        bool isFps1 = string.Equals(_trollId, "fps_1", StringComparison.OrdinalIgnoreCase);
+        bool isGrayscale = string.Equals(_trollId, "black_mono", StringComparison.OrdinalIgnoreCase);
+
+        // Capture first frame immediately so there is zero blank flash
+        TriggerAsyncDesktopCapture(isGrayscale);
+
+        _desktopCaptureTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(isFps1 ? 1000 : 80)
+        };
+        _desktopCaptureTimer.Tick += (_, _) =>
+        {
+            if (_finished)
+            {
+                StopDesktopEffectTimers();
+                return;
+            }
+            TriggerAsyncDesktopCapture(isGrayscale);
+        };
+        _desktopCaptureTimer.Start();
+
+        _desktopDurationTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _desktopDurationTimer.Tick += (_, _) =>
+        {
+            if (_finished)
+            {
+                StopDesktopEffectTimers();
+                return;
+            }
+
+            _remainingDesktopSeconds = Math.Max(0, _remainingDesktopSeconds - 1);
+            DesktopEffectSubtitle.Text = $"{_senderLabel} • Pozostało: {_remainingDesktopSeconds}s";
+
+            if (_remainingDesktopSeconds <= 0)
+            {
+                FinishOverlay();
+            }
+        };
+        _desktopDurationTimer.Start();
+    }
+
+    private void TriggerAsyncDesktopCapture(bool grayscale)
+    {
+        if (_finished) return;
+        if (Interlocked.CompareExchange(ref _captureInFlight, 1, 0) != 0) return;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var frame = CaptureDesktopBitmapSource(grayscale);
+                if (frame is not null && !_finished)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (!_finished)
+                        {
+                            DesktopEffectImage.Source = frame;
+                        }
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                ZsaLogger.LogWarn("TrollOverlay", $"Błąd przechwytywania klatki dla {_trollId}.", ex);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _captureInFlight, 0);
+            }
+        });
+    }
+
+    private static BitmapSource? CaptureDesktopBitmapSource(bool grayscale)
+    {
+        int width = ShellWin32.GetSystemMetrics(ShellWin32.SM_CXSCREEN);
+        int height = ShellWin32.GetSystemMetrics(ShellWin32.SM_CYSCREEN);
+        if (width <= 0 || height <= 0)
+        {
+            return null;
+        }
+
+        IntPtr screenDc = IntPtr.Zero;
+        IntPtr memDc = IntPtr.Zero;
+        IntPtr hBitmap = IntPtr.Zero;
+        IntPtr oldObj = IntPtr.Zero;
+
+        try
+        {
+            screenDc = ShellWin32.GetDC(IntPtr.Zero);
+            if (screenDc == IntPtr.Zero) return null;
+
+            memDc = ShellWin32.CreateCompatibleDC(screenDc);
+            if (memDc == IntPtr.Zero) return null;
+
+            hBitmap = ShellWin32.CreateCompatibleBitmap(screenDc, width, height);
+            if (hBitmap == IntPtr.Zero) return null;
+
+            oldObj = ShellWin32.SelectObject(memDc, hBitmap);
+            if (!ShellWin32.BitBlt(memDc, 0, 0, width, height, screenDc, 0, 0, ShellWin32.SRCCOPY))
+            {
+                return null;
+            }
+
+            BitmapSource raw = Imaging.CreateBitmapSourceFromHBitmap(
+                hBitmap,
+                IntPtr.Zero,
+                Int32Rect.Empty,
+                BitmapSizeOptions.FromEmptyOptions());
+
+            if (grayscale)
+            {
+                var gray = new FormatConvertedBitmap(raw, PixelFormats.Gray8, null, 0);
+                gray.Freeze();
+                return gray;
+            }
+
+            raw.Freeze();
+            return raw;
+        }
+        finally
+        {
+            if (oldObj != IntPtr.Zero && memDc != IntPtr.Zero)
+            {
+                ShellWin32.SelectObject(memDc, oldObj);
+            }
+            if (hBitmap != IntPtr.Zero)
+            {
+                ShellWin32.DeleteObject(hBitmap);
+            }
+            if (memDc != IntPtr.Zero)
+            {
+                ShellWin32.DeleteDC(memDc);
+            }
+            if (screenDc != IntPtr.Zero)
+            {
+                ShellWin32.ReleaseDC(IntPtr.Zero, screenDc);
+            }
+        }
+    }
+
+    private void StopDesktopEffectTimers()
+    {
+        if (_desktopCaptureTimer is not null)
+        {
+            _desktopCaptureTimer.Stop();
+            _desktopCaptureTimer = null;
+        }
+        if (_desktopDurationTimer is not null)
+        {
+            _desktopDurationTimer.Stop();
+            _desktopDurationTimer = null;
+        }
+    }
+
     public void PushFrame(string screenshotDataUrl)
     {
-        if (_finished || string.IsNullOrWhiteSpace(screenshotDataUrl)) return;
+        if (_finished || _isDesktopVisualTroll || string.IsNullOrWhiteSpace(screenshotDataUrl)) return;
 
         Dispatcher.BeginInvoke(() =>
         {
@@ -196,6 +411,7 @@ public partial class TrollOverlayWindow : Window
         _finished = true;
         _allowClose = true;
         _safetyTimer.Stop();
+        StopDesktopEffectTimers();
         Close();
         _onCompleted(_trollId);
     }
@@ -206,6 +422,7 @@ public partial class TrollOverlayWindow : Window
         _finished = true;
         _allowClose = true;
         _safetyTimer.Stop();
+        StopDesktopEffectTimers();
         Close();
     }
 
@@ -228,6 +445,7 @@ public partial class TrollOverlayWindow : Window
             _finished = true;
             _allowClose = true;
             _safetyTimer.Stop();
+            StopDesktopEffectTimers();
             _onEmergencyExit?.Invoke();
             Close();
         }
@@ -246,6 +464,8 @@ public partial class TrollOverlayWindow : Window
     {
         _safetyTimer.Stop();
         _toastTimer.Stop();
+        StopDesktopEffectTimers();
+        DesktopEffectImage.Source = null;
         try { TrollWebView.Dispose(); } catch { }
     }
 }

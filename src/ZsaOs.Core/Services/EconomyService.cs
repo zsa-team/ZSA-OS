@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using ZsaOs.Core.Content;
 using ZsaOs.Core.Models;
 
@@ -76,6 +77,13 @@ public sealed class EconomyService
             var stationDisplayName = string.IsNullOrWhiteSpace(_state.Settings.StationDisplayName)
                 ? StationIdentityHelper.FormatStationName(_state.Settings.RoomNumber, _state.Settings.ComputerNumberOrName)
                 : _state.Settings.StationDisplayName;
+            var clonedSub = CloneSubscription(_state.Subscription);
+            int effectiveMaxDevices = isUltra ? 10
+                : isMax ? 5
+                : (isPremium && string.Equals(clonedSub.PlanId, "annual", StringComparison.OrdinalIgnoreCase)) ? 3
+                : isPremium ? 2
+                : 1;
+            clonedSub.MaxDevices = Math.Max(effectiveMaxDevices, clonedSub.MaxDevices);
 
             return new ZsaStateSnapshot
             {
@@ -92,12 +100,15 @@ public sealed class EconomyService
                 ZSendProExpiresAt = _state.ZSendProExpiresAt,
                 IncludesAllStoreAppsPro = includesAllStoreAppsPro,
                 PremiumExpiresAt = _state.PremiumExpiresAt,
+                TrialUsed = _state.TrialUsed,
+                IsTrialActive = _state.IsTrialActive,
+                TrialExpiredPromptPending = _state.TrialExpiredPromptPending,
                 ActiveTheme = _state.ActiveTheme,
                 RoomNumber = _state.Settings.RoomNumber,
                 ComputerNumberOrName = _state.Settings.ComputerNumberOrName,
                 StationDisplayName = stationDisplayName,
                 LibrusAccountHash = _state.LibrusAccountHash,
-                Subscription = CloneSubscription(_state.Subscription),
+                Subscription = clonedSub,
                 BoundDevices = _state.BoundDevices.Select(d => new BoundDeviceEntry
                 {
                     DeviceId = d.DeviceId,
@@ -430,7 +441,7 @@ public sealed class EconomyService
             RecordPurchaseHistoryInternal($"Dodatek {label} (metoda: {via})");
             AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", 25);
             _state.Points += 25;
-            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.1.0!"));
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.1.1!"));
             EvaluateAchievementsInternal();
             SaveStateInternal();
             return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
@@ -488,6 +499,8 @@ public sealed class EconomyService
                     _state.Subscription = sub;
                     _state.IsPremium = true;
                     _state.PremiumExpiresAt = sub.ExpiresAt;
+                    _state.IsTrialActive = false;
+                    _state.TrialExpiredPromptPending = false;
                     summary = $"Grant Admina: pakiet {sub.PlanId.ToUpperInvariant()} do {exp:yyyy-MM-dd HH:mm}{reasonSuffix}";
                     break;
                 }
@@ -632,6 +645,9 @@ public sealed class EconomyService
             // Revert workstation to clean guest/free state (student profile was saved above)
             _state.IsPremium = false;
             _state.PremiumExpiresAt = null;
+            _state.TrialUsed = false;
+            _state.IsTrialActive = false;
+            _state.TrialExpiredPromptPending = false;
             _state.ZSendProExpiresAt = null;
             _state.Subscription = LicenseService.BuildSubscriptionState(
                 "free",
@@ -651,6 +667,116 @@ public sealed class EconomyService
 
             AddRemark("pochwala", "Sesja ucznia wygasła lub została wylogowana — powrót stanowiska do trybu Gościa (Free).", 0);
             _store.Save(_state);
+        }
+    }
+
+    public (bool Success, string Message) UpdateNickname(string newNickname)
+    {
+        lock (_sync)
+        {
+            var sanitized = SanitizeNickname(newNickname);
+            if (sanitized.Length < 2 || sanitized.Length > 24)
+            {
+                return (false, "Nick musi mieć od 2 do 24 znaków.");
+            }
+
+            var oldNick = _state.UserName?.Trim() ?? string.Empty;
+            _state.UserName = sanitized;
+
+            if (string.IsNullOrWhiteSpace(_state.LegitymacjaProfile.FullName) ||
+                string.Equals(_state.LegitymacjaProfile.FullName.Trim(), oldNick, StringComparison.OrdinalIgnoreCase))
+            {
+                _state.LegitymacjaProfile.FullName = sanitized;
+            }
+
+            AddRemark("pochwala", $"Zmieniono nick użytkownika na „{sanitized}”.", 0);
+            SaveStateInternal();
+            return (true, $"Zmieniono nick na „{sanitized}”.");
+        }
+    }
+
+    public void MarkTrialUsedFromCloud(bool used)
+    {
+        lock (_sync)
+        {
+            if (used && !_state.TrialUsed)
+            {
+                _state.TrialUsed = true;
+                SaveStateInternal();
+            }
+        }
+    }
+
+    public void ApplyCloudAccountSync(
+        string? nickname = null,
+        bool? trialUsed = null,
+        DateTimeOffset? trialExpiresAt = null)
+    {
+        lock (_sync)
+        {
+            RefreshExpirations();
+            bool changed = false;
+
+            if (!string.IsNullOrWhiteSpace(nickname))
+            {
+                var sanitized = SanitizeNickname(nickname);
+                if (sanitized.Length is >= 2 and <= 24 &&
+                    !string.Equals(_state.UserName, sanitized, StringComparison.Ordinal))
+                {
+                    var oldNick = _state.UserName?.Trim() ?? string.Empty;
+                    _state.UserName = sanitized;
+                    if (string.IsNullOrWhiteSpace(_state.LegitymacjaProfile.FullName) ||
+                        string.Equals(_state.LegitymacjaProfile.FullName.Trim(), oldNick, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _state.LegitymacjaProfile.FullName = sanitized;
+                    }
+                    changed = true;
+                }
+            }
+
+            if (trialUsed == true && !_state.TrialUsed)
+            {
+                _state.TrialUsed = true;
+                changed = true;
+            }
+
+            var now = DateTimeOffset.Now;
+            if (trialExpiresAt.HasValue && trialExpiresAt.Value > now && !_state.IsPremium && !IsMaxInternal() && !IsUltraInternal())
+            {
+                _state.TrialUsed = true;
+                _state.IsTrialActive = true;
+                _state.TrialExpiredPromptPending = false;
+                _state.IsPremium = true;
+                _state.PremiumExpiresAt = trialExpiresAt.Value;
+                _state.Subscription = LicenseService.BuildSubscriptionState(
+                    planId: "monthly",
+                    activatedVia: "trial",
+                    licenseKeyMasked: "TRIAL-10M",
+                    explicitExpiresAt: trialExpiresAt.Value,
+                    preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree,
+                    now: now);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                SaveStateInternal();
+            }
+        }
+    }
+
+    public bool ConsumeTrialExpiredPrompt()
+    {
+        lock (_sync)
+        {
+            if (!_state.TrialExpiredPromptPending)
+            {
+                return false;
+            }
+
+            _state.TrialExpiredPromptPending = false;
+            SaveStateInternal();
+            return true;
         }
     }
 
@@ -821,7 +947,7 @@ public sealed class EconomyService
             int points = isMajor ? 8 : 5;
             _state.Coins += coins;
             _state.Points += points;
-            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.1.0" : title.Trim();
+            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.1.1" : title.Trim();
             AddRemark("pochwala", $"{label} (+{coins} Coinów)", points);
             EvaluateAchievementsInternal();
             SaveStateInternal();
@@ -933,7 +1059,7 @@ public sealed class EconomyService
             _state.GuardianStats.UsbSharesCreated++;
 
             UnlockAchievementInternal("ambasador_usb");
-            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.1.0 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
+            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.1.1 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
             var news = NewsBank.CreateUsbShareNews(normalizedDrive);
             PushNews(news);
 
@@ -1142,20 +1268,47 @@ public sealed class EconomyService
 
             if (isTrial)
             {
+                if (!_state.Librus.IsConnected || string.IsNullOrWhiteSpace(_state.LibrusAccountHash))
+                {
+                    return new PurchaseResult(
+                        false,
+                        "Zaloguj się przez Librus, aby aktywować jednorazowy okres próbny 10 min.",
+                        _state.Coins);
+                }
+
+                if (_state.TrialUsed)
+                {
+                    return new PurchaseResult(
+                        false,
+                        "Jednorazowy okres próbny ZSA Premium (10 min) został już wykorzystany na tym koncie.",
+                        _state.Coins);
+                }
+
+                if (_state.IsPremium || IsMaxInternal() || IsUltraInternal())
+                {
+                    return new PurchaseResult(
+                        false,
+                        "Posiadasz już aktywny pakiet ZSA Premium / MAX / ULTRA.",
+                        _state.Coins);
+                }
+
                 var exp = DateTimeOffset.Now.AddMinutes(10);
                 _state.IsPremium = true;
                 _state.PremiumExpiresAt = exp;
+                _state.TrialUsed = true;
+                _state.IsTrialActive = true;
+                _state.TrialExpiredPromptPending = false;
                 _state.Subscription = LicenseService.BuildSubscriptionState(
                     planId: "monthly",
-                    activatedVia: "coins",
+                    activatedVia: "trial",
                     licenseKeyMasked: "TRIAL-10M",
                     explicitExpiresAt: exp,
                     preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree);
-                AddRemark("pochwala", "Aktywowano 10-minutowy Trial ZSA Premium VIP!", 10);
+                AddRemark("pochwala", "Aktywowano jednorazowy 10-minutowy Trial ZSA Premium!", 10);
                 _state.Points += 10;
                 EvaluateAchievementsInternal();
                 SaveStateInternal();
-                return new PurchaseResult(true, "Aktywowano 10-minutowy Trial ZSA Premium VIP!", _state.Coins);
+                return new PurchaseResult(true, "Aktywowano jednorazowy 10-minutowy okres próbny ZSA Premium!", _state.Coins);
             }
 
             if (_state.IsPremium && _state.PremiumExpiresAt is null)
@@ -1171,6 +1324,8 @@ public sealed class EconomyService
             _state.Coins -= PremiumPermanentPrice;
             _state.IsPremium = true;
             _state.PremiumExpiresAt = null;
+            _state.IsTrialActive = false;
+            _state.TrialExpiredPromptPending = false;
             _state.Subscription = LicenseService.BuildSubscriptionState(
                 planId: "monthly",
                 activatedVia: "coins",
@@ -1223,6 +1378,11 @@ public sealed class EconomyService
             _state.Subscription = newSub;
             _state.IsPremium = normPlan != "free";
             _state.PremiumExpiresAt = newSub.ExpiresAt;
+            if (_state.IsPremium)
+            {
+                _state.IsTrialActive = false;
+                _state.TrialExpiredPromptPending = false;
+            }
 
             if (_state.IsPremium)
             {
@@ -1241,7 +1401,7 @@ public sealed class EconomyService
                 };
                 RecordPurchaseHistoryInternal($"Subskrypcja {planLabel} (metoda: {newSub.ActivatedVia})");
                 AddRemark("pochwala", $"Aktywowano pakiet {planLabel} (metoda: {newSub.ActivatedVia})!", bonusPts);
-                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.1.0!"));
+                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.1.1!"));
             }
             else
             {
@@ -1337,7 +1497,7 @@ public sealed class EconomyService
             var id = string.IsNullOrWhiteSpace(deviceId) ? Environment.MachineName : deviceId.Trim();
             var name = string.IsNullOrWhiteSpace(deviceName) ? Environment.MachineName : deviceName.Trim();
             var now = DateTimeOffset.Now;
-            int maxDevices = Math.Max(1, _state.Subscription.MaxDevices);
+            int maxDevices = GetEffectiveMaxDevicesInternal(now);
 
             var existing = _state.BoundDevices.FirstOrDefault(d => string.Equals(d.DeviceId, id, StringComparison.OrdinalIgnoreCase));
             if (existing is not null)
@@ -1527,10 +1687,10 @@ public sealed class EconomyService
         {
             _state.SecurityBypassAttempts++;
             _state.Points -= 30;
-            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.0!", -30);
+            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.1!", -30);
             PushNews(NewsBank.CreateLiveEventNews(
                 "ALARM BEZPIECZEŃSTWA",
-                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.0 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
+                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.1 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
                 "cctv",
                 "ŁOMŻA • OCHRONA RDZENIA ZSA"));
             SaveStateInternal();
@@ -1777,12 +1937,14 @@ public sealed class EconomyService
         string studentDisplayName,
         List<ScheduleDayDto> schedule,
         List<TerminarzItem> terminarz,
-        bool isDemo = false)
+        bool isDemo = false,
+        string? librusIdentityKey = null)
     {
         lock (_sync)
         {
             var normalizedClass = className?.Trim() ?? string.Empty;
             var normalizedStudent = studentDisplayName?.Trim() ?? string.Empty;
+            var normalizedIdentity = librusIdentityKey?.Trim() ?? string.Empty;
 
             // Persist previous Librus account profile before switching accounts
             if (!string.IsNullOrWhiteSpace(_state.LibrusAccountHash))
@@ -1790,7 +1952,7 @@ public sealed class EconomyService
                 _store.SaveAccountProfile(_state.LibrusAccountHash, _state);
             }
 
-            var accountHash = ComputeLibrusAccountHash(normalizedClass, normalizedStudent);
+            var accountHash = ComputeLibrusAccountHash(normalizedClass, normalizedStudent, normalizedIdentity, _state.UserName);
             bool switchingAccount = !string.Equals(_state.LibrusAccountHash, accountHash, StringComparison.OrdinalIgnoreCase);
             _state.LibrusAccountHash = accountHash;
 
@@ -1802,12 +1964,23 @@ public sealed class EconomyService
                     _state.Subscription = CloneSubscription(savedProfile.Subscription);
                     _state.IsPremium = savedProfile.IsPremium;
                     _state.PremiumExpiresAt = savedProfile.PremiumExpiresAt;
+                    _state.TrialUsed = savedProfile.TrialUsed;
+                    _state.IsTrialActive = savedProfile.IsTrialActive;
+                    _state.TrialExpiredPromptPending = savedProfile.TrialExpiredPromptPending;
                     _state.ZSendProExpiresAt = savedProfile.ZSendProExpiresAt;
                     _state.BoundDevices = savedProfile.BoundDevices.ToList();
                     _state.TrollUsageTimestamps = savedProfile.TrollUsageTimestamps.ToList();
                     _state.BonusTrollOneCredits = savedProfile.BonusTrollOneCredits;
                     _state.BonusTrollAllCredits = savedProfile.BonusTrollAllCredits;
                     _state.Coins = savedProfile.Coins;
+                    if (IsDefaultOrEmptyNickname(_state.UserName) && !IsDefaultOrEmptyNickname(savedProfile.UserName))
+                    {
+                        var savedNick = SanitizeNickname(savedProfile.UserName);
+                        if (savedNick.Length is >= 2 and <= 24)
+                        {
+                            _state.UserName = savedNick;
+                        }
+                    }
                     foreach (var merch in savedProfile.OwnedMerch)
                     {
                         if (!_state.OwnedMerch.Contains(merch)) _state.OwnedMerch.Add(merch);
@@ -1845,10 +2018,29 @@ public sealed class EconomyService
             _state.Librus.SyncedAt = DateTimeOffset.Now;
             _state.Librus.WeeklySchedule = schedule?.ToList() ?? new List<ScheduleDayDto>();
 
-            _state.LegitymacjaProfile.ClassName = normalizedClass;
-            if (!string.IsNullOrWhiteSpace(normalizedStudent) && string.IsNullOrWhiteSpace(_state.LegitymacjaProfile.FullName))
+            // Preserve custom installer/user-chosen nickname; only populate from Librus if empty or default "Uczeń ZSA"
+            if (IsDefaultOrEmptyNickname(_state.UserName) &&
+                !string.IsNullOrWhiteSpace(normalizedStudent) &&
+                !IsRawNumericId(normalizedStudent))
             {
-                _state.LegitymacjaProfile.FullName = normalizedStudent;
+                var candidateNick = SanitizeNickname(normalizedStudent);
+                if (candidateNick.Length is >= 2 and <= 24)
+                {
+                    _state.UserName = candidateNick;
+                }
+            }
+
+            _state.LegitymacjaProfile.ClassName = normalizedClass;
+            if (string.IsNullOrWhiteSpace(_state.LegitymacjaProfile.FullName))
+            {
+                if (!IsDefaultOrEmptyNickname(_state.UserName))
+                {
+                    _state.LegitymacjaProfile.FullName = _state.UserName;
+                }
+                else if (!string.IsNullOrWhiteSpace(normalizedStudent) && !IsRawNumericId(normalizedStudent))
+                {
+                    _state.LegitymacjaProfile.FullName = normalizedStudent;
+                }
             }
 
             // Preserve user's manual Terminarz entries and previous IsDone status for synced items
@@ -1893,7 +2085,7 @@ public sealed class EconomyService
             AddRemark("pochwala", $"Połączono plan lekcji i Terminarz ({classLabel} • {modeLabel}).", 0);
             PushNews(NewsBank.CreateLiveEventNews(
                 "LIBRUS SYNERGIA",
-                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.1.0 ({syncedItems.Count} wpisów w Terminarzu)!",
+                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.1.1 ({syncedItems.Count} wpisów w Terminarzu)!",
                 sceneHint: "schedule_live",
                 locationTag: "ŁOMŻA • LIBRUS SYNERGIA"));
 
@@ -2254,21 +2446,17 @@ public sealed class EconomyService
     private void RefreshExpirations()
     {
         var now = DateTimeOffset.Now;
-        if (_state.IsPremium && _state.PremiumExpiresAt.HasValue && _state.PremiumExpiresAt <= now)
+        bool premiumExpired = (_state.IsPremium && _state.PremiumExpiresAt.HasValue && _state.PremiumExpiresAt <= now) ||
+                              (_state.Subscription.PlanId != "free" && _state.Subscription.ExpiresAt.HasValue && _state.Subscription.ExpiresAt <= now);
+
+        if (premiumExpired)
         {
-            _state.IsPremium = false;
-            _state.PremiumExpiresAt = null;
-            _state.Subscription = LicenseService.BuildSubscriptionState(
-                "free",
-                "none",
-                preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree);
-            if (_state.ActiveTheme == "gold")
+            if (_state.IsTrialActive)
             {
-                _state.ActiveTheme = "default";
+                _state.IsTrialActive = false;
+                _state.TrialExpiredPromptPending = true;
             }
-        }
-        else if (_state.Subscription.PlanId != "free" && _state.Subscription.ExpiresAt.HasValue && _state.Subscription.ExpiresAt <= now)
-        {
+
             _state.IsPremium = false;
             _state.PremiumExpiresAt = null;
             _state.Subscription = LicenseService.BuildSubscriptionState(
@@ -2355,16 +2543,41 @@ public sealed class EconomyService
         return (int)Math.Round(baseCoins * 1.25, MidpointRounding.AwayFromZero);
     }
 
+    private int GetEffectiveMaxDevicesInternal(DateTimeOffset now)
+    {
+        bool adminActive = IsAdminSessionActiveInternal(now);
+        bool isUltra = adminActive || IsUltraInternal();
+        bool isMax = adminActive || IsMaxInternal() || isUltra;
+        bool isPremium = adminActive || _state.IsPremium;
+        int effective = isUltra ? 10
+            : isMax ? 5
+            : (isPremium && string.Equals(_state.Subscription.PlanId, "annual", StringComparison.OrdinalIgnoreCase)) ? 3
+            : isPremium ? 2
+            : 1;
+        return Math.Max(effective, Math.Max(1, _state.Subscription.MaxDevices));
+    }
+
     private TrollQuotaStatus GetTrollQuotaStatusInternal(DateTimeOffset now)
     {
         var fiveHoursAgo = now.AddHours(-5);
         var weekAgo = now.AddDays(-7);
-        int used5h = _state.TrollUsageTimestamps.Count(ts => ts >= fiveHoursAgo);
-        int usedWeekly = _state.TrollUsageTimestamps.Count(ts => ts >= weekAgo);
+        var stamps5h = _state.TrollUsageTimestamps.Where(ts => ts >= fiveHoursAgo).ToList();
+        var stampsWeekly = _state.TrollUsageTimestamps.Where(ts => ts >= weekAgo).ToList();
+        int used5h = stamps5h.Count;
+        int usedWeekly = stampsWeekly.Count;
         int limit5h = Math.Max(0, _state.Subscription.TrollLimit5h);
         int limitWeekly = Math.Max(0, _state.Subscription.TrollLimitWeekly);
         int rem5h = Math.Max(0, limit5h - used5h);
         int remWeekly = Math.Max(0, limitWeekly - usedWeekly);
+
+        DateTimeOffset? fiveHourResetAt = stamps5h.Count > 0 ? stamps5h.Min().AddHours(5) : null;
+        DateTimeOffset? weeklyResetAt = stampsWeekly.Count > 0 ? stampsWeekly.Min().AddDays(7) : null;
+        int fiveHourResetInSeconds = fiveHourResetAt.HasValue && fiveHourResetAt.Value > now
+            ? (int)Math.Ceiling((fiveHourResetAt.Value - now).TotalSeconds)
+            : 0;
+        int weeklyResetInSeconds = weeklyResetAt.HasValue && weeklyResetAt.Value > now
+            ? (int)Math.Ceiling((weeklyResetAt.Value - now).TotalSeconds)
+            : 0;
 
         bool canOne = (rem5h > 0 && remWeekly > 0) || _state.BonusTrollOneCredits > 0;
         bool canAll = (_state.Subscription.CanTrollAllPcs && rem5h > 0 && remWeekly > 0) || _state.BonusTrollAllCredits > 0;
@@ -2381,7 +2594,11 @@ public sealed class EconomyService
             BonusTrollAllCredits = _state.BonusTrollAllCredits,
             CanSendOne = canOne,
             CanSendAll = canAll,
-            HasImmunity = _state.Subscription.HasTrollImmunity
+            HasImmunity = _state.Subscription.HasTrollImmunity,
+            FiveHourResetAt = fiveHourResetAt,
+            WeeklyResetAt = weeklyResetAt,
+            FiveHourResetInSeconds = fiveHourResetInSeconds,
+            WeeklyResetInSeconds = weeklyResetInSeconds
         };
     }
 
@@ -2407,11 +2624,57 @@ public sealed class EconomyService
         TotalSecondsWastedOnFree = s.TotalSecondsWastedOnFree
     };
 
-    private static string ComputeLibrusAccountHash(string normalizedClass, string normalizedStudent)
+    private static string ComputeLibrusAccountHash(
+        string normalizedClass,
+        string normalizedStudent,
+        string? librusIdentityKey = null,
+        string? fallbackUserName = null)
     {
-        var seed = $"{normalizedClass.Trim().ToLowerInvariant()}|{normalizedStudent.Trim().ToLowerInvariant()}|zsa-os-8.0-mans-salt";
+        string seed;
+        if (!string.IsNullOrWhiteSpace(librusIdentityKey))
+        {
+            seed = $"librus-id|{librusIdentityKey.Trim().ToLowerInvariant()}|zsa-os-8.0-mans-salt";
+        }
+        else if (IsRawNumericId(normalizedStudent) && string.IsNullOrWhiteSpace(normalizedClass) && !string.IsNullOrWhiteSpace(fallbackUserName))
+        {
+            seed = $"librus-num|{normalizedStudent.Trim()}|{fallbackUserName.Trim().ToLowerInvariant()}|zsa-os-8.0-mans-salt";
+        }
+        else
+        {
+            seed = $"{normalizedClass.Trim().ToLowerInvariant()}|{normalizedStudent.Trim().ToLowerInvariant()}|zsa-os-8.0-mans-salt";
+        }
+
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
         return Convert.ToHexString(bytes).ToLowerInvariant()[..32];
+    }
+
+    private static string SanitizeNickname(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var withoutHtml = Regex.Replace(raw, "<[^>]*>", string.Empty);
+        var sb = new StringBuilder(withoutHtml.Length);
+        foreach (var ch in withoutHtml)
+        {
+            if (char.IsControl(ch) || ch is '<' or '>') continue;
+            sb.Append(ch);
+        }
+
+        return Regex.Replace(sb.ToString().Trim(), @"\s{2,}", " ");
+    }
+
+    private static bool IsDefaultOrEmptyNickname(string? nick)
+    {
+        if (string.IsNullOrWhiteSpace(nick)) return true;
+        var trimmed = nick.Trim();
+        return string.Equals(trimmed, "Uczeń ZSA", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, "Uczen ZSA", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsRawNumericId(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var trimmed = value.Trim();
+        return trimmed.All(char.IsDigit);
     }
 
     private void SaveStateInternal()

@@ -1,4 +1,4 @@
-/* ZET — ZSA OS 9.1.0 (Indeks Edition, 100% Polski) */
+/* ZET — ZSA OS 9.1.1 (Indeks Edition, 100% Polski) */
 (function () {
   "use strict";
 
@@ -148,7 +148,7 @@
       } else if (!url) {
         anyUnavailable = true;
         button.disabled = true;
-        button.title = "Płatności Stripe (BLIK / Przelewy24 / Karta) wymagają aktywnego adresu bramki";
+        button.title = "Płatności Stripe (Karta / Przelewy24) wymagają aktywnego adresu bramki";
         button.textContent = isUltraBtn
           ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
           : cycle === "annual"
@@ -156,7 +156,7 @@
             : "Kup ZET PRO — Miesięcznie (Stripe)";
       } else {
         button.disabled = false;
-        button.title = "Płatność Stripe: BLIK · Przelewy24 · Karta";
+        button.title = "Płatność Stripe: Karta · Przelewy24";
         button.textContent = isUltraBtn
           ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
           : cycle === "annual"
@@ -168,7 +168,7 @@
     const statusEl = $("checkoutStatus");
     if (statusEl) {
       statusEl.hidden = sub.isUltra || !anyUnavailable;
-      statusEl.textContent = "Płatności online przez Stripe (BLIK / Przelewy24 / Karta) wymagają aktywnego adresu bramki. Poniżej możesz aktywować klucz licencyjny ECDSA.";
+      statusEl.textContent = "Płatności online przez Stripe (Karta / Przelewy24) wymagają aktywnego adresu bramki. Poniżej możesz aktywować klucz licencyjny ECDSA.";
     }
   }
 

@@ -407,25 +407,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Mascot Toggle -->
-                <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleMascotClick">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Path Grid.Column="0" Data="{StaticResource IconStar}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="Asystent Pan ZSA" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TxtQuickMascotSub" Text="Komunikaty maskotki na pulpicie" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" />
-                        </StackPanel>
-                        <Border x:Name="PillQuickMascot" Grid.Column="2" Width="36" Height="20" CornerRadius="0" Background="{DynamicResource IndeksTint}" VerticalAlignment="Center" Padding="2">
-                            <Ellipse x:Name="KnobQuickMascot" Width="16" Height="16" Fill="White" HorizontalAlignment="Right" />
-                        </Border>
-                    </Grid>
-                </Button>
-
                 <!-- Guardian Toggle -->
                 <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleGuardianClick">
                     <Grid>

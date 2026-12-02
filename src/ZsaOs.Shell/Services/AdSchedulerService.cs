@@ -185,10 +185,162 @@ public sealed class AdSchedulerService : IDisposable
             isLongExamAd: isLongExamAd,
             onEmergencyExit: _onEmergencyExit);
 
+        PositionNonOverlapping(popup);
+        popup.ResolveCollisionsCallback = ResolveAdCollisions;
         popup.Closed += (_, _) => _activeAds.Remove(popup);
         _activeAds.Add(popup);
         popup.Show();
         return popup;
+    }
+
+    private void PositionNonOverlapping(AdPopupWindow popup)
+    {
+        if (_activeAds.Count == 0) return;
+
+        double fullW = SystemParameters.PrimaryScreenWidth;
+        double fullH = SystemParameters.PrimaryScreenHeight;
+        double w = popup.Width;
+        double h = popup.Height;
+        double maxX = Math.Max(10.0, fullW - w - 10.0);
+        double maxY = Math.Max(10.0, fullH - h - 10.0);
+
+        var existingRects = _activeAds.Select(ad => ad.GetDipBounds()).ToList();
+        const double pad = 16.0;
+
+        double bestX = popup.Left;
+        double bestY = popup.Top;
+        double bestOverlapArea = double.MaxValue;
+
+        // Deterministic screen corners + 36 random candidates
+        var candidates = new List<(double X, double Y)>(40)
+        {
+            (10.0, 10.0),
+            (maxX, 10.0),
+            (10.0, maxY),
+            (maxX, maxY)
+        };
+        for (int i = 0; i < 36; i++)
+        {
+            double cx = 10.0 + Random.Shared.NextDouble() * Math.Max(1.0, maxX - 10.0);
+            double cy = 10.0 + Random.Shared.NextDouble() * Math.Max(1.0, maxY - 10.0);
+            candidates.Add((cx, cy));
+        }
+
+        foreach (var (cx, cy) in candidates)
+        {
+            double overlapArea = 0.0;
+            foreach (var r in existingRects)
+            {
+                double ox = Math.Min(cx + w + pad, r.Right) - Math.Max(cx - pad, r.Left);
+                double oy = Math.Min(cy + h + pad, r.Bottom) - Math.Max(cy - pad, r.Top);
+                if (ox > 0.0 && oy > 0.0)
+                {
+                    overlapArea += ox * oy;
+                }
+            }
+
+            if (overlapArea <= 0.0)
+            {
+                popup.Left = cx;
+                popup.Top = cy;
+                return;
+            }
+
+            if (overlapArea < bestOverlapArea)
+            {
+                bestOverlapArea = overlapArea;
+                bestX = cx;
+                bestY = cy;
+            }
+        }
+
+        popup.Left = bestX;
+        popup.Top = bestY;
+    }
+
+    private void ResolveAdCollisions(AdPopupWindow mover, double maxX, double maxY)
+    {
+        if (_activeAds.Count < 2) return;
+
+        const double pad = 8.0;
+
+        for (int i = 0; i < _activeAds.Count; i++)
+        {
+            var other = _activeAds[i];
+            if (ReferenceEquals(other, mover) || !other.IsVisible) continue;
+
+            double aLeft = mover.PixelX;
+            double aTop = mover.PixelY;
+            double aW = mover.PixelWidth;
+            double aH = mover.PixelHeight;
+
+            double bLeft = other.PixelX;
+            double bTop = other.PixelY;
+            double bW = other.PixelWidth;
+            double bH = other.PixelHeight;
+
+            double overlapX = Math.Min(aLeft + aW, bLeft + bW) - Math.Max(aLeft, bLeft) + pad;
+            double overlapY = Math.Min(aTop + aH, bTop + bH) - Math.Max(aTop, bTop) + pad;
+
+            if (overlapX <= 0.0 || overlapY <= 0.0) continue;
+
+            if (overlapX < overlapY)
+            {
+                double dir = (aLeft + aW * 0.5) < (bLeft + bW * 0.5) ? -1.0 : 1.0;
+                if (other.IsHoverPaused)
+                {
+                    mover.SetPixelPositionClamped(aLeft + overlapX * dir, aTop, maxX, maxY);
+                    mover.VelocityX = Math.Max(60.0, Math.Abs(mover.VelocityX)) * dir;
+                }
+                else
+                {
+                    double push = overlapX * 0.52;
+                    mover.SetPixelPositionClamped(aLeft + push * dir, aTop, maxX, maxY);
+                    other.SetPixelPositionClamped(bLeft - push * dir, bTop, maxX, maxY);
+
+                    if ((mover.VelocityX - other.VelocityX) * dir < 0.0)
+                    {
+                        (mover.VelocityX, other.VelocityX) = (other.VelocityX, mover.VelocityX);
+                    }
+                    if (mover.VelocityX * dir < 0.0)
+                    {
+                        mover.VelocityX = Math.Abs(mover.VelocityX) * dir;
+                    }
+                    if (other.VelocityX * (-dir) < 0.0)
+                    {
+                        other.VelocityX = Math.Abs(other.VelocityX) * (-dir);
+                    }
+                }
+            }
+            else
+            {
+                double dir = (aTop + aH * 0.5) < (bTop + bH * 0.5) ? -1.0 : 1.0;
+                if (other.IsHoverPaused)
+                {
+                    mover.SetPixelPositionClamped(aLeft, aTop + overlapY * dir, maxX, maxY);
+                    mover.VelocityY = Math.Max(60.0, Math.Abs(mover.VelocityY)) * dir;
+                }
+                else
+                {
+                    double push = overlapY * 0.52;
+                    mover.SetPixelPositionClamped(aLeft, aTop + push * dir, maxX, maxY);
+                    other.SetPixelPositionClamped(bLeft, bTop - push * dir, maxX, maxY);
+
+                    if ((mover.VelocityY - other.VelocityY) * dir < 0.0)
+                    {
+                        (mover.VelocityY, other.VelocityY) = (other.VelocityY, mover.VelocityY);
+                    }
+                    if (mover.VelocityY * dir < 0.0)
+                    {
+                        mover.VelocityY = Math.Abs(mover.VelocityY) * dir;
+                    }
+                    if (other.VelocityY * (-dir) < 0.0)
+                    {
+                        other.VelocityY = Math.Abs(other.VelocityY) * (-dir);
+                    }
+                }
+            }
+        }
     }
 
     public void CloseAllAds(bool force = true)

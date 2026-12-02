@@ -16,8 +16,12 @@ public partial class AdPopupWindow : Window
     private const double NormalSpeedPxPerSec = 148.0;
     private const double ChaosSpeedPxPerSec = 255.0;
     private const double MaxDeltaSeconds = 0.05;
+    private const double MinFrameIntervalSeconds = 0.032; // ~30 FPS throttle
     private const double GlitchBurstDurationSeconds = 0.380;
     private const int HoverPauseMarginPx = 18;
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_ASYNCWINDOWPOS = 0x4000;
 
     private readonly AdCopy _adCopy;
     private readonly int _skipSeconds;
@@ -43,14 +47,42 @@ public partial class AdPopupWindow : Window
     private int _lastAppliedPxX = int.MinValue;
     private int _lastAppliedPxY = int.MinValue;
     private double _lastFrameSeconds;
+    private double _lastAppliedFrameSec = -1.0;
     private double _glitchUntilSeconds = -1.0;
     private double _nextGlitchJitterSeconds;
     private int _glitchOffsetX;
     private int _glitchOffsetY;
 
     private bool _renderingHooked;
+    private bool _isHoverPaused;
     private bool _allowClose;
     private bool _alreadyReportedSkip;
+
+    internal double PixelX => _pxX;
+    internal double PixelY => _pxY;
+    internal double PixelWidth => Math.Max(1.0, (ActualWidth > 10 ? ActualWidth : Width) * _dpiScaleX);
+    internal double PixelHeight => Math.Max(1.0, (ActualHeight > 10 ? ActualHeight : Height) * _dpiScaleY);
+    internal double VelocityX { get => _vxPxPerSec; set => _vxPxPerSec = value; }
+    internal double VelocityY { get => _vyPxPerSec; set => _vyPxPerSec = value; }
+    internal bool IsHoverPaused => _isHoverPaused;
+    internal Action<AdPopupWindow, double, double>? ResolveCollisionsCallback { get; set; }
+
+    internal Rect GetDipBounds()
+    {
+        double w = ActualWidth > 10 ? ActualWidth : Width;
+        double h = ActualHeight > 10 ? ActualHeight : Height;
+        if (_hwnd != IntPtr.Zero && _dpiScaleX > 0.1 && _dpiScaleY > 0.1)
+        {
+            return new Rect(_pxX / _dpiScaleX, _pxY / _dpiScaleY, w, h);
+        }
+        return new Rect(Left, Top, w, h);
+    }
+
+    internal void SetPixelPositionClamped(double x, double y, double maxX, double maxY)
+    {
+        _pxX = Math.Clamp(x, 0.0, Math.Max(0.0, maxX));
+        _pxY = Math.Clamp(y, 0.0, Math.Max(0.0, maxY));
+    }
 
     public AdPopupWindow(
         AdCopy adCopy,
@@ -142,8 +174,22 @@ public partial class AdPopupWindow : Window
         _lastAppliedPxX = (int)Math.Round(_pxX);
         _lastAppliedPxY = (int)Math.Round(_pxY);
 
+        // Set HWND_TOPMOST ONCE here so multiple ads never fight for Z-order on every frame
+        if (_hwnd != IntPtr.Zero)
+        {
+            ShellWin32.SetWindowPos(
+                _hwnd,
+                HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                ShellWin32.SWP_NOMOVE | ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOACTIVATE);
+        }
+
         _stopwatch.Restart();
         _lastFrameSeconds = 0;
+        _lastAppliedFrameSec = -1.0;
 
         if (!_renderingHooked)
         {
@@ -223,8 +269,16 @@ public partial class AdPopupWindow : Window
         if (!_renderingHooked || _hwnd == IntPtr.Zero || !IsVisible) return;
 
         double nowSec = _stopwatch.Elapsed.TotalSeconds;
-        double dt = Math.Min(MaxDeltaSeconds, Math.Max(0.0, nowSec - _lastFrameSeconds));
+        if (_lastAppliedFrameSec >= 0.0 && (nowSec - _lastAppliedFrameSec) < MinFrameIntervalSeconds)
+        {
+            return;
+        }
+
+        double dt = _lastFrameSeconds > 0.0
+            ? Math.Min(MaxDeltaSeconds, Math.Max(0.0, nowSec - _lastFrameSeconds))
+            : MinFrameIntervalSeconds;
         _lastFrameSeconds = nowSec;
+        _lastAppliedFrameSec = nowSec;
         if (dt <= 0.0) return;
 
         int screenW = ShellWin32.GetSystemMetrics(ShellWin32.SM_CXSCREEN);
@@ -244,6 +298,7 @@ public partial class AdPopupWindow : Window
 
         if (nowSec < _glitchUntilSeconds)
         {
+            _isHoverPaused = false;
             if (nowSec >= _nextGlitchJitterSeconds)
             {
                 _nextGlitchJitterSeconds = nowSec + 0.045;
@@ -259,8 +314,10 @@ public partial class AdPopupWindow : Window
             // Reliable Win32 hover pause (works over WebView2 HWND airspace with +18px margin!)
             if (IsCursorNearWindow())
             {
+                _isHoverPaused = true;
                 return;
             }
+            _isHoverPaused = false;
 
             double nextX = _pxX + _vxPxPerSec * dt;
             double nextY = _pxY + _vyPxPerSec * dt;
@@ -290,6 +347,8 @@ public partial class AdPopupWindow : Window
             _pxX = nextX;
             _pxY = nextY;
 
+            ResolveCollisionsCallback?.Invoke(this, maxX, maxY);
+
             targetPxX = (int)Math.Round(_pxX);
             targetPxY = (int)Math.Round(_pxY);
         }
@@ -300,12 +359,12 @@ public partial class AdPopupWindow : Window
             _lastAppliedPxY = targetPxY;
             ShellWin32.SetWindowPos(
                 _hwnd,
-                new IntPtr(-1), // HWND_TOPMOST: stay cleanly over the taskbar while roaming
+                IntPtr.Zero,
                 targetPxX,
                 targetPxY,
                 0,
                 0,
-                ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOACTIVATE);
+                ShellWin32.SWP_NOZORDER | ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
         }
     }
 
