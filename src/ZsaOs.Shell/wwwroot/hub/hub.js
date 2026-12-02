@@ -1,10 +1,10 @@
 /**
- * ZSA OS 9.0.1 — Application Hub Controller (hub.js)
+ * ZSA OS 9.1.0 — Application Hub Controller (hub.js)
  * Implements 4-tier subscription store (Free / ZSA Premium / ZSA MAX / ZSA ULTRA All-in-One),
- * ZSA Store (GitHub App Store + ZET PRO), ZSA Pay modal (Stripe / License Key / Demo BLIK & Coins),
+ * ZSA Store 2.0 (ZET, ZTV, ZAS + Reviews), ZSA Pay modal (Stripe BLIK/Przelewy24/Karta / License Key ECDSA / ZSA Coins),
  * Centrum Trollingu ZSA (12 modes + 20-meme picker + 5h/weekly quotas), ZSA Eksplorator Plików,
  * ZSA Menedżer Zadań (read-only 2s polling), Moje Urządzenia, Kwarantanna ZSA,
- * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v9.0.1,
+ * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v9.1.0,
  * and pure SVG icons (ZERO emojis).
  */
 (function () {
@@ -212,7 +212,7 @@
     { id: 'high_rank', icon: 'code', title: 'Technik Programista', description: 'Osiągnij 400 punktów w Dzienniku ZSA.' },
     { id: 'director', icon: 'award', title: 'Dyrektor Generalny ZSA', description: 'Osiągnij najwyższą rangę 1500 punktów!' },
     { id: 'gold_theme', icon: 'crown', title: 'Złoty Standard', description: 'Przełącz wygląd ZSA OS na motyw Gold VIP.' },
-    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.0.1 na pendrive ze znajomym!' },
+    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.1.0 na pendrive ze znajomym!' },
     { id: 'wheel_winner', icon: 'wheel', title: 'Szczęściarz z Przerwy', description: 'Zakręciłeś Kołem Fortuny ZSA!' }
   ];
 
@@ -228,7 +228,7 @@
       id: 'architekt_zsa',
       code: 'ZAKOŃCZENIE #2',
       title: 'Architekt Nowego ZSA',
-      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.0.1.',
+      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.1.0.',
       icon: 'crown'
     },
     {
@@ -266,23 +266,39 @@
     isUltra: false,
     isMax: false,
     isMaxOrUltra: false,
+    isAdminSessionActive: false,
+    canAccessThemeSettings: false,
+    canAccessSecuritySettings: false,
+    shouldSuppressAutoExams: false,
     hasZSendAnywherePro: false,
     includesAllStoreAppsPro: false,
     storeCatalog: {
-      zsendanywhere: {
-        appId: 'zsendanywhere',
+      zet: {
+        appId: 'zet',
         name: 'ZET',
-        version: '9.0.1',
+        version: '9.1.0',
         installed: false,
         installing: false
       },
       ztv: {
         appId: 'ztv',
         name: 'ZTV',
-        version: '9.0.1',
+        version: '9.1.0',
+        installed: false,
+        installing: false
+      },
+      zas: {
+        appId: 'zas',
+        name: 'ZAS',
+        version: '9.1.0',
         installed: false,
         installing: false
       }
+    },
+    storeReviews: {
+      zet: { averageRating: 4.8, count: 0, reviews: [], loaded: false },
+      ztv: { averageRating: 4.9, count: 0, reviews: [], loaded: false },
+      zas: { averageRating: 4.9, count: 0, reviews: [], loaded: false }
     },
     premiumExpiresAt: null,
     activeTheme: 'default',
@@ -408,8 +424,8 @@
         { id: 'pluszak_pingwin_zsa', name: 'Pluszak Pingwin ZSA', description: 'Oficjalna maskotka pracowni sieciowej. Przytul, gdy MySQL rzuci błędem składni #1064.', priceCoins: 160, iconType: 'plush', isConsumable: false },
         { id: 'zloty_dlugopis_zsa', name: 'Złoty Długopis ZSA', description: 'Idealny do podpisywania kartkówek oraz 7-stronicowych Kontraktów Lojalnościowych ZSA.', priceCoins: 130, iconType: 'pen', isConsumable: false },
         { id: 'tarcza_anty_kontraktowa', name: 'Tarcza Anty-Kontraktowa', description: 'JEDNORAZOWA! Pochłania jedno wykroczenie ZSA Guardian bez utraty punktów i bez ostrzeżenia.', priceCoins: 150, iconType: 'shield', isConsumable: true },
-        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.0.1.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
-        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.0.1 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
+        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.1.0.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
+        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.1.0 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
         { id: 'plecak_zsa_pro', name: 'Plecak ZSA Pro 17"', description: 'Mieści laptopa, zasilacz, 3 kable RJ-45, kanapkę ze sklepiku oraz godność po niezdanym próbnym.', priceCoins: 310, iconType: 'backpack', isConsumable: false },
         { id: 'podkladka_inf03', name: 'Podkładka pod mysz INF.03 XXL', description: 'Z nadrukowaną ściągą z JOIN-ów SQL, flexboxa i kodów błędów HTTP. 100% legalna w domu.', priceCoins: 115, iconType: 'mousepad', isConsumable: false },
         { id: 'zwolnienie_egzamin', name: 'Zwolnienie z 1 Egzaminu Startowego', description: 'JEDNORAZOWE! Pozwala pominąć 1 poranny egzamin startowy INF.03 bez utraty punktów.', priceCoins: 180, iconType: 'ticket', isConsumable: true },
@@ -666,8 +682,54 @@
     el.gstatGames = document.getElementById('gstat-games');
     el.gstatInstallers = document.getElementById('gstat-installers');
     el.gstatUsb = document.getElementById('gstat-usb');
-    el.wallpaperModeCards = document.querySelectorAll('.wallpaper-mode-card');
     el.themeOptions = document.querySelectorAll('.theme-card-option');
+
+    // Settings Gating & Report Form (v9.1.0)
+    el.settingsQuarantineCard = document.getElementById('settings-quarantine-card');
+    el.settingsQuarantineLock = document.getElementById('settings-quarantine-lock');
+    el.settingsThemeCard = document.getElementById('settings-theme-card');
+    el.settingsThemeLock = document.getElementById('settings-theme-lock');
+    el.settingsSecurityCard = document.getElementById('settings-security-card');
+    el.settingsSecurityLock = document.getElementById('settings-security-lock');
+    el.reportServiceForm = document.getElementById('report-blocked-service-form');
+    el.reportServiceName = document.getElementById('report-service-name');
+    el.reportServiceCategory = document.getElementById('report-service-category');
+    el.reportServiceReason = document.getElementById('report-service-reason');
+    el.reportServiceStatus = document.getElementById('report-service-status');
+    el.btnReportServiceSubmit = document.getElementById('btn-report-service-submit');
+    el.btnSettingsUltraMarket = document.getElementById('btn-settings-ultra-market');
+
+    // Store 2.0 elements
+    el.storeCatalogView = document.getElementById('store-catalog-view');
+    el.storeDetailView = document.getElementById('store-detail-view');
+    el.storeSearchInput = document.getElementById('store-search-input');
+    el.storeCategoryBar = document.getElementById('store-category-bar');
+    el.storeFlagshipGrid = document.getElementById('store-flagship-card');
+    el.storeEmptyState = document.getElementById('store-empty-state');
+    el.btnStoreDetailBack = document.getElementById('btn-store-detail-back');
+    el.storeDetailSource = document.getElementById('store-detail-source');
+    el.storeDetailLogo = document.getElementById('store-detail-logo');
+    el.storeDetailName = document.getElementById('store-detail-name');
+    el.storeDetailVersion = document.getElementById('store-detail-version');
+    el.storeDetailCategory = document.getElementById('store-detail-category');
+    el.storeDetailInstalledPill = document.getElementById('store-detail-installed-pill');
+    el.storeDetailTagline = document.getElementById('store-detail-tagline');
+    el.storeDetailRatingSummary = document.getElementById('store-detail-rating-summary');
+    el.storeDetailSize = document.getElementById('store-detail-size');
+    el.storeDetailActions = document.getElementById('store-detail-actions');
+    el.storeDetailDescription = document.getElementById('store-detail-description');
+    el.storeDetailHighlights = document.getElementById('store-detail-highlights');
+    el.storeDetailGallery = document.getElementById('store-detail-gallery');
+    el.storeReviewsCountLabel = document.getElementById('store-reviews-count-label');
+    el.storeReviewLoginPrompt = document.getElementById('store-review-login-prompt');
+    el.btnStoreReviewGoProfil = document.getElementById('btn-store-review-go-profil');
+    el.storeReviewForm = document.getElementById('store-review-form');
+    el.storeReviewStars = document.getElementById('store-review-stars');
+    el.storeReviewStarLabel = document.getElementById('store-review-star-label');
+    el.storeReviewText = document.getElementById('store-review-text');
+    el.storeReviewAuthorNote = document.getElementById('store-review-author-note');
+    el.btnStoreReviewSubmit = document.getElementById('btn-store-review-submit');
+    el.storeReviewsList = document.getElementById('store-reviews-list');
 
     el.toggleCoinflipReboot = document.getElementById('toggle-coinflip-reboot');
     el.inputCoinflipInterval = document.getElementById('input-coinflip-interval');
@@ -697,38 +759,7 @@
     el.toggleSound = document.getElementById('toggle-sound');
     el.toggleAutostart = document.getElementById('toggle-autostart');
 
-    el.chipsAiContainer = document.getElementById('chips-ai-container');
-    el.inputAddAi = document.getElementById('input-add-ai');
-    el.btnAddAi = document.getElementById('btn-add-ai');
-    el.chipsGamesContainer = document.getElementById('chips-games-container');
-    el.inputAddGame = document.getElementById('input-add-game');
-    el.btnAddGame = document.getElementById('btn-add-game');
-    el.chipsGameSitesContainer = document.getElementById('chips-gamesites-container');
-    el.inputAddGameSite = document.getElementById('input-add-gamesite');
-    el.btnAddGameSite = document.getElementById('btn-add-gamesite');
-    el.chipsTorrentsContainer = document.getElementById('chips-torrents-container');
-    el.inputAddTorrent = document.getElementById('input-add-torrent');
-    el.btnAddTorrent = document.getElementById('btn-add-torrent');
-
-    el.demoCoinflip = document.getElementById('demo-coinflip');
-    el.demoOpenBrowser = document.getElementById('demo-open-browser');
-    el.demoPeriodicExam = document.getElementById('demo-periodic-exam');
-    el.demoUpdatePrank = document.getElementById('demo-update-prank');
-    el.demoHackerAd = document.getElementById('demo-hacker-ad');
-    el.demoSecretEvent = document.getElementById('demo-secret-event');
-    el.demoSpawnAd = document.getElementById('demo-spawn-ad');
-    el.demoFakeAi = document.getElementById('demo-fake-ai');
-    el.demoFakeGame = document.getElementById('demo-fake-game');
-    el.demoFakeGameSite = document.getElementById('demo-fake-gamesite');
-    el.demoFakeRoom603 = document.getElementById('demo-fake-room603');
-    el.demoFakeInstaller = document.getElementById('demo-fake-installer');
-    el.demoFakeUsb = document.getElementById('demo-fake-usb');
-    el.demoContract = document.getElementById('demo-contract');
-    el.demoBsod = document.getElementById('demo-bsod');
-    el.demoRefreshNews = document.getElementById('demo-refresh-news');
-    el.demoResetStrikes = document.getElementById('demo-reset-strikes');
-
-    // Profil (Konto ZSA OS 9.0.1)
+    // Profil (Konto ZSA OS 9.1.0)
     el.profilGuestView = document.getElementById('profil-guest-view');
     el.profilConnectedView = document.getElementById('profil-connected-view');
     el.btnProfilConnectLibrus = document.getElementById('btn-profil-connect-librus');
@@ -804,6 +835,18 @@
     if (typeof snapshot.isMax === 'boolean') state.isMax = snapshot.isMax;
     if (typeof snapshot.isUltra === 'boolean') state.isUltra = snapshot.isUltra;
     if (typeof snapshot.isMaxOrUltra === 'boolean') state.isMaxOrUltra = snapshot.isMaxOrUltra;
+    if (typeof snapshot.isAdminSessionActive === 'boolean') state.isAdminSessionActive = snapshot.isAdminSessionActive;
+    if (typeof snapshot.canAccessThemeSettings === 'boolean') {
+      state.canAccessThemeSettings = snapshot.canAccessThemeSettings;
+    } else {
+      state.canAccessThemeSettings = Boolean(state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+    }
+    if (typeof snapshot.canAccessSecuritySettings === 'boolean') {
+      state.canAccessSecuritySettings = snapshot.canAccessSecuritySettings;
+    } else {
+      state.canAccessSecuritySettings = Boolean(state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+    }
+    if (typeof snapshot.shouldSuppressAutoExams === 'boolean') state.shouldSuppressAutoExams = snapshot.shouldSuppressAutoExams;
     if (typeof snapshot.hasZSendAnywherePro === 'boolean') state.hasZSendAnywherePro = snapshot.hasZSendAnywherePro;
     if (typeof snapshot.includesAllStoreAppsPro === 'boolean') state.includesAllStoreAppsPro = snapshot.includesAllStoreAppsPro;
     if (snapshot.premiumExpiresAt !== undefined) state.premiumExpiresAt = snapshot.premiumExpiresAt;
@@ -1017,7 +1060,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // TAB 0: PROFIL (KONTO ZSA OS 9.0.1 — AVATAR, 2FA, SUBSCRIPTION, CLOUD)
+  // TAB 0: PROFIL (KONTO ZSA OS 9.1.0 — AVATAR, 2FA, SUBSKRYPCJA, ZSA SYNCHRONIZACJA)
   // ------------------------------------------------------------------------
   function makeSvgDataUrl(svg) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1025,34 +1068,34 @@
 
   const PRESET_AVATARS = [
     {
-      id: 'zsa_shield',
-      label: 'Tarcza ZSA Orange',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#131926"/><path d="M80 26 L124 44 V84 C124 112 80 134 80 134 C80 134 36 112 36 84 V44 Z" fill="#F97316" stroke="#FDBA74" stroke-width="5"/><text x="80" y="92" font-family="Segoe UI,sans-serif" font-size="30" font-weight="800" fill="#FFF" text-anchor="middle">ZSA</text></svg>')
+      id: 'indeks_kobalt',
+      label: 'Indeks Kobalt',
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#F5F2E8"/><rect x="8" y="8" width="144" height="144" fill="none" stroke="#2648C7" stroke-width="4"/><path d="M24 24 L136 24 L136 52 L92 96 L64 96 L98 62 L24 62 Z" fill="#2648C7"/><path d="M136 136 L24 136 L24 108 L68 64 L96 64 L62 98 L136 98 Z" fill="#222421"/></svg>')
     },
     {
-      id: 'mans_crown',
-      label: 'Korona MANS Gold',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#1A1610"/><path d="M32 110 L42 54 L66 78 L80 42 L94 78 L118 54 L128 110 Z" fill="#EAB308" stroke="#FDE047" stroke-width="4" stroke-linejoin="round"/><rect x="34" y="114" width="92" height="12" rx="6" fill="#CA8A04"/></svg>')
+      id: 'indeks_architekt',
+      label: 'Siatka Architekta',
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#222421"/><path d="M0 40 H160 M0 80 H160 M0 120 H160 M40 0 V160 M80 0 V160 M120 0 V160" stroke="#3A3D37" stroke-width="1.5"/><rect x="40" y="40" width="80" height="80" fill="none" stroke="#F5F2E8" stroke-width="4"/><rect x="56" y="56" width="48" height="48" fill="#2648C7"/><rect x="72" y="72" width="16" height="16" fill="#F5F2E8"/></svg>')
     },
     {
-      id: 'inf03_term',
+      id: 'indeks_mans_gold',
+      label: ' Pieczęć MANS Złoto',
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#1A1814"/><rect x="10" y="10" width="140" height="140" fill="none" stroke="#D4AF37" stroke-width="3"/><polygon points="28,112 40,48 68,78 80,38 92,78 120,48 132,112" fill="#D4AF37"/><rect x="28" y="118" width="104" height="12" fill="#F5F2E8"/></svg>')
+    },
+    {
+      id: 'indeks_terminal',
       label: 'Terminal INF.03',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#06120B"/><polyline points="42 56 68 80 42 104" fill="none" stroke="#22C55E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><line x1="78" y1="104" x2="118" y2="104" stroke="#4ADE80" stroke-width="10" stroke-linecap="round"/></svg>')
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#061009"/><rect x="8" y="8" width="144" height="144" fill="none" stroke="#22C55E" stroke-width="3"/><polyline points="34 52 68 80 34 108" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/><rect x="80" y="98" width="46" height="11" fill="#4ADE80"/><rect x="34" y="24" width="92" height="5" fill="#14532D"/></svg>')
     },
     {
-      id: 'cyber_visor',
-      label: 'Cyber Programista',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#0F172A"/><circle cx="80" cy="64" r="28" fill="#38BDF8"/><rect x="52" y="54" width="56" height="18" rx="9" fill="#090C13"/><circle cx="68" cy="63" r="4" fill="#F97316"/><circle cx="92" cy="63" r="4" fill="#F97316"/><path d="M38 136 C44 108 60 98 80 98 C100 98 116 108 122 136" fill="#1E293B" stroke="#38BDF8" stroke-width="4"/></svg>')
+      id: 'indeks_monogram',
+      label: 'Monogram Edytorski',
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#2648C7"/><rect x="14" y="14" width="132" height="132" fill="none" stroke="#F5F2E8" stroke-width="3"/><rect x="28" y="28" width="44" height="44" fill="#F5F2E8"/><rect x="88" y="28" width="44" height="44" fill="none" stroke="#F5F2E8" stroke-width="4"/><rect x="28" y="88" width="104" height="44" fill="#222421"/><text x="80" y="118" font-family="Segoe UI,sans-serif" font-size="24" font-weight="800" fill="#F5F2E8" text-anchor="middle" letter-spacing="3">ZSA</text></svg>')
     },
     {
-      id: 'night_owl',
-      label: 'Sowa Kodera',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#1E1B4B"/><ellipse cx="80" cy="88" rx="44" ry="48" fill="#4338CA"/><circle cx="64" cy="76" r="14" fill="#F8FAFC"/><circle cx="96" cy="76" r="14" fill="#F8FAFC"/><circle cx="64" cy="76" r="6" fill="#090C13"/><circle cx="96" cy="76" r="6" fill="#090C13"/><polygon points="74,90 86,90 80,102" fill="#F97316"/></svg>')
-    },
-    {
-      id: 'neon_core',
-      label: 'Rdzeń ULTRA',
-      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#18121E"/><circle cx="80" cy="80" r="46" fill="none" stroke="#EC4899" stroke-width="6"/><circle cx="80" cy="80" r="28" fill="#F97316"/><circle cx="80" cy="80" r="12" fill="#FFF"/></svg>')
+      id: 'indeks_karmazyn',
+      label: 'Stempel Karmazyn',
+      url: makeSvgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#F5F2E8"/><rect x="12" y="12" width="136" height="136" fill="none" stroke="#222421" stroke-width="3"/><polygon points="24,136 136,24 136,64 64,136" fill="#B91C1C"/><rect x="24" y="24" width="48" height="48" fill="#222421"/><rect x="100" y="100" width="36" height="36" fill="#2648C7"/></svg>')
     }
   ];
 
@@ -1192,10 +1235,10 @@
     }
     if (el.profilPlanBenefits) {
       const perks = isUltra
-        ? ['0ms VIP Turbo & ZERO reklam', 'Pełny immunitet na trollingi + ALL PCs', 'Dostęp do zwykłego Windowsa + zwolnienie z blokady Torrentów', `Limit aż ${maxDevices} urządzeń w chmurze`]
+        ? ['0ms VIP Turbo & ZERO reklam', 'Pełny immunitet na trollingi + ALL PCs', 'Dostęp do zwykłego Windowsa + zwolnienie z blokady Torrentów', `Limit aż ${maxDevices} urządzeń w ZSA Synchronizacji`]
         : (isPrem
-          ? ['0ms VIP Turbo & ZERO reklam', 'Moneta restartu CoinFlip WYŁĄCZONA', 'Uczciwe egzaminy INF.03 / INF.04 + wszystkie 5 gier', `Limit ${maxDevices} urządzeń w chmurze`]
-          : ['Darmowy dostęp do ZSA Hub, Fiszkownika i Librusa', 'Cloud Sync profilu i historii zakupów', 'Przejdź na PREMIUM lub ULTRA w ZSA Market, aby usunąć reklamy i SpeedThrottle']);
+          ? ['0ms VIP Turbo & ZERO reklam', 'Moneta restartu CoinFlip WYŁĄCZONA', 'Uczciwe egzaminy INF.03 / INF.04 + wszystkie 5 gier', `Limit ${maxDevices} urządzeń w ZSA Synchronizacji`]
+          : ['Darmowy dostęp do ZSA Hub, Fiszkownika i Librusa', 'ZSA Synchronizacja profilu i historii zakupów', 'Przejdź na PREMIUM lub ULTRA w ZSA Market, aby usunąć reklamy i SpeedThrottle']);
       el.profilPlanBenefits.innerHTML = perks.map(p => `<li>${icon('check', 14)}<span>${escapeHtml(p)}</span></li>`).join('');
     }
 
@@ -1254,11 +1297,11 @@
     // Cloud Bound Devices
     const devices = Array.isArray(state.boundDevices) ? state.boundDevices : [];
     if (el.profilDevicesHeading) {
-      el.profilDevicesHeading.innerHTML = `${icon('monitor', 16)} Moje urządzenia (Cloud) — ${devices.length} / ${maxDevices}`;
+      el.profilDevicesHeading.innerHTML = `${icon('monitor', 16)} Moje urządzenia (ZSA Synchronizacja) — ${devices.length} / ${maxDevices}`;
     }
     if (el.profilDevicesList) {
       if (devices.length === 0) {
-        el.profilDevicesList.innerHTML = '<div class="profil-mini-label">Brak powiązanych stanowisk w chmurze. Kliknij „Synchronizuj teraz”.</div>';
+        el.profilDevicesList.innerHTML = '<div class="profil-mini-label">Brak powiązanych stanowisk w ZSA Synchronizacji. Kliknij „Synchronizuj teraz”.</div>';
       } else {
         el.profilDevicesList.innerHTML = devices.map(dev => {
           const devId = dev.deviceId || dev.id || '';
@@ -1492,74 +1535,407 @@
     el.storeStatusBanner.style.display = 'block';
   }
 
-  function renderStoreCard(app, refs) {
-    const isInstalled = Boolean(app && app.installed);
-    const isInstalling = Boolean(app && app.installing);
+  // ------------------------------------------------------------------------
+  // ZSA STORE 2.0 (ZET, ZTV, ZAS — SEARCH, CATEGORIES, DETAIL VIEW, REVIEWS)
+  // ------------------------------------------------------------------------
+  let storeSearchQuery = '';
+  let storeActiveCategory = 'all';
+  let storeSelectedAppId = null;
+  let storeReviewRating = 5;
 
-    if (refs.version) {
-      refs.version.textContent = `v${(app && app.version) || '9.0.1'}`;
+  function normalizeStoreAppId(rawId) {
+    const id = String(rawId || '').trim().toLowerCase();
+    if (id === 'zsendanywhere' || id === 'zet') return 'zet';
+    if (id === 'ztv') return 'ztv';
+    if (id === 'zas') return 'zas';
+    return id;
+  }
+
+  const STORE_APPS_META = [
+    {
+      appId: 'zet',
+      name: 'ZET',
+      tagline: 'Przesyłanie plików',
+      category: 'tools',
+      categoryLabel: 'Narzędzia',
+      source: 'zsa-team/ZSA-OS · ZET.exe',
+      size: '~18 MB',
+      defaultRating: 4.8,
+      logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><path fill="currentColor" d="M 2,3 L 57,3 L 57,11 L 47,21 L 32,21 L 40,13 L 2,13 Z"/><path fill="currentColor" d="M 62,45 L 7,45 L 7,37 L 17,27 L 32,27 L 24,35 L 62,35 Z"/></svg>',
+      description: 'Błyskawiczne przesyłanie plików między komputerami w pracowni oraz telefonem a PC za pomocą 6-cyfrowego kodu jednorazowego lub kodu QR. Bez logowania i bez kabli USB.',
+      highlights: [
+        'Transfer PC ↔ PC oraz Telefon ↔ PC kodem 6-cyfrowym lub QR',
+        'Szyfrowane przesyłanie plików z automatycznym wygasaniem',
+        'Tryb ZET PRO (w cenie ZSA ULTRA) znosi limit 150 KB/s',
+        'Natywna aplikacja Windows w stylu Indeks (0px)'
+      ],
+      screenshots: [
+        {
+          caption: 'Wysyłanie kodem 6-cyfrowym',
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text-dim)"><span>ZET v9.1.0</span><span>TRANSFER</span></div><div style="text-align:center;font-family:var(--zsa-font-mono);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--zsa-orange);border:1px solid var(--zsa-border);padding:8px 0;background:var(--zsa-surface)">482 917</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--zsa-text-muted)"><span>projekt_inf03.zip</span><span>14,2 MB</span></div>'
+        },
+        {
+          caption: 'Odbiór przez QR z telefonu',
+          html: '<div style="display:flex;gap:10px;align-items:center;height:100%"><div style="width:68px;height:68px;border:2px solid var(--zsa-orange);display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px;background:var(--zsa-surface)"><span style="background:var(--zsa-text)"></span><span></span><span style="background:var(--zsa-orange)"></span><span style="background:var(--zsa-text)"></span><span></span><span style="background:var(--zsa-text)"></span><span></span><span style="background:var(--zsa-text)"></span><span style="background:var(--zsa-orange)"></span><span></span><span style="background:var(--zsa-text)"></span><span></span><span style="background:var(--zsa-text)"></span><span style="background:var(--zsa-text)"></span><span></span><span style="background:var(--zsa-orange)"></span></div><div style="font-size:11px;line-height:1.4;color:var(--zsa-text)"><strong>Zeskanuj telefonem</strong><br><span style="color:var(--zsa-text-muted)">Błyskawiczny odbiór w przeglądarce bez instalacji</span></div></div>'
+        },
+        {
+          caption: 'Historia i ZET PRO',
+          html: '<div style="display:flex;flex-direction:column;gap:5px;font-size:10.5px"><div style="display:flex;justify-content:space-between;padding:4px 6px;border:1px solid var(--zsa-border);background:var(--zsa-surface)"><strong>baza_sql.sql</strong><span style="color:var(--zsa-orange)">100%</span></div><div style="display:flex;justify-content:space-between;padding:4px 6px;border:1px solid var(--zsa-border);background:var(--zsa-surface)"><strong>arkusz_egzamin.pdf</strong><span style="color:var(--zsa-orange)">100%</span></div><div style="display:flex;justify-content:space-between;padding:4px 6px;border:1px solid var(--zsa-border);background:var(--zsa-surface)"><strong>prezentacja.pptx</strong><span style="color:var(--zsa-text-muted)">Gotowe</span></div></div>'
+        }
+      ]
+    },
+    {
+      appId: 'ztv',
+      name: 'ZTV',
+      tagline: 'Telewizja szkolna',
+      category: 'entertainment',
+      categoryLabel: 'Rozrywka',
+      source: 'zsa-team/ZSA-OS · ZTV.exe',
+      size: '~22 MB',
+      defaultRating: 4.9,
+      logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><path fill="currentColor" d="M 1,3 L 49,3 L 40,12 L 11,12 L 11,24 L 1,34 Z"/><path fill="currentColor" d="M 63,14 L 63,45 L 15,45 L 24,36 L 53,36 L 53,24 Z"/><path fill="currentColor" d="M 25,14 L 44,24 L 25,34 Z"/></svg>',
+      description: 'Oficjalny kanał informacyjno-satyryczny ZSA 24 jako niezależna aplikacja okienkowa. Oglądaj pasek ZSA NEWS, wiadomości RSS z Polski i relacje na żywo z pracowni MANS na żądanie.',
+      highlights: [
+        'Niezależna aplikacja ZTV (nie obciąża pulpitu jako tapeta)',
+        'Pasek najświeższych wiadomości ZSA NEWS + RSS Google News PL',
+        'Szybkie uruchamianie z paska zadań w menu Wtyczki',
+        'Tryb pełnoekranowy oraz okno pływające na lekcji'
+      ],
+      screenshots: [
+        {
+          caption: 'Studio ZSA 24 Na Żywo',
+          html: '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#B91C1C;color:#FFF;font-size:9px;font-weight:800;padding:2px 5px;font-family:var(--zsa-font-mono)">NA ŻYWO</span><span style="font-size:10px;font-family:var(--zsa-font-mono);color:var(--zsa-text-dim)">ZTV · 9.1.0</span></div><div style="font-size:12px;font-weight:700;color:var(--zsa-text);line-height:1.3">PILNE: Nowy rekord punktów INF.03 w sali 603!</div><div style="background:var(--zsa-orange);color:#FFF;padding:3px 6px;font-size:9.5px;font-family:var(--zsa-font-mono)">ZSA NEWS · AKADEMICKIE TECHNIKUM MANS</div>'
+        },
+        {
+          caption: 'Kanał RSS + Komunikaty',
+          html: '<div style="display:flex;flex-direction:column;gap:6px;font-size:10.5px"><div style="border-left:3px solid var(--zsa-orange);padding-left:7px"><strong>Technologia PL</strong><br><span style="color:var(--zsa-text-muted)">Najnowsze nagłówki na żywo</span></div><div style="border-left:3px solid var(--zsa-text);padding-left:7px"><strong>Dzwonki i przerwy</strong><br><span style="color:var(--zsa-text-muted)">Odliczanie do końca lekcji</span></div></div>'
+        },
+        {
+          caption: 'Menu Wtyczki na pasku zadań',
+          html: '<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;gap:6px;border:1px solid var(--zsa-border);background:var(--zsa-surface)"><span style="font-family:var(--zsa-font-mono);font-size:11px;color:var(--zsa-orange);font-weight:700">WTYCZKI ZSA OS</span><span style="font-size:11px;color:var(--zsa-text-muted)">Uruchom ZTV jednym kliknięciem</span></div>'
+        }
+      ]
+    },
+    {
+      appId: 'zas',
+      name: 'ZAS',
+      tagline: 'Asystent ZSA — Offline i AI',
+      category: 'ai',
+      categoryLabel: 'AI / Asystent',
+      source: 'zsa-team/ZSA-OS · ZAS.exe',
+      size: '~16 MB',
+      defaultRating: 4.9,
+      logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><path fill="currentColor" d="M 4,4 L 44,4 L 35,13 L 13,13 L 13,35 L 4,44 Z"/><path fill="currentColor" d="M 60,44 L 20,44 L 29,35 L 51,35 L 51,13 L 60,4 Z"/><polygon fill="currentColor" points="32,12 42,24 32,36 22,24"/></svg>',
+      description: 'Nowy inteligentny asystent szkolny ZSA OS 9.1.0 w architekturze Indeks. Działa błyskawicznie w trybie Offline (baza INF.03 / INF.04, szybkie komendy systemowe) oraz w trybie AI Online.',
+      highlights: [
+        'Dwa tryby pracy: 100% Offline (zawsze dostępny) + AI Online',
+        'Pomoc z INF.03, INF.04, SQL, PHP, HTML/CSS, JavaScript i C#',
+        'Szybkie akcje: plan lekcji, statystyki, kalkulator i notatki',
+        'Bezpośredni dostęp z menu Wtyczki na pasku zadań'
+      ],
+      screenshots: [
+        {
+          caption: 'Tryb Offline — INF.03 / INF.04',
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-orange)"><span>ZAS · OFFLINE</span><span>GOTOWY</span></div><div style="padding:6px 8px;border:1px solid var(--zsa-border);background:var(--zsa-surface);font-size:10.5px"><strong>Ty:</strong> Jak działa JOIN w SQL?</div><div style="padding:6px 8px;border-left:3px solid var(--zsa-orange);background:var(--zsa-surface);font-size:10px;color:var(--zsa-text-muted)">INNER JOIN zwraca wiersze pasujące w obu tabelach...</div>'
+        },
+        {
+          caption: 'Tryb AI Online (ZSA Cloud AI)',
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text)"><span>TRYB AI</span><span style="color:var(--zsa-orange)">AKTYWNY</span></div><div style="font-size:11px;line-height:1.45;color:var(--zsa-text);border:1px solid var(--zsa-border);padding:8px;background:var(--zsa-surface)">Analiza kodu, generowanie wyjaśnień i odpowiedzi w czasie rzeczywistym dla uczniów ZSA OS.</div>'
+        },
+        {
+          caption: 'Szybkie polecenia ZSA OS',
+          html: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px"><div style="border:1px solid var(--zsa-border);padding:6px;background:var(--zsa-surface)">/plan</div><div style="border:1px solid var(--zsa-border);padding:6px;background:var(--zsa-surface)">/sql</div><div style="border:1px solid var(--zsa-border);padding:6px;background:var(--zsa-surface)">/php</div><div style="border:1px solid var(--zsa-border);padding:6px;background:var(--zsa-surface)">/pomoc</div></div>'
+        }
+      ]
     }
-    if (refs.pill) {
-      refs.pill.textContent = isInstalling
-        ? 'Instalowanie...'
-        : (isInstalled ? 'Zainstalowana' : 'Niezainstalowana');
-      refs.pill.className = 'store-install-pill ' + (isInstalling ? 'installing' : (isInstalled ? 'installed' : 'not-installed'));
+  ];
+
+  function getStoreMeta(appId) {
+    const id = normalizeStoreAppId(appId);
+    return STORE_APPS_META.find(a => a.appId === id) || STORE_APPS_META[0];
+  }
+
+  function getStoreRuntime(appId) {
+    const id = normalizeStoreAppId(appId);
+    if (!state.storeCatalog[id]) {
+      state.storeCatalog[id] = { appId: id, name: id.toUpperCase(), version: '9.1.0', installed: false, installing: false };
     }
-    if (refs.installBtn) {
-      refs.installBtn.style.display = isInstalled ? 'none' : 'inline-flex';
-      refs.installBtn.disabled = isInstalling;
-      const span = refs.installBtn.querySelector('span');
-      if (span) span.textContent = isInstalling ? 'Pobieranie...' : 'Zainstaluj z GitHub';
+    return state.storeCatalog[id];
+  }
+
+  function getStoreRatingSummary(appId) {
+    const id = normalizeStoreAppId(appId);
+    const meta = getStoreMeta(id);
+    const rev = state.storeReviews[id];
+    if (rev && rev.count > 0 && typeof rev.averageRating === 'number') {
+      return { avg: rev.averageRating.toFixed(1), count: rev.count };
     }
-    if (refs.launchBtn) {
-      refs.launchBtn.style.display = isInstalled ? 'inline-flex' : 'none';
-      refs.launchBtn.disabled = isInstalling;
+    return { avg: meta.defaultRating.toFixed(1), count: (rev && rev.count) || 0 };
+  }
+
+  function triggerStoreInstall(appId) {
+    const id = normalizeStoreAppId(appId);
+    const meta = getStoreMeta(id);
+    const entry = getStoreRuntime(id);
+    entry.installing = true;
+    setStoreBanner(`Pobieranie i instalowanie ${meta.name} z GitHub Releases...`, false);
+    renderStore();
+    window.ZsaBridge.send('store_install_app', { appId: id });
+  }
+
+  function triggerStoreLaunch(appId) {
+    const id = normalizeStoreAppId(appId);
+    const meta = getStoreMeta(id);
+    window.ZsaBridge.send('store_launch_app', { appId: id });
+    showToast(`Uruchamianie ${meta.name}...`, 'play');
+  }
+
+  function triggerStoreUninstall(appId) {
+    const id = normalizeStoreAppId(appId);
+    const meta = getStoreMeta(id);
+    const entry = getStoreRuntime(id);
+    entry.installing = true;
+    setStoreBanner(`Odinstalowywanie ${meta.name}...`, false);
+    renderStore();
+    window.ZsaBridge.send('store_uninstall_app', { appId: id });
+  }
+
+  function setStoreReviewStars(rating) {
+    storeReviewRating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
+    if (el.storeReviewStars) {
+      el.storeReviewStars.querySelectorAll('.store-star-btn').forEach(btn => {
+        const v = parseInt(btn.getAttribute('data-star') || '0', 10);
+        btn.classList.toggle('is-lit', v <= storeReviewRating);
+        btn.classList.toggle('active', v === storeReviewRating);
+      });
     }
-    if (refs.uninstallBtn) {
-      refs.uninstallBtn.style.display = isInstalled ? 'inline-flex' : 'none';
-      refs.uninstallBtn.disabled = isInstalling;
+    if (el.storeReviewStarLabel) {
+      el.storeReviewStarLabel.textContent = `${storeReviewRating} / 5`;
     }
   }
 
-  function renderStore() {
-    const zetApp = state.storeCatalog.zsendanywhere || { version: '9.0.1', installed: false, installing: false };
-    const ztvApp = state.storeCatalog.ztv || { version: '9.0.1', installed: false, installing: false };
-    const hasPro = Boolean(state.hasZSendAnywherePro || state.isUltra || state.includesAllStoreAppsPro);
+  function openStoreDetail(appId) {
+    const id = normalizeStoreAppId(appId);
+    storeSelectedAppId = id;
+    if (el.storeCatalogView) el.storeCatalogView.style.display = 'none';
+    if (el.storeDetailView) el.storeDetailView.style.display = 'flex';
+    renderStoreDetail();
+    window.ZsaBridge.send('store_get_reviews', { appId: id });
+  }
 
-    renderStoreCard(zetApp, {
-      version: el.storeZsendVersion,
-      pill: el.storeZsendInstalledPill,
-      installBtn: el.btnStoreInstallZsend,
-      launchBtn: el.btnStoreLaunchZsend,
-      uninstallBtn: el.btnStoreUninstallZsend
-    });
+  function closeStoreDetail() {
+    storeSelectedAppId = null;
+    if (el.storeDetailView) el.storeDetailView.style.display = 'none';
+    if (el.storeCatalogView) el.storeCatalogView.style.display = 'block';
+    renderStore();
+  }
 
-    renderStoreCard(ztvApp, {
-      version: el.storeZtvVersion,
-      pill: el.storeZtvInstalledPill,
-      installBtn: el.btnStoreInstallZtv,
-      launchBtn: el.btnStoreLaunchZtv,
-      uninstallBtn: el.btnStoreUninstallZtv
-    });
+  function renderStoreReviews(appId) {
+    if (!storeSelectedAppId || normalizeStoreAppId(appId) !== storeSelectedAppId) return;
+    const id = storeSelectedAppId;
+    const revState = state.storeReviews[id] || { averageRating: 0, count: 0, reviews: [], loaded: false };
+    const summary = getStoreRatingSummary(id);
 
-    if (el.storeZsendProStatus) {
-      if (state.isUltra || state.includesAllStoreAppsPro) {
-        el.storeZsendProStatus.innerHTML = `${icon('crown', 14)}<span>Aktywny poziom: <strong>ZET PRO — W CENIE ZSA ULTRA All-in-One!</strong> (bez limitu prędkości)</span>`;
-      } else if (hasPro) {
-        el.storeZsendProStatus.innerHTML = `${icon('check-circle', 14)}<span>Aktywny poziom: <strong>ZET PRO</strong> (bez limitu prędkości 150 KB/s)</span>`;
-      } else {
-        el.storeZsendProStatus.innerHTML = `${icon('shield', 14)}<span>Aktywny poziom: <strong>Free (150 KB/s, 10 min)</strong> — ulepsz do PRO (9,99 zł/m) lub ZSA ULTRA All-in-One!</span>`;
-      }
+    if (el.storeDetailRatingSummary) {
+      el.storeDetailRatingSummary.textContent = `★ ${summary.avg} (${summary.count} opinii)`;
+    }
+    if (el.storeReviewsCountLabel) {
+      el.storeReviewsCountLabel.textContent = `${summary.count} opinii`;
     }
 
-    if (el.btnStoreBuyZsendPro) {
-      el.btnStoreBuyZsendPro.style.display = hasPro ? 'none' : 'inline-flex';
-      el.btnStoreBuyZsendPro.dataset.plan = selectedBillingCycle === 'monthly' ? 'zsend_pro_monthly' : 'zsend_pro_annual';
+    const isLibrusConnected = Boolean(state.librus && state.librus.isConnected);
+    if (el.storeReviewLoginPrompt) {
+      el.storeReviewLoginPrompt.style.display = isLibrusConnected ? 'none' : 'flex';
+    }
+    if (el.storeReviewForm) {
+      el.storeReviewForm.style.display = isLibrusConnected ? 'flex' : 'none';
+    }
+    if (el.storeReviewAuthorNote && isLibrusConnected) {
+      const sName = state.librus.studentDisplayName || state.userName || 'Uczeń ZSA';
+      const sClass = state.librus.className ? ` (${state.librus.className})` : '';
+      el.storeReviewAuthorNote.textContent = `Publikujesz jako: ${sName}${sClass} · zweryfikowane konto Librus.`;
+    }
+
+    if (!el.storeReviewsList) return;
+    const list = Array.isArray(revState.reviews) ? revState.reviews : [];
+    if (list.length === 0) {
+      el.storeReviewsList.innerHTML = '<div class="store-reviews-empty">Brak opinii dla tej aplikacji. Bądź pierwszą osobą, która wystawi ocenę!</div>';
+      return;
+    }
+
+    el.storeReviewsList.innerHTML = list.map(r => {
+      const starsNum = Math.max(1, Math.min(5, parseInt(r.rating, 10) || 5));
+      const starsStr = '★'.repeat(starsNum) + '☆'.repeat(5 - starsNum);
+      const author = r.authorName || 'Uczeń ZSA';
+      const cls = r.authorClass ? ` · ${r.authorClass}` : '';
+      const dateStr = r.updatedAt || r.createdAt ? formatTimestamp(r.updatedAt || r.createdAt) : '';
+      return `
+        <article class="store-review-card">
+          <div class="store-review-card-head">
+            <div>
+              <span class="store-review-author">${escapeHtml(author + cls)}</span>
+              <span class="store-review-stars" style="margin-left: 8px;">${starsStr}</span>
+            </div>
+            <span class="store-review-date tabular-nums">${escapeHtml(dateStr)}</span>
+          </div>
+          <p class="store-review-body">${escapeHtml(r.text || '')}</p>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderStoreDetail() {
+    if (!storeSelectedAppId) return;
+    const meta = getStoreMeta(storeSelectedAppId);
+    const runtime = getStoreRuntime(storeSelectedAppId);
+    const isInstalled = Boolean(runtime.installed);
+    const isInstalling = Boolean(runtime.installing);
+
+    if (el.storeDetailSource) el.storeDetailSource.textContent = meta.source;
+    if (el.storeDetailLogo) el.storeDetailLogo.innerHTML = meta.logoSvg;
+    if (el.storeDetailName) el.storeDetailName.textContent = meta.name;
+    if (el.storeDetailVersion) el.storeDetailVersion.textContent = `v${runtime.version || '9.1.0'}`;
+    if (el.storeDetailCategory) el.storeDetailCategory.textContent = meta.categoryLabel;
+    if (el.storeDetailTagline) el.storeDetailTagline.textContent = meta.tagline;
+    if (el.storeDetailSize) el.storeDetailSize.textContent = `Rozmiar: ${meta.size}`;
+    if (el.storeDetailInstalledPill) {
+      el.storeDetailInstalledPill.textContent = isInstalling ? 'Instalowanie...' : (isInstalled ? 'Zainstalowana' : 'Niezainstalowana');
+      el.storeDetailInstalledPill.className = 'store-install-pill ' + (isInstalling ? 'installing' : (isInstalled ? 'installed' : 'not-installed'));
+    }
+    if (el.storeDetailDescription) el.storeDetailDescription.textContent = meta.description;
+    if (el.storeDetailHighlights) {
+      el.storeDetailHighlights.innerHTML = meta.highlights.map(h =>
+        `<li>${icon('check', 14)}<span>${escapeHtml(h)}</span></li>`
+      ).join('');
+    }
+    if (el.storeDetailGallery) {
+      el.storeDetailGallery.innerHTML = meta.screenshots.map(shot => `
+        <div class="store-shot-card">
+          <div class="store-shot-preview">${shot.html}</div>
+          <div class="store-shot-caption">${escapeHtml(shot.caption)}</div>
+        </div>
+      `).join('');
+    }
+    if (el.storeDetailActions) {
+      if (isInstalled) {
+        el.storeDetailActions.innerHTML = `
+          <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-store-act="launch" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+            ${icon('play', 14)}<span>Uruchom ${escapeHtml(meta.name)}</span>
+          </button>
+          <button type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm indeks-stamp" data-store-act="uninstall" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+            ${icon('trash', 14)}<span>Odinstaluj</span>
+          </button>
+        `;
+      } else {
+        el.storeDetailActions.innerHTML = `
+          <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-store-act="install" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+            ${icon('download', 14)}<span>${isInstalling ? 'Pobieranie...' : 'Zainstaluj z GitHub'}</span>
+          </button>
+        `;
+      }
+      el.storeDetailActions.querySelectorAll('button[data-store-act]').forEach(btn => {
+        btn.onclick = () => {
+          const act = btn.getAttribute('data-store-act');
+          const id = btn.getAttribute('data-app-id');
+          if (act === 'install') triggerStoreInstall(id);
+          else if (act === 'launch') triggerStoreLaunch(id);
+          else if (act === 'uninstall') triggerStoreUninstall(id);
+        };
+      });
+    }
+
+    setStoreReviewStars(storeReviewRating);
+    renderStoreReviews(storeSelectedAppId);
+  }
+
+  function renderStore() {
+    if (el.storeFlagshipGrid) {
+      const q = storeSearchQuery.trim().toLowerCase();
+      const filtered = STORE_APPS_META.filter(meta => {
+        if (storeActiveCategory !== 'all' && meta.category !== storeActiveCategory) return false;
+        if (!q) return true;
+        const hay = `${meta.name} ${meta.tagline} ${meta.categoryLabel} ${meta.description}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (el.storeEmptyState) {
+        el.storeEmptyState.style.display = filtered.length === 0 ? 'block' : 'none';
+      }
+
+      el.storeFlagshipGrid.innerHTML = filtered.map(meta => {
+        const runtime = getStoreRuntime(meta.appId);
+        const isInstalled = Boolean(runtime.installed);
+        const isInstalling = Boolean(runtime.installing);
+        const rating = getStoreRatingSummary(meta.appId);
+        const pillClass = isInstalling ? 'installing' : (isInstalled ? 'installed' : 'not-installed');
+        const pillText = isInstalling ? 'Instalowanie...' : (isInstalled ? 'Zainstalowana' : 'Niezainstalowana');
+
+        const actionBtns = isInstalled
+          ? `
+            <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-store-act="launch" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+              ${icon('play', 14)}<span>Uruchom</span>
+            </button>
+            <button type="button" class="zsa-btn zsa-btn-danger zsa-btn-sm indeks-stamp" data-store-act="uninstall" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+              ${icon('trash', 14)}<span>Odinstaluj</span>
+            </button>
+          `
+          : `
+            <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm indeks-stamp" data-store-act="install" data-app-id="${meta.appId}" ${isInstalling ? 'disabled' : ''}>
+              ${icon('download', 14)}<span>${isInstalling ? 'Pobieranie...' : 'Zainstaluj'}</span>
+            </button>
+          `;
+
+        return `
+          <article class="indeks-store-card indeks-shutter-in is-clickable" data-store-app="${meta.appId}">
+            <div class="indeks-store-card-top">
+              <div class="indeks-store-logo-box" aria-hidden="true">${meta.logoSvg}</div>
+              <div class="indeks-store-card-head">
+                <div class="indeks-store-title-row">
+                  <h3 class="indeks-store-app-name">${escapeHtml(meta.name)}</h3>
+                  <span class="store-version-pill tabular-nums">v${escapeHtml(runtime.version || '9.1.0')}</span>
+                </div>
+                <p class="indeks-store-app-sub">${escapeHtml(meta.tagline)}</p>
+                <div class="store-card-meta-row tabular-nums">
+                  <span class="store-rating-chip">★ ${rating.avg}</span>
+                  <span class="store-cat-pill">${escapeHtml(meta.categoryLabel)}</span>
+                </div>
+              </div>
+              <span class="store-install-pill ${pillClass}">${pillText}</span>
+            </div>
+            <div class="indeks-store-card-foot">
+              <span class="indeks-store-source tabular-nums">${escapeHtml(meta.source)}</span>
+              <div class="store-app-actions">${actionBtns}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      el.storeFlagshipGrid.querySelectorAll('.indeks-store-card').forEach(card => {
+        card.onclick = (e) => {
+          if (e.target && e.target.closest('button')) return;
+          openStoreDetail(card.getAttribute('data-store-app'));
+        };
+      });
+
+      el.storeFlagshipGrid.querySelectorAll('button[data-store-act]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const act = btn.getAttribute('data-store-act');
+          const id = btn.getAttribute('data-app-id');
+          if (act === 'install') triggerStoreInstall(id);
+          else if (act === 'launch') triggerStoreLaunch(id);
+          else if (act === 'uninstall') triggerStoreUninstall(id);
+        };
+      });
+    }
+
+    if (storeSelectedAppId) {
+      renderStoreDetail();
     }
   }
 
   // ------------------------------------------------------------------------
-  // ZSA Pay Modal (Stripe Checkout / Klucz Licencyjny / Demo BLIK & Coins)
+  // ZSA Pay Modal (100% Real Stripe Checkout / Klucz Licencyjny ECDSA / ZSA Coins)
   // ------------------------------------------------------------------------
   function openPayModal(planId, initialTab) {
     let resolved = planId;
@@ -1584,7 +1960,7 @@
     }[activePayPlanId];
     const canPayOnline = Boolean(state.billingConfig[checkoutKey]);
     if (el.btnPayStripeGo) el.btnPayStripeGo.disabled = !canPayOnline;
-    if (el.btnPayStripeLabel) el.btnPayStripeLabel.textContent = !canPayOnline ? 'Płatność online jeszcze niedostępna' : `Przejdź do Stripe — ${meta.priceLabel}`;
+    if (el.btnPayStripeLabel) el.btnPayStripeLabel.textContent = !canPayOnline ? 'Płatność online jeszcze niedostępna' : `Przejdź do Stripe (BLIK / Przelewy24 / Karta) — ${meta.priceLabel}`;
     if (el.payCoinsCurrent) el.payCoinsCurrent.textContent = `${state.coins} Coins`;
     if (el.btnPayCoinsLabel) el.btnPayCoinsLabel.textContent = `Aktywuj za ${meta.coinsCost} ZSA Coins`;
     if (el.btnPayDemoCoins) el.btnPayDemoCoins.disabled = (state.coins < meta.coinsCost);
@@ -1598,13 +1974,13 @@
   }
 
   function setPayModalTab(tabId) {
-    activePayTab = tabId || 'stripe';
+    activePayTab = (tabId === 'license' || tabId === 'coins') ? tabId : 'stripe';
     if (el.payTabBtns) {
       el.payTabBtns.forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-pay-tab') === activePayTab);
       });
     }
-    ['stripe', 'license', 'demo'].forEach(t => {
+    ['stripe', 'license', 'coins'].forEach(t => {
       const pane = document.getElementById(`pay-pane-${t}`);
       if (pane) pane.classList.toggle('active', t === activePayTab);
     });
@@ -1947,7 +2323,7 @@
         guardianActive: state.settings.guardianEnabled,
         lastScannedTarget: 'ZsaOs.Shell (OK)',
         processes: [
-          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.0.1 — Hub' },
+          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.1.0 — Hub' },
           { pid: 3892, name: 'msedgewebview2.exe', ramMb: 245, windowTitle: 'ZSA 24 TV Wallpaper' },
           { pid: 1044, name: 'explorer.exe', ramMb: 92, windowTitle: 'Pulpit Windows' }
         ]
@@ -2267,7 +2643,7 @@
               <div class="device-card-icon">${icon('monitor', 16)}</div>
               <div>
                 <div class="device-name-row">
-                  <span>Ten komputer (ZSA OS 9.0.1)</span>
+                  <span>Ten komputer (ZSA OS 9.1.0)</span>
                   <span class="device-current-pill">TO URZĄDZENIE</span>
                 </div>
                 <div class="device-meta">Aktywna sesja lokalna • Limit planu: ${maxDev}</div>
@@ -2368,21 +2744,27 @@
 
     renderDevicesAndQuarantine();
 
+    // Subscription gating (#11)
+    const canTheme = Boolean(state.canAccessThemeSettings || state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+    const canSecurity = Boolean(state.canAccessSecuritySettings || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+
+    if (el.settingsThemeCard && el.settingsThemeLock) {
+      el.settingsThemeCard.classList.toggle('is-gated', !canTheme);
+      el.settingsThemeLock.style.display = canTheme ? 'none' : 'flex';
+    }
+    if (el.settingsQuarantineCard && el.settingsQuarantineLock) {
+      el.settingsQuarantineCard.classList.toggle('is-gated', !canSecurity);
+      el.settingsQuarantineLock.style.display = canSecurity ? 'none' : 'flex';
+    }
+    if (el.settingsSecurityCard && el.settingsSecurityLock) {
+      el.settingsSecurityCard.classList.toggle('is-gated', !canSecurity);
+      el.settingsSecurityLock.style.display = canSecurity ? 'none' : 'flex';
+    }
+
     if (el.gstatAi) el.gstatAi.textContent = String(gs.aiBlocked || 0);
     if (el.gstatGames) el.gstatGames.textContent = String(gs.gamesBlocked || 0);
     if (el.gstatInstallers) el.gstatInstallers.textContent = String(gs.installersIntercepted || 0);
     if (el.gstatUsb) el.gstatUsb.textContent = String(gs.usbSharesCreated || 0);
-
-    const mode = s.wallpaperMode || 'borderless';
-    if (el.wallpaperModeCards) {
-      el.wallpaperModeCards.forEach(card => {
-        const m = card.getAttribute('data-mode');
-        const active = (m === mode);
-        card.classList.toggle('active', active);
-        const radio = card.querySelector('input[type="radio"]');
-        if (radio) radio.checked = active;
-      });
-    }
 
     if (el.toggleCoinflipReboot) el.toggleCoinflipReboot.checked = s.coinFlipRebootEnabled !== false;
     if (el.inputCoinflipInterval && activeEl !== el.inputCoinflipInterval) {
@@ -2419,78 +2801,6 @@
     if (el.toggleMascot) el.toggleMascot.checked = Boolean(s.mascotEnabled);
     if (el.toggleSound) el.toggleSound.checked = Boolean(s.soundEnabled);
     if (el.toggleAutostart) el.toggleAutostart.checked = Boolean(s.autostartEnabled);
-
-    if (el.chipsAiContainer) {
-      const kws = Array.isArray(s.blockedAiKeywords) ? s.blockedAiKeywords : [];
-      el.chipsAiContainer.innerHTML = kws.map((kw, idx) => `
-        <span class="chip-tag">
-          ${escapeHtml(kw)}
-          <span class="chip-remove" data-type="ai" data-idx="${idx}">×</span>
-        </span>
-      `).join('');
-
-      el.chipsAiContainer.querySelectorAll('.chip-remove').forEach(btn => {
-        btn.onclick = function () {
-          state.settings.blockedAiKeywords.splice(parseInt(this.getAttribute('data-idx'), 10), 1);
-          syncSettings();
-          renderSettings();
-        };
-      });
-    }
-
-    if (el.chipsGamesContainer) {
-      const procs = Array.isArray(s.blockedGameProcesses) ? s.blockedGameProcesses : [];
-      el.chipsGamesContainer.innerHTML = procs.map((p, idx) => `
-        <span class="chip-tag">
-          ${escapeHtml(p)}
-          <span class="chip-remove" data-type="games" data-idx="${idx}">×</span>
-        </span>
-      `).join('');
-
-      el.chipsGamesContainer.querySelectorAll('.chip-remove').forEach(btn => {
-        btn.onclick = function () {
-          state.settings.blockedGameProcesses.splice(parseInt(this.getAttribute('data-idx'), 10), 1);
-          syncSettings();
-          renderSettings();
-        };
-      });
-    }
-
-    if (el.chipsGameSitesContainer) {
-      const sites = Array.isArray(s.blockedGameSiteKeywords) ? s.blockedGameSiteKeywords : [];
-      el.chipsGameSitesContainer.innerHTML = sites.map((site, idx) => `
-        <span class="chip-tag">
-          ${escapeHtml(site)}
-          <span class="chip-remove" data-type="gamesites" data-idx="${idx}">×</span>
-        </span>
-      `).join('');
-
-      el.chipsGameSitesContainer.querySelectorAll('.chip-remove').forEach(btn => {
-        btn.onclick = function () {
-          state.settings.blockedGameSiteKeywords.splice(parseInt(this.getAttribute('data-idx'), 10), 1);
-          syncSettings();
-          renderSettings();
-        };
-      });
-    }
-
-    if (el.chipsTorrentsContainer) {
-      const torrents = Array.isArray(s.blockedTorrentProcesses) ? s.blockedTorrentProcesses : [];
-      el.chipsTorrentsContainer.innerHTML = torrents.map((t, idx) => `
-        <span class="chip-tag">
-          ${escapeHtml(t)}
-          <span class="chip-remove" data-type="torrents" data-idx="${idx}">×</span>
-        </span>
-      `).join('');
-
-      el.chipsTorrentsContainer.querySelectorAll('.chip-remove').forEach(btn => {
-        btn.onclick = function () {
-          state.settings.blockedTorrentProcesses.splice(parseInt(this.getAttribute('data-idx'), 10), 1);
-          syncSettings();
-          renderSettings();
-        };
-      });
-    }
   }
 
   function collectSettingsFromDom() {
@@ -2841,7 +3151,7 @@
     if (!el.terminalForm || !el.terminalInput || !el.terminalOutput) return;
 
     printTerminalLine('system', '==========================================================');
-    printTerminalLine('system', '  ZSA OS 9.0.1 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
+    printTerminalLine('system', '  ZSA OS 9.1.0 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
     printTerminalLine('system', '  Wpisz "help", aby zobaczyć listę dostępnych poleceń.    ');
     printTerminalLine('system', '==========================================================');
 
@@ -2899,8 +3209,8 @@
       case 'help':
         printTerminalLine('system', 'Dostępne polecenia zsa-sh v5.0:');
         printTerminalLine('system', '  help         — wyświetla niniejszą pomoc');
-        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.0.1');
-        printTerminalLine('system', '  status       — stan ZSA Guardian 9.0.1, subskrypcji i kontraktów');
+        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.1.0');
+        printTerminalLine('system', '  status       — stan ZSA Guardian 9.1.0, subskrypcji i kontraktów');
         printTerminalLine('system', '  terminarz    — nadchodzące sprawdziany i kartkówki z Librusa');
         printTerminalLine('system', '  wymowka      — szybka wymówka dla nauczyciela (Chaos ZSA)');
         printTerminalLine('system', '  haker        — przechwycony sygnał Hakera M.');
@@ -2922,8 +3232,8 @@
         printTerminalLine('gold', `
        /\\_    _/\\      uczen@zsa-os
       /  \\___/  \\     ------------
-     (   Z S A   )    OS: ZSA OS 9.0.1 AT MANS Łomża Edition x86_64
-      \\  8 . 0  /     Kernel: ZSA-NT 9.0.1-mans-release
+     (   Z S A   )    OS: ZSA OS 9.1.0 AT MANS Łomża Edition x86_64
+      \\  8 . 0  /     Kernel: ZSA-NT 9.1.0-mans-release
        \\_______/      Shell: zsa-sh 5.0.0
        /       \\      Moduły: 18 (Market 8.0, Trolling, Eksplorator, TaskMgr)
       / AT MANS \\     Motyw: ${state.activeTheme.toUpperCase()}
@@ -2934,7 +3244,7 @@
       }
 
       case 'status':
-        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.0.1 (ZSA OS 9.0.1) ===');
+        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.1.0 (ZSA OS 9.1.0) ===');
         printTerminalLine('system', `Guardian aktywny: ${state.settings.guardianEnabled ? 'TAK' : 'NIE'}`);
         printTerminalLine('system', `Librus połączony: ${state.librus && state.librus.isConnected ? `TAK (${state.librus.className})` : 'NIE'}`);
         printTerminalLine('system', `Tryb tapety TV: ${state.settings.wallpaperMode || 'borderless'}`);
@@ -3137,6 +3447,9 @@
     window.ZsaBridge.on('hub_open_tab', function (payload) {
       if (payload && payload.tab) {
         switchTab(payload.tab);
+        if (payload.tab === 'store' && payload.appId) {
+          openStoreDetail(payload.appId);
+        }
       }
     });
 
@@ -3179,48 +3492,32 @@
       }
     });
 
-    // ZSA Store (GitHub App Store) bridge events
+    // ZSA Store 2.0 (GitHub App Store + Reviews) bridge events
     window.ZsaBridge.on('store_catalog_data', function (payload) {
       if (!payload) return;
       if (typeof payload.hasPro === 'boolean') state.hasZSendAnywherePro = payload.hasPro;
       if (typeof payload.isUltra === 'boolean') state.isUltra = payload.isUltra;
       const apps = Array.isArray(payload.apps) ? payload.apps : [];
-      const zsend = apps.find(a => {
-        const id = String(a.appId || a.id || '').toLowerCase();
-        return id === 'zsendanywhere' || id === 'zet';
-      }) || payload.zsendanywhere;
-      if (zsend) {
-        state.storeCatalog.zsendanywhere = Object.assign({}, state.storeCatalog.zsendanywhere, {
-          appId: 'zsendanywhere',
-          version: zsend.version || '9.0.1',
-          installed: Boolean(zsend.installed ?? zsend.isInstalled),
-          installing: false
-        });
-      } else if (typeof payload.installed === 'boolean' || typeof payload.isInstalled === 'boolean') {
-        state.storeCatalog.zsendanywhere = Object.assign({}, state.storeCatalog.zsendanywhere, {
-          version: payload.version || '9.0.1',
-          installed: Boolean(payload.installed ?? payload.isInstalled),
-          installing: false
-        });
-      }
 
-      const ztv = apps.find(a => String(a.appId || a.id || '').toLowerCase() === 'ztv') || payload.ztv;
-      if (ztv) {
-        state.storeCatalog.ztv = Object.assign({}, state.storeCatalog.ztv, {
-          appId: 'ztv',
-          version: ztv.version || '9.0.1',
-          installed: Boolean(ztv.installed ?? ztv.isInstalled),
-          installing: false
-        });
-      }
+      ['zet', 'ztv', 'zas'].forEach(appId => {
+        const found = apps.find(a => normalizeStoreAppId(a.appId || a.id) === appId)
+          || (appId === 'zet' ? (payload.zet || payload.zsendanywhere) : payload[appId]);
+        if (found) {
+          state.storeCatalog[appId] = Object.assign({}, getStoreRuntime(appId), {
+            appId: appId,
+            version: found.version || '9.1.0',
+            installed: Boolean(found.installed ?? found.isInstalled),
+            installing: false
+          });
+        }
+      });
       renderStore();
     });
 
     window.ZsaBridge.on('store_install_result', function (payload) {
       if (!payload) return;
-      const rawId = String(payload.appId || '').toLowerCase();
-      const targetKey = rawId === 'ztv' ? 'ztv' : 'zsendanywhere';
-      const entry = state.storeCatalog[targetKey];
+      const targetKey = normalizeStoreAppId(payload.appId || 'zet');
+      const entry = getStoreRuntime(targetKey);
       const msg = payload.message || (payload.success ? 'Operacja ZSA Store zakończona pomyślnie.' : 'Błąd instalacji aplikacji ZSA Store.');
       if (entry) {
         entry.installing = false;
@@ -3234,7 +3531,47 @@
       renderStore();
     });
 
-    // Profil (Konto ZSA OS 9.0.1) bridge events
+    window.ZsaBridge.on('store_reviews_data', function (payload) {
+      if (!payload) return;
+      const id = normalizeStoreAppId(payload.appId || storeSelectedAppId || 'zet');
+      state.storeReviews[id] = {
+        averageRating: typeof payload.averageRating === 'number' ? payload.averageRating : getStoreMeta(id).defaultRating,
+        count: typeof payload.count === 'number' ? payload.count : (Array.isArray(payload.reviews) ? payload.reviews.length : 0),
+        reviews: Array.isArray(payload.reviews) ? payload.reviews : [],
+        loaded: true
+      };
+      renderStore();
+    });
+
+    window.ZsaBridge.on('store_review_result', function (payload) {
+      if (!payload) return;
+      if (el.btnStoreReviewSubmit) el.btnStoreReviewSubmit.disabled = false;
+      const id = normalizeStoreAppId(payload.appId || storeSelectedAppId || 'zet');
+      if (payload.success || payload.ok) {
+        if (el.storeReviewText) el.storeReviewText.value = '';
+        showToast(payload.message || 'Twoja opinia została opublikowana w ZSA Store!', 'check-circle');
+        window.ZsaBridge.send('store_get_reviews', { appId: id });
+      } else {
+        showToast(payload.message || 'Nie udało się opublikować opinii.', 'alert');
+      }
+    });
+
+    window.ZsaBridge.on('report_blocked_service_result', function (payload) {
+      if (!payload) return;
+      if (el.btnReportServiceSubmit) el.btnReportServiceSubmit.disabled = false;
+      const ok = Boolean(payload.success || payload.ok);
+      const msg = payload.message || (ok ? 'Zgłoszenie zostało przesłane do administracji ZSA OS.' : 'Nie udało się wysłać zgłoszenia.');
+      if (el.reportServiceStatus) {
+        el.reportServiceStatus.textContent = msg;
+      }
+      if (ok) {
+        if (el.reportServiceName) el.reportServiceName.value = '';
+        if (el.reportServiceReason) el.reportServiceReason.value = '';
+      }
+      showToast(msg, ok ? 'check-circle' : 'alert');
+    });
+
+    // Profil (Konto ZSA OS 9.1.0) bridge events
     window.ZsaBridge.on('profile_2fa_setup_result', function (payload) {
       if (!payload) return;
       if (!payload.success) {
@@ -3298,7 +3635,7 @@
           window.ZsaBridge.send('profile_set_avatar', { avatarDataUrl: dataUrl });
           renderTopBar();
           renderProfil();
-          showToast('Zapisano nowy awatar konta ZSA OS (Cloud Sync).', 'camera');
+          showToast('Zapisano nowy awatar konta ZSA OS (ZSA Synchronizacja).', 'camera');
         });
         el.profilAvatarFile.value = '';
       };
@@ -3306,13 +3643,13 @@
     if (el.btnProfilSyncNow) {
       el.btnProfilSyncNow.onclick = () => {
         window.ZsaBridge.send('profile_sync_now', {});
-        showToast('Synchronizacja konta ZSA OS z chmurą Cloudflare KV...', 'refresh');
+        showToast('Uruchomiono ZSA Synchronizację konta...', 'refresh');
       };
     }
     if (el.btnProfilDevicesSync) {
       el.btnProfilDevicesSync.onclick = () => {
         window.ZsaBridge.send('profile_sync_now', {});
-        showToast('Synchronizacja listy urządzeń w chmurze...', 'refresh');
+        showToast('Synchronizacja listy urządzeń (ZSA Synchronizacja)...', 'refresh');
       };
     }
     if (el.btnProfilLogoutNow) {
@@ -3447,51 +3784,60 @@
       el.btnStoreRefresh.onclick = () => {
         setStoreBanner('', false);
         requestStoreCatalog();
+        if (storeSelectedAppId) {
+          window.ZsaBridge.send('store_get_reviews', { appId: storeSelectedAppId });
+        }
         showToast('Odświeżanie katalogu ZSA Store...', 'refresh');
       };
     }
-    if (el.btnStoreInstallZsend) {
-      el.btnStoreInstallZsend.onclick = () => {
-        state.storeCatalog.zsendanywhere.installing = true;
-        setStoreBanner('Pobieranie i instalowanie ZET z GitHub Releases...', false);
+    if (el.storeSearchInput) {
+      el.storeSearchInput.oninput = () => {
+        storeSearchQuery = el.storeSearchInput.value || '';
         renderStore();
-        window.ZsaBridge.send('store_install_app', { appId: 'zsendanywhere' });
       };
     }
-    if (el.btnStoreLaunchZsend) {
-      el.btnStoreLaunchZsend.onclick = () => {
-        window.ZsaBridge.send('store_launch_app', { appId: 'zsendanywhere' });
-        showToast('Uruchamianie ZET...', 'play');
-      };
+    if (el.storeCategoryBar) {
+      el.storeCategoryBar.querySelectorAll('.store-cat-btn').forEach(btn => {
+        btn.onclick = () => {
+          storeActiveCategory = btn.getAttribute('data-store-cat') || 'all';
+          el.storeCategoryBar.querySelectorAll('.store-cat-btn').forEach(b => {
+            b.classList.toggle('active', b === btn);
+          });
+          renderStore();
+        };
+      });
     }
-    if (el.btnStoreUninstallZsend) {
-      el.btnStoreUninstallZsend.onclick = () => {
-        state.storeCatalog.zsendanywhere.installing = true;
-        setStoreBanner('Odinstalowywanie ZET...', false);
-        renderStore();
-        window.ZsaBridge.send('store_uninstall_app', { appId: 'zsendanywhere' });
-      };
+    if (el.btnStoreDetailBack) {
+      el.btnStoreDetailBack.onclick = closeStoreDetail;
     }
-    if (el.btnStoreInstallZtv) {
-      el.btnStoreInstallZtv.onclick = () => {
-        state.storeCatalog.ztv.installing = true;
-        setStoreBanner('Pobieranie i instalowanie ZTV z GitHub Releases...', false);
-        renderStore();
-        window.ZsaBridge.send('store_install_app', { appId: 'ztv' });
-      };
+    if (el.btnStoreReviewGoProfil) {
+      el.btnStoreReviewGoProfil.onclick = () => switchTab('profil');
     }
-    if (el.btnStoreLaunchZtv) {
-      el.btnStoreLaunchZtv.onclick = () => {
-        window.ZsaBridge.send('store_launch_app', { appId: 'ztv' });
-        showToast('Uruchamianie ZTV...', 'play');
-      };
+    if (el.storeReviewStars) {
+      el.storeReviewStars.querySelectorAll('.store-star-btn').forEach(btn => {
+        btn.onclick = () => setStoreReviewStars(btn.getAttribute('data-star'));
+      });
     }
-    if (el.btnStoreUninstallZtv) {
-      el.btnStoreUninstallZtv.onclick = () => {
-        state.storeCatalog.ztv.installing = true;
-        setStoreBanner('Odinstalowywanie ZTV...', false);
-        renderStore();
-        window.ZsaBridge.send('store_uninstall_app', { appId: 'ztv' });
+    if (el.storeReviewForm) {
+      el.storeReviewForm.onsubmit = (e) => {
+        e.preventDefault();
+        if (!storeSelectedAppId) return;
+        if (!state.librus || !state.librus.isConnected) {
+          showToast('Zaloguj się przez Librus w zakładce Profil, aby dodać opinię.', 'lock');
+          return;
+        }
+        const text = el.storeReviewText ? el.storeReviewText.value.trim() : '';
+        if (text.length < 3) {
+          showToast('Opinia musi mieć co najmniej 3 znaki.', 'alert');
+          return;
+        }
+        if (el.btnStoreReviewSubmit) el.btnStoreReviewSubmit.disabled = true;
+        window.ZsaBridge.send('store_post_review', {
+          appId: storeSelectedAppId,
+          rating: storeReviewRating,
+          text: text
+        });
+        showToast('Publikowanie opinii w ZSA Store...', 'check');
       };
     }
 
@@ -3499,21 +3845,7 @@
       btn.onclick = () => {
         const packId = btn.getAttribute('data-pack') || 'coins_500';
         window.ZsaBridge.send('coins_buy_stripe', { packId: packId });
-        showToast('Otwieranie płatności Stripe (BLIK / Karta) za pakiet ZSA Coins...', 'credit-card');
-      };
-    });
-
-    document.querySelectorAll('.btn-buy-coins-demo').forEach(btn => {
-      btn.onclick = () => {
-        const packId = btn.getAttribute('data-pack') || 'coins_500';
-        window.ZsaBridge.send('coins_grant_demo', { packId: packId });
-        window.ZsaBridge.playSound('coin');
-        if (!window.ZsaBridge.isWebView || !window.ZsaBridge.isWebView()) {
-          const add = packId === 'coins_5000' ? 5000 : (packId === 'coins_1500' ? 1500 : 500);
-          state.coins += add;
-          renderAll();
-        }
-        showToast('Dodano testowy pakiet ZSA Coins (tryb demo).', 'coin');
+        showToast('Otwieranie płatności Stripe (BLIK / Przelewy24 / Karta) za pakiet ZSA Coins...', 'credit-card');
       };
     });
 
@@ -3540,48 +3872,17 @@
     if (el.btnPayStripeGo) {
       el.btnPayStripeGo.onclick = () => {
         window.ZsaBridge.send('subscription_buy_stripe', { planId: activePayPlanId });
-        showToast('Przekierowanie do Stripe Checkout — wpisz kod ZSA2026 (-20%)!', 'credit-card');
+        showToast('Przekierowanie do Stripe Checkout (BLIK / Przelewy24 / Karta) — kod ZSA2026 (-20%)!', 'credit-card');
       };
     }
     if (el.btnPayLicenseActivate) {
       el.btnPayLicenseActivate.onclick = () => {
         const key = el.payLicenseInput ? el.payLicenseInput.value.trim() : '';
         if (!key) {
-          showToast('Wpisz klucz licencyjny ZSA8-... przed aktywacją.', 'alert');
+          showToast('Wpisz klucz licencyjny ECDSA (ZSA8-... / ZSA9-...) przed aktywacją.', 'alert');
           return;
         }
         window.ZsaBridge.send('subscription_activate_license', { licenseKey: key });
-        if (!window.ZsaBridge.isWebView || !window.ZsaBridge.isWebView()) {
-          if (key.toUpperCase().startsWith('ZSA8-')) {
-            const up = key.toUpperCase();
-            const p = up.includes('ULTRA-M') ? 'ultra_monthly' : (up.includes('ULTRA') ? 'ultra_annual' : (up.includes('ANNUAL') ? 'annual' : 'monthly'));
-            applyLocalDemoSubscription(p, 'license_key');
-            closePayModal();
-            showToast('Klucz licencyjny ZSA8 aktywowany (tryb podglądu).', 'key');
-          } else {
-            showToast('Nieprawidłowy format klucza. Oczekiwano ZSA8-...', 'alert');
-          }
-        }
-      };
-    }
-    if (el.payDemoBlikInput) {
-      el.payDemoBlikInput.oninput = () => {
-        const digits = el.payDemoBlikInput.value.replace(/\D/g, '').slice(0, 6);
-        el.payDemoBlikInput.value = digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits;
-      };
-    }
-    if (el.btnPayDemoBlik) {
-      el.btnPayDemoBlik.onclick = () => {
-        const digits = (el.payDemoBlikInput ? el.payDemoBlikInput.value : '').replace(/\D/g, '');
-        if (digits.length !== 6) {
-          showToast('Wpisz dowolny 6-cyfrowy kod testowy BLIK (np. 123 456).', 'alert');
-          return;
-        }
-        window.ZsaBridge.send('subscription_activate_demo', { planId: activePayPlanId, method: 'blik_demo' });
-        window.ZsaBridge.playSound('pass');
-        applyLocalDemoSubscription(activePayPlanId, 'blik_demo');
-        closePayModal();
-        showToast(`Aktywowano ${PLAN_META[activePayPlanId].name} (Demo BLIK — symulacja).`, 'crown');
       };
     }
     if (el.btnPayDemoCoins) {
@@ -3593,9 +3894,8 @@
         }
         window.ZsaBridge.send('subscription_activate_demo', { planId: activePayPlanId, method: 'coins' });
         window.ZsaBridge.playSound('pass');
-        applyLocalDemoSubscription(activePayPlanId, 'coins');
         closePayModal();
-        showToast(`Aktywowano ${PLAN_META[activePayPlanId].name} za ${cost} ZSA Coins!`, 'crown');
+        showToast(`Wymiana ${cost} ZSA Coins na ${PLAN_META[activePayPlanId].name}...`, 'crown');
       };
     }
 
@@ -3679,31 +3979,27 @@
       el.btnQuestTakeExam.onclick = () => window.ZsaBridge.send('quest_action', { step: 'take_exam' });
     }
 
-    if (el.wallpaperModeCards) {
-      el.wallpaperModeCards.forEach(card => {
-        card.onclick = function () {
-          const mode = this.getAttribute('data-mode') || 'borderless';
-          state.settings.wallpaperMode = mode;
-          renderSettings();
-          syncSettings();
-          showToast(`Tryb tapety ZSA 24 zmieniony na: ${mode.toUpperCase()}`, 'tv');
-        };
-      });
-    }
-
     if (el.themeOptions) {
       el.themeOptions.forEach(opt => {
         opt.onclick = function () {
-          const theme = this.getAttribute('data-theme');
-          if (theme === 'gold' && !state.isPremium) {
-            showToast('Motyw VIP Złoty MANS wymaga aktywnego pakietu ZSA PREMIUM.', 'crown');
+          const canTheme = Boolean(state.canAccessThemeSettings || state.isPremium || state.isMax || state.isUltra || state.isMaxOrUltra || state.isAdminSessionActive);
+          if (!canTheme) {
+            showToast('Wybór motywu wizualnego wymaga planu ZSA PREMIUM lub wyższego.', 'crown');
             return;
           }
+          const theme = this.getAttribute('data-theme');
           state.activeTheme = theme;
           applyTheme(theme);
           window.ZsaBridge.send('theme_select', { theme: theme });
         };
       });
+    }
+
+    document.querySelectorAll('.btn-settings-upgrade-market').forEach(btn => {
+      btn.onclick = () => switchTab('market');
+    });
+    if (el.btnSettingsUltraMarket) {
+      el.btnSettingsUltraMarket.onclick = () => switchTab('market');
     }
 
     const allToggleEls = [
@@ -3726,7 +4022,7 @@
     if (el.btnSaveBillingUrl) {
       el.btnSaveBillingUrl.onclick = () => {
         syncSettings();
-        showToast('Zapisano adres serwera ZSA Billing / Trolls.', 'check');
+        showToast('Zapisano adres serwera ZSA Synchronizacja / Billing.', 'check');
       };
     }
     if (el.btnSaveVtKey) {
@@ -3749,110 +4045,25 @@
       };
     }
 
-    if (el.btnAddAi && el.inputAddAi) {
-      el.btnAddAi.onclick = function () {
-        const val = el.inputAddAi.value.trim();
-        if (val && !state.settings.blockedAiKeywords.includes(val)) {
-          state.settings.blockedAiKeywords.push(val);
-          el.inputAddAi.value = '';
-          syncSettings();
-          renderSettings();
+    // Report Blocked Service Form (#12)
+    if (el.reportServiceForm) {
+      el.reportServiceForm.onsubmit = (e) => {
+        e.preventDefault();
+        const serviceName = el.reportServiceName ? el.reportServiceName.value.trim() : '';
+        const category = el.reportServiceCategory ? el.reportServiceCategory.value : 'OTHER';
+        const reason = el.reportServiceReason ? el.reportServiceReason.value.trim() : '';
+        if (serviceName.length < 2) {
+          showToast('Podaj nazwę serwisu lub aplikacji (min. 2 znaki).', 'alert');
+          return;
         }
-      };
-    }
-
-    if (el.btnAddGame && el.inputAddGame) {
-      el.btnAddGame.onclick = function () {
-        const val = el.inputAddGame.value.trim().toLowerCase();
-        if (val && !state.settings.blockedGameProcesses.includes(val)) {
-          state.settings.blockedGameProcesses.push(val);
-          el.inputAddGame.value = '';
-          syncSettings();
-          renderSettings();
-        }
-      };
-    }
-
-    if (el.btnAddGameSite && el.inputAddGameSite) {
-      el.btnAddGameSite.onclick = function () {
-        const val = el.inputAddGameSite.value.trim().toLowerCase();
-        if (!Array.isArray(state.settings.blockedGameSiteKeywords)) state.settings.blockedGameSiteKeywords = [];
-        if (val && !state.settings.blockedGameSiteKeywords.includes(val)) {
-          state.settings.blockedGameSiteKeywords.push(val);
-          el.inputAddGameSite.value = '';
-          syncSettings();
-          renderSettings();
-        }
-      };
-    }
-
-    if (el.btnAddTorrent && el.inputAddTorrent) {
-      el.btnAddTorrent.onclick = function () {
-        const val = el.inputAddTorrent.value.trim().toLowerCase();
-        if (!Array.isArray(state.settings.blockedTorrentProcesses)) state.settings.blockedTorrentProcesses = [];
-        if (val && !state.settings.blockedTorrentProcesses.includes(val)) {
-          state.settings.blockedTorrentProcesses.push(val);
-          el.inputAddTorrent.value = '';
-          syncSettings();
-          renderSettings();
-        }
-      };
-    }
-
-    // v8 Demo Triggers
-    if (el.demoCoinflip) {
-      el.demoCoinflip.onclick = () => {
-        window.ZsaBridge.send('trigger_coinflip', {});
-        showToast('Rzucam 10-minutową monetą restartu (33.3%)...', 'coins');
-      };
-    }
-    if (el.demoOpenBrowser) {
-      el.demoOpenBrowser.onclick = () => {
-        window.ZsaBridge.send('open_app', { app: 'browser' });
-        showToast('Uruchamianie Przeglądarki ZSA Net 9.0.1...', 'globe');
-      };
-    }
-    if (el.demoPeriodicExam) {
-      el.demoPeriodicExam.onclick = () => {
-        window.ZsaBridge.send('trigger_periodic_exam', {});
-        showToast('Wywołano losowy test weryfikacyjny.', 'graduation');
-      };
-    }
-    if (el.demoUpdatePrank) {
-      el.demoUpdatePrank.onclick = () => {
-        window.ZsaBridge.send('trigger_update_prank', {});
-        showToast('Uruchomiono symulację Bardzo Ważnej Aktualizacji (30s -> BSOD).', 'monitor');
-      };
-    }
-    if (el.demoHackerAd) {
-      el.demoHackerAd.onclick = () => {
-        window.ZsaBridge.send('trigger_hacker_ad', {});
-        showToast('Wywołano przechwyconą reklamę Hakera M.', 'terminal');
-      };
-    }
-    if (el.demoSecretEvent) {
-      el.demoSecretEvent.onclick = () => {
-        window.ZsaBridge.send('trigger_secret_event', {});
-        showToast('Uruchamianie Tajnego Eventu ZSA OS 9.0.1...', 'shield-alert');
-      };
-    }
-
-    if (el.demoSpawnAd) el.demoSpawnAd.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'spawn_ad' });
-    if (el.demoFakeAi) el.demoFakeAi.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_ai' });
-    if (el.demoFakeGame) el.demoFakeGame.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_game' });
-    if (el.demoFakeGameSite) el.demoFakeGameSite.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_gamesite' });
-    if (el.demoFakeRoom603) el.demoFakeRoom603.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_room603' });
-    if (el.demoFakeInstaller) el.demoFakeInstaller.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_installer' });
-    if (el.demoFakeUsb) el.demoFakeUsb.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'fake_usb' });
-    if (el.demoContract) el.demoContract.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'contract' });
-    if (el.demoBsod) el.demoBsod.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'bsod' });
-    if (el.demoRefreshNews) el.demoRefreshNews.onclick = () => window.ZsaBridge.send('trigger_demo', { action: 'refresh_news' });
-    if (el.demoResetStrikes) {
-      el.demoResetStrikes.onclick = () => {
-        state.violationStrikes = 0;
-        window.ZsaBridge.send('trigger_demo', { action: 'reset_strikes' });
-        renderAll();
-        showToast('Wszystkie ostrzeżenia zostały zresetowane.', 'check-circle');
+        if (el.btnReportServiceSubmit) el.btnReportServiceSubmit.disabled = true;
+        if (el.reportServiceStatus) el.reportServiceStatus.textContent = 'Wysyłanie zgłoszenia do Panelu Administratora...';
+        window.ZsaBridge.send('report_blocked_service', {
+          serviceName: serviceName,
+          category: category,
+          reason: reason
+        });
+        showToast(`Wysłano zgłoszenie blokady: ${serviceName}`, 'shield-alert');
       };
     }
 

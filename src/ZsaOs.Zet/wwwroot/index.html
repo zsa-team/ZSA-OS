@@ -333,16 +333,17 @@
         </div>
 
         <div class="plan-actions">
-          <button type="button" class="btn-ghost" data-checkout="zsend_pro" data-cycle="monthly" id="btnBuyProMonthly">Kup ZET PRO (Miesięcznie)</button>
-          <button type="button" class="btn-primary btn-stamp" data-checkout="zsend_pro" data-cycle="annual" id="btnBuyProAnnual">Kup ZET PRO (Rocznie -40%)</button>
-          <button type="button" class="btn-ink btn-stamp" data-checkout="ultra" data-cycle="monthly" id="btnBuyUltra">Przejdź na ZSA ULTRA All-in-One</button>
+          <button type="button" class="btn-ghost" data-checkout="zsend_pro" data-cycle="monthly" id="btnBuyProMonthly">Kup ZET PRO — Miesięcznie (Stripe)</button>
+          <button type="button" class="btn-primary btn-stamp" data-checkout="zsend_pro" data-cycle="annual" id="btnBuyProAnnual">Kup ZET PRO — Rocznie -40% (Stripe)</button>
+          <button type="button" class="btn-ink btn-stamp" data-checkout="ultra" data-cycle="annual" id="btnBuyUltra">Przejdź na ZSA ULTRA — Rocznie (Stripe)</button>
         </div>
+        <p class="checkout-note">Płatność online realizowana przez <strong>Stripe</strong>: BLIK · Przelewy24 · Karta płatnicza. Po opłaceniu otrzymasz klucz licencyjny ECDSA.</p>
         <p id="checkoutStatus" class="checkout-status" role="status" hidden></p>
 
         <form class="license-box" id="licenseForm">
-          <label for="txtLicenseKey">Klucz licencyjny</label>
+          <label for="txtLicenseKey">Klucz licencyjny ECDSA</label>
           <div class="license-row">
-            <input id="txtLicenseKey" type="text" class="input-field" placeholder="ZSA9-DEMO-ZSEND-M, ZSA9-DEMO-ULTRA-M lub klucz ECDSA" spellcheck="false" autocomplete="off" />
+            <input id="txtLicenseKey" type="text" class="input-field" placeholder="Wklej klucz licencyjny ECDSA (ZSA9-...)" spellcheck="false" autocomplete="off" />
             <button type="submit" class="btn-primary btn-stamp" id="btnActivateKey">Aktywuj klucz</button>
           </div>
           <div id="licenseMsg" class="license-msg hidden" role="status"></div>

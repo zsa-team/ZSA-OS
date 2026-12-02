@@ -1,7 +1,8 @@
 /**
- * ZSA OS 7.0 — POLICE DETENTION INTRO & OFFICIAL LEGAL INDICTMENT (alarm.js)
+ * ZSA OS 9.1.0 — POLICE DETENTION INTRO & OFFICIAL LEGAL INDICTMENT (alarm.js)
  * Phase 1: 0–1.9s police siren + mugshot shutter flash + slamming stamp (skippable on click)
- * Phase 2: Archival ivory legal "AKT OSKARŻENIA" with suspect mugshot & RemarksLog sins list
+ * Phase 2: Archival ivory legal "AKT OSKARŻENIA" (100vh fit) with diagonal shutter entrance
+ *          and red "PRZYŁAPANY" rubber-stamp slam animation.
  */
 (function () {
   'use strict';
@@ -80,14 +81,14 @@
       article: 'Art. 603 §2 Dekretu Mister E.',
       severity: 'NARUSZENIE RYGORU',
       heading: 'Uruchomienie nieautoryzowanej gry poza ZSA Market',
-      subtext: 'Wykryto proces rozrywkowy nieposiadający pieczęci Rady Pedagogicznej ZSA OS 7.0. Legalna rozrywka wyłącznie w Centrum Gier ZSA.'
+      subtext: 'Wykryto proces rozrywkowy nieposiadający pieczęci Rady Pedagogicznej ZSA OS 9.1.0. Legalna rozrywka wyłącznie w Centrum Gier ZSA.'
     },
     GAME_SITE: {
       badge: 'KWALIFIKACJA: SERWIS Z GRAMI',
       article: 'Art. 403 §3 Rozporządzenia ZSA Guardian',
       severity: 'SABOTAŻ PRZEGLĄDARKI',
       heading: 'Otwarcie niedozwolonego serwisu z grami przeglądarkowymi',
-      subtext: 'ZSA Guardian 7.0 natychmiast zneutralizował podejrzaną kartę w przeglądarce. Tłumaczenie „to test silnika WebGL” zostało odrzucone.'
+      subtext: 'ZSA Guardian 9.1.0 natychmiast zneutralizował podejrzaną kartę w przeglądarce. Tłumaczenie „to test silnika WebGL” zostało odrzucone.'
     }
   };
 
@@ -132,6 +133,7 @@
     introProgressFill: document.getElementById('intro-progress-fill'),
     introStatusLine: document.getElementById('intro-status-line'),
     detentionFrame: document.getElementById('detention-frame'),
+    mugshotStamp: document.getElementById('mugshot-stamp'),
 
     caseNumber: document.getElementById('case-number'),
     caseTimestamp: document.getElementById('case-timestamp'),
@@ -191,6 +193,13 @@
       dom.detentionFrame.classList.remove('hidden');
     }
 
+    // Trigger red "PRZYŁAPANY" rubber-stamp slam animation on mugshot
+    if (dom.mugshotStamp) {
+      dom.mugshotStamp.classList.remove('slammed');
+      void dom.mugshotStamp.offsetWidth;
+      dom.mugshotStamp.classList.add('slammed');
+    }
+
     if (dom.introOverlay) {
       if (immediate) {
         dom.introOverlay.classList.add('hidden');
@@ -198,7 +207,7 @@
         dom.introOverlay.classList.add('fade-out');
         setTimeout(() => {
           if (dom.introOverlay) dom.introOverlay.classList.add('hidden');
-        }, 360);
+        }, 300);
       }
     }
   }
@@ -216,8 +225,8 @@
     if (dom.detentionStamp) {
       dom.detentionStamp.classList.remove('slammed');
     }
-    if (dom.cameraFlashLayer) {
-      dom.cameraFlashLayer.classList.remove('flash');
+    if (dom.mugshotStamp) {
+      dom.mugshotStamp.classList.remove('slammed');
     }
     if (dom.introProgressFill) {
       dom.introProgressFill.style.width = '0%';
@@ -225,7 +234,7 @@
 
     window.ZsaBridge.playSound('alarm');
 
-    const totalMs = 1900;
+    const totalMs = 1850;
     const startTs = Date.now();
     introProgressInterval = setInterval(() => {
       const pct = Math.min(100, Math.round(((Date.now() - startTs) / totalMs) * 100));
@@ -236,27 +245,19 @@
       }
     }, 35);
 
-    // 550ms: Camera Shutter Mugshot Flash
     introTimers.push(setTimeout(() => {
-      if (dom.cameraFlashLayer) {
-        dom.cameraFlashLayer.classList.remove('flash');
-        void dom.cameraFlashLayer.offsetWidth;
-        dom.cameraFlashLayer.classList.add('flash');
-      }
       if (dom.introStatusLine) {
-        dom.introStatusLine.innerHTML = `${icon('camera', 16)} <span>ZDJĘCIE ZATRZYMANEGO ZAPISANE W KARTOTECE ZSA</span>`;
+        dom.introStatusLine.innerHTML = `${icon('camera', 15)} <span>ZDJĘCIE ZATRZYMANEGO ZAPISANE W KARTOTECE ZSA</span>`;
       }
-    }, 550));
+    }, 520));
 
-    // 950ms: Slamming Red-Bordered Detention Stamp
     introTimers.push(setTimeout(() => {
       if (dom.detentionStamp) {
         dom.detentionStamp.classList.add('slammed');
       }
       window.ZsaBridge.playSound('stamp');
-    }, 950));
+    }, 900));
 
-    // 1900ms: Reveal Archival Legal Indictment Sheet
     introTimers.push(setTimeout(() => {
       revealIndictmentSheet(false);
     }, totalMs));
@@ -367,14 +368,14 @@
     const remaining = maxStrikes - strikes;
     if (dom.strikesWarningNote) {
       if (remaining <= 0) {
-        dom.strikesWarningNote.innerHTML = `${icon('alert', 14)} <span><strong>PRZEKROCZONO LIMIT!</strong> Wymagane podpisanie Kontraktu ZSA.</span>`;
-        dom.strikesWarningNote.style.color = '#B91C1C';
+        dom.strikesWarningNote.innerHTML = `${icon('alert', 13)} <span><strong>PRZEKROCZONO LIMIT!</strong> Wymagany Kontrakt ZSA.</span>`;
+        dom.strikesWarningNote.style.color = '#9F3541';
       } else if (remaining === 1) {
-        dom.strikesWarningNote.innerHTML = `${icon('alert', 14)} <span><strong>UWAGA: Jeszcze 1 naruszenie</strong> i wymagany będzie Kontrakt ZSA.</span>`;
-        dom.strikesWarningNote.style.color = '#92400E';
+        dom.strikesWarningNote.innerHTML = `${icon('alert', 13)} <span><strong>UWAGA: Jeszcze 1 naruszenie</strong> i Kontrakt ZSA.</span>`;
+        dom.strikesWarningNote.style.color = '#855008';
       } else {
-        dom.strikesWarningNote.innerHTML = `${icon('alert', 14)} <span>Pozostało ${remaining} ostrzeżeń do podpisania Kontraktu ZSA.</span>`;
-        dom.strikesWarningNote.style.color = '#92400E';
+        dom.strikesWarningNote.innerHTML = `${icon('alert', 13)} <span>Pozostało ${remaining} ostrzeżeń do Kontraktu ZSA.</span>`;
+        dom.strikesWarningNote.style.color = '#855008';
       }
     }
 
@@ -409,14 +410,14 @@
     if (dom.questStatusBadge) {
       if (adsWatched >= adsRequired && newsViewed >= newsRequired && examPassed) {
         dom.questStatusBadge.textContent = 'Ukończony';
-        dom.questStatusBadge.style.background = 'rgba(21, 128, 61, 0.14)';
-        dom.questStatusBadge.style.color = '#15803D';
-        dom.questStatusBadge.style.borderColor = 'rgba(21, 128, 61, 0.35)';
+        dom.questStatusBadge.style.background = 'rgba(22, 96, 69, 0.14)';
+        dom.questStatusBadge.style.color = '#166045';
+        dom.questStatusBadge.style.borderColor = 'rgba(22, 96, 69, 0.35)';
       } else {
         dom.questStatusBadge.textContent = 'W toku';
-        dom.questStatusBadge.style.background = 'rgba(180, 83, 9, 0.14)';
-        dom.questStatusBadge.style.color = '#92400E';
-        dom.questStatusBadge.style.borderColor = 'rgba(180, 83, 9, 0.35)';
+        dom.questStatusBadge.style.background = 'rgba(133, 80, 8, 0.14)';
+        dom.questStatusBadge.style.color = '#855008';
+        dom.questStatusBadge.style.borderColor = 'rgba(133, 80, 8, 0.35)';
       }
     }
   }

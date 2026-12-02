@@ -211,10 +211,10 @@ public sealed class GuardianAndBackupTests
     }
 
     [Fact]
-    public void SettingsAndModels_DefaultBorderlessWallpaper_AndBackwardCompatibleNewsItem()
+    public void SettingsAndModels_DefaultInteractiveWallpaper_AndBackwardCompatibleNewsItem()
     {
         var settings = new ZsaSettings();
-        Assert.Equal("borderless", settings.WallpaperMode);
+        Assert.Equal("interactive", settings.WallpaperMode);
         Assert.True(settings.GuardianAggressiveKillGames);
         Assert.True(settings.BlockedAiKeywords.Count >= 35);
         Assert.True(settings.BlockedGameSiteKeywords.Count >= 35);

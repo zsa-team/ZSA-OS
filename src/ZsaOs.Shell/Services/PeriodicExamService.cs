@@ -43,6 +43,12 @@ public sealed class PeriodicExamService : IDisposable
     public void SyncFromSettings()
     {
         if (_disposed) return;
+        if (_economy.ShouldSuppressAutoExams)
+        {
+            _timer.Stop();
+            return;
+        }
+
         var settings = _economy.GetSnapshot().Settings;
         int minutes = Math.Clamp(settings.PeriodicExamIntervalMinutes, 2, 30);
         _timer.Interval = TimeSpan.FromMinutes(minutes);
@@ -70,6 +76,12 @@ public sealed class PeriodicExamService : IDisposable
     private void OnTick()
     {
         if (_disposed || _isBusy()) return;
+        if (_economy.ShouldSuppressAutoExams)
+        {
+            _timer.Stop();
+            return;
+        }
+
         var snapshot = _economy.GetSnapshot();
         if (!snapshot.Settings.PeriodicExamEnabled) return;
 

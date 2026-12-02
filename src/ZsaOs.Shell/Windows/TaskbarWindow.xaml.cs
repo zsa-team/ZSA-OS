@@ -98,7 +98,8 @@ public partial class TaskbarWindow : Window
 
     public void UpdateTvIndicator(bool isVisible)
     {
-        TvLiveDot.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+        // ZTV is now an optional ZSA Store plugin launched from the Wtyczki flyout.
+        _ = isVisible;
     }
 
     public void UpdateMascotIndicator(bool isVisible)
@@ -130,8 +131,45 @@ public partial class TaskbarWindow : Window
 
         ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
         Resources["TabActiveAccentBrush"] = FindResource("IndeksBlue");
+        SyncTabFadeBrushes();
 
         RefreshPassBadge();
+    }
+
+    private void SyncTabFadeBrushes()
+    {
+        var paperColor = (TryFindResource("IndeksPaper") as SolidColorBrush)?.Color
+                         ?? Color.FromRgb(0xF5, 0xF2, 0xE8);
+        var transparentPaper = Color.FromArgb(0, paperColor.R, paperColor.G, paperColor.B);
+        FadeLeftStop0.Color = paperColor;
+        FadeLeftStop1.Color = transparentPaper;
+        FadeRightStop0.Color = transparentPaper;
+        FadeRightStop1.Color = paperColor;
+    }
+
+    private void UpdateTabEdgeFades()
+    {
+        double scrollable = TabsScrollViewer.ScrollableWidth;
+        double offset = TabsScrollViewer.HorizontalOffset;
+        TabsFadeLeft.Visibility = scrollable > 1.0 && offset > 1.0 ? Visibility.Visible : Visibility.Collapsed;
+        TabsFadeRight.Visibility = scrollable > 1.0 && offset < scrollable - 1.0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnTabsScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateTabEdgeFades();
+
+    private void OnPluginsButtonClick(object sender, RoutedEventArgs e)
+    {
+        PluginsPopup.IsOpen = !PluginsPopup.IsOpen;
+    }
+
+    private void OnPluginItemClick(object sender, RoutedEventArgs e)
+    {
+        PluginsPopup.IsOpen = false;
+        if (sender is Button btn && btn.Tag is string appId)
+        {
+            ZsaOs.Indeks.WindowMotion.RememberLauncher(btn);
+            _onOpenApp(appId);
+        }
     }
 
     private void OnTrackedWindowsChanged(IReadOnlyList<TrackedWindowItem> windows)

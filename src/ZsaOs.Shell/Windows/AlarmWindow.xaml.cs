@@ -58,12 +58,14 @@ public partial class AlarmWindow : Window
             UninstallActionBar.Visibility = Visibility.Visible;
         }
 
-        // Fit comfortably inside the monitor work area without clipping
+        // Fit comfortably inside the monitor work area without clipping (920x700 clamped to WorkArea * 0.92)
         var workArea = SystemParameters.WorkArea;
         if (workArea.Width > 200 && workArea.Height > 200)
         {
-            Width = Math.Min(840, Math.Max(MinWidth, workArea.Width - 36));
-            Height = Math.Min(690, Math.Max(MinHeight, workArea.Height - 36));
+            double maxW = Math.Max(MinWidth, workArea.Width * 0.92);
+            double maxH = Math.Max(MinHeight, workArea.Height * 0.92);
+            Width = Math.Min(920, maxW);
+            Height = Math.Min(700, maxH);
         }
 
         WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);

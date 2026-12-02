@@ -5,7 +5,7 @@ using System.Windows.Interop;
 namespace ZsaOs.Shell.Infrastructure;
 
 /// <summary>
-/// Intercepts ALT+F4 and Win32 SC_CLOSE requests on protected ZSA OS 9.0.1 windows
+/// Intercepts ALT+F4 and Win32 SC_CLOSE requests on protected ZSA OS 9.1.0 windows
 /// whenever allowCloseCheck() returns false, while preserving the Ctrl+Shift+Alt+W owner failsafe.
 /// </summary>
 public static class WindowLockHelper

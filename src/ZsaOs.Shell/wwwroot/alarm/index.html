@@ -3,21 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA GUARDIAN 7.0 — Akt Oskarżenia i Zatrzymanie</title>
+  <title>ZSA GUARDIAN 9.1.0 — Akt Oskarżenia i Zatrzymanie</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
-  <link rel="stylesheet" href="alarm.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
+  <link rel="stylesheet" href="alarm.css">
 </head>
 <body>
   <!-- ======================================================================
        PHASE 1: POLICE DETENTION INTRO OVERLAY (0 - 1.9s, SKIPPABLE ON CLICK)
        ====================================================================== -->
   <div class="detention-intro" id="detention-intro" role="dialog" aria-label="Zatrzymanie ZSA Guardian">
-    <div class="siren-sweep-border" aria-hidden="true"></div>
-    <div class="siren-red-glow" aria-hidden="true"></div>
-    <div class="siren-blue-glow" aria-hidden="true"></div>
-    <div class="telemetry-scanline" aria-hidden="true"></div>
     <div class="camera-flash-layer" id="camera-flash-layer" aria-hidden="true"></div>
 
     <div class="intro-hud">
@@ -33,15 +29,15 @@
         <div class="vf-corner br"></div>
 
         <div class="intro-siren-emblem">
-          <i data-icon="siren" data-size="38"></i>
+          <i data-icon="siren" data-size="36"></i>
         </div>
         <div class="intro-status-line" id="intro-status-line">
-          <i data-icon="camera" data-size="16"></i>
+          <i data-icon="camera" data-size="15"></i>
           <span>REJESTRACJA DO AKT — MUGSHOT • WERYFIKACJA KARTOTEKI...</span>
         </div>
 
         <div class="detention-stamp" id="detention-stamp">
-          <span class="stamp-main">ZATRZYMANO • ZSA GUARDIAN 7.0</span>
+          <span class="stamp-main">ZATRZYMANO • ZSA GUARDIAN 9.1.0</span>
           <span class="stamp-sub">PROKURATURA DYSCYPLINARNA AT MANS • ŁOMŻA</span>
         </div>
       </div>
@@ -56,15 +52,13 @@
   </div>
 
   <!-- ======================================================================
-       PHASE 2: OFFICIAL LEGAL INDICTMENT SHEET ("AKT OSKARŻENIA")
+       PHASE 2: OFFICIAL LEGAL INDICTMENT SHEET ("AKT OSKARŻENIA") — 100vh FIT
        ====================================================================== -->
-  <div class="detention-backdrop" aria-hidden="true"></div>
-
   <main class="detention-frame hidden" id="detention-frame">
-    <!-- Subtle Animated Red/Blue Police Light Bar at Top Edge -->
+    <!-- Top Police Light Bar -->
     <div class="police-lightbar" aria-hidden="true">
       <div class="plb-segment red"></div>
-      <div class="plb-center-cap">ZSA GUARDIAN 7.0 • JEDNOSTKA INTERWENCYJNA</div>
+      <div class="plb-center-cap">ZSA GUARDIAN 9.1.0 • JEDNOSTKA INTERWENCYJNA</div>
       <div class="plb-segment blue"></div>
     </div>
 
@@ -74,13 +68,13 @@
           <!-- OFFICIAL COURT HEADER -->
           <header class="court-header">
             <div class="court-crest">
-              <i data-icon="scale" data-size="26"></i>
+              <i data-icon="scale" data-size="22"></i>
             </div>
             <div class="court-header-center">
               <div class="court-republic">RZECZPOSPOLITA SZKOLNA ZSA • PROKURATURA DYSCYPLINARNA AT MANS</div>
               <h1 class="court-doc-title">AKT OSKARŻENIA</h1>
               <div class="court-doc-sub">
-                <span>WYDZIAŁ DS. PRZEWINIEŃ CYFROWYCH I RYGORU SALI 603 • ZSA OS 7.0</span>
+                <span>WYDZIAŁ DS. PRZEWINIEŃ CYFROWYCH I RYGORU SALI 603 • ZSA OS 9.1.0</span>
               </div>
             </div>
             <div class="court-meta-box tabular-nums">
@@ -89,7 +83,7 @@
                 <span class="meta-v" id="case-number">ZSA/603/2026/0404</span>
               </div>
               <div class="meta-row">
-                <span class="meta-k">DATA SPORZĄDZENIA</span>
+                <span class="meta-k">DATA</span>
                 <span class="meta-v" id="case-timestamp">2026-11-27 12:00</span>
               </div>
               <div class="classification-badge" id="classification-badge">KWALIFIKACJA: AI</div>
@@ -101,40 +95,39 @@
             <!-- Suspect Mugshot Card -->
             <div class="mugshot-card">
               <div class="mugshot-frame">
-                <svg class="mugshot-svg" viewBox="0 0 210 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Sylwetka zatrzymanego ucznia na miarce wzrostu">
-                  <rect width="210" height="170" fill="#E8E1D3"/>
-                  <!-- Detention Height Chart 160-190 cm -->
+                <svg class="mugshot-svg" viewBox="0 0 210 148" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Sylwetka zatrzymanego ucznia na miarce wzrostu">
+                  <rect width="210" height="148" fill="#E8E1D3"/>
                   <g stroke="#8A8172" stroke-width="0.9" opacity="0.72">
-                    <line x1="0" y1="22" x2="210" y2="22"/>
-                    <line x1="0" y1="54" x2="210" y2="54"/>
-                    <line x1="0" y1="86" x2="210" y2="86"/>
-                    <line x1="0" y1="118" x2="210" y2="118"/>
-                    <line x1="0" y1="150" x2="210" y2="150"/>
+                    <line x1="0" y1="20" x2="210" y2="20"/>
+                    <line x1="0" y1="48" x2="210" y2="48"/>
+                    <line x1="0" y1="76" x2="210" y2="76"/>
+                    <line x1="0" y1="104" x2="210" y2="104"/>
+                    <line x1="0" y1="132" x2="210" y2="132"/>
                   </g>
-                  <g font-family="Consolas, monospace" font-size="8.5" font-weight="700" fill="#5C5447">
-                    <text x="5" y="19">190 cm</text>
-                    <text x="5" y="51">180 cm</text>
-                    <text x="5" y="83">170 cm</text>
-                    <text x="5" y="115">160 cm</text>
+                  <g font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#5C5447">
+                    <text x="5" y="17">190 cm</text>
+                    <text x="5" y="45">180 cm</text>
+                    <text x="5" y="73">170 cm</text>
+                    <text x="5" y="101">160 cm</text>
                   </g>
-                  <g font-family="Consolas, monospace" font-size="8.5" font-weight="700" fill="#5C5447" text-anchor="end">
-                    <text x="205" y="19">190</text>
-                    <text x="205" y="51">180</text>
-                    <text x="205" y="83">170</text>
-                    <text x="205" y="115">160</text>
+                  <g font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#5C5447" text-anchor="end">
+                    <text x="205" y="17">190</text>
+                    <text x="205" y="45">180</text>
+                    <text x="205" y="73">170</text>
+                    <text x="205" y="101">160</text>
                   </g>
-                  <!-- Geometric Suspect Silhouette -->
-                  <path d="M56 170 C59 130 76 112 105 112 C134 112 151 130 154 170 Z" fill="#1F2937"/>
-                  <rect x="94" y="92" width="22" height="24" rx="8" fill="#1F2937"/>
-                  <ellipse cx="105" cy="64" rx="26" ry="31" fill="#111827"/>
-                  <path d="M77 62 C78 36 132 36 133 62 C126 48 84 48 77 62 Z" fill="#090D16"/>
+                  <!-- Suspect Silhouette -->
+                  <path d="M58 148 C61 114 78 98 105 98 C132 98 149 114 152 148 Z" fill="#1F2937"/>
+                  <rect x="95" y="80" width="20" height="22" rx="7" fill="#1F2937"/>
+                  <ellipse cx="105" cy="56" rx="24" ry="28" fill="#111827"/>
+                  <path d="M79 54 C80 31 130 31 131 54 C124 41 86 41 79 54 Z" fill="#090D16"/>
                   <!-- Detention Placard Held at Chest -->
-                  <rect x="66" y="128" width="78" height="32" rx="2" fill="#111827" stroke="#9CA3AF" stroke-width="1.2"/>
-                  <text x="105" y="140" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#F9FAFB">ZSA GUARDIAN 7.0</text>
-                  <text x="105" y="152" text-anchor="middle" font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#FCA5A5" id="mugshot-placard-id">AKT #603</text>
+                  <rect x="64" y="110" width="82" height="30" fill="#111827" stroke="#9CA3AF" stroke-width="1.2"/>
+                  <text x="105" y="122" text-anchor="middle" font-family="Consolas, monospace" font-size="7" font-weight="700" fill="#F9FAFB">ZSA GUARDIAN 9.1.0</text>
+                  <text x="105" y="133" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#FCA5A5" id="mugshot-placard-id">AKT #603</text>
                 </svg>
 
-                <div class="mugshot-stamp">PRZYŁAPANY</div>
+                <div class="mugshot-stamp" id="mugshot-stamp">PRZYŁAPANY</div>
               </div>
 
               <div class="mugshot-caption">
@@ -147,7 +140,7 @@
                   <span class="sf-value" id="suspect-class">Klasa nieprzypisana</span>
                 </div>
                 <div class="suspect-field contraband">
-                  <span class="sf-label">ZABEZPIECZONY DOWÓD RZECZOWY</span>
+                  <span class="sf-label">DOWÓD RZECZOWY</span>
                   <code class="sf-code" id="target-name">ChatGPT (chatgpt.com)</code>
                 </div>
               </div>
@@ -156,7 +149,7 @@
             <!-- Right Column: Statutory Charges + Recidivism Record -->
             <div class="charges-column">
               <div class="section-legal-heading">
-                <i data-icon="file-text" data-size="15"></i>
+                <i data-icon="file-text" data-size="14"></i>
                 <span>LISTA ZARZUTÓW (WSZYSTKIE GRZECHY OSKARŻONEGO)</span>
               </div>
 
@@ -170,14 +163,14 @@
                   Nielegalne przywołanie modelu LLM podczas zajęć komputerowych
                 </h2>
                 <p class="charge-desc" id="violation-subtext">
-                  Oskarżony został zatrzymany na gorącym uczynku przy użyciu narzędzia Sztucznej Inteligencji bez pisemnej dyspensy ZSA OS 7.0.
+                  Oskarżony został zatrzymany na gorącym uczynku przy użyciu narzędzia Sztucznej Inteligencji bez pisemnej dyspensy ZSA OS 9.1.0.
                 </p>
               </div>
 
               <!-- Recidivism Log (RemarksLog) -->
               <div class="recidivism-box">
                 <div class="recidivism-head">
-                  <span class="recidivism-title">Kartoteka Recydywisty (Poprzednie przewinienia z Dziennika)</span>
+                  <span class="recidivism-title">Kartoteka Recydywisty (Dziennik ZSA)</span>
                   <span class="recidivism-count tabular-nums" id="sins-count-badge">1 wpis</span>
                 </div>
                 <ul class="sins-list" id="sins-list">
@@ -188,14 +181,14 @@
               <!-- Broadcast Notice Strip -->
               <div class="broadcast-strip">
                 <span class="bs-dot"></span>
-                <span><strong>ZSA 24 NA ŻYWO:</strong> Wyciąg z Aktu Oskarżenia został przesłany na pasek informacyjny telewizji szkolnej.</span>
+                <span><strong>ZSA 24 NA ŻYWO:</strong> Wyciąg z Aktu Oskarżenia został przesłany do rejestru pracowni.</span>
               </div>
             </div>
           </section>
 
-          <!-- VERDICT FOOTER: WAX SEAL + STRIKES + QUEST TRACKER -->
+          <!-- VERDICT FOOTER: PENALTY SEAL + STRIKES + QUEST TRACKER -->
           <section class="verdict-grid">
-            <!-- Crimson Wax Penalty Seal -->
+            <!-- Crimson Penalty Seal -->
             <div class="wax-seal-wrap" aria-label="Pieczęć karna">
               <div class="wax-seal tabular-nums">
                 <div class="wax-seal-inner">
@@ -209,7 +202,7 @@
             <!-- Strikes Gauge -->
             <div class="verdict-strikes-box">
               <div class="vs-head">
-                <span class="vs-label">REJESTR OSTRZEŻEŃ PRZED KONTRAKTEM ZSA</span>
+                <span class="vs-label">OSTRZEŻENIA PRZED KONTRAKTEM</span>
                 <span class="vs-counter tabular-nums" id="strikes-counter">2 / 3 Ostrzeżenia</span>
               </div>
               <div class="strikes-bars" id="strikes-bars"></div>
@@ -221,7 +214,7 @@
             <!-- Compact Kwest Odkupienia Tracker -->
             <div class="verdict-quest-box tabular-nums">
               <div class="vq-head">
-                <span class="vq-title"><i data-icon="shield" data-size="13"></i> KWEST ODKUPIENIA (60 MIN)</span>
+                <span class="vq-title"><i data-icon="shield" data-size="12"></i> KWEST ODKUPIENIA (60 MIN)</span>
                 <span class="quest-status-badge" id="quest-status-badge">W toku</span>
               </div>
               <div class="vq-steps">
@@ -253,20 +246,20 @@
           <!-- ACTION BUTTONS -->
           <footer class="court-actions">
             <button type="button" class="btn-court btn-quest" id="btn-open-quest">
-              <i data-icon="quest" data-size="15"></i>
+              <i data-icon="quest" data-size="14"></i>
               <span>Rozpocznij Kwest</span>
             </button>
             <button type="button" class="btn-court btn-games" id="btn-open-games">
-              <i data-icon="games" data-size="15"></i>
+              <i data-icon="games" data-size="14"></i>
               <span>Centrum Gier ZSA</span>
             </button>
             <button type="button" class="btn-court btn-market" id="btn-open-market">
-              <i data-icon="crown" data-size="15"></i>
+              <i data-icon="crown" data-size="14"></i>
               <span>ZSA Market</span>
             </button>
             <button type="button" class="btn-court btn-dismiss" id="btn-alarm-dismiss">
-              <i data-icon="check" data-size="15"></i>
-              <span>Przyjmuję mandat i wracam do nauki</span>
+              <i data-icon="check" data-size="14"></i>
+              <span>Przyjmuję mandat</span>
             </button>
           </footer>
         </div>

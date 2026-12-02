@@ -3,96 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="ZSA Ads"
-        Width="540"
-        Height="385"
+        Width="640"
+        Height="470"
+        MinWidth="420"
+        MinHeight="440"
         WindowStyle="None"
         ResizeMode="NoResize"
         Topmost="True"
         ShowInTaskbar="False"
         Background="{DynamicResource IndeksPaper}">
     <Border BorderBrush="{DynamicResource IndeksBlue}" BorderThickness="2" Background="{DynamicResource IndeksPaper}">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="26" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <!-- Slim native WPF fallback bar — guarantees an ad can NEVER trap the screen -->
-            <Border Grid.Row="0" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="0,0,0,1" Padding="8,0">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="6" Height="6" CornerRadius="0" Background="{DynamicResource IndeksTint}" Margin="0,0,6,0" />
-                        <TextBlock x:Name="NativeTopStatus"
-                                   Text="Reklama · Wskaż, aby zatrzymać"
-                                   Foreground="{DynamicResource IndeksInk}"
-                                   FontFamily="Segoe UI"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="NativeTimerLabel"
-                                   Text="15s"
-                                   Foreground="{DynamicResource IndeksBlue}"
-                                   FontFamily="Consolas"
-                                   FontSize="10.5"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center"
-                                   Margin="6,0,8,0" />
-
-                        <Button x:Name="NativeSkipButton"
-                                Content="Pomiń reklamę"
-                                IsEnabled="False"
-                                Height="20"
-                                Padding="8,0"
-                                Background="{DynamicResource IndeksSheet}"
-                                Foreground="{DynamicResource IndeksMuted}"
-                                BorderBrush="{DynamicResource IndeksRule}"
-                                BorderThickness="1"
-                                FontFamily="Segoe UI"
-                                FontSize="10.5"
-                                FontWeight="Bold"
-                                Cursor="Hand"
-                                Click="NativeSkipButton_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Bd"
-                                            CornerRadius="0"
-                                            Padding="{TemplateBinding Padding}"
-                                            Background="{TemplateBinding Background}"
-                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                            BorderThickness="{TemplateBinding BorderThickness}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsEnabled" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
-                                        </Trigger>
-                                        <MultiTrigger>
-                                            <MultiTrigger.Conditions>
-                                                <Condition Property="IsEnabled" Value="True" />
-                                                <Condition Property="IsMouseOver" Value="True" />
-                                            </MultiTrigger.Conditions>
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
-                                        </MultiTrigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
-        </Grid>
+        <wv2:WebView2 x:Name="WebView" />
     </Border>
 </Window>

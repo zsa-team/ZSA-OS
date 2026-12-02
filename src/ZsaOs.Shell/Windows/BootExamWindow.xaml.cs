@@ -127,15 +127,15 @@ public partial class BootExamWindow : Window
         }
         else if (_isBootGate)
         {
-            title = "BRAMKA STARTOWA ZSA OS 9.0.1";
+            title = "BRAMKA STARTOWA ZSA OS 9.1.0";
         }
         else if (!string.IsNullOrWhiteSpace(_examReason))
         {
-            title = $"TEST OKRESOWY ZSA OS 9.0.1 • {subject}";
+            title = $"TEST OKRESOWY ZSA OS 9.1.0 • {subject}";
         }
         else
         {
-            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 9.0.1 • {subject}";
+            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 9.1.0 • {subject}";
         }
 
         var snapshot = _getSnapshot();

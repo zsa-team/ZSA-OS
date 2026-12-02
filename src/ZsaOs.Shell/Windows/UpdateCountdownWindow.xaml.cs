@@ -34,13 +34,13 @@ public partial class UpdateCountdownWindow : Window
         _onEmergencyExit = onEmergencyExit;
 
         string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "9.0.1"
+            ? "9.1.0"
             : changelog.Version.Trim().TrimStart('v', 'V');
 
         TxtUpdateHeading.Text = $"BARDZO WAŻNA AKTUALIZACJA SYSTEMU ZSA OS {cleanVersion}";
         TxtUpdateSubtitle.Text = realWindowsReboot
             ? $"Pakiet „{changelog.Title}” wymaga prawdziwego ponownego uruchomienia systemu Windows. Zapisz wszystkie otwarte pliki!"
-            : $"Pakiet „{changelog.Title}” jest gotowy do wdrożenia. Nastąpi bezpieczne ponowne uruchomienie powłoki ZSA OS 9.0.1 (bez utraty plików).";
+            : $"Pakiet „{changelog.Title}” jest gotowy do wdrożenia. Nastąpi bezpieczne ponowne uruchomienie powłoki ZSA OS 9.1.0 (bez utraty plików).";
 
         if (realWindowsReboot)
         {
@@ -109,7 +109,7 @@ public partial class UpdateCountdownWindow : Window
 
         TxtStageHint.Text = clamped switch
         {
-            > 20 => "Weryfikacja podpisu cyfrowego jądra ZSA-NT 9.0.1 oraz rejestru Sali 603...",
+            > 20 => "Weryfikacja podpisu cyfrowego jądra ZSA-NT 9.1.0 oraz rejestru Sali 603...",
             > 10 => "Ładowanie sterownika mister_e_603_rigor.sys i przygotowanie raportu dla ZSA 24 TV...",
             > 5 => "Zamykanie nieautoryzowanych zakładek i pakowanie dziennika zmian...",
             _ => "UWAGA: Inicjowanie procedury ponownego uruchomienia systemu!"

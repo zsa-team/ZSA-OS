@@ -1,0 +1,233 @@
+/* ==========================================================================
+   ZSA OS 9.1.0 — Interactive Architectural Indeks Wallpaper (wallpaper.css)
+   Archival paper #F5F2E8, cobalt #2648C7, sharp 0px corners, adapts to
+   Gold and Matrix themes seamlessly via CSS tokens.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--zsa-canvas, #F5F2E8);
+  color: var(--zsa-text, #222421);
+  font-family: var(--zsa-font);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 320ms var(--zsa-ease), color 320ms var(--zsa-ease);
+}
+
+#wallpaper-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 1;
+}
+
+/* ==================== CENTER SPLIT-DIAGONAL ZSA BOOKMARK ==================== */
+.emblem-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  perspective: 960px;
+}
+
+.emblem-rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transform-style: preserve-3d;
+  will-change: transform;
+  opacity: 0.92;
+}
+
+.emblem-svg {
+  width: clamp(130px, 16vw, 220px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 14px 28px rgba(34, 36, 33, 0.08));
+}
+
+body.theme-gold .emblem-svg,
+body.theme-matrix .emblem-svg {
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+}
+
+.emblem-poly-upper {
+  fill: var(--zsa-orange, #2648C7);
+  transition: fill 260ms var(--zsa-ease);
+}
+
+.emblem-poly-lower {
+  fill: color-mix(in srgb, var(--zsa-orange, #2648C7) 82%, var(--zsa-text, #222421));
+  transition: fill 260ms var(--zsa-ease);
+}
+
+.emblem-cut-line {
+  stroke: var(--zsa-canvas, #F5F2E8);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.72;
+}
+
+.emblem-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 75%, transparent);
+}
+
+.emblem-wordmark {
+  font-family: var(--zsa-font);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  color: var(--zsa-text, #222421);
+}
+
+.emblem-wordmark b {
+  font-weight: 800;
+}
+
+.emblem-wordmark::after {
+  content: ".";
+  color: var(--zsa-orange, #2648C7);
+  font-weight: 800;
+}
+
+.emblem-edition {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--zsa-text-muted, #595C55);
+}
+
+/* ==================== BOTTOM-LEFT ARCHITECTURAL STAMP ==================== */
+.corner-stamp {
+  position: fixed;
+  left: 34px;
+  bottom: 70px;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 18px 14px 16px;
+  background: color-mix(in srgb, var(--zsa-surface, #FCFAF3) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 85%, transparent);
+  border-left: 3px solid var(--zsa-orange, #2648C7);
+  backdrop-filter: blur(4px);
+}
+
+.stamp-rule {
+  width: 28px;
+  height: 1px;
+  background: var(--zsa-orange, #2648C7);
+  margin-bottom: 2px;
+}
+
+.stamp-clock-row {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1;
+}
+
+.stamp-clock {
+  font-family: var(--indeks-display);
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: var(--zsa-text, #222421);
+}
+
+.stamp-seconds {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--zsa-orange, #2648C7);
+}
+
+.stamp-date {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--zsa-text-muted, #595C55);
+  letter-spacing: -0.01em;
+  text-transform: capitalize;
+}
+
+.stamp-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 70%, transparent);
+  font-family: var(--zsa-font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--zsa-text-muted, #595C55);
+}
+
+.stamp-version {
+  color: var(--zsa-orange, #2648C7);
+}
+
+.stamp-sep {
+  color: var(--zsa-border-hover, #898D80);
+}
+
+.stamp-station {
+  color: var(--zsa-text, #222421);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== TOP-RIGHT COORDINATE HUD ==================== */
+.coord-hud {
+  position: fixed;
+  top: 22px;
+  right: 26px;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--zsa-surface, #FCFAF3) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 70%, transparent);
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--zsa-text-muted, #595C55);
+}
+
+.coord-item strong {
+  color: var(--zsa-orange, #2648C7);
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

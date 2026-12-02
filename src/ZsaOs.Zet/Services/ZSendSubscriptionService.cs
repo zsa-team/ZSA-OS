@@ -250,64 +250,32 @@ public sealed class ZSendSubscriptionService
         var trimmed = (rawKey ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(trimmed))
         {
-            return new LicenseActivationResult(false, "Wprowadź klucz licencyjny lub kod demonstracyjny.", GetStatus());
+            return new LicenseActivationResult(false, "Wprowadź klucz licencyjny ECDSA.", GetStatus());
         }
 
         var upper = trimmed.ToUpperInvariant();
         var now = DateTimeOffset.UtcNow;
 
-        string? activatedPlan = null;
-        DateTimeOffset? expiresAt = null;
-        string? successMessage = null;
+        // Verify offline ECDSA P-256 key via ZsaOs.Core.Services.LicenseService
+        var verification = LicenseService.VerifyKey(trimmed, now: now);
+        if (!verification.IsValid)
+        {
+            return new LicenseActivationResult(false, verification.Message, GetStatus());
+        }
 
-        // Built-in ZET & ZSA ULTRA demo keys
-        if (upper == "ZSA9-DEMO-ZSEND-M")
+        var vPlan = (verification.PlanId ?? string.Empty).Trim().ToLowerInvariant();
+        if (!vPlan.StartsWith("ultra", StringComparison.Ordinal) &&
+            !vPlan.StartsWith("zsend", StringComparison.Ordinal))
         {
-            activatedPlan = "zsend_pro_monthly";
-            expiresAt = now.AddDays(30);
-            successMessage = "Aktywowano ZET PRO Miesięczny (30 dni • klucz demo).";
+            return new LicenseActivationResult(
+                false,
+                "Ten klucz aktywuje inny plan ZSA OS. Do ZET wymagany jest plan ZET PRO lub ZSA ULTRA All-in-One.",
+                GetStatus());
         }
-        else if (upper == "ZSA9-DEMO-ZSEND-Y")
-        {
-            activatedPlan = "zsend_pro_annual";
-            expiresAt = now.AddDays(365);
-            successMessage = "Aktywowano ZET PRO Roczny -40% (365 dni • klucz demo).";
-        }
-        else if (upper is "ZSA9-DEMO-ULTRA-M" or "ZSA8-DEMO-ULTRA-M")
-        {
-            activatedPlan = "ultra_monthly";
-            expiresAt = now.AddDays(30);
-            successMessage = "Aktywowano ZSA ULTRA All-in-One Miesięczny (30 dni • klucz demo).";
-        }
-        else if (upper is "ZSA9-DEMO-ULTRA-Y" or "ZSA8-DEMO-ULTRA-Y" or "ZSA8-DEMO-ULTRA")
-        {
-            activatedPlan = "ultra_annual";
-            expiresAt = now.AddDays(365);
-            successMessage = "Aktywowano ZSA ULTRA All-in-One Roczny -40% (365 dni • klucz demo).";
-        }
-        else
-        {
-            // Verify offline ECDSA P-256 key via ZsaOs.Core.Services.LicenseService
-            var verification = LicenseService.VerifyKey(trimmed, now: now);
-            if (!verification.IsValid)
-            {
-                return new LicenseActivationResult(false, verification.Message, GetStatus());
-            }
 
-            var vPlan = (verification.PlanId ?? string.Empty).Trim().ToLowerInvariant();
-            if (!vPlan.StartsWith("ultra", StringComparison.Ordinal) &&
-                !vPlan.StartsWith("zsend", StringComparison.Ordinal))
-            {
-                return new LicenseActivationResult(
-                    false,
-                    "Ten klucz aktywuje inny plan ZSA OS. Do ZET wymagany jest plan ZET PRO lub ZSA ULTRA All-in-One.",
-                    GetStatus());
-            }
-
-            activatedPlan = vPlan;
-            expiresAt = verification.ExpiresAt;
-            successMessage = verification.Message;
-        }
+        var activatedPlan = vPlan;
+        var expiresAt = verification.ExpiresAt;
+        var successMessage = verification.Message;
 
         lock (_sync)
         {
@@ -317,10 +285,10 @@ public sealed class ZSendSubscriptionService
             local.LocalLicenseMasked = LicenseService.MaskKey(upper);
             SaveLocalInternal(local);
 
-            TryPersistToZsaState(activatedPlan!, expiresAt, local.LocalLicenseMasked);
+            TryPersistToZsaState(activatedPlan, expiresAt, local.LocalLicenseMasked);
         }
 
-        return new LicenseActivationResult(true, successMessage!, GetStatus());
+        return new LicenseActivationResult(true, successMessage, GetStatus());
     }
 
     public void SetDownloadFolder(string folderPath)

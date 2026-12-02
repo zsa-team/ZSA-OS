@@ -6,11 +6,12 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.0.1:
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.1.0:
 /// 1) Secret Admin Chord: hold Ctrl + Shift + Alt + W and press 6, 7, 6, 7 in sequence
 ///    (top-row D6/D7 or NumPad6/NumPad7, 2.5s step timeout) -> opens AdminPanelWindow.
-/// 2) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
-///    blocks LWin, RWin, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X/G, and intercepts Ctrl+Shift+Esc
+/// 2) Single-tap LWin / RWin interception -> suppresses Windows Start Menu and toggles ZSA Start Menu.
+/// 3) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
+///    blocks LWin, RWin combos, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X/G, and intercepts Ctrl+Shift+Esc
 ///    to open ZSA's safe Custom Task Manager.
 /// NEVER modifies Task Manager registry policies and ALWAYS cleanly unhooks on Dispose().
 /// </summary>
@@ -22,7 +23,10 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private const int WM_SYSKEYDOWN = 0x0104;
     private const int WM_SYSKEYUP = 0x0105;
 
+    private const uint LLKHF_INJECTED = 0x0010;
     private const uint LLKHF_ALTDOWN = 0x0020;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const byte VK_MENU_MASK = 0xFF;
 
     private const int VK_TAB = 0x09;
     private const int VK_SHIFT = 0x10;
@@ -83,6 +87,9 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
     private readonly Func<bool> _isKioskGuardActive;
     private readonly LowLevelKeyboardProc _hookProc;
 
@@ -92,13 +99,16 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private bool _digit7Down;
     private bool _lWinDown;
     private bool _rWinDown;
+    private bool _winComboUsed;
     private int _chordStep;
     private long _lastChordStepTickMs;
     private long _lastTaskMgrDispatchTickMs;
+    private long _lastWinStartDispatchTickMs;
     private bool _disposed;
 
     public event Action? AdminChordTriggered;
     public event Action? CustomTaskManagerRequested;
+    public event Action? WinKeyStartMenuRequested;
 
     public bool IsHookInstalled => _hookHandle != IntPtr.Zero;
 
@@ -154,6 +164,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             ResetChordState();
             _lWinDown = false;
             _rWinDown = false;
+            _winComboUsed = false;
             ZsaLogger.LogInfo("AdminKioskHook", "Odinstalowano globalny hook klawiatury WH_KEYBOARD_LL.");
         }
     }
@@ -171,6 +182,11 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                 if (isKeyDown || isKeyUp)
                 {
                     var kb = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                    if ((kb.flags & LLKHF_INJECTED) != 0)
+                    {
+                        return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+                    }
+
                     int vk = unchecked((int)kb.vkCode);
 
                     // 1. Always process the Secret Admin Chord (works everywhere, even over fullscreen WebView2!)
@@ -179,7 +195,14 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                         return (IntPtr)1;
                     }
 
-                    // 2. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
+                    // 2. Single-tap LWin/RWin -> suppress Windows Start Menu and toggle ZSA Start Menu
+                    //    (while keeping Win+L / Win+R combos working when kiosk guard is inactive)
+                    if (ProcessWinKeySingleTap(vk, isKeyDown, isKeyUp, out bool swallowWinKey))
+                    {
+                        return swallowWinKey ? (IntPtr)1 : CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+                    }
+
+                    // 3. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
                     if (ShouldBlockKioskKey(vk, isKeyDown, isKeyUp, kb.flags))
                     {
                         return (IntPtr)1;
@@ -193,6 +216,94 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+    }
+
+    private bool ProcessWinKeySingleTap(int vk, bool isKeyDown, bool isKeyUp, out bool swallow)
+    {
+        swallow = false;
+
+        if (vk is VK_LWIN or VK_RWIN)
+        {
+            bool guardActive = EvaluateKioskGuardSafe();
+
+            if (isKeyDown)
+            {
+                if (!_lWinDown && !_rWinDown)
+                {
+                    _winComboUsed = false;
+                }
+
+                if (vk == VK_LWIN) _lWinDown = true;
+                else _rWinDown = true;
+
+                // In kiosk mode swallow LWin/RWin completely so Win+R/D/E/X/G cannot fire
+                swallow = guardActive;
+                return true;
+            }
+
+            if (isKeyUp)
+            {
+                bool wasDown = vk == VK_LWIN ? _lWinDown : _rWinDown;
+                if (vk == VK_LWIN) _lWinDown = false;
+                else _rWinDown = false;
+
+                bool wasSingleTap = wasDown && !_winComboUsed && !_lWinDown && !_rWinDown;
+                if (wasSingleTap)
+                {
+                    long now = Environment.TickCount64;
+                    if (now - _lastWinStartDispatchTickMs >= 200)
+                    {
+                        _lastWinStartDispatchTickMs = now;
+                        DispatchOnUiThread(() => WinKeyStartMenuRequested?.Invoke());
+                    }
+
+                    if (!guardActive)
+                    {
+                        // Mask Windows Start Menu without leaving Win key stuck
+                        SendMenuMaskKey();
+                    }
+                }
+
+                if (!_lWinDown && !_rWinDown)
+                {
+                    _winComboUsed = false;
+                }
+
+                swallow = guardActive;
+                return true;
+            }
+        }
+        else if (isKeyDown && (_lWinDown || _rWinDown))
+        {
+            _winComboUsed = true;
+        }
+
+        return false;
+    }
+
+    private static void SendMenuMaskKey()
+    {
+        try
+        {
+            keybd_event(VK_MENU_MASK, 0, 0, UIntPtr.Zero);
+            keybd_event(VK_MENU_MASK, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+        catch
+        {
+            // Ignore mask key injection errors
+        }
+    }
+
+    private bool EvaluateKioskGuardSafe()
+    {
+        try
+        {
+            return _isKioskGuardActive();
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private bool ProcessAdminChord(int vk, bool isKeyDown, bool isKeyUp, uint flags)

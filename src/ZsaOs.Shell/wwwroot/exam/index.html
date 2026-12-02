@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS — Weryfikacja i Egzamin Wstępny</title>
+  <title>ZSA OS 9.1.0 — Weryfikacja i Egzamin Wstępny</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
-  <link rel="stylesheet" href="exam.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
+  <link rel="stylesheet" href="exam.css">
 </head>
 <body>
   <!-- Confetti Canvas -->
@@ -64,6 +64,12 @@
       <div class="exam-progress-fill" id="exam-progress-fill"></div>
     </div>
 
+    <!-- Free-Tier Cheeky Top Ticker (Hidden for Premium / MAX / ULTRA) -->
+    <div class="free-prank-ticker" id="free-prank-ticker">
+      <span class="ticker-tag">ZSA FREE</span>
+      <span class="ticker-text" id="free-prank-ticker-text">Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...</span>
+    </div>
+
     <!-- Exam Reason Banner (Upcoming Sprawdzian / Kartkówka / Security Contract) -->
     <div class="exam-reason-banner hidden" id="exam-reason-banner">
       <span class="reason-icon" id="exam-reason-icon"><i data-icon="calendar" data-size="16"></i></span>
@@ -81,6 +87,9 @@
       </div>
 
       <div class="question-card" id="question-card">
+        <div class="wrong-stamp-overlay" id="wrong-stamp-overlay" aria-hidden="true">
+          <span>BŁĄD!</span>
+        </div>
         <div class="question-card-top">
           <div class="question-top-tag">
             <i data-icon="graduation" data-size="15"></i>
@@ -118,6 +127,10 @@
           <button type="button" class="btn-lifeline btn-skip-lifeline" id="btn-skip-question" title="Zalicza i pomija bieżące pytanie po obejrzeniu reklamy 25s">
             <i data-icon="arrow-right" data-size="15"></i>
             <span class="btn-text">Pomiń pytanie (Obejrzyj reklamę 25s)</span>
+          </button>
+          <button type="button" class="btn-lifeline btn-ultra-skip-prank" id="btn-ultra-skip-prank" title="Natychmiastowe zwolnienie z egzaminu (tylko ZSA ULTRA)">
+            <i data-icon="crown" data-size="15"></i>
+            <span class="btn-text">Pomiń test (tylko ULTRA)</span>
           </button>
         </div>
         <div class="lifeline-status" id="lifeline-status">Koła ratunkowe dostępne</div>
@@ -188,7 +201,7 @@
     <div class="guardian-modal-card">
       <div class="guardian-badge">
         <i data-icon="shield-alert" data-size="18"></i>
-        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.0.1</span>
+        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.1.0</span>
       </div>
       <h3 class="guardian-question">Czy przysięgasz na INF.03, że nie pomagał Ci ChatGPT?</h3>
       <p class="guardian-sub">

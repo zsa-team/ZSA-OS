@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.0.1";
-    public const string DisplayVersion = "ZSA OS 9.0.1";
-    public const int BuildNumber = 9010;
+    public const string AppVersion = "9.1.0";
+    public const string DisplayVersion = "ZSA OS 9.1.0";
+    public const int BuildNumber = 9100;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 
@@ -365,7 +365,7 @@ public sealed class ZsaSettings
     public bool MascotEnabled { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
     public bool AutostartEnabled { get; set; } = true;
-    public string WallpaperMode { get; set; } = "borderless";
+    public string WallpaperMode { get; set; } = "interactive";
     public bool GuardianInterceptInstallers { get; set; } = true;
     public bool UsbSharePromptEnabled { get; set; } = true;
     public bool PeriodicExamEnabled { get; set; } = true;
@@ -658,6 +658,10 @@ public sealed class ZsaStateSnapshot
     public bool IsAdminSessionActive { get; set; }
     public DateTimeOffset? AdminSessionExpiresAt { get; set; }
     public DateTimeOffset? TeacherExemptionExpiresAt { get; set; }
+
+    public bool CanAccessThemeSettings => IsPremium || IsMaxOrUltra || IsAdminSessionActive;
+    public bool CanAccessSecuritySettings => IsMaxOrUltra || IsAdminSessionActive;
+    public bool ShouldSuppressAutoExams => IsPremium || IsMaxOrUltra || IsAdminSessionActive;
 }
 
 public sealed class InstallOptions
@@ -850,3 +854,24 @@ public sealed record OtaDownloadResult(
     string ActualSha256,
     bool Sha256Verified,
     string Message);
+
+public sealed class StoreReviewDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string AppId { get; set; } = string.Empty;
+    public string AuthorName { get; set; } = string.Empty;
+    public string AuthorClass { get; set; } = string.Empty;
+    public int Rating { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class BlockReportDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string ServiceName { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+    public string ReporterStation { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}

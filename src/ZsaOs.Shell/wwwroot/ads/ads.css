@@ -1,12 +1,20 @@
 /* ==========================================================================
-   ZSA OS 9.0.1 — Indeks Editorial Commercial Ads + Haker M. Template (ads.css)
-   Sharp 0px corners, warm paper (#F5F2E8), sheet (#FCFAF3), ink (#222421),
-   1px hairlines (#C8C8BC), cobalt blue (#2648C7), zero AI-slop glows.
+   ZSA OS 9.1.0 — Compact Indeks Commercial Ads + Dedicated Dark-Terminal
+   Hacker M. Ad (ads.css)
+   Zero clipping, balanced margins, crisp 0px Indeks chrome, authentic
+   #050B07 + #22C55E terminal override for Hacker M.
    ========================================================================== */
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
-  background: var(--zsa-canvas);
-  color: var(--zsa-text);
+  background: var(--zsa-canvas, #F5F2E8);
+  color: var(--zsa-text, #222421);
   width: 100vw;
   height: 100vh;
   margin: 0;
@@ -19,17 +27,18 @@ body {
 
 .ad-container {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   position: relative;
   border: 1px solid var(--ad-border, var(--zsa-border));
   border-top: 3px solid var(--ad-accent, var(--zsa-orange));
-  border-radius: 0px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--ad-bg, var(--zsa-surface));
 }
 
-/* ==================== 6 DISTINCT TEMPLATES (INDEKS FLAT) ==================== */
+/* ==================== STANDARD INDEKS TEMPLATES ==================== */
 .ad-container.tpl-video_promo,
 .ad-container.tpl-flash_sale,
 .ad-container.tpl-vip_gold,
@@ -48,196 +57,60 @@ body {
   --ad-accent: var(--zsa-gold);
 }
 
-/* 6th Template: HAKER M. HIJACKED TERMINAL TRANSMISSION (Sharp 0px) */
-.ad-container.tpl-hacker_m {
-  --ad-border: #375340;
-  --ad-accent: #62D886;
-  --ad-bg: #09130C;
-  border-color: #375340;
-  border-top-color: #62D886;
-  box-shadow: none;
-}
-
-/* Disable AI-slop ambient glows & shimmer bars */
-.ad-ambient-glow,
-.ad-shimmer-bar {
-  display: none;
-}
-
-/* Hacker Scanlines & Glitch Flash Overlay */
-.hacker-scanlines {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(98, 216, 134, 0.06) 0px,
-    rgba(98, 216, 134, 0.06) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-.ad-container.tpl-hacker_m .hacker-scanlines {
-  display: block;
-}
-
-.hacker-glitch-flash {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  pointer-events: none;
-  opacity: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(98, 216, 134, 0.35) 0px,
-    rgba(98, 216, 134, 0.35) 6px,
-    rgba(159, 53, 65, 0.4) 6px,
-    rgba(159, 53, 65, 0.4) 11px,
-    rgba(9, 19, 12, 0.85) 11px,
-    rgba(9, 19, 12, 0.85) 18px
-  );
-}
-
-.hacker-glitch-flash.burst {
-  animation: hijack-burst 0.42s steps(3) forwards;
-}
-
-@keyframes hijack-burst {
-  0% { opacity: 0.9; transform: translateX(-6px); }
-  50% { opacity: 0.6; transform: translateX(6px); }
-  100% { opacity: 0; transform: translateX(0); }
-}
-
-.ad-container.tpl-hacker_m .ad-top-banner {
-  background: #0D1A12;
-  border-bottom-color: #375340;
-}
-
-.ad-container.tpl-hacker_m .banner-left {
-  font-family: var(--zsa-font-mono);
-  color: #62D886;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.ad-container.tpl-hacker_m .banner-left strong {
-  color: #FFAAB1;
-}
-
-.ad-container.tpl-hacker_m .btn-buy-premium {
-  background: #193523;
-  color: #E2FBE9;
-  border: 1px solid #62D886;
-  font-family: var(--zsa-font-mono);
-}
-
-.ad-container.tpl-hacker_m .ad-visual-wrap {
-  background: #112018;
-  border-color: #375340;
-  box-shadow: none;
-}
-
-.ad-container.tpl-hacker_m .ad-headline {
-  font-family: var(--zsa-font-mono);
-  color: #62D886;
-  text-shadow: none;
-}
-
-.ad-container.tpl-hacker_m .ad-body-text {
-  font-family: var(--zsa-font-mono);
-  font-size: 0.78rem;
-  color: #A5C8B1;
-}
-
-.ad-container.tpl-hacker_m .ad-badge {
-  background: #193523;
-  border-color: #62D886;
-  color: #E2FBE9;
-  font-family: var(--zsa-font-mono);
-}
-
-.ad-container.tpl-hacker_m .ad-counter-chip {
-  background: #112018;
-  border-color: #375340;
-  color: #62D886;
-}
-
-.ad-container.tpl-hacker_m .ad-tag-footer {
-  font-family: var(--zsa-font-mono);
-  color: #FFAAB1;
-  letter-spacing: 0.05em;
-  font-size: 0.66rem;
-}
-
-.ad-container.tpl-hacker_m .ad-bottom-bar {
-  background: #0D1A12;
-  border-top-color: #375340;
-}
-
-/* Sharp Keycap Callout CTRL + ALT + ENTER */
-.hacker-keycap-callout {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #112018;
-  border: 1px solid #375340;
-  border-left: 3px solid #62D886;
-  border-radius: 0px;
-  padding: 5px 10px;
-  margin-bottom: 8px;
-  width: fit-content;
-}
-
-.hacker-keycap-callout.hidden {
-  display: none;
-}
-
-.hk-prefix {
-  font-family: var(--zsa-font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  color: #FFAAB1;
-  letter-spacing: 0.06em;
-}
-
-.hk-keys {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.hk-keys kbd {
-  background: #09130C;
-  border: 1px solid #62D886;
-  color: #E2FBE9;
-  font-family: var(--zsa-font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 0px;
-}
-
-.hk-plus {
-  color: #62D886;
-  font-weight: 700;
-  font-size: 0.72rem;
-}
-
-/* Top Premium Upsell Bar */
+/* ==================== TOP PREMIUM UPSELL BAR ==================== */
 .ad-top-banner {
   position: relative;
   z-index: 5;
   flex-shrink: 0;
   background: var(--zsa-chrome);
   border-bottom: 1px solid var(--zsa-border);
-  padding: 7px 14px;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.74rem;
+  gap: 8px;
+  font-size: 0.72rem;
+}
+
+.banner-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zsa-text-muted);
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner-left strong {
+  color: var(--zsa-text);
+}
+
+.banner-crown {
+  color: var(--zsa-orange);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.btn-buy-premium {
+  flex-shrink: 0;
+  background: var(--zsa-orange);
+  color: var(--zsa-text-dark);
+  font-weight: 600;
+  font-size: 0.66rem;
+  padding: 4px 10px;
+  border-radius: 0;
+  border: 1px solid var(--zsa-orange);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: background-color 140ms var(--zsa-ease);
+}
+
+.btn-buy-premium:hover {
+  background: var(--zsa-orange-light);
 }
 
 /* Long Exam 25s Banner */
@@ -248,12 +121,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 14px;
+  gap: 6px;
+  padding: 5px 12px;
   background: var(--zsa-orange-subtle);
   border-bottom: 1px solid var(--zsa-border);
   color: var(--zsa-orange);
-  font-size: 0.73rem;
+  font-size: 0.7rem;
   font-weight: 600;
   text-align: center;
 }
@@ -266,48 +139,12 @@ body {
   background: var(--zsa-surface);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text);
-  padding: 1px 5px;
-  border-radius: 0px;
+  padding: 1px 4px;
   font-family: var(--zsa-font-mono);
   font-weight: 700;
 }
 
-.banner-left {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--zsa-text-muted);
-  font-weight: 500;
-}
-
-.banner-left strong {
-  color: var(--zsa-text);
-}
-
-.banner-crown {
-  color: var(--zsa-orange);
-  display: inline-flex;
-}
-
-.btn-buy-premium {
-  background: var(--zsa-orange);
-  color: var(--zsa-text-dark);
-  font-weight: 600;
-  font-size: 0.68rem;
-  padding: 4px 11px;
-  border-radius: 0px;
-  border: 1px solid var(--zsa-orange);
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  transition: background-color 0.14s var(--zsa-ease);
-}
-
-.btn-buy-premium:hover {
-  background: var(--zsa-orange-light);
-}
-
-/* Main Content Area — min-height:0 + overflow-y:auto prevents bottom Skip bar clipping */
+/* ==================== COMPACT MAIN CONTENT BODY ==================== */
 .ad-main-body {
   position: relative;
   z-index: 5;
@@ -315,17 +152,17 @@ body {
   min-height: 0;
   overflow-y: auto;
   display: flex;
-  padding: 16px 20px;
-  gap: 18px;
+  padding: 12px 16px;
+  gap: 14px;
   align-items: center;
 }
 
 .ad-visual-wrap {
-  width: 112px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   background: var(--zsa-canvas);
   border: 1px solid var(--ad-border, var(--zsa-border));
-  border-radius: 0px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -335,8 +172,8 @@ body {
 }
 
 .ad-product-svg {
-  width: 78px;
-  height: 78px;
+  width: 68px;
+  height: 68px;
 }
 
 .ad-copy-wrap {
@@ -345,13 +182,13 @@ body {
   flex-direction: column;
   justify-content: center;
   min-width: 0;
+  gap: 5px;
 }
 
 .ad-badge-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -359,9 +196,8 @@ body {
   background: var(--zsa-orange-subtle);
   border: 1px solid var(--zsa-border);
   color: var(--ad-accent, var(--zsa-orange));
-  padding: 2px 8px;
-  border-radius: 0px;
-  font-size: 0.66rem;
+  padding: 2px 7px;
+  font-size: 0.62rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -371,45 +207,35 @@ body {
   background: var(--zsa-canvas);
   border: 1px solid var(--zsa-border);
   color: var(--zsa-text-muted);
-  padding: 2px 8px;
-  border-radius: 0px;
+  padding: 2px 7px;
   font-family: var(--zsa-font-mono);
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 600;
 }
 
 .ad-headline {
   font-family: var(--indeks-display);
-  font-size: clamp(1.35rem, 4vw, 2.2rem);
+  font-size: clamp(1.12rem, 2.8vw, 1.56rem);
   font-weight: 400;
   color: var(--zsa-text);
-  line-height: 1.08;
-  margin-bottom: 8px;
-  letter-spacing: -0.035em;
+  line-height: 1.12;
+  margin: 0;
+  letter-spacing: -0.03em;
 }
 
 .ad-body-text {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   color: var(--zsa-text-muted);
-  line-height: 1.45;
-  margin-bottom: 10px;
+  line-height: 1.38;
+  margin: 0;
 }
 
-.ad-tag-footer {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--ad-accent, var(--zsa-orange));
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* Promo Code & Commercial CTA Row */
 .ad-promo-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-top: 2px;
 }
 
 .ad-promo-row.hidden,
@@ -422,16 +248,14 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 0px;
+  padding: 4px 9px;
   border: 1px dashed var(--zsa-orange);
   background: var(--zsa-orange-subtle);
   color: var(--zsa-orange);
   font-family: var(--zsa-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.14s var(--zsa-ease);
 }
 
 .ad-promo-chip:hover {
@@ -441,35 +265,77 @@ body {
 .ad-cta-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 0px;
+  gap: 5px;
+  padding: 4px 10px;
   border: 1px solid var(--zsa-orange);
   background: var(--zsa-orange);
   color: var(--zsa-text-dark);
   font-family: var(--zsa-font);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.14s var(--zsa-ease);
 }
 
 .ad-cta-btn:hover {
   background: var(--zsa-orange-light);
 }
 
-/* Bottom Action Bar */
+.ad-tag-footer {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ad-accent, var(--zsa-orange));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 1px;
+}
+
+/* ==================== BOTTOM ACTION BAR (FOOTER SKIP ONLY) ==================== */
 .ad-bottom-bar {
   position: relative;
   z-index: 5;
   flex-shrink: 0;
   background: var(--zsa-chrome);
   border-top: 1px solid var(--zsa-border);
-  padding: 9px 16px;
+  padding: 7px 14px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.ad-info-note {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--zsa-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-lock-icon {
+  color: var(--ad-accent, var(--zsa-orange));
+  flex-shrink: 0;
+}
+
+.btn-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  font-family: var(--zsa-font);
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--zsa-border);
+  cursor: not-allowed;
+  transition: background-color 150ms var(--zsa-ease), border-color 150ms var(--zsa-ease), color 150ms var(--zsa-ease);
+  background: var(--zsa-surface);
+  color: var(--zsa-text-muted);
+  white-space: nowrap;
 }
 
 .btn-skip.non-skippable {
@@ -478,42 +344,11 @@ body {
   color: var(--zsa-danger);
 }
 
-.ad-info-note {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--zsa-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ad-lock-icon {
-  color: var(--ad-accent, var(--zsa-orange));
-}
-
-.btn-skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 0px;
-  font-family: var(--zsa-font);
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1px solid var(--zsa-border);
-  cursor: not-allowed;
-  transition: background-color 0.16s var(--zsa-ease), border-color 0.16s var(--zsa-ease), color 0.16s var(--zsa-ease);
-  background: var(--zsa-surface);
-  color: var(--zsa-text-muted);
-  white-space: nowrap;
-}
-
 .btn-skip.ready {
   cursor: pointer;
   background: var(--zsa-orange);
   color: var(--zsa-text-dark);
   border-color: var(--zsa-orange);
-  box-shadow: none;
 }
 
 .btn-skip.ready:hover {
@@ -521,8 +356,8 @@ body {
 }
 
 .skip-ring-svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   transform: rotate(-90deg);
 }
 
@@ -563,20 +398,19 @@ body {
 /* Toast Notification */
 .ad-toast {
   position: absolute;
-  top: 42px;
+  top: 38px;
   left: 50%;
   transform: translateX(-50%) translateY(-10px);
   background: var(--zsa-danger);
   color: var(--zsa-text-dark);
-  padding: 6px 14px;
-  border-radius: 0px;
+  padding: 5px 12px;
   border: 1px solid var(--zsa-danger);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   box-shadow: var(--zsa-shadow);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.18s var(--zsa-ease), transform 0.18s var(--zsa-ease);
+  transition: opacity 180ms var(--zsa-ease), transform 180ms var(--zsa-ease);
   z-index: 50;
   white-space: nowrap;
 }
@@ -585,4 +419,239 @@ body {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
+}
+
+/* ==================== DEDICATED DARK-TERMINAL HACKER M. AD ==================== */
+.hacker-crt-lines {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(34, 197, 94, 0.07) 0px,
+    rgba(34, 197, 94, 0.07) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.hacker-crt-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(34, 197, 94, 0.42) 0px,
+    rgba(34, 197, 94, 0.42) 5px,
+    rgba(239, 68, 68, 0.38) 5px,
+    rgba(239, 68, 68, 0.38) 9px,
+    rgba(5, 11, 7, 0.9) 9px,
+    rgba(5, 11, 7, 0.9) 16px
+  );
+}
+
+.hacker-crt-flash.burst {
+  animation: hijack-burst 0.42s steps(3) forwards;
+}
+
+@keyframes hijack-burst {
+  0% { opacity: 0.92; transform: translateX(-5px); }
+  50% { opacity: 0.65; transform: translateX(5px); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+@keyframes hacker-title-flicker {
+  0%, 92%, 100% { opacity: 1; transform: translateX(0); text-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+  94% { opacity: 0.72; transform: translateX(-2px); text-shadow: -2px 0 #EF4444, 2px 0 #22C55E; }
+  96% { opacity: 0.95; transform: translateX(2px); text-shadow: 2px 0 #EF4444, -2px 0 #22C55E; }
+  98% { opacity: 0.6; transform: translateX(0); }
+}
+
+body.hacker-mode {
+  background: #050B07 !important;
+  color: #22C55E !important;
+}
+
+body.hacker-mode .ad-container,
+.ad-container.ad-hacker,
+.ad-container.tpl-hacker_m {
+  --ad-border: #22C55E;
+  --ad-accent: #22C55E;
+  --ad-bg: #050B07;
+  background: #050B07 !important;
+  color: #22C55E !important;
+  border: 1px solid #22C55E !important;
+  border-top: 3px solid #22C55E !important;
+}
+
+body.hacker-mode .hacker-crt-lines,
+.ad-container.ad-hacker .hacker-crt-lines,
+.ad-container.tpl-hacker_m .hacker-crt-lines {
+  display: block !important;
+}
+
+body.hacker-mode .ad-top-banner,
+.ad-container.ad-hacker .ad-top-banner,
+.ad-container.tpl-hacker_m .ad-top-banner {
+  background: #08140C !important;
+  border-bottom: 1px solid #22C55E !important;
+  color: #22C55E !important;
+}
+
+body.hacker-mode .banner-left,
+.ad-container.ad-hacker .banner-left {
+  font-family: var(--zsa-font-mono) !important;
+  color: #22C55E !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+body.hacker-mode .banner-left strong,
+.ad-container.ad-hacker .banner-left strong {
+  color: #F87171 !important;
+}
+
+body.hacker-mode .btn-buy-premium,
+.ad-container.ad-hacker .btn-buy-premium {
+  background: #0B1F12 !important;
+  color: #4ADE80 !important;
+  border: 1px solid #22C55E !important;
+  font-family: var(--zsa-font-mono) !important;
+}
+
+body.hacker-mode .ad-visual-wrap,
+.ad-container.ad-hacker .ad-visual-wrap {
+  background: #08150D !important;
+  border: 1px solid #22C55E !important;
+}
+
+body.hacker-mode .ad-badge,
+.ad-container.ad-hacker .ad-badge {
+  background: #0B2113 !important;
+  border: 1px solid #22C55E !important;
+  color: #86EFAC !important;
+  font-family: var(--zsa-font-mono) !important;
+}
+
+body.hacker-mode .ad-counter-chip,
+.ad-container.ad-hacker .ad-counter-chip {
+  background: #08140C !important;
+  border: 1px solid #166534 !important;
+  color: #4ADE80 !important;
+}
+
+body.hacker-mode .ad-headline,
+.ad-container.ad-hacker .ad-headline {
+  font-family: var(--zsa-font-mono) !important;
+  font-size: clamp(1.05rem, 2.5vw, 1.38rem) !important;
+  font-weight: 800 !important;
+  color: #22C55E !important;
+  letter-spacing: 0.02em !important;
+  animation: hacker-title-flicker 3.4s infinite !important;
+}
+
+body.hacker-mode .ad-body-text,
+.ad-container.ad-hacker .ad-body-text {
+  font-family: var(--zsa-font-mono) !important;
+  font-size: 0.74rem !important;
+  color: #A7F3D0 !important;
+  line-height: 1.36 !important;
+}
+
+body.hacker-mode .ad-tag-footer,
+.ad-container.ad-hacker .ad-tag-footer {
+  font-family: var(--zsa-font-mono) !important;
+  color: #F87171 !important;
+  font-size: 0.62rem !important;
+}
+
+body.hacker-mode .ad-bottom-bar,
+.ad-container.ad-hacker .ad-bottom-bar {
+  background: #08140C !important;
+  border-top: 1px solid #22C55E !important;
+}
+
+body.hacker-mode .ad-info-note,
+.ad-container.ad-hacker .ad-info-note {
+  font-family: var(--zsa-font-mono) !important;
+  color: #4ADE80 !important;
+}
+
+body.hacker-mode .btn-skip,
+.ad-container.ad-hacker .btn-skip {
+  background: #0B1F12 !important;
+  border: 1px solid #22C55E !important;
+  color: #86EFAC !important;
+  font-family: var(--zsa-font-mono) !important;
+}
+
+body.hacker-mode .btn-skip.ready,
+.ad-container.ad-hacker .btn-skip.ready {
+  background: #22C55E !important;
+  color: #050B07 !important;
+  border-color: #22C55E !important;
+}
+
+body.hacker-mode .ad-timer-line,
+.ad-container.ad-hacker .ad-timer-line {
+  background: #14532D !important;
+}
+
+body.hacker-mode .ad-timer-progress,
+.ad-container.ad-hacker .ad-timer-progress {
+  background: #22C55E !important;
+}
+
+/* Keycap Callout CTRL + ALT + ENTER */
+.hacker-keycap-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #08150D;
+  border: 1px solid #22C55E;
+  border-left: 3px solid #22C55E;
+  padding: 4px 8px;
+  width: fit-content;
+}
+
+.hacker-keycap-callout.hidden {
+  display: none;
+}
+
+.hk-prefix {
+  font-family: var(--zsa-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #F87171;
+  letter-spacing: 0.06em;
+}
+
+.hk-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hk-keys kbd {
+  background: #050B07;
+  border: 1px solid #22C55E;
+  color: #86EFAC;
+  font-family: var(--zsa-font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 5px;
+}
+
+.hk-plus {
+  color: #22C55E;
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

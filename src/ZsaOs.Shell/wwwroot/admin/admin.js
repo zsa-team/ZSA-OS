@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.0.1 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
+ * ZSA OS 9.1.0 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
  * Zero embedded secrets or QR codes for Admin.
  * Communicates strictly with C# WebView2 host via window.ZsaBridge.
  */
@@ -63,6 +63,7 @@
     isAdminSessionActive: false,
     adminSessionExpiresAt: null,
     devices: [],
+    blockReports: [],
     selectedDeviceId: 'ALL',
     activeTab: 'fleet',
     isSubmittingLogin: false,
@@ -184,6 +185,13 @@
     el.setVeyonKeyword = document.getElementById('set-veyon-keyword');
     el.setTeacherWebhook = document.getElementById('set-teacher-webhook');
 
+    // Testy / Demo & Blocklist Reports (v9.1.0)
+    el.adminReportsPill = document.getElementById('admin-reports-pill');
+    el.adminReportsUpdated = document.getElementById('admin-reports-updated');
+    el.btnAdminRefreshReports = document.getElementById('btn-admin-refresh-reports');
+    el.adminBlockReportsTbody = document.getElementById('admin-block-reports-tbody');
+    el.btnAdminDemoList = document.querySelectorAll('.btn-admin-demo');
+
     // Panel Awaryjny (2FA-only)
     el.btnEmgExitWindows = document.getElementById('btn-emg-exit-windows');
     el.btnEmgUninstaller = document.getElementById('btn-emg-uninstaller');
@@ -260,6 +268,52 @@
     el.panes.forEach(pane => {
       pane.classList.toggle('active', pane.id === `admin-tab-${tabId}`);
     });
+    if (tabId === 'demo' && state.isAdminSessionActive) {
+      window.ZsaBridge.send('admin_get_block_reports', {});
+    }
+  }
+
+  function formatReportDate(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+    } catch (e) {
+      return String(iso);
+    }
+  }
+
+  function renderBlockReports() {
+    const reports = Array.isArray(state.blockReports) ? state.blockReports : [];
+    if (el.adminReportsPill) {
+      el.adminReportsPill.textContent = `${reports.length} zgłoszeń`;
+    }
+    if (!el.adminBlockReportsTbody) return;
+    if (reports.length === 0) {
+      el.adminBlockReportsTbody.innerHTML = '<tr><td colspan="5" class="admin-empty-cell">Brak zgłoszonych serwisów lub aplikacji do zablokowania.</td></tr>';
+      return;
+    }
+    const catLabels = {
+      AI: 'AI',
+      GAME: 'Gra',
+      TORRENT: 'Torrent',
+      BYPASS: 'Obejście',
+      OTHER: 'Inne'
+    };
+    el.adminBlockReportsTbody.innerHTML = reports.map(r => {
+      const cat = String(r.category || 'OTHER').toUpperCase();
+      const catText = catLabels[cat] || cat;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(r.serviceName || '—')}</strong></td>
+          <td><span class="plan-pill">${escapeHtml(catText)}</span></td>
+          <td>${escapeHtml(r.reason || '—')}</td>
+          <td>${escapeHtml(r.reporterStation || 'Nieznane')}</td>
+          <td class="tabular-nums">${escapeHtml(formatReportDate(r.createdAt || r.timestamp))}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   function getDeviceDisplayName(d) {
@@ -625,6 +679,25 @@
       };
     }
 
+    // Testy / Demo & Blocklist Reports bindings (v9.1.0)
+    if (el.btnAdminDemoList) {
+      el.btnAdminDemoList.forEach(btn => {
+        btn.onclick = () => {
+          const action = btn.getAttribute('data-demo-action') || '';
+          if (!action) return;
+          window.ZsaBridge.send('admin_trigger_demo', { action: action });
+          addLog(`Testy / Demo: wywołano [${action}]`, true);
+          showToast(`Uruchomiono procedurę testową: ${action}`, false);
+        };
+      });
+    }
+    if (el.btnAdminRefreshReports) {
+      el.btnAdminRefreshReports.onclick = () => {
+        window.ZsaBridge.send('admin_get_block_reports', {});
+        showToast('Pobieranie zgłoszeń blokad z serwera...', false);
+      };
+    }
+
     // Panel Awaryjny (2FA-only)
     if (el.btnEmgExitWindows) {
       el.btnEmgExitWindows.onclick = () => {
@@ -662,7 +735,7 @@
       el.btnEmgRestartShell.onclick = () => {
         window.ZsaBridge.send('admin_restart_shell', {});
         addLog('Panel Awaryjny: Restart powłoki ZSA OS.', true);
-        showToast('Restartowanie powłoki ZSA OS 9.0.1...', false);
+        showToast('Restartowanie powłoki ZSA OS 9.1.0...', false);
       };
     }
 
@@ -700,6 +773,7 @@
         setAuthFeedback('', '');
         renderViewMode();
         window.ZsaBridge.send('admin_refresh_devices', {});
+        window.ZsaBridge.send('admin_get_block_reports', {});
         showToast('Zalogowano jako Administrator (Tryb ULTRA 15 min).', false);
       } else {
         if (el.totpInput) {
@@ -735,6 +809,17 @@
       const msg = payload.message || (payload.success ? 'Podpisany pakiet ECDSA został wysłany.' : 'Nie udało się wydać pakietu.');
       addLog(msg, Boolean(payload.success));
       showToast(msg, !payload.success);
+    });
+
+    window.ZsaBridge.on('admin_block_reports_data', (payload) => {
+      if (!payload) return;
+      if (Array.isArray(payload.reports)) {
+        state.blockReports = payload.reports;
+      }
+      if (el.adminReportsUpdated) {
+        el.adminReportsUpdated.textContent = `Odświeżono: ${new Date().toLocaleTimeString('pl-PL')}`;
+      }
+      renderBlockReports();
     });
 
     window.ZsaBridge.on('toast', (payload) => {

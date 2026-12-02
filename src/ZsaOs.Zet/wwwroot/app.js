@@ -1,4 +1,4 @@
-/* ZET — ZSA OS 9.0.1 (Indeks Edition, 100% Polski) */
+/* ZET — ZSA OS 9.1.0 (Indeks Edition, 100% Polski) */
 (function () {
   "use strict";
 
@@ -148,27 +148,27 @@
       } else if (!url) {
         anyUnavailable = true;
         button.disabled = true;
-        button.title = "Płatności online będą dostępne po uruchomieniu bramki Stripe";
+        button.title = "Płatności Stripe (BLIK / Przelewy24 / Karta) wymagają aktywnego adresu bramki";
         button.textContent = isUltraBtn
-          ? "Przejdź na ZSA ULTRA All-in-One"
+          ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
           : cycle === "annual"
-            ? "Kup ZET PRO (Rocznie -40%)"
-            : "Kup ZET PRO (Miesięcznie)";
+            ? "Kup ZET PRO — Rocznie -40% (Stripe)"
+            : "Kup ZET PRO — Miesięcznie (Stripe)";
       } else {
         button.disabled = false;
-        button.title = "";
+        button.title = "Płatność Stripe: BLIK · Przelewy24 · Karta";
         button.textContent = isUltraBtn
-          ? "Przejdź na ZSA ULTRA All-in-One"
+          ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
           : cycle === "annual"
-            ? "Kup ZET PRO (Rocznie -40%)"
-            : "Kup ZET PRO (Miesięcznie)";
+            ? "Kup ZET PRO — Rocznie -40% (Stripe)"
+            : "Kup ZET PRO — Miesięcznie (Stripe)";
       }
     });
 
     const statusEl = $("checkoutStatus");
     if (statusEl) {
       statusEl.hidden = sub.isUltra || !anyUnavailable;
-      statusEl.textContent = "Płatności online będą dostępne po uruchomieniu bramki. Poniżej możesz aktywować klucz licencyjny lub demo.";
+      statusEl.textContent = "Płatności online przez Stripe (BLIK / Przelewy24 / Karta) wymagają aktywnego adresu bramki. Poniżej możesz aktywować klucz licencyjny ECDSA.";
     }
   }
 

@@ -43,9 +43,10 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta TV, Guardian 9.0.1, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.1.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
+        new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pan zsa pomoc czat", "IconBot"),
         new("exam", "Egzamin INF.03", "Szybki test kwalifikacyjny", "egzamin inf03 inf.03 test quiz kartkowka", "IconGraduation")
     };
 
@@ -65,11 +66,13 @@ public partial class StartMenuWindow : Window
     private readonly Action _onExitZsaUltra;
 
     private bool _showAll;
+    private bool _isHiding;
     private static readonly string[] Pinned = ["plan", "dziennik", "explorer", "ustawienia"];
     private List<StartMenuTileItem> _filteredZsa = new();
     private List<StartMenuTileItem> _filteredWin = new();
 
     public DateTime LastHiddenUtc { get; private set; } = DateTime.MinValue;
+    public bool IsHiding => _isHiding;
 
     public StartMenuWindow(
         Action<string> onOpenZsaApp,
@@ -90,14 +93,14 @@ public partial class StartMenuWindow : Window
 
         Deactivated += (_, _) =>
         {
-            LastHiddenUtc = DateTime.UtcNow;
-            Hide();
+            HideAnimated();
         };
 
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible)
             {
+                _isHiding = false;
                 _showAll = false;
                 TxtSearch.Text = string.Empty;
                 ApplyFilter(string.Empty);
@@ -115,8 +118,11 @@ public partial class StartMenuWindow : Window
 
     public void PositionAboveStartButton()
     {
-        Left = 10;
-        Top = Math.Max(8, SystemParameters.PrimaryScreenHeight - 48 - Height - 8);
+        var wa = SystemParameters.WorkArea;
+        double safeBottom = Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - 48.0);
+        Left = Math.Max(wa.Left + 10, 10);
+        Top = Math.Max(wa.Top + 8, safeBottom - Height - 12);
+        Topmost = true;
     }
 
     public void UpdateState(ZsaStateSnapshot snapshot)
@@ -134,19 +140,56 @@ public partial class StartMenuWindow : Window
 
     private void OnSessionLockClick(object sender, RoutedEventArgs e)
     {
-        Hide();
+        HideAnimated();
         _onOpenZsaApp("lock_exam");
+    }
+
+    public void HideAnimated()
+    {
+        if (!IsVisible || _isHiding) return;
+        LastHiddenUtc = DateTime.UtcNow;
+
+        if (!ZsaOs.Indeks.WindowMotion.Enabled)
+        {
+            Hide();
+            return;
+        }
+
+        _isHiding = true;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(180);
+
+        var fadeOut = new DoubleAnimation(Opacity, 0, duration) { EasingFunction = ease };
+        var slideDown = new DoubleAnimation(0, 14, duration) { EasingFunction = ease };
+
+        fadeOut.Completed += (_, _) =>
+        {
+            if (!_isHiding) return;
+            _isHiding = false;
+            BeginAnimation(OpacityProperty, null);
+            MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            MenuSlideTransform.Y = 0;
+            Hide();
+        };
+
+        BeginAnimation(OpacityProperty, fadeOut);
+        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, slideDown);
     }
 
     private void PlayOpenAnimation()
     {
+        _isHiding = false;
         BeginAnimation(OpacityProperty, null);
         MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Opacity = 1;
+        MenuSlideTransform.Y = 0;
         if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
-        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
+        var duration = TimeSpan.FromMilliseconds(180);
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, duration) { EasingFunction = ease });
     }
 
     private void ApplyFilter(string rawQuery)
@@ -200,7 +243,7 @@ public partial class StartMenuWindow : Window
             }
             else
             {
-                Hide();
+                HideAnimated();
             }
             e.Handled = true;
         }
@@ -209,13 +252,13 @@ public partial class StartMenuWindow : Window
             if (_filteredZsa.Count > 0)
             {
                 ZsaOs.Indeks.WindowMotion.RememberLauncher(TxtSearch);
-                Hide();
+                HideAnimated();
                 _onOpenZsaApp(_filteredZsa[0].Id);
                 e.Handled = true;
             }
             else if (_filteredWin.Count > 0)
             {
-                Hide();
+                HideAnimated();
                 _onLaunchWindowsApp(_filteredWin[0].Id);
                 e.Handled = true;
             }
@@ -233,14 +276,14 @@ public partial class StartMenuWindow : Window
         if (sender is Button btn && btn.Tag is string app)
         {
             ZsaOs.Indeks.WindowMotion.RememberLauncher(btn);
-            Hide();
+            HideAnimated();
             _onOpenZsaApp(app);
         }
     }
 
     private void OnWindowsAppClick(object sender, RoutedEventArgs e)
     {
-        Hide();
+        HideAnimated();
         if (sender is Button btn && btn.Tag is string kind)
         {
             _onLaunchWindowsApp(kind);
@@ -249,13 +292,13 @@ public partial class StartMenuWindow : Window
 
     private void OnRestartZsaClick(object sender, RoutedEventArgs e)
     {
-        Hide();
+        HideAnimated();
         _onRestartZsa();
     }
 
     private void OnExitZsaUltraClick(object sender, RoutedEventArgs e)
     {
-        Hide();
+        HideAnimated();
         _onExitZsaUltra();
     }
 }

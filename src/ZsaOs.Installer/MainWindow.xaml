@@ -1,8 +1,59 @@
 <Window x:Class="ZsaOs.Installer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Instalator ZSA OS"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Instalator ZSA OS 9.1.0"
         Width="720" Height="570" MinWidth="410" MinHeight="310"
         WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="15" Foreground="{StaticResource IndeksInk}" Background="{StaticResource IndeksPaper}">
+    <Window.Resources>
+        <Storyboard x:Key="IntroSplashStoryboard" Timeline.DesiredFrameRate="60" Completed="IntroSplashStoryboard_Completed">
+            <!-- 1. 0.00s - 0.48s: Split-diagonal bookmark halves glide in and snap together -->
+            <DoubleAnimation Storyboard.TargetName="SplashUpperTransform" Storyboard.TargetProperty="X"
+                             From="-26" To="0" BeginTime="0:0:0" Duration="0:0:0.48">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashUpperTransform" Storyboard.TargetProperty="Y"
+                             From="14" To="0" BeginTime="0:0:0" Duration="0:0:0.48">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashBookmarkUpper" Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" BeginTime="0:0:0" Duration="0:0:0.36">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashLowerTransform" Storyboard.TargetProperty="X"
+                             From="26" To="0" BeginTime="0:0:0" Duration="0:0:0.48">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashLowerTransform" Storyboard.TargetProperty="Y"
+                             From="-14" To="0" BeginTime="0:0:0" Duration="0:0:0.48">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashBookmarkLower" Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" BeginTime="0:0:0" Duration="0:0:0.36">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <!-- 2. 0.45s - 0.80s: 1px cobalt hairline rule draws outward from center -->
+            <DoubleAnimation Storyboard.TargetName="SplashHairlineScale" Storyboard.TargetProperty="ScaleX"
+                             From="0" To="1" BeginTime="0:0:0.45" Duration="0:0:0.35">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <!-- 3. 0.68s - 1.05s: Editorial typography glides up subtly -->
+            <DoubleAnimation Storyboard.TargetName="SplashTitleTransform" Storyboard.TargetProperty="Y"
+                             From="10" To="0" BeginTime="0:0:0.68" Duration="0:0:0.37">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="SplashTitleBlock" Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" BeginTime="0:0:0.68" Duration="0:0:0.37">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <!-- 4. 1.15s - 1.48s: Editorial cross-fade out revealing the main wizard -->
+            <BooleanAnimationUsingKeyFrames Storyboard.TargetName="IntroSplashOverlay" Storyboard.TargetProperty="IsHitTestVisible">
+                <DiscreteBooleanKeyFrame KeyTime="0:0:1.15" Value="False"/>
+            </BooleanAnimationUsingKeyFrames>
+            <DoubleAnimation Storyboard.TargetName="IntroSplashOverlay" Storyboard.TargetProperty="Opacity"
+                             From="1" To="0" BeginTime="0:0:1.15" Duration="0:0:0.33">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Window.Resources>
     <WindowChrome.WindowChrome><WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
     <Border Background="{StaticResource IndeksPaper}" BorderThickness="1" BorderBrush="{StaticResource IndeksRule}">
         <Grid><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -75,6 +126,28 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            <Grid x:Name="IntroSplashOverlay" Grid.RowSpan="3" Panel.ZIndex="10" Background="#F5F2E8" IsHitTestVisible="True">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Viewbox Width="84" Height="59" Stretch="Uniform" HorizontalAlignment="Center">
+                        <Canvas Width="100" Height="70">
+                            <Path x:Name="SplashBookmarkUpper" Data="{StaticResource BookmarkUpper}" Fill="#2648C7" Opacity="0">
+                                <Path.RenderTransform><TranslateTransform x:Name="SplashUpperTransform" X="-26" Y="14"/></Path.RenderTransform>
+                            </Path>
+                            <Path x:Name="SplashBookmarkLower" Data="{StaticResource BookmarkLower}" Fill="#2648C7" Opacity="0">
+                                <Path.RenderTransform><TranslateTransform x:Name="SplashLowerTransform" X="26" Y="-14"/></Path.RenderTransform>
+                            </Path>
+                        </Canvas>
+                    </Viewbox>
+                    <Border x:Name="SplashHairline" Width="220" Height="1" Background="#2648C7" Margin="0,22,0,18" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform><ScaleTransform x:Name="SplashHairlineScale" ScaleX="0" ScaleY="1"/></Border.RenderTransform>
+                    </Border>
+                    <StackPanel x:Name="SplashTitleBlock" HorizontalAlignment="Center" Opacity="0">
+                        <StackPanel.RenderTransform><TranslateTransform x:Name="SplashTitleTransform" Y="10"/></StackPanel.RenderTransform>
+                        <TextBlock Text="ZSA OS 9.1.0" FontFamily="Georgia" FontSize="22" Foreground="{StaticResource IndeksInk}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="AT MANS Łomża Edition • Build 9100" FontSize="12" Foreground="{StaticResource IndeksMuted}" Margin="0,5,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>

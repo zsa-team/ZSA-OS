@@ -1,7 +1,7 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.0.1 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA & ZET Worker
+ * ZSA OS 9.1.0 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
@@ -10,7 +10,7 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   POST /api/troll/send        — Wysyłka trollingu z weryfikacją limitów, opt-in i immunitetu ULTRA
  *   GET  /api/troll/poll        — Pobieranie kolejki trollingów dla podłączonego PC (opt-in, bez ULTRA)
  *
- * Endpointy v9 / v9.0.1:
+ * Endpointy v9 / v9.0.1 / v9.1.0:
  *   POST /api/admin/login       — RFC 6238 TOTP (6 cyfr, 30s, ±1 krok, anti-replay, rate-limit) -> 15-min HMAC token
  *   POST /api/admin/logout      — Unieważnienie tokena admina w ZSA_KV (revoked_token:<jti>, TTL 900s)
  *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia (co 15s) + odbiór oczekujących komend (per-device i ALL)
@@ -32,6 +32,11 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   GET  /api/zsend/info            — ZET: metadane pliku po 6-cyfrowym kodzie
  *   GET  /api/zsend/download        — ZET: pobranie pliku (binarnie lub ?format=json)
  *   GET  /send                      — ZET: mobilny panel WWW (100% PL, QR, AES-256 WebCrypto)
+ *   GET  /api/store/reviews         — ZSA Store: pobranie opinii i średniej oceny (appId: zet|ztv|zas)
+ *   POST /api/store/reviews         — ZSA Store: dodanie/aktualizacja opinii (wymagany librusHash)
+ *   POST /api/reports/block         — Zgłoszenie serwisu do bloklisty (kolejka 200 zgłoszeń w ZSA_KV)
+ *   GET  /api/admin/block-reports   — Pobranie kolejki zgłoszeń bloklisty (wymagany Admin Bearer token)
+ *   POST /api/ai/chat               — Poufne proxy AI dla asystenta ZAS (Groq lub Gemini, sekret ZSA_AI_API_KEY)
  *
  * Bezpieczeństwo: ZERO zakodowanych sekretów w kodzie źródłowym!
  * Sekrety wstrzykiwane wyłącznie przez `wrangler secret put`:
@@ -40,6 +45,7 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   - ZSA_ECDSA_PUBLIC_KEY_PEM
  *   - ZSA_ADMIN_TOTP_SECRET
  *   - ZSA_TEACHER_PIN
+ *   - ZSA_AI_API_KEY (opcjonalnie: ZSA_AI_PROVIDER, ZSA_AI_MODEL)
  */
 
 const PLAN_LIMITS = {
@@ -101,6 +107,11 @@ const ZSEND_FREE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ZSEND_PRO_MAX_BYTES = 24 * 1024 * 1024; // 24 MB (KV value limit = 25 MiB)
 const ZSEND_FREE_TTL_SECONDS = 600; // 10 minutes
 const ZSEND_PRO_TTL_SECONDS = 86400; // 24 hours
+const ALLOWED_STORE_APP_IDS = new Set(["zet", "ztv", "zas"]);
+const STORE_REVIEWS_MAX_ITEMS = 100;
+const ALLOWED_BLOCK_REPORT_CATEGORIES = new Set(["AI", "GAME", "TORRENT", "BYPASS", "OTHER"]);
+const BLOCK_REPORTS_MAX_ITEMS = 200;
+const AI_HISTORY_MAX_ITEMS = 8;
 
 function corsHeaders(extra = {}) {
   return {
@@ -3191,6 +3202,398 @@ function renderZsendPageHtml() {
 }
 
 // ============================================================================
+// 6. ZSA Store Reviews DB (ZSA_KV key: store_reviews:<appId>)
+// ============================================================================
+
+function computeAverageRating(reviews) {
+  if (!Array.isArray(reviews) || reviews.length === 0) return 0;
+  let sum = 0;
+  for (const r of reviews) {
+    sum += Number(r.rating || 0);
+  }
+  return Math.round((sum / reviews.length) * 100) / 100;
+}
+
+async function readStoreReviews(env, appId) {
+  if (!env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get(`store_reviews:${appId}`);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .sort((a, b) => {
+        const ta = Date.parse(a.updatedAtUtc || a.createdAtUtc || "") || 0;
+        const tb = Date.parse(b.updatedAtUtc || b.createdAtUtc || "") || 0;
+        return tb - ta;
+      })
+      .slice(0, STORE_REVIEWS_MAX_ITEMS);
+  } catch {
+    return [];
+  }
+}
+
+async function handleStoreReviewsGet(url, env) {
+  const appId = String(url.searchParams.get("appId") || "").trim().toLowerCase();
+  if (!ALLOWED_STORE_APP_IDS.has(appId)) {
+    return jsonResponse(
+      { ok: false, error: "Nieprawidłowy parametr appId (dozwolone: zet, ztv, zas)." },
+      400
+    );
+  }
+
+  const reviews = await readStoreReviews(env, appId);
+  const count = reviews.length;
+  const averageRating = computeAverageRating(reviews);
+  return jsonResponse({
+    ok: true,
+    appId,
+    averageRating,
+    count,
+    reviews
+  });
+}
+
+async function handleStoreReviewsPost(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const appId = String(body?.appId || "").trim().toLowerCase();
+  if (!ALLOWED_STORE_APP_IDS.has(appId)) {
+    return jsonResponse(
+      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas)." },
+      400
+    );
+  }
+
+  const librusHash = String(body?.librusHash || "").trim();
+  if (!librusHash) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane logowanie Librus (brak librusHash)." },
+      401
+    );
+  }
+
+  const rating = Number(body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return jsonResponse(
+      { ok: false, error: "Ocena (rating) musi być liczbą całkowitą od 1 do 5." },
+      400
+    );
+  }
+
+  const text = String(body?.text || "").trim();
+  if (text.length < 3 || text.length > 500) {
+    return jsonResponse(
+      { ok: false, error: "Treść opinii musi mieć od 3 do 500 znaków." },
+      400
+    );
+  }
+
+  const authorName = String(body?.authorName || "").trim().slice(0, 80) || "Uczeń ZSA";
+  const authorClass = String(body?.authorClass || "").trim().slice(0, 24);
+  const nowIso = new Date().toISOString();
+
+  const reviews = await readStoreReviews(env, appId);
+  const existingIdx = reviews.findIndex((r) => r && r.librusHash === librusHash);
+
+  let savedReview;
+  if (existingIdx !== -1) {
+    const prev = reviews[existingIdx];
+    savedReview = {
+      id: prev.id || `rev_${randomHex(8)}`,
+      appId,
+      librusHash,
+      authorName,
+      authorClass,
+      rating,
+      text,
+      createdAtUtc: prev.createdAtUtc || nowIso,
+      updatedAtUtc: nowIso
+    };
+    reviews.splice(existingIdx, 1);
+    reviews.unshift(savedReview);
+  } else {
+    savedReview = {
+      id: `rev_${randomHex(8)}`,
+      appId,
+      librusHash,
+      authorName,
+      authorClass,
+      rating,
+      text,
+      createdAtUtc: nowIso,
+      updatedAtUtc: nowIso
+    };
+    reviews.unshift(savedReview);
+  }
+
+  const trimmed = reviews.slice(0, STORE_REVIEWS_MAX_ITEMS);
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put(`store_reviews:${appId}`, JSON.stringify(trimmed));
+  }
+
+  const count = trimmed.length;
+  const averageRating = computeAverageRating(trimmed);
+  return jsonResponse({
+    ok: true,
+    averageRating,
+    count,
+    review: savedReview
+  });
+}
+
+// ============================================================================
+// 7. Confidential Blocklist Report Queue (ZSA_KV key: block_reports)
+// ============================================================================
+
+async function readBlockReports(env) {
+  if (!env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get("block_reports");
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, BLOCK_REPORTS_MAX_ITEMS) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function handleBlockReportPost(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const serviceName = String(body?.serviceName || "").trim().slice(0, 120);
+  if (!serviceName) {
+    return jsonResponse({ ok: false, error: "Wymagana nazwa serwisu (serviceName)." }, 400);
+  }
+
+  const category = String(body?.category || "").trim().toUpperCase();
+  if (!ALLOWED_BLOCK_REPORT_CATEGORIES.has(category)) {
+    return jsonResponse(
+      { ok: false, error: "Nieprawidłowa kategoria (dozwolone: AI, GAME, TORRENT, BYPASS, OTHER)." },
+      400
+    );
+  }
+
+  const reason = String(body?.reason || "").trim().slice(0, 500);
+  const reporterStation = String(body?.reporterStation || "").trim().slice(0, 80) || "Nieznane stanowisko";
+  const librusHash = String(body?.librusHash || "").trim().slice(0, 128);
+  const reportId = `blk_${randomHex(8)}`;
+  const nowIso = new Date().toISOString();
+
+  const report = {
+    reportId,
+    serviceName,
+    category,
+    reason,
+    reporterStation,
+    librusHash,
+    ip: getClientIp(request),
+    createdAtUtc: nowIso
+  };
+
+  const reports = await readBlockReports(env);
+  reports.unshift(report);
+  const trimmed = reports.slice(0, BLOCK_REPORTS_MAX_ITEMS);
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put("block_reports", JSON.stringify(trimmed));
+  }
+
+  return jsonResponse({ ok: true, reportId });
+}
+
+async function handleAdminBlockReportsGet(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  const reports = await readBlockReports(env);
+  return jsonResponse({
+    ok: true,
+    count: reports.length,
+    reports
+  });
+}
+
+// ============================================================================
+// 8. Confidential ZAS AI Assistant Proxy (POST /api/ai/chat)
+// ============================================================================
+
+async function handleAiChat(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const message = String(body?.message || "").trim();
+  if (!message) {
+    return jsonResponse({ ok: false, error: "Wiadomość nie może być pusta." }, 400);
+  }
+  const safeMessage = message.slice(0, 2000);
+
+  const apiKey = String(env.ZSA_AI_API_KEY || "").trim();
+  if (!apiKey) {
+    return jsonResponse({
+      ok: false,
+      notConfigured: true,
+      reply:
+        "Tryb AI nie ma jeszcze skonfigurowanego klucza na serwerze ZSA. Przełącz na tryb Offline lub poproś administratora o dodanie klucza ZSA_AI_API_KEY."
+    });
+  }
+
+  const studentName = String(body?.studentName || "").trim().slice(0, 80);
+  const activeClass = String(body?.activeClass || "").trim().slice(0, 24);
+
+  const studentContext =
+    studentName || activeClass
+      ? ` Uczeń: ${studentName || "nieznany"}${activeClass ? ` (klasa ${activeClass})` : ""}.`
+      : "";
+
+  const systemPrompt =
+    "Jesteś ZAS — pomocnym, zwięzłym polskim asystentem szkolnym w systemie ZSA OS (technikum informatyczne / przedmioty szkolne / egzaminy INF.03 i INF.04)." +
+    studentContext +
+    " Odpowiadaj po polsku, konkretnie, zrozumiale i bezpiecznie. Pomagaj w nauce (HTML/CSS/JS, PHP, SQL, C#, Python, matematyka, sieci, systemy operacyjne), podawaj krótkie przykłady kodu gdy to pomocne.";
+
+  const sanitizedHistory = [];
+  if (Array.isArray(body?.history)) {
+    const recent = body.history.slice(-AI_HISTORY_MAX_ITEMS);
+    for (const item of recent) {
+      if (!item || typeof item !== "object") continue;
+      const rawRole = String(item.role || "").trim().toLowerCase();
+      const role = rawRole === "assistant" || rawRole === "model" ? "assistant" : rawRole === "user" ? "user" : null;
+      const content = String(item.content || "").trim().slice(0, 1500);
+      if (role && content) {
+        sanitizedHistory.push({ role, content });
+      }
+    }
+  }
+
+  const provider = String(env.ZSA_AI_PROVIDER || "groq").trim().toLowerCase();
+
+  try {
+    if (provider === "gemini") {
+      const model = String(env.ZSA_AI_MODEL || "gemini-2.0-flash").trim();
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const contents = [
+        ...sanitizedHistory.map((h) => ({
+          role: h.role === "assistant" ? "model" : "user",
+          parts: [{ text: h.content }]
+        })),
+        { role: "user", parts: [{ text: safeMessage }] }
+      ];
+
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature: 0.6,
+            maxOutputTokens: 700
+          }
+        })
+      });
+
+      if (!upstream.ok) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: "Usługa AI chwilowo nie odpowiada. Spróbuj ponownie lub przełącz na tryb Offline."
+          },
+          502
+        );
+      }
+
+      const data = await upstream.json();
+      const parts = data?.candidates?.[0]?.content?.parts;
+      const reply = Array.isArray(parts)
+        ? parts
+            .map((p) => (p && typeof p.text === "string" ? p.text : ""))
+            .filter(Boolean)
+            .join("\n")
+            .trim()
+        : "";
+
+      if (!reply) {
+        return jsonResponse(
+          { ok: false, error: "Model AI zwrócił pustą odpowiedź. Spróbuj ponownie." },
+          502
+        );
+      }
+
+      return jsonResponse({ ok: true, reply, mode: "ai" });
+    }
+
+    // Default: Groq / OpenAI-compatible
+    const model = String(env.ZSA_AI_MODEL || "llama-3.3-70b-versatile").trim();
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...sanitizedHistory.map((h) => ({
+        role: h.role === "assistant" ? "assistant" : "user",
+        content: h.content
+      })),
+      { role: "user", content: safeMessage }
+    ];
+
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: 0.6,
+        max_tokens: 700
+      })
+    });
+
+    if (!upstream.ok) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Usługa AI chwilowo nie odpowiada. Spróbuj ponownie lub przełącz na tryb Offline."
+        },
+        502
+      );
+    }
+
+    const data = await upstream.json();
+    const reply = String(data?.choices?.[0]?.message?.content || "").trim();
+    if (!reply) {
+      return jsonResponse(
+        { ok: false, error: "Model AI zwrócił pustą odpowiedź. Spróbuj ponownie." },
+        502
+      );
+    }
+
+    return jsonResponse({ ok: true, reply, mode: "ai" });
+  } catch {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "Błąd połączenia z usługą AI. Spróbuj ponownie lub przełącz na tryb Offline."
+      },
+      502
+    );
+  }
+}
+
+// ============================================================================
 // Main Router
 // ============================================================================
 
@@ -3205,13 +3608,34 @@ export default {
 
     // Health, Teacher Web Dashboard & ZET Web UI
     if (request.method === "GET" && path === "/health") {
-      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.0.1" });
+      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.0" });
     }
     if (request.method === "GET" && path === "/teacher") {
       return htmlResponse(renderTeacherDashboardHtml());
     }
     if (request.method === "GET" && path === "/send") {
       return htmlResponse(renderZsendPageHtml());
+    }
+
+    // 6. ZSA Store Reviews DB
+    if (request.method === "GET" && path === "/api/store/reviews") {
+      return handleStoreReviewsGet(url, env);
+    }
+    if (request.method === "POST" && path === "/api/store/reviews") {
+      return handleStoreReviewsPost(request, env);
+    }
+
+    // 7. Confidential Blocklist Report Queue
+    if (request.method === "POST" && path === "/api/reports/block") {
+      return handleBlockReportPost(request, env);
+    }
+    if (request.method === "GET" && path === "/api/admin/block-reports") {
+      return handleAdminBlockReportsGet(request, env);
+    }
+
+    // 8. Confidential ZAS AI Assistant Proxy
+    if (request.method === "POST" && path === "/api/ai/chat") {
+      return handleAiChat(request, env);
     }
 
     // 5. ZET API

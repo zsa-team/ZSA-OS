@@ -947,6 +947,16 @@ button:disabled:hover {
   margin-top: 16px;
 }
 
+.checkout-note {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.checkout-note strong {
+  color: var(--ink);
+}
+
 .checkout-status {
   margin-top: 10px;
 }

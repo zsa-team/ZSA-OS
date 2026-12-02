@@ -10,7 +10,7 @@ namespace ZsaOs.Core.Services;
 /// </summary>
 public sealed class OtaUpdateService
 {
-    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.0.1";
+    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.1.0";
 
     private static readonly HttpClient SharedHttpClient = CreateDefaultClient();
     private readonly HttpClient _http;
@@ -173,7 +173,7 @@ public sealed class OtaUpdateService
             }
         }
 
-        // Release without prerelease suffix > prerelease (e.g. 9.0.1 > 9.0.1-beta.1)
+        // Release without prerelease suffix > prerelease (e.g. 9.1.0 > 9.1.0-beta.1)
         bool aPre = !string.IsNullOrEmpty(parsedA.Prerelease);
         bool bPre = !string.IsNullOrEmpty(parsedB.Prerelease);
         if (!aPre && bPre) return 1;

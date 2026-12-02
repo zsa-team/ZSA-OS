@@ -189,7 +189,7 @@ public partial class TrayFlyoutWindow : Window
 
         ApplyToggleVisual(PillQuickGuardian, KnobQuickGuardian, settings.GuardianEnabled);
         TxtQuickGuardianSub.Text = settings.GuardianEnabled
-            ? "Aktywna ochrona Guardian 9.0.1 (AI, gry, strony)"
+            ? "Aktywna ochrona Guardian 9.1.0 (AI, gry, strony)"
             : "Ochrona ZSA Guardian wstrzymana";
 
         if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
@@ -257,7 +257,7 @@ public partial class TrayFlyoutWindow : Window
                 HeaderIcon.Data = (Geometry)FindResource("IconBell");
                 break;
             case "quick":
-                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.0.1";
+                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.1.0";
                 HeaderIcon.Data = (Geometry)FindResource("IconSliders");
                 break;
             default:
@@ -270,9 +270,12 @@ public partial class TrayFlyoutWindow : Window
     private void PositionBottomRight()
     {
         UpdateLayout();
+        var wa = SystemParameters.WorkArea;
+        double safeBottom = Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - 48.0);
         double actualH = ActualHeight > 20 ? ActualHeight : 480;
-        Left = Math.Max(8, SystemParameters.PrimaryScreenWidth - Width - 10);
-        Top = Math.Max(8, SystemParameters.PrimaryScreenHeight - 48 - actualH - 8);
+        Left = Math.Max(wa.Left + 8, Math.Min(wa.Right, SystemParameters.PrimaryScreenWidth) - Width - 10);
+        Top = Math.Max(wa.Top + 8, safeBottom - actualH - 12);
+        Topmost = true;
     }
 
     private void PlayShowAnimation()

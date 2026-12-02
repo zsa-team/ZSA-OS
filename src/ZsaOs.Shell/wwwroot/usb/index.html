@@ -3,211 +3,315 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 7.0 • Udostępnij na Pendrive</title>
+  <title>ZSA OS 9.1.0 • Udostępnij na Pendrive</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
+  <link rel="stylesheet" href="../shared/indeks.css">
+  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
   <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
     body {
-      background: var(--zsa-canvas);
-      color: var(--zsa-text);
+      background: var(--zsa-canvas, #F5F2E8);
+      color: var(--zsa-text, #222421);
       width: 100vw;
       height: 100vh;
       margin: 0;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      font-family: var(--zsa-font);
     }
 
     .usb-card {
       width: 100%;
       height: 100%;
       max-width: 540px;
-      max-height: 356px;
-      background: var(--zsa-surface);
-      border: 1px solid var(--zsa-border-hover);
+      max-height: 368px;
+      background: var(--zsa-surface, #FCFAF3);
+      border: 1px solid var(--zsa-border, #C8C8BC);
+      border-top: 3px solid var(--zsa-orange, #2648C7);
       border-radius: 0;
       box-shadow: var(--zsa-shadow);
-      padding: 20px 22px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 12px;
       position: relative;
       overflow: hidden;
-      animation: zsa-panel-in 0.24s var(--zsa-ease);
-    }
-
-    .usb-top-glow {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--zsa-orange);
     }
 
     .usb-header {
       display: flex;
       align-items: center;
       gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--zsa-border, #C8C8BC);
+      background: transparent;
     }
 
     .usb-icon-wrap {
       width: 54px;
       height: 54px;
       border-radius: 0;
-      background: var(--zsa-orange-subtle);
-      border: 1px solid var(--zsa-border);
-      color: var(--zsa-orange);
+      background: var(--zsa-orange-subtle, #E6EAF7);
+      border: 1px solid var(--zsa-border, #C8C8BC);
+      color: var(--zsa-orange, #2648C7);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
     }
 
-    .usb-title-wrap { flex: 1; min-width: 0; }
+    /* Crisp USB Plug-In Hairline Draw Animation */
+    .usb-plugin-svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .usb-trace-path {
+      stroke: var(--zsa-orange, #2648C7);
+      stroke-width: 1.8;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+      fill: none;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: usb-hairline-draw 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+    }
+
+    .usb-plug-body {
+      stroke: var(--zsa-text, #222421);
+      stroke-width: 1.8;
+      fill: none;
+      stroke-dasharray: 140;
+      stroke-dashoffset: 140;
+      animation: usb-hairline-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
+    }
+
+    .usb-plug-pin {
+      fill: var(--zsa-orange, #2648C7);
+      opacity: 0;
+      animation: usb-pin-lock 260ms cubic-bezier(0.22, 1, 0.36, 1) 520ms forwards;
+    }
+
+    @keyframes usb-hairline-draw {
+      from { stroke-dashoffset: 140; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes usb-pin-lock {
+      from { opacity: 0; transform: translateY(-3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .usb-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .usb-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
 
     .usb-pill {
       display: inline-block;
-      background: color-mix(in srgb,var(--zsa-gold) 9%,var(--zsa-surface));
-      border: 1px solid var(--zsa-border);
-      color: var(--zsa-gold-light);
-      font-size: 0.65rem;
+      background: var(--zsa-orange-subtle, #E6EAF7);
+      border: 1px solid var(--zsa-border, #C8C8BC);
+      color: var(--zsa-orange, #2648C7);
+      font-family: var(--zsa-font-mono);
+      font-size: 0.62rem;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 0;
+      padding: 2px 7px;
+      letter-spacing: 0.08em;
+    }
+
+    .usb-status-tag {
+      font-family: var(--zsa-font-mono);
+      font-size: 0.6rem;
+      font-weight: 700;
       letter-spacing: 0.06em;
-      margin-bottom: 4px;
+      color: var(--zsa-success, #166045);
     }
 
     .usb-title {
-      font-size: 1.12rem;
-      font-weight: 800;
-      color: var(--zsa-text);
-      line-height: 1.2;
+      font-family: var(--indeks-display);
+      font-size: 1.24rem;
+      font-weight: 400;
+      color: var(--zsa-text, #222421);
+      line-height: 1.15;
+      margin: 0;
+      letter-spacing: -0.025em;
     }
 
     .usb-drive-meta {
-      font-size: 0.74rem;
-      color: var(--zsa-text-muted);
+      font-size: 0.72rem;
+      color: var(--zsa-text-muted, #595C55);
       font-family: var(--zsa-font-mono);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .usb-view {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       flex: 1;
       justify-content: center;
+      min-height: 0;
     }
 
-    .usb-view.hidden { display: none; }
+    .usb-view.hidden {
+      display: none;
+    }
 
     .usb-message {
-      font-size: 0.84rem;
-      line-height: 1.48;
-      color: var(--zsa-text-muted);
-      background: var(--zsa-chrome);
-      border: 1px solid var(--zsa-border);
-      border-radius: 0;
-      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.46;
+      color: var(--zsa-text-muted, #595C55);
+      background: var(--zsa-chrome, #EEECE1);
+      border: 1px solid var(--zsa-border, #C8C8BC);
+      border-left: 3px solid var(--zsa-orange, #2648C7);
+      padding: 11px 13px;
     }
 
-    .usb-message strong { color: var(--zsa-text); }
+    .usb-message strong {
+      color: var(--zsa-text, #222421);
+    }
 
     .usb-message code {
       font-family: var(--zsa-font-mono);
-      color: var(--zsa-orange-light);
-      background: var(--zsa-orange-subtle);
+      font-size: 0.76rem;
+      color: var(--zsa-orange, #2648C7);
+      background: var(--zsa-surface, #FCFAF3);
+      border: 1px solid var(--zsa-border, #C8C8BC);
       padding: 1px 5px;
-      border-radius: 0;
     }
 
-    .reward-highlight { color: var(--zsa-gold-light); font-weight: 700; }
+    .reward-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--zsa-border, #C8C8BC);
+      font-size: 0.76rem;
+    }
 
-    .usb-actions { display: flex; gap: 10px; }
+    .reward-highlight {
+      color: var(--zsa-gold, #80530C);
+      font-weight: 700;
+    }
+
+    .usb-actions {
+      display: flex;
+      gap: 10px;
+    }
 
     .usb-btn {
       flex: 1;
       padding: 10px 14px;
       border-radius: 0;
       font-family: var(--zsa-font);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: all 0.18s var(--zsa-ease);
+      transition: background-color 150ms var(--zsa-ease), border-color 150ms var(--zsa-ease), transform 150ms var(--zsa-ease);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
     }
 
-    .usb-btn.confirm { flex: 1.5; background: var(--zsa-orange); color: var(--zsa-text-dark); }
-    .usb-btn.confirm:hover { background: var(--zsa-orange-light); }
+    .usb-btn.confirm {
+      flex: 1.5;
+      background: var(--zsa-orange, #2648C7);
+      border-color: var(--zsa-orange, #2648C7);
+      color: var(--zsa-text-dark, #FFFFFF);
+    }
+    .usb-btn.confirm:hover {
+      background: var(--zsa-orange-light, #203DA8);
+    }
 
-    .usb-btn.decline { background: var(--zsa-chrome); border-color: var(--zsa-border); color: var(--zsa-text-muted); }
-    .usb-btn.decline:hover { background: var(--zsa-surface-hover); color: var(--zsa-text); }
+    .usb-btn.decline {
+      background: var(--zsa-surface, #FCFAF3);
+      border-color: var(--zsa-border, #C8C8BC);
+      color: var(--zsa-text-muted, #595C55);
+    }
+    .usb-btn.decline:hover {
+      background: var(--zsa-surface-hover, #EAE9DF);
+      border-color: var(--zsa-border-hover, #898D80);
+      color: var(--zsa-text, #222421);
+    }
 
     .progress-box {
-      background: var(--zsa-chrome);
-      border: 1px solid var(--zsa-border);
-      border-radius: 0;
-      padding: 16px;
+      background: var(--zsa-chrome, #EEECE1);
+      border: 1px solid var(--zsa-border, #C8C8BC);
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .progress-top {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      color: var(--zsa-text);
+      color: var(--zsa-text, #222421);
     }
 
     .progress-track {
       width: 100%;
-      height: 6px;
-      background: var(--zsa-surface-hover);
-      border-radius: 0;
+      height: 5px;
+      background: var(--zsa-border, #C8C8BC);
       overflow: hidden;
     }
 
     .progress-fill {
       width: 0%;
       height: 100%;
-      background: var(--zsa-orange);
+      background: var(--zsa-orange, #2648C7);
       transition: width 0.25s var(--zsa-ease);
     }
 
     .progress-status {
-      font-size: 0.76rem;
-      color: var(--zsa-text-muted);
+      font-size: 0.74rem;
+      color: var(--zsa-text-muted, #595C55);
       font-family: var(--zsa-font-mono);
     }
 
     .done-box {
       text-align: center;
-      background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
-      border: 1px solid var(--zsa-border);
-      border-radius: 0;
-      padding: 16px;
+      background: color-mix(in srgb, var(--zsa-success, #166045) 8%, var(--zsa-surface, #FCFAF3));
+      border: 1px solid var(--zsa-success, #166045);
+      padding: 14px;
     }
 
     .done-box.error {
-      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
-      border-color: var(--zsa-border);
+      background: color-mix(in srgb, var(--zsa-danger, #9F3541) 8%, var(--zsa-surface, #FCFAF3));
+      border-color: var(--zsa-danger, #9F3541);
     }
 
     .done-emoji {
-      width: 44px;
-      height: 44px;
-      border-radius: 0;
-      background: color-mix(in srgb,var(--zsa-success) 9%,var(--zsa-surface));
-      color: var(--zsa-success);
+      width: 40px;
+      height: 40px;
+      background: color-mix(in srgb, var(--zsa-success, #166045) 12%, var(--zsa-surface, #FCFAF3));
+      border: 1px solid var(--zsa-success, #166045);
+      color: var(--zsa-success, #166045);
       margin: 0 auto 8px;
       display: flex;
       align-items: center;
@@ -215,27 +319,56 @@
     }
 
     .done-box.error .done-emoji {
-      background: color-mix(in srgb,var(--zsa-danger) 9%,var(--zsa-surface));
-      color: var(--zsa-danger);
+      background: color-mix(in srgb, var(--zsa-danger, #9F3541) 12%, var(--zsa-surface, #FCFAF3));
+      border-color: var(--zsa-danger, #9F3541);
+      color: var(--zsa-danger, #9F3541);
     }
 
-    .done-title { font-size: 1rem; font-weight: 700; color: var(--zsa-text); margin-bottom: 4px; }
-    .done-msg { font-size: 0.8rem; color: var(--zsa-text-muted); line-height: 1.4; }
-    .done-path { margin-top: 8px; font-family: var(--zsa-font-mono); font-size: 0.74rem; color: var(--zsa-gold-light); }
+    .done-title {
+      font-family: var(--indeks-display);
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--zsa-text, #222421);
+      margin-bottom: 4px;
+    }
+
+    .done-msg {
+      font-size: 0.78rem;
+      color: var(--zsa-text-muted, #595C55);
+      line-height: 1.4;
+    }
+
+    .done-path {
+      margin-top: 7px;
+      font-family: var(--zsa-font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--zsa-orange, #2648C7);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
   </style>
-  <link rel="stylesheet" href="../shared/indeks.css">
-  <link rel="stylesheet" href="../shared/indeks-surfaces.css">
 </head>
 <body>
   <main class="usb-card">
-    <div class="usb-top-glow"></div>
-
     <header class="usb-header">
-      <div class="usb-icon-wrap">
-        <i data-icon="usb" data-size="26"></i>
+      <div class="usb-icon-wrap" aria-hidden="true">
+        <svg class="usb-plugin-svg" viewBox="0 0 40 40">
+          <!-- Animated USB Plug-In Hairline Trace -->
+          <path class="usb-trace-path" d="M20 37 L20 26 M20 26 L12 20 L12 16 M20 26 L28 20 L28 16" />
+          <rect class="usb-plug-body" x="14" y="4" width="12" height="10" />
+          <rect class="usb-plug-pin" x="16.5" y="7" width="2.2" height="4" />
+          <rect class="usb-plug-pin" x="21.3" y="7" width="2.2" height="4" />
+          <rect class="usb-plug-body" x="11" y="14" width="18" height="11" />
+        </svg>
       </div>
       <div class="usb-title-wrap">
-        <span class="usb-pill">AMBASADOR ZSA OS 7.0</span>
+        <div class="usb-pill-row">
+          <span class="usb-pill">AMBASADOR ZSA OS 9.1.0</span>
+          <span class="usb-status-tag">USB PODŁĄCZONY</span>
+        </div>
         <h1 class="usb-title" id="usb-title">Wykryto pendrive (E:\)</h1>
         <div class="usb-drive-meta tabular-nums" id="usb-drive-meta">Etykieta: PENDRIVE • Wolne miejsce: 14.2 GB</div>
       </div>
@@ -244,8 +377,11 @@
     <!-- VIEW 1: OPT-IN RECOMMENDATION -->
     <section class="usb-view" id="view-prompt">
       <div class="usb-message">
-        Poleć <strong>ZSA OS 7.0</strong> znajomemu z klasy. Za Twoją zgodą skopiujemy czysty folder instalacyjny <code>ZSA_OS_Setup\</code> na ten pendrive (Twoje pliki pozostaną nietknięte).
-        <br>Nagroda: <span class="reward-highlight">+30 ZSA Coins i odznaka Ambasador ZSA.</span>
+        Poleć <strong>ZSA OS 9.1.0</strong> znajomemu z klasy. Za Twoją zgodą skopiujemy czysty instalator <code>ZSA_OS_9.1.0_Setup.exe</code> w folderze <code>ZSA_OS_Setup\</code> na ten pendrive (Twoje pliki pozostaną nietknięte).
+        <div class="reward-row">
+          <i data-icon="coin" data-size="14"></i>
+          <span>Nagroda: <span class="reward-highlight">+30 ZSA Coins i odznaka Ambasador ZSA OS 9.1.0</span></span>
+        </div>
       </div>
 
       <div class="usb-actions">
@@ -263,23 +399,23 @@
     <section class="usb-view hidden" id="view-progress">
       <div class="progress-box">
         <div class="progress-top tabular-nums">
-          <span>Kopiowanie czystego instalatora ZSA OS 7.0...</span>
+          <span>Kopiowanie ZSA_OS_9.1.0_Setup.exe...</span>
           <span id="progress-pct">0%</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
-        <div class="progress-status" id="progress-status">Przygotowywanie folderu instalacyjnego...</div>
+        <div class="progress-status" id="progress-status">Przygotowywanie folderu instalacyjnego ZSA OS 9.1.0...</div>
       </div>
     </section>
 
     <!-- VIEW 3: SUCCESS / RESULT -->
     <section class="usb-view hidden" id="view-done">
       <div class="done-box" id="done-box">
-        <div class="done-emoji" id="done-emoji"><i data-icon="check-circle" data-size="24"></i></div>
-        <div class="done-title" id="done-title">Gotowe! Zostałeś Ambasadorem ZSA</div>
-        <div class="done-msg" id="done-msg">Folder instalacyjny został bezpiecznie utworzony. Otrzymujesz +30 ZSA Coins.</div>
-        <div class="done-path" id="done-path">E:\ZSA_OS_Setup\</div>
+        <div class="done-emoji" id="done-emoji"><i data-icon="check-circle" data-size="22"></i></div>
+        <div class="done-title" id="done-title">Gotowe! Zostałeś Ambasadorem ZSA OS 9.1.0</div>
+        <div class="done-msg" id="done-msg">Instalator ZSA_OS_9.1.0_Setup.exe został bezpiecznie utworzony. Otrzymujesz +30 ZSA Coins.</div>
+        <div class="done-path" id="done-path">E:\ZSA_OS_Setup\ZSA_OS_9.1.0_Setup.exe</div>
       </div>
 
       <div class="usb-actions">

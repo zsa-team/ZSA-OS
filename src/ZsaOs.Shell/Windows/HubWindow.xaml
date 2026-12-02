@@ -64,7 +64,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Modern Restrained ZSA OS 9.0.1 Title Bar -->
+            <!-- Modern Restrained ZSA OS 9.1.0 Title Bar -->
             <Border x:Name="TitleBarBorder"
                     Grid.Row="0"
                     Background="{DynamicResource IndeksPaper}"

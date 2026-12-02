@@ -274,7 +274,7 @@ public sealed class StateStore
 
         if (string.IsNullOrWhiteSpace(state.Settings.WallpaperMode))
         {
-            state.Settings.WallpaperMode = "borderless";
+            state.Settings.WallpaperMode = "interactive";
         }
 
         var defaults = new ZsaSettings();

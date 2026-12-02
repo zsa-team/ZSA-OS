@@ -1,6 +1,7 @@
 using ZsaOs.Indeks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 using ZsaOs.Uninstaller.Services;
 
 namespace ZsaOs.Uninstaller;
@@ -16,9 +17,28 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        WindowMotion.Attach(this);
+        WindowMotion.Attach(this, animateOpening: false);
+        Loaded += (_, _) => PlayIntroSplash();
         Closing += (_, e) => { if (_isRestoring) e.Cancel = true; };
         UpdateStepUi(animate: false);
+    }
+
+    private void PlayIntroSplash()
+    {
+        if (!WindowMotion.Enabled || Resources["IntroSplashStoryboard"] is not Storyboard splash)
+        {
+            IntroSplashOverlay.IsHitTestVisible = false;
+            IntroSplashOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        splash.Begin(this);
+    }
+
+    private void IntroSplashStoryboard_Completed(object? sender, EventArgs e)
+    {
+        IntroSplashOverlay.IsHitTestVisible = false;
+        IntroSplashOverlay.Visibility = Visibility.Collapsed;
     }
 
     private void MaximizeButton_Click(object sender, RoutedEventArgs e) =>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAS — ZSA Asystent</title>
+  <link rel="stylesheet" href="shared/indeks.css" />
+  <link rel="stylesheet" href="app.css" />
+  <link rel="icon" type="image/svg+xml" href="shared/zas.svg" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ARCHITECTURAL INDEKS HEADER -->
+    <header class="app-header">
+      <div class="brand-block">
+        <svg class="zas-logo" viewBox="0 0 64 48" width="32" height="24" fill="#2648C7" role="img" aria-label="ZAS">
+          <polygon class="zas-left" points="4,45 27,3 35,3 16,45" />
+          <polygon class="zas-right" points="37,3 60,45 48,45 33,16" />
+          <polygon class="zas-spark" points="26,30 41,30 37,38 22,38" />
+        </svg>
+        <div class="brand-text">
+          <b class="brand-wordmark">ZAS</b>
+          <span class="brand-sub">ZSA Asystent</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- EXACTLY 2 MODES: OFFLINE (DEFAULT) & AI — ZERO API KEY INPUTS -->
+        <div class="mode-switch" role="tablist" aria-label="Tryb pracy asystenta ZAS">
+          <button type="button" class="mode-btn active" id="btnModeOffline" role="tab" data-mode="offline" aria-selected="true">
+            <span class="mode-dot"></span>
+            <span>Offline</span>
+          </button>
+          <button type="button" class="mode-btn" id="btnModeAi" role="tab" data-mode="ai" aria-selected="false">
+            <span class="mode-dot"></span>
+            <span>AI</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-ghost btn-sm" id="btnClearChat" title="Rozpocznij nową rozmowę">Wyczyść</button>
+      </div>
+    </header>
+
+    <!-- COMPACT 1PX-RULED CONTEXT BAR -->
+    <section class="context-strip" aria-label="Kontekst stanowiska i lekcji">
+      <div class="context-item">
+        <span class="ctx-label">Uczeń</span>
+        <strong class="ctx-value" id="ctxStudent">—</strong>
+      </div>
+      <div class="context-item">
+        <span class="ctx-label">Lekcja</span>
+        <strong class="ctx-value" id="ctxLesson">Wczytywanie...</strong>
+      </div>
+      <div class="context-item">
+        <span class="ctx-label">Stan PC</span>
+        <strong class="ctx-value ctx-mono" id="ctxPcStats">CPU — · RAM —</strong>
+      </div>
+      <button type="button" class="ctx-refresh" id="btnRefreshContext" title="Odśwież plan lekcji i stan PC" aria-label="Odśwież kontekst">Odśwież</button>
+    </section>
+
+    <!-- QUICK ACTIONS BAR -->
+    <nav class="quick-bar" aria-label="Szybkie akcje">
+      <button type="button" class="quick-btn" data-action="lesson">Jaka lekcja?</button>
+      <button type="button" class="quick-btn" data-action="pc_stats">Stan PC</button>
+      <button type="button" class="quick-btn" data-action="notepad">Otwórz Notatnik</button>
+      <button type="button" class="quick-btn" data-action="screenshot">Zrzut ekranu</button>
+      <button type="button" class="quick-btn" data-action="schedule">Plan lekcji</button>
+    </nav>
+
+    <!-- CHAT FEED -->
+    <main class="chat-workspace" id="chatWorkspace" aria-live="polite">
+      <div class="chat-column" id="chatMessages"></div>
+
+      <!-- SUBTLE HAIRLINE TYPING INDICATOR -->
+      <div class="chat-column hidden" id="typingIndicatorWrap">
+        <article class="msg msg-assistant msg-typing" aria-label="ZAS przygotowuje odpowiedź">
+          <div class="msg-meta">
+            <span class="msg-author">ZAS</span>
+            <span class="msg-tag" id="typingModeTag">OFFLINE</span>
+          </div>
+          <div class="typing-line-label" id="typingLabel">Analizuję zapytanie...</div>
+          <div class="typing-hairline" aria-hidden="true">
+            <div class="typing-hairline-bar"></div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- COMPOSER -->
+    <footer class="composer-shell">
+      <form class="composer-form" id="chatForm">
+        <div class="composer-input-wrap">
+          <textarea
+            id="txtPrompt"
+            class="composer-input"
+            rows="1"
+            placeholder="Zadaj pytanie z INF.03, INF.04, planu lekcji lub wpisz polecenie..."
+            aria-label="Wiadomość do asystenta ZAS"></textarea>
+        </div>
+        <button type="submit" class="btn-primary btn-stamp" id="btnSend">Wyślij</button>
+      </form>
+      <div class="composer-foot">
+        <span class="composer-mode-note" id="composerModeNote">Tryb Offline · lokalna baza INF.03/INF.04, plan Librus i diagnostyka PC</span>
+        <span class="composer-hint">Enter — wyślij · Shift+Enter — nowa linia</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="app.js"></script>
+</body>
+</html>

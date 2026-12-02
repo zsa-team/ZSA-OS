@@ -11,7 +11,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Windows;
 
 /// <summary>
-/// ZSA OS 9.0.1 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Emergency Panel).
+/// ZSA OS 9.1.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
 /// Hosts wwwroot/admin/index.html inside WebView2.
 /// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
 /// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.
@@ -38,6 +38,7 @@ public partial class AdminPanelWindow : Window
     private readonly Action _onRestartShell;
     private readonly Action _onOpenBackupFolder;
     private readonly Action _onOpenLogs;
+    private readonly Action<string> _onTriggerDemo;
 
     private bool _ready;
     private bool _initializing;
@@ -57,7 +58,8 @@ public partial class AdminPanelWindow : Window
         Action onUnlockStuck,
         Action onRestartShell,
         Action onOpenBackupFolder,
-        Action onOpenLogs)
+        Action onOpenLogs,
+        Action<string> onTriggerDemo)
     {
         InitializeComponent();
         ZsaOs.Indeks.WindowMotion.Attach(this);
@@ -77,6 +79,7 @@ public partial class AdminPanelWindow : Window
         _onRestartShell = onRestartShell;
         _onOpenBackupFolder = onOpenBackupFolder;
         _onOpenLogs = onOpenLogs;
+        _onTriggerDemo = onTriggerDemo;
 
         // Allowed to close normally via close button or Esc
         WindowLockHelper.AttachAltF4Blocker(this, allowCloseCheck: () => true);
@@ -113,6 +116,7 @@ public partial class AdminPanelWindow : Window
                     if (_economy.IsAdminSessionActive && !string.IsNullOrWhiteSpace(_getAdminToken()))
                     {
                         _ = RefreshDevicesAsync();
+                        _ = RefreshBlockReportsAsync();
                     }
                 });
         }
@@ -269,6 +273,30 @@ public partial class AdminPanelWindow : Window
                     }
                     break;
 
+                case "admin_get_block_reports":
+                    if (EnsureAdminAuthorized("Pobranie zgłoszeń blokad"))
+                    {
+                        await RefreshBlockReportsAsync();
+                    }
+                    break;
+
+                case "admin_trigger_demo":
+                {
+                    if (EnsureAdminAuthorized("Uruchomienie testu demonstracyjnego"))
+                    {
+                        string action = WebViewHostHelper.GetString(msg.Payload, "action");
+                        if (!string.IsNullOrWhiteSpace(action))
+                        {
+                            _ = Dispatcher.BeginInvoke(() =>
+                            {
+                                _onTriggerDemo(action);
+                                PushToast($"Uruchomiono akcję testową: {action}");
+                            });
+                        }
+                    }
+                    break;
+                }
+
                 case "open_external_url":
                 {
                     string url = WebViewHostHelper.GetString(msg.Payload, "url");
@@ -362,6 +390,7 @@ public partial class AdminPanelWindow : Window
             });
 
             await RefreshDevicesAsync().ConfigureAwait(false);
+            await RefreshBlockReportsAsync().ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -450,6 +479,56 @@ public partial class AdminPanelWindow : Window
         {
             ZsaLogger.LogWarn("AdminPanel", "Błąd pobierania listy urządzeń floty.", ex);
             PushToast($"Błąd sieci przy pobieraniu floty: {ex.Message}", isError: true);
+        }
+    }
+
+    private async Task RefreshBlockReportsAsync()
+    {
+        var token = _getAdminToken();
+        if (string.IsNullOrWhiteSpace(token) || !_economy.IsAdminSessionActive)
+        {
+            return;
+        }
+
+        try
+        {
+            var baseUrl = GetBillingBaseUrl();
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/admin/block-reports");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var resp = await SharedHttp.SendAsync(req).ConfigureAwait(false);
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _setAdminToken(null);
+                _economy.RevokeAdminSession();
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    _onStateChanged();
+                    PostAuthResult(false, null, "Sesja administratora wygasła. Zaloguj się ponownie.");
+                });
+                return;
+            }
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                PushToast($"Nie udało się pobrać zgłoszeń blokad (HTTP {(int)resp.StatusCode}).", isError: true);
+                return;
+            }
+
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+            var clonedRoot = doc.RootElement.Clone();
+
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                if (!_ready) return;
+                WebViewHostHelper.PostMessage(WebView, "admin_block_reports_data", clonedRoot);
+            });
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("AdminPanel", "Błąd pobierania zgłoszeń blokad.", ex);
+            PushToast($"Błąd sieci przy pobieraniu zgłoszeń: {ex.Message}", isError: true);
         }
     }
 

@@ -338,6 +338,50 @@ public sealed class EconomyService
 
     public bool IsMaxOrUltra() => IsMax();
 
+    public bool CanAccessThemeSettings
+    {
+        get
+        {
+            lock (_sync)
+            {
+                RefreshExpirations();
+                return IsAdminSessionActiveInternal(DateTimeOffset.Now) ||
+                       _state.IsPremium ||
+                       IsMaxInternal() ||
+                       IsUltraInternal();
+            }
+        }
+    }
+
+    public bool CanAccessSecuritySettings
+    {
+        get
+        {
+            lock (_sync)
+            {
+                RefreshExpirations();
+                return IsAdminSessionActiveInternal(DateTimeOffset.Now) ||
+                       IsMaxInternal() ||
+                       IsUltraInternal();
+            }
+        }
+    }
+
+    public bool ShouldSuppressAutoExams
+    {
+        get
+        {
+            lock (_sync)
+            {
+                RefreshExpirations();
+                return IsAdminSessionActiveInternal(DateTimeOffset.Now) ||
+                       _state.IsPremium ||
+                       IsMaxInternal() ||
+                       IsUltraInternal();
+            }
+        }
+    }
+
     public bool HasZSendAnywherePro()
     {
         lock (_sync)
@@ -386,7 +430,7 @@ public sealed class EconomyService
             RecordPurchaseHistoryInternal($"Dodatek {label} (metoda: {via})");
             AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", 25);
             _state.Points += 25;
-            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.0.1!"));
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.1.0!"));
             EvaluateAchievementsInternal();
             SaveStateInternal();
             return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
@@ -777,7 +821,7 @@ public sealed class EconomyService
             int points = isMajor ? 8 : 5;
             _state.Coins += coins;
             _state.Points += points;
-            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.0.1" : title.Trim();
+            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.1.0" : title.Trim();
             AddRemark("pochwala", $"{label} (+{coins} Coinów)", points);
             EvaluateAchievementsInternal();
             SaveStateInternal();
@@ -889,7 +933,7 @@ public sealed class EconomyService
             _state.GuardianStats.UsbSharesCreated++;
 
             UnlockAchievementInternal("ambasador_usb");
-            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.0.1 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
+            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.1.0 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
             var news = NewsBank.CreateUsbShareNews(normalizedDrive);
             PushNews(news);
 
@@ -1197,7 +1241,7 @@ public sealed class EconomyService
                 };
                 RecordPurchaseHistoryInternal($"Subskrypcja {planLabel} (metoda: {newSub.ActivatedVia})");
                 AddRemark("pochwala", $"Aktywowano pakiet {planLabel} (metoda: {newSub.ActivatedVia})!", bonusPts);
-                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.0.1!"));
+                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.1.0!"));
             }
             else
             {
@@ -1483,10 +1527,10 @@ public sealed class EconomyService
         {
             _state.SecurityBypassAttempts++;
             _state.Points -= 30;
-            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.0.1!", -30);
+            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.0!", -30);
             PushNews(NewsBank.CreateLiveEventNews(
                 "ALARM BEZPIECZEŃSTWA",
-                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.0.1 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
+                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.0 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
                 "cctv",
                 "ŁOMŻA • OCHRONA RDZENIA ZSA"));
             SaveStateInternal();
@@ -1849,7 +1893,7 @@ public sealed class EconomyService
             AddRemark("pochwala", $"Połączono plan lekcji i Terminarz ({classLabel} • {modeLabel}).", 0);
             PushNews(NewsBank.CreateLiveEventNews(
                 "LIBRUS SYNERGIA",
-                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.0.1 ({syncedItems.Count} wpisów w Terminarzu)!",
+                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.1.0 ({syncedItems.Count} wpisów w Terminarzu)!",
                 sceneHint: "schedule_live",
                 locationTag: "ŁOMŻA • LIBRUS SYNERGIA"));
 

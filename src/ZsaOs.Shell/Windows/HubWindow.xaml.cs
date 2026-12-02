@@ -37,6 +37,7 @@ public partial class HubWindow : Window
     private readonly Action<BridgeIncomingMessage> _onBridgeMessage;
     private readonly Func<ZsaStateSnapshot> _getSnapshot;
     private string _pendingTab = "market";
+    private string? _pendingStoreAppId;
     private bool _ready;
     private bool _initializing;
     private bool _allowClose;
@@ -110,6 +111,12 @@ public partial class HubWindow : Window
                     ApplyThemeChrome(snapshot);
                     PushState(snapshot);
                     WebViewHostHelper.PostMessage(WebView, "hub_open_tab", new { tab = _pendingTab });
+                    if (!string.IsNullOrWhiteSpace(_pendingStoreAppId))
+                    {
+                        var appId = _pendingStoreAppId;
+                        _pendingStoreAppId = null;
+                        WebViewHostHelper.PostMessage(WebView, "store_open_app", new { appId });
+                    }
                     ZsaLogger.LogInfo("HubWindow", $"Załadowano HubWindow (aktywna zakładka: {_pendingTab}).");
                 });
         }
@@ -136,6 +143,28 @@ public partial class HubWindow : Window
         if (_ready)
         {
             WebViewHostHelper.PostMessage(WebView, "hub_open_tab", new { tab = _pendingTab });
+        }
+
+        ZsaOs.Indeks.WindowMotion.OpenFromLauncher(this);
+        WebViewHostHelper.ForceBringToFront(this);
+    }
+
+    public void OpenStoreApp(string appId)
+    {
+        _pendingTab = "store";
+        UpdateTitleForTab("store");
+
+        if (_ready)
+        {
+            WebViewHostHelper.PostMessage(WebView, "hub_open_tab", new { tab = "store" });
+            if (!string.IsNullOrWhiteSpace(appId))
+            {
+                WebViewHostHelper.PostMessage(WebView, "store_open_app", new { appId });
+            }
+        }
+        else
+        {
+            _pendingStoreAppId = appId;
         }
 
         ZsaOs.Indeks.WindowMotion.OpenFromLauncher(this);
@@ -225,6 +254,27 @@ public partial class HubWindow : Window
         if (!_ready) return;
         Dispatcher.BeginInvoke(() =>
             WebViewHostHelper.PostMessage(WebView, "store_install_result", new { success, appId, message }));
+    }
+
+    public void PushStoreReviewsData(object payload)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "store_reviews_data", payload));
+    }
+
+    public void PushStoreReviewResult(bool success, string appId, string message)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "store_review_result", new { success, ok = success, appId, message }));
+    }
+
+    public void PushBlockReportResult(bool success, string message, string? reportId = null)
+    {
+        if (!_ready) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, "block_report_result", new { success, ok = success, message, reportId = reportId ?? string.Empty }));
     }
 
     public void PushToast(string message, string icon = "info")

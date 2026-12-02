@@ -3,18 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS — Losowanie Restartu Co 10 Minut</title>
+  <title>ZSA OS 9.1.0 — Losowanie Restartu Co 10 Minut</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
-  <link rel="stylesheet" href="coinflip.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
+  <link rel="stylesheet" href="coinflip.css">
 </head>
 <body>
   <main class="coin-stage">
     <div class="coin-card" id="coin-card">
       <header class="coin-header">
-        <span class="coin-kicker">ZSA OS</span>
-        <h1 class="coin-title">LOSOWANIE RESTARTU KOMPUTERA</h1>
+        <div class="coin-kicker-row">
+          <span class="coin-kicker">ZSA OS 9.1.0 // PROTOKÓŁ FREE-TIER</span>
+          <span class="coin-odds tabular-nums">66.7% / 33.3%</span>
+        </div>
+        <h1 class="coin-title">Losowanie Restartu Komputera</h1>
         <p class="coin-sub" id="coin-sub">
           Co 10 minut Plan Free rzuca monetą: <strong>33.3% szans na RESTART PC</strong> lub 66.7% na przetrwanie.
         </p>
@@ -25,45 +28,63 @@
         <span id="flip-progress-text">PODWÓJNY RZUT: RZUT 1 z 2</span>
       </div>
 
-      <!-- 3D Spinning Coin -->
+      <!-- 3D Round Metallic Coin Stage (Parabolic Toss + 12-Layer Milled Edge) -->
       <section class="coin-3d-viewport" aria-live="polite">
-        <div class="coin-3d-shadow" id="coin-shadow"></div>
-        <div class="coin-3d" id="coin-3d">
-          <!-- Front Face (0deg): PRZEŻYŁEŚ (Emerald Shield) -->
-          <div class="coin-face coin-front">
-            <div class="coin-rim">
-              <div class="coin-icon-svg">
-                <i data-icon="shield-check" data-size="52"></i>
-              </div>
-              <span class="coin-face-label">PRZEŻYŁEŚ</span>
-              <span class="coin-face-sub">66.7% • SYSTEM BEZPIECZNY</span>
-            </div>
-          </div>
+        <div class="coin-arena-grid" aria-hidden="true"></div>
+        <div class="coin-ground-shadow" id="coin-shadow"></div>
 
-          <!-- Back Face (180deg): RESTART PC (Crimson Skull) -->
-          <div class="coin-face coin-back">
-            <div class="coin-rim">
-              <div class="coin-icon-svg">
-                <i data-icon="skull" data-size="52"></i>
+        <div class="coin-toss-rig" id="coin-toss-rig">
+          <div class="coin-3d" id="coin-3d">
+            <!-- 12-Layer Milled Metallic Rim Slices (populated cleanly by coinflip.js) -->
+            <div class="coin-edge-stack" id="coin-edge-stack" aria-hidden="true"></div>
+
+            <!-- Obverse Face (+Z): Embossed Gold & Cobalt — PRZEŻYŁEŚ (66.7%) -->
+            <div class="coin-face coin-front">
+              <div class="coin-bevel">
+                <div class="coin-inner-ring">
+                  <div class="coin-glint" aria-hidden="true"></div>
+                  <span class="coin-face-top">ZSA OS 9.1.0</span>
+                  <div class="coin-icon-svg">
+                    <i data-icon="shield-check" data-size="44"></i>
+                  </div>
+                  <span class="coin-face-label">PRZEŻYŁEŚ</span>
+                  <span class="coin-face-sub tabular-nums">66.7% • BEZPIECZNY</span>
+                </div>
               </div>
-              <span class="coin-face-label">RESTART PC</span>
-              <span class="coin-face-sub">33.3% • ZSA SHUTDOWN</span>
+            </div>
+
+            <!-- Reverse Face (-Z): Embossed Crimson & Obsidian — RESTART PC (33.3%) -->
+            <div class="coin-face coin-back">
+              <div class="coin-bevel">
+                <div class="coin-inner-ring">
+                  <div class="coin-glint" aria-hidden="true"></div>
+                  <span class="coin-face-top">ZSA SHUTDOWN</span>
+                  <div class="coin-icon-svg">
+                    <i data-icon="skull" data-size="44"></i>
+                  </div>
+                  <span class="coin-face-label">RESTART PC</span>
+                  <span class="coin-face-sub tabular-nums">33.3% • WYROK</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Live Verdict Box -->
+      <!-- Live Verdict Box + Slamming Stamp -->
       <section class="verdict-box" id="verdict-box">
-        <span class="verdict-status" id="verdict-status">Trwa losowanie monety ZSA...</span>
-        <p class="verdict-detail" id="verdict-detail">Trzymaj kciuki za zieloną tarczę...</p>
+        <div class="verdict-copy">
+          <span class="verdict-status" id="verdict-status">Przygotowanie rzutu monetą ZSA...</span>
+          <p class="verdict-detail" id="verdict-detail">Trzymaj kciuki za złoto-kobaltową tarczę (66.7%)...</p>
+        </div>
+        <div class="verdict-stamp hidden" id="verdict-stamp">WYNIK</div>
       </section>
 
       <!-- Upsell Footer -->
       <footer class="coin-footer">
-        <button type="button" class="zsa-btn zsa-btn-gold btn-disable-coinflip" id="btn-disable-coinflip">
+        <button type="button" class="zsa-btn zsa-btn-primary btn-disable-coinflip" id="btn-disable-coinflip">
           <i data-icon="crown" data-size="15"></i>
-          <span>Wyłącz losowanie restartu — ZSA Premium (-40% rocznie)</span>
+          <span>Wyłącz losowanie restartu — ZSA Premium / ULTRA (-40% rocznie)</span>
         </button>
       </footer>
     </div>

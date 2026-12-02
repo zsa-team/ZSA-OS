@@ -3,40 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 9.0.1 • Reklama Sponsorowana</title>
+  <title>ZSA OS 9.1.0 • Reklama Sponsorowana</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
-  <link rel="stylesheet" href="ads.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
+  <link rel="stylesheet" href="ads.css">
 </head>
 <body>
   <div class="ad-container tpl-vip_gold" id="ad-container">
-    <!-- Subtle Editorial Motion Light -->
-    <div class="ad-ambient-glow"></div>
-    <div class="ad-shimmer-bar"></div>
-    <div class="hacker-scanlines" aria-hidden="true"></div>
-    <div class="hacker-glitch-flash" id="hacker-glitch-flash" aria-hidden="true"></div>
+    <!-- Dedicated Hacker M. CRT Scanlines & Glitch Flash -->
+    <div class="hacker-crt-lines" aria-hidden="true"></div>
+    <div class="hacker-crt-flash" id="hacker-glitch-flash" aria-hidden="true"></div>
 
     <!-- Toast Notification for Early Close / Promo Copy -->
     <div class="ad-toast" id="ad-toast">Nie tak szybko! Obejrzyj reklamę do końca 15s.</div>
 
     <!-- Top Premium Upsell Bar -->
-    <div class="ad-top-banner" id="ad-top-banner">
+    <header class="ad-top-banner" id="ad-top-banner">
       <div class="banner-left" id="banner-left">
-        <span class="banner-crown"><i data-icon="crown" data-size="14"></i></span>
-        <span>Zero reklam + ZSendAnywhere PRO? Wybierz <strong>ZSA ULTRA All-in-One</strong> (kod <strong>ZSA2026</strong>)</span>
+        <span class="banner-crown"><i data-icon="crown" data-size="13"></i></span>
+        <span>Zero reklam + ZET Premium? Wybierz <strong>ZSA ULTRA All-in-One</strong> (kod <strong>ZSA2026</strong>)</span>
       </div>
       <button type="button" class="btn-buy-premium" id="btn-buy-premium">Sprawdź plany</button>
-    </div>
+    </header>
 
-    <!-- Long Exam 25s Pulsing Banner (Hidden unless isLongExamAd === true) -->
+    <!-- Long Exam 25s Banner (Hidden unless isLongExamAd === true) -->
     <div class="ad-long-exam-banner hidden" id="ad-long-exam-banner">
-      <i data-icon="sparkles" data-size="14"></i>
+      <i data-icon="sparkles" data-size="13"></i>
       <span>W ZSA MAX i ZSA ULTRA All-in-One ZERO reklam i ZERO trollowania — kod <code>ZSA2026</code> daje -20%!</span>
     </div>
 
-    <!-- Main Commercial Body (Scroll-safe so bottom Skip button is NEVER clipped) -->
-    <div class="ad-main-body">
+    <!-- Compact Main Commercial Body (100% fits cleanly with zero clipping) -->
+    <main class="ad-main-body">
       <div class="ad-visual-wrap" id="ad-visual-wrap">
         <!-- Injected product SVG -->
       </div>
@@ -46,8 +44,9 @@
           <span class="ad-badge" id="ad-badge">OFERTA SPECJALNA</span>
           <span class="ad-counter-chip tabular-nums" id="ad-counter-chip">OGLĄDA: 142</span>
         </div>
+
         <h2 class="ad-headline" id="ad-headline" data-text="ZSA ULTRA All-in-One">ZSA ULTRA All-in-One</h2>
-        <p class="ad-body-text" id="ad-body-text">Wszystkie subskrypcje ZSA w jednej: ZSA MAX, ZSendAnywhere PRO, +25% ZSA Coins i zero reklam! Kod ZSA2026 daje -20%.</p>
+        <p class="ad-body-text" id="ad-body-text">Wszystkie subskrypcje ZSA w jednej: ZSA MAX, ZET Premium, +25% ZSA Coins i zero reklam! Kod ZSA2026 daje -20%.</p>
 
         <!-- Promo Code + Commercial CTA Row -->
         <div class="ad-promo-row hidden" id="ad-promo-row">
@@ -57,11 +56,11 @@
           </button>
           <button type="button" class="ad-cta-btn hidden" id="ad-cta-btn">
             <span id="ad-cta-text">Sprawdź w ZSA Market</span>
-            <i data-icon="arrow-right" data-size="13"></i>
+            <i data-icon="arrow-right" data-size="12"></i>
           </button>
         </div>
 
-        <!-- Pulsing Keycap Callout (Revealed only during Haker M. Hijack) -->
+        <!-- Keycap Callout (Revealed only during Haker M. Hijack) -->
         <div class="hacker-keycap-callout hidden" id="hacker-keycap-callout">
           <span class="hk-prefix">PRZECHWYĆ RDZEŃ:</span>
           <span class="hk-keys">
@@ -73,14 +72,14 @@
           </span>
         </div>
 
-        <div class="ad-tag-footer" id="ad-tag-footer">ZSA OS 9.0.1 • WSZYSTKO MOŻLIWE</div>
+        <div class="ad-tag-footer" id="ad-tag-footer">ZSA OS 9.1.0 • WSZYSTKO MOŻLIWE</div>
       </div>
-    </div>
+    </main>
 
-    <!-- Bottom Action Bar (Always visible, flex-shrink: 0) -->
-    <div class="ad-bottom-bar">
+    <!-- Bottom Action Bar (Footer Skip Button Only — Always Visible) -->
+    <footer class="ad-bottom-bar">
       <div class="ad-info-note">
-        <i data-icon="lock" data-size="13" class="ad-lock-icon" id="ad-lock-icon"></i>
+        <i data-icon="lock" data-size="12" class="ad-lock-icon" id="ad-lock-icon"></i>
         <span id="ad-template-label">SPOT SPONSOROWANY ZSA • WYMAGANE OBEJRZENIE</span>
       </div>
 
@@ -93,7 +92,7 @@
           <span id="skip-text">Pomiń za 15s...</span>
         </button>
       </div>
-    </div>
+    </footer>
 
     <!-- Full Width Bottom Progress Bar -->
     <div class="ad-timer-line">

@@ -16,7 +16,7 @@ public sealed record GuardianEnforcementEvent(
     int SecurityBypassAttempts = 0);
 
 /// <summary>
-/// Guardian 4.0 (ZSA OS 9.0.1) — UIPI-safe, off-UI-thread window &amp; process monitor.
+/// Guardian 4.0 (ZSA OS 9.1.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
 /// Combines WinEventHook (50ms debounce), 350ms window scan (even when title is empty),
 /// and 1.2s background Process.GetProcesses() scan to catch Games, AI, Installers, and
 /// Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA ULTRA).
@@ -101,7 +101,7 @@ public sealed class GuardianService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("Guardian", "ZSA Guardian 4.0 (ZSA OS 9.0.1) uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + blokada Torrent poza MAX/ULTRA).");
+        ZsaLogger.LogInfo("Guardian", "ZSA Guardian 4.0 (ZSA OS 9.1.0) uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + blokada Torrent poza MAX/ULTRA).");
     }
 
     public void Stop()

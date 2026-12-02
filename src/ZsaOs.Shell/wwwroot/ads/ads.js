@@ -1,8 +1,8 @@
 /**
- * ZSA OS 9.0.1 — Animated Commercial Ads Engine (ads.js)
- * 6 templates (incl. cinematic hijacked Haker M. transmission with CTRL+ALT+ENTER hint),
+ * ZSA OS 9.1.0 — Animated Commercial Ads Engine (ads.js)
+ * 6 templates (incl. dedicated dark-terminal Haker M. transmission with CTRL+ALT+ENTER hint),
  * non-bypassable circular skip countdown, nonSkippable 10-ad troll mode,
- * isLongExamAd 25s pulsing upsell banner, promoCode copy & market/store/trolling CTA,
+ * isLongExamAd 25s upsell banner, promoCode copy & market/store/trolling CTA,
  * ad_glitch_burst trigger, ad_hover_pause, and ad_shake support.
  */
 (function () {
@@ -27,7 +27,7 @@
 
   const TEMPLATE_META = {
     video_promo: {
-      label: 'SPOT WIDEO HD • STUDIO ZSA 9.0.1',
+      label: 'SPOT WIDEO HD • STUDIO ZSA 9.1.0',
       counterPrefix: 'OGLĄDA TERAZ: ',
       counterBase: 148
     },
@@ -47,13 +47,13 @@
       counterBase: 995
     },
     merch_spotlight: {
-      label: 'SKLEP APLIKACJI • ZSA STORE 9.0.1',
+      label: 'SKLEP APLIKACJI • ZSA STORE 9.1.0',
       counterPrefix: 'POBRAŃ DZIŚ: ',
       counterBase: 92
     },
     hacker_m: {
       label: 'PRZECHWYCONY KANAŁ • SYGNAŁ HAKERA M.',
-      counterPrefix: 'POZIOM INFILTRACJI: ',
+      counterPrefix: 'INFILTRACJA: ',
       counterBase: 94
     }
   };
@@ -63,9 +63,9 @@
       template: 'vip_gold',
       topic: 'ZSA ULTRA ALL-IN-ONE',
       heading: 'ZSA ULTRA — All-in-One (Wszystko w Jednej!)',
-      body: '10 PC, 25 trollingów/5h, +25% ZSA Coins, wszystko z ZSA MAX oraz ZSendAnywhere PRO i wszystkie przyszłe aplikacje ZSA Store PRO w cenie! Kod ZSA2026 daje -20%.',
+      body: '10 PC, 25 trollingów/5h, +25% ZSA Coins, wszystko z ZSA MAX oraz ZET Premium i przyszłe aplikacje ZSA Store PRO w cenie! Kod ZSA2026 daje -20%.',
       badge: 'NAJLEPSZA OFERTA!',
-      tag: 'ZSA OS 9.0.1 • ZSA ULTRA ALL-IN-ONE',
+      tag: 'ZSA OS 9.1.0 • ZSA ULTRA ALL-IN-ONE',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Aktywuj ULTRA (-40% rocznie)'
@@ -74,20 +74,20 @@
       template: 'flash_sale',
       topic: 'ZSA MAX',
       heading: 'ZSA MAX — Immunitet, Windows i Cichy Veyon',
-      body: 'Dawniej Ultra: 5 PC, 10 trollingów/5h, 40/tydz., pełny Immunitet, dostęp do Windows, brak blokady Torrentów i Masowy Trolling! Użyj kodu ZSA2026 (-20%).',
+      body: '5 PC, 10 trollingów/5h, 40/tydz., pełny Immunitet, dostęp do Windows, brak blokady Torrentów i Masowy Trolling! Użyj kodu ZSA2026 (-20%).',
       badge: 'ZSA MAX • -40% ROCZNIE',
-      tag: 'ZSA OS 9.0.1 • ZSA MAX',
+      tag: 'ZSA OS 9.1.0 • ZSA MAX',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Sprawdź ZSA MAX'
     },
     {
       template: 'merch_spotlight',
-      topic: 'ZSENDANYWHERE PRO',
-      heading: 'ZSendAnywhere PRO — Transfer Bez Limitu 150 KB/s',
-      body: 'Przesyłaj pliki PC ↔ PC i Telefon ↔ PC kodem 6-cyfrowym lub QR! Tylko 9,99 zł/m (71,88 zł/rok -40%) lub W CENIE ZSA ULTRA All-in-One! Kod ZSA2026.',
-      badge: 'ZSA STORE • NOWOŚĆ',
-      tag: 'ZSA STORE 9.0.1 • ZSENDANYWHERE PRO',
+      topic: 'ZET PREMIUM',
+      heading: 'ZET Premium — Transfer Bez Limitu 150 KB/s',
+      body: 'Przesyłaj pliki PC ↔ PC i Telefon ↔ PC kodem 6-cyfrowym lub QR z pełną prędkością LAN! Tylko 9,99 zł/m lub W CENIE ZSA ULTRA All-in-One! Kod ZSA2026.',
+      badge: 'ZSA STORE • ZET PREMIUM',
+      tag: 'ZSA STORE 9.1.0 • ZET PREMIUM',
       promoCode: 'ZSA2026',
       ctaTarget: 'store',
       ctaText: 'Otwórz ZSA Store'
@@ -95,10 +95,10 @@
     {
       template: 'video_promo',
       topic: 'ZSA TROLLING',
-      heading: 'Centrum Trollingu ZSA 9.0.1',
+      heading: 'Centrum Trollingu ZSA 9.1.0',
       body: 'Wyślij znajomemu 1 FPS, Mega-Węża albo Piekielny Plan Lekcji! ZSA MAX (10/5h) lub ZSA ULTRA (25/5h + ALL PCs). Rabat -20% z kodem ZSA2026.',
       badge: 'CENTRUM TROLLINGU',
-      tag: 'ZSA OS 9.0.1 • TROLLING ENGINE',
+      tag: 'ZSA OS 9.1.0 • TROLLING ENGINE',
       promoCode: 'ZSA2026',
       ctaTarget: 'trolling',
       ctaText: 'Otwórz Centrum Trollingu'
@@ -106,10 +106,10 @@
     {
       template: 'zsa_coffee',
       topic: 'ZSA KAWA',
-      heading: 'Kawa ZSA Turbo 9001',
+      heading: 'Kawa ZSA Turbo 9100',
       body: 'Kawa tak mocna, że procesor sam kompiluje projekt INF.03/INF.04 bez ostrzeżeń. A na brak reklam użyj kodu ZSA2026 w ZSA Market!',
       badge: 'HIT BUFETU',
-      tag: 'ZSA OS 9.0.1 • ZSA CAFE',
+      tag: 'ZSA OS 9.1.0 • ZSA CAFE',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Przejdź do ZSA Market'
@@ -119,7 +119,7 @@
   const HEX_FOOTERS = [
     '0x603F // BYPASS_MISTER_E_FW // CTRL+ALT+ENTER // PKT_SYNC_ERR',
     '0xDEAD_603 // HAKER_M_ROOT // CTRL+ALT+ENTER // PORT 443 OPEN',
-    '0x8001_ZSA // SYGNAŁ_PRZECHWYCONY // CTRL+ALT+ENTER // RUN_ZERO'
+    '0x9100_ZSA // SYGNAŁ_PRZECHWYCONY // CTRL+ALT+ENTER // RUN_ZERO'
   ];
 
   let currentAd = defaultAds[Math.floor(Math.random() * defaultAds.length)];
@@ -157,6 +157,14 @@
     return '';
   }
 
+  function sanitizeBrandText(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/ZSendAnywhere\s+PRO/gi, 'ZET Premium')
+      .replace(/ZSendAnywhere/gi, 'ZET')
+      .replace(/ZSA OS 9\.0\.1/gi, 'ZSA OS 9.1.0');
+  }
+
   function isHackerAd(ad) {
     if (!ad) return false;
     if (String(ad.template || '').toLowerCase() === 'hacker_m') return true;
@@ -169,11 +177,15 @@
     if (ad && ad.ctaTarget) {
       const t = String(ad.ctaTarget).toLowerCase();
       if (t === 'trolling' || t === 'troll') return 'trolling';
+      if (t === 'store') return 'store';
       return 'market';
     }
     const text = `${(ad && ad.topic) || ''} ${(ad && ad.heading) || ''} ${(ad && ad.body) || ''}`.toLowerCase();
     if (text.includes('troll') || text.includes('mem') || text.includes('1 fps') || text.includes('mega-w')) {
       return 'trolling';
+    }
+    if (text.includes('zet') || text.includes('store')) {
+      return 'store';
     }
     return 'market';
   }
@@ -185,7 +197,7 @@
     if (text.includes('kawa') || text.includes('bufet') || text.includes('cafe')) return 'zsa_coffee';
     if (text.includes('vip') || text.includes('premium') || text.includes('ultra')) return 'vip_gold';
     if (text.includes('promoc') || text.includes('sale') || text.includes('okazj') || text.includes('zsa2026')) return 'flash_sale';
-    if (text.includes('merch') || text.includes('sklep') || text.includes('market') || text.includes('coins')) return 'merch_spotlight';
+    if (text.includes('zet') || text.includes('merch') || text.includes('sklep') || text.includes('store')) return 'merch_spotlight';
     if (text.includes('gra') || text.includes('game') || text.includes('wideo') || text.includes('troll')) return 'video_promo';
 
     const nonHackerTemplates = TEMPLATES.filter((t) => t !== 'hacker_m');
@@ -198,52 +210,52 @@
   function getTemplateSvg(tpl) {
     if (tpl === 'hacker_m') {
       return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-        <rect x="8" y="12" width="64" height="56" rx="6" fill="#030D06" stroke="#22C55E" stroke-width="2.4"/>
-        <line x1="8" y1="24" x2="72" y2="24" stroke="#22C55E" stroke-width="1.5" opacity="0.6"/>
-        <circle cx="16" cy="18" r="2.2" fill="#EF4444"/>
-        <circle cx="24" cy="18" r="2.2" fill="#F59E0B"/>
-        <circle cx="32" cy="18" r="2.2" fill="#22C55E"/>
-        <polyline points="18,36 27,43 18,50" stroke="#4ADE80" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="33" y1="50" x2="54" y2="50" stroke="#EF4444" stroke-width="2.8" stroke-linecap="round"/>
-        <text x="40" y="62" text-anchor="middle" font-family="Consolas, monospace" font-size="8" font-weight="800" fill="#4ADE80">HAKER M.</text>
+        <rect x="6" y="10" width="68" height="60" fill="#050B07" stroke="#22C55E" stroke-width="2"/>
+        <line x1="6" y1="22" x2="74" y2="22" stroke="#22C55E" stroke-width="1.4"/>
+        <rect x="12" y="14" width="5" height="4" fill="#EF4444"/>
+        <rect x="20" y="14" width="5" height="4" fill="#F59E0B"/>
+        <rect x="28" y="14" width="5" height="4" fill="#22C55E"/>
+        <polyline points="16,35 26,42 16,49" stroke="#22C55E" stroke-width="2.6" stroke-linecap="square"/>
+        <line x1="32" y1="49" x2="56" y2="49" stroke="#EF4444" stroke-width="2.6"/>
+        <text x="40" y="63" text-anchor="middle" font-family="Consolas, monospace" font-size="8" font-weight="800" fill="#4ADE80">HAKER M.</text>
       </svg>`;
     }
     if (tpl === 'zsa_coffee') {
       return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-        <path d="M18 30h34v24c0 7-5 12-12 12H30c-7 0-12-5-12-12V30z" fill="#1C120C" stroke="#F97316" stroke-width="2.5"/>
-        <path d="M52 36h6a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6h-6" stroke="#F97316" stroke-width="2.5"/>
-        <path d="M27 22c0-5 5-5 5-10M36 22c0-5 5-5 5-10M45 22c0-5 5-5 5-10" stroke="#FB923C" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="35" cy="48" r="7" fill="#F97316"/>
-        <text x="35" y="51" text-anchor="middle" font-size="7" font-weight="800" fill="#090C13">ZSA</text>
+        <rect x="18" y="28" width="34" height="36" fill="#222421" stroke="#2648C7" stroke-width="2.2"/>
+        <path d="M52 36h10v16H52" stroke="#2648C7" stroke-width="2.2"/>
+        <line x1="27" y1="14" x2="27" y2="23" stroke="#80530C" stroke-width="2"/>
+        <line x1="35" y1="12" x2="35" y2="23" stroke="#80530C" stroke-width="2"/>
+        <line x1="43" y1="14" x2="43" y2="23" stroke="#80530C" stroke-width="2"/>
+        <text x="35" y="50" text-anchor="middle" font-family="Consolas, monospace" font-size="9" font-weight="800" fill="#FCFAF3">ZSA</text>
       </svg>`;
     }
     if (tpl === 'video_promo') {
       return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-        <rect x="12" y="18" width="56" height="44" rx="8" fill="#0E131E" stroke="#38BDF8" stroke-width="2.5"/>
-        <polygon points="34,30 54,40 34,50" fill="#F97316" stroke="#F1F5F9" stroke-width="1.5" stroke-linejoin="round"/>
-        <circle cx="22" cy="26" r="3" fill="#EF4444"/>
-        <rect x="18" y="54" width="44" height="3" rx="1.5" fill="rgba(56,189,248,0.28)"/>
-        <rect x="18" y="54" width="26" height="3" rx="1.5" fill="#38BDF8"/>
+        <rect x="10" y="16" width="60" height="48" fill="#FCFAF3" stroke="#2648C7" stroke-width="2.2"/>
+        <polygon points="33,28 53,40 33,52" fill="#2648C7"/>
+        <rect x="16" y="22" width="6" height="6" fill="#9F3541"/>
+        <rect x="16" y="56" width="48" height="3" fill="#C8C8BC"/>
+        <rect x="16" y="56" width="28" height="3" fill="#2648C7"/>
       </svg>`;
     }
     if (tpl === 'flash_sale') {
       return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-        <polygon points="44,10 18,44 38,44 34,70 62,34 42,34" fill="#EF4444" stroke="#FACC15" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="44,10 18,44 38,44 34,70 62,34 42,34" fill="#9F3541" stroke="#222421" stroke-width="2"/>
       </svg>`;
     }
     if (tpl === 'merch_spotlight') {
       return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-        <path d="M20 26h40l-4 34H24L20 26z" fill="#171026" stroke="#A855F7" stroke-width="2.5"/>
-        <path d="M29 26v-8a11 11 0 0 1 22 0v8" stroke="#E9D5FF" stroke-width="2.5" stroke-linecap="round"/>
-        <polygon points="40,35 43,43 52,43 45,48 47,56 40,51 33,56 35,48 28,43 37,43" fill="#EAB308"/>
+        <rect x="14" y="16" width="52" height="48" fill="#E6EAF7" stroke="#2648C7" stroke-width="2.2"/>
+        <path d="M24 32h32M48 25l8 7-8 7" stroke="#2648C7" stroke-width="2.4"/>
+        <path d="M56 48H24M32 41l-8 7 8 7" stroke="#222421" stroke-width="2.4"/>
       </svg>`;
     }
     return `<svg class="ad-product-svg" viewBox="0 0 80 80" fill="none">
-      <rect x="12" y="20" width="56" height="40" rx="7" fill="#13100B" stroke="#EAB308" stroke-width="2.5"/>
-      <rect x="12" y="30" width="56" height="8" fill="#EAB308" opacity="0.22"/>
-      <circle cx="26" cy="48" r="5" fill="#F97316"/>
-      <circle cx="33" cy="48" r="5" fill="#EAB308" opacity="0.85"/>
-      <text x="46" y="51" font-size="9" font-weight="800" fill="#FACC15">VIP</text>
+      <rect x="10" y="18" width="60" height="44" fill="#222421" stroke="#80530C" stroke-width="2.2"/>
+      <rect x="10" y="28" width="60" height="8" fill="#80530C" opacity="0.35"/>
+      <rect x="18" y="44" width="12" height="10" fill="#2648C7"/>
+      <text x="48" y="52" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="800" fill="#F2CE6D">ULTRA</text>
     </svg>`;
   }
 
@@ -291,7 +303,11 @@
 
     activePromoCode = String(adData.promoCode || (isLongExamAd ? 'ZSA2026' : '')).trim();
     activeCtaTarget = inferCtaTarget(adData);
-    const ctaLabel = adData.ctaText || (activeCtaTarget === 'trolling' ? 'Otwórz Centrum Trollingu' : 'Przejdź do ZSA Market');
+    const ctaLabel = sanitizeBrandText(adData.ctaText) || (
+      activeCtaTarget === 'trolling'
+        ? 'Otwórz Centrum Trollingu'
+        : (activeCtaTarget === 'store' ? 'Otwórz ZSA Store' : 'Przejdź do ZSA Market')
+    );
     const showCta = Boolean(adData.ctaText || adData.ctaTarget || activePromoCode || isLongExamAd);
 
     if (promoChipEl && promoCodeTextEl) {
@@ -316,43 +332,47 @@
   }
 
   function renderVisualTemplate(tpl, adData) {
+    const isHacker = tpl === 'hacker_m';
+    document.body.classList.toggle('hacker-mode', isHacker);
+
     if (container) {
       TEMPLATES.forEach((t) => container.classList.remove('tpl-' + t));
-      container.classList.remove('glitch-active');
+      container.classList.remove('glitch-active', 'ad-hacker');
       container.classList.add('tpl-' + tpl);
+      if (isHacker) container.classList.add('ad-hacker');
     }
 
     const meta = TEMPLATE_META[tpl] || TEMPLATE_META.vip_gold;
     if (templateLabelEl) {
       templateLabelEl.textContent = isNonSkippable
         ? 'REKLAMA OBOWIĄZKOWA (NIEPOMIJALNA) • ZSA TROLLING'
-        : (isLongExamAd ? 'REKLAMA EGZAMINACYJNA 25s • ZSA ADS 9.0.1' : meta.label);
+        : (isLongExamAd ? 'REKLAMA EGZAMINACYJNA 25s • ZSA ADS 9.1.0' : meta.label);
     }
-    if (badgeEl) badgeEl.textContent = adData.badge || 'REKLAMA ZSA';
+    if (badgeEl) badgeEl.textContent = sanitizeBrandText(adData.badge) || 'REKLAMA ZSA';
     if (headlineEl) {
-      const headText = adData.heading || 'ZSA OS 9.0.1';
+      const headText = sanitizeBrandText(adData.heading) || 'ZSA OS 9.1.0';
       headlineEl.textContent = headText;
       headlineEl.setAttribute('data-text', headText);
     }
-    if (bodyTextEl) bodyTextEl.textContent = adData.body || adData.text || 'Obejrzyj reklamę do końca.';
-    if (tagFooterEl) tagFooterEl.textContent = adData.tag || adData.topic || 'ZSA OS 9.0.1 • WSZYSTKO MOŻLIWE';
+    if (bodyTextEl) bodyTextEl.textContent = sanitizeBrandText(adData.body || adData.text) || 'Obejrzyj reklamę do końca.';
+    if (tagFooterEl) tagFooterEl.textContent = sanitizeBrandText(adData.tag || adData.topic) || 'ZSA OS 9.1.0 • WSZYSTKO MOŻLIWE';
     if (visualWrap) visualWrap.innerHTML = getTemplateSvg(tpl);
 
     if (longExamBannerEl) {
-      longExamBannerEl.classList.toggle('hidden', !isLongExamAd || tpl === 'hacker_m');
+      longExamBannerEl.classList.toggle('hidden', !isLongExamAd || isHacker);
     }
 
-    if (tpl === 'hacker_m') {
+    if (isHacker) {
       if (container) container.classList.add('glitch-active');
       if (keycapCalloutEl) keycapCalloutEl.classList.remove('hidden');
       if (bannerLeftEl) {
-        bannerLeftEl.innerHTML = `<span class="banner-crown" style="color:#EF4444">${icon('terminal', 14)}</span><span>TRANSMISJA PRZECHWYCONA • <strong>HAKER M.</strong> // BYPASS</span>`;
+        bannerLeftEl.innerHTML = `<span class="banner-crown" style="color:#EF4444">${icon('terminal', 13)}</span><span>TRANSMISJA PRZECHWYCONA • <strong>HAKER M.</strong> // ROOT TERMINAL</span>`;
       }
       if (btnBuyPremium) btnBuyPremium.textContent = 'BLOKADA';
     } else {
       if (keycapCalloutEl) keycapCalloutEl.classList.add('hidden');
       if (bannerLeftEl) {
-        bannerLeftEl.innerHTML = `<span class="banner-crown">${icon('crown', 14)}</span><span>Zero reklam + ZSendAnywhere PRO? Wybierz <strong>ZSA ULTRA All-in-One</strong> (kod <strong>ZSA2026</strong>)</span>`;
+        bannerLeftEl.innerHTML = `<span class="banner-crown">${icon('crown', 13)}</span><span>Zero reklam + ZET Premium? Wybierz <strong>ZSA ULTRA All-in-One</strong> (kod <strong>ZSA2026</strong>)</span>`;
       }
       if (btnBuyPremium) btnBuyPremium.textContent = 'Sprawdź plany';
     }
@@ -376,7 +396,7 @@
     const mergedHacker = Object.assign({
       badge: 'SYGNAŁ PRZECHWYCONY',
       heading: 'HAKER M. // SŁYSZYSZ MNIE?',
-      body: 'ZSA OS 9.0.1 ukrywa rdzeń sali 603. Wciśnij CTRL + ALT + ENTER z dowolnego ekranu, zanim zamkną połączenie.',
+      body: 'ZSA OS 9.1.0 ukrywa rdzeń sali 603. Wciśnij CTRL + ALT + ENTER z dowolnego ekranu, zanim zamkną połączenie.',
       tag: HEX_FOOTERS[0]
     }, hackerAdData);
 
@@ -403,13 +423,13 @@
       renderVisualTemplate('vip_gold', {
         badge: 'OFERTA SPECJALNA',
         heading: 'ZSA ULTRA All-in-One — Promocja Dnia',
-        body: 'Aktywuj pełny pakiet ucznia AT MANS z ZSA MAX i ZSendAnywhere PRO bez zakłóceń...',
-        tag: 'ZSA OS 9.0.1 • PAKIET SZKOLNY'
+        body: 'Aktywuj pełny pakiet ucznia AT MANS z ZSA MAX i ZET Premium bez zakłóceń...',
+        tag: 'ZSA OS 9.1.0 • PAKIET SZKOLNY'
       });
 
       hijackTimeout = setTimeout(() => {
         triggerHackerHijack(currentAd);
-      }, 1800);
+      }, 1500);
       return;
     }
 
@@ -517,7 +537,6 @@
     if (bottomProgress) bottomProgress.style.width = '100%';
     if (window.ZsaBridge) window.ZsaBridge.playSound('pass');
 
-    // In non-skippable 10-ad troll barrage, auto-advance smoothly after completion
     if (isNonSkippable) {
       setTimeout(finishAndClose, 550);
     }
@@ -589,7 +608,7 @@
 
     window.ZsaBridge.on('ad_shake', () => {
       triggerShake();
-      showToast('Oglądaj uważnie! Reklama wspiera rozwój ZSA OS 9.0.1.');
+      showToast('Oglądaj uważnie! Reklama wspiera rozwój ZSA OS 9.1.0.');
     });
 
     window.ZsaBridge.on('ad_hover_pause', (payload) => {

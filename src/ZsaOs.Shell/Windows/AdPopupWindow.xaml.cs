@@ -47,7 +47,6 @@ public partial class AdPopupWindow : Window
     private double _nextGlitchJitterSeconds;
     private int _glitchOffsetX;
     private int _glitchOffsetY;
-    private DateTime _altF4NoticeUntilUtc = DateTime.MinValue;
 
     private bool _renderingHooked;
     private bool _allowClose;
@@ -79,15 +78,16 @@ public partial class AdPopupWindow : Window
         _onEmergencyExit = onEmergencyExit;
         _spawnedAt = DateTimeOffset.Now;
 
-        // Clamp dimensions to 85% of screen work area (target 540x385)
-        var workArea = SystemParameters.WorkArea;
-        Width = Math.Min(540.0, Math.Max(360.0, workArea.Width * 0.85));
-        Height = Math.Min(385.0, Math.Max(280.0, workArea.Height * 0.85));
+        // Size to fit 100% of ad content (640x470 target) and allow roaming over the ENTIRE screen including taskbar
+        double fullW = SystemParameters.PrimaryScreenWidth;
+        double fullH = SystemParameters.PrimaryScreenHeight;
+        Width = Math.Min(640.0, Math.Max(420.0, fullW * 0.88));
+        Height = Math.Min(470.0, Math.Max(440.0, Math.Min(470.0, fullH * 0.88)));
 
-        double maxDipX = Math.Max(workArea.Left + 20, workArea.Right - Width - 20);
-        double maxDipY = Math.Max(workArea.Top + 20, workArea.Bottom - Height - 20);
-        Left = Random.Shared.Next((int)workArea.Left + 10, Math.Max((int)workArea.Left + 11, (int)maxDipX));
-        Top = Random.Shared.Next((int)workArea.Top + 10, Math.Max((int)workArea.Top + 11, (int)maxDipY));
+        double maxDipX = Math.Max(10, fullW - Width - 10);
+        double maxDipY = Math.Max(10, fullH - Height - 10);
+        Left = Random.Shared.Next(10, Math.Max(11, (int)maxDipX));
+        Top = Random.Shared.Next(10, Math.Max(11, (int)maxDipY));
 
         if (ownerWindow is not null && ownerWindow.IsVisible && ownerWindow.IsLoaded)
         {
@@ -101,16 +101,6 @@ public partial class AdPopupWindow : Window
             }
         }
 
-        if (_nonSkippable)
-        {
-            NativeSkipButton.Visibility = Visibility.Collapsed;
-            NativeTopStatus.Text = "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 9.0.1";
-        }
-        else if (_isLongExamAd)
-        {
-            NativeTopStatus.Text = "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 9.0.1";
-        }
-
         double speed = chaosMode ? ChaosSpeedPxPerSec : NormalSpeedPxPerSec;
         double angle = (Random.Shared.NextDouble() * 0.65 + 0.35) * (Math.PI / 2.0);
         double dirX = Random.Shared.Next(2) == 0 ? 1.0 : -1.0;
@@ -120,9 +110,9 @@ public partial class AdPopupWindow : Window
 
         _nativeCountdownTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(250)
+            Interval = TimeSpan.FromMilliseconds(500)
         };
-        _nativeCountdownTimer.Tick += (_, _) => UpdateNativeTopBar();
+        _nativeCountdownTimer.Tick += (_, _) => CheckNonSkippableAutoFinish();
 
         WindowLockHelper.AttachAltF4Blocker(
             this,
@@ -161,7 +151,6 @@ public partial class AdPopupWindow : Window
             CompositionTarget.Rendering += OnCompositionRendering;
         }
 
-        UpdateNativeTopBar();
         _nativeCountdownTimer.Start();
     }
 
@@ -199,56 +188,12 @@ public partial class AdPopupWindow : Window
         }
     }
 
-    private void UpdateNativeTopBar()
+    private void CheckNonSkippableAutoFinish()
     {
-        int rem = RemainingSeconds();
-
-        if (DateTime.UtcNow > _altF4NoticeUntilUtc)
+        if (_nonSkippable && ElapsedSeconds() >= _skipSeconds + 2)
         {
-            NativeTopStatus.Text = _nonSkippable
-                ? "REKLAMA OBOWIĄZKOWA (BEZ POMIJANIA) • ZSA OS 9.0.1"
-                : (_isLongExamAd
-                    ? "REKLAMA EGZAMINACYJNA (POMINIĘCIE PYTANIA) • ZSA OS 9.0.1"
-                    : "ZSA ADS 9.0.1 • KURSOR ZATRZYMUJE OKNO");
+            ReportSkippedAndClose();
         }
-
-        if (_nonSkippable)
-        {
-            NativeTimerLabel.Text = rem > 0 ? $"POZOSTAŁO {rem}s" : "KOŃCZENIE...";
-            NativeSkipButton.Visibility = Visibility.Collapsed;
-
-            // Fallback auto-finish 2 seconds after timer hits 0 if WebView2 lags
-            if (ElapsedSeconds() >= _skipSeconds + 2)
-            {
-                ReportSkippedAndClose();
-            }
-            return;
-        }
-
-        NativeSkipButton.Visibility = Visibility.Visible;
-        if (rem > 0)
-        {
-            NativeTimerLabel.Text = $"{rem}s";
-            NativeSkipButton.IsEnabled = false;
-            NativeSkipButton.Content = $"Pomiń ({rem}s)";
-        }
-        else
-        {
-            NativeTimerLabel.Text = "GOTOWE";
-            NativeSkipButton.IsEnabled = true;
-            NativeSkipButton.Content = "Pomiń reklamę";
-        }
-    }
-
-    private void NativeSkipButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_nonSkippable || RemainingSeconds() > 0)
-        {
-            OnAltF4Blocked();
-            return;
-        }
-
-        ReportSkippedAndClose();
     }
 
     private void ReportSkippedAndClose()
@@ -289,10 +234,10 @@ public partial class AdPopupWindow : Window
 
         double winW = Math.Max(1.0, (ActualWidth > 10 ? ActualWidth : Width) * _dpiScaleX);
         double winH = Math.Max(1.0, (ActualHeight > 10 ? ActualHeight : Height) * _dpiScaleY);
-        double taskbarReservePx = 54.0 * _dpiScaleY;
 
+        // Allow roaming across the ENTIRE screen including OVER the taskbar
         double maxX = Math.Max(0.0, screenW - winW);
-        double maxY = Math.Max(0.0, screenH - winH - taskbarReservePx);
+        double maxY = Math.Max(0.0, screenH - winH);
 
         int targetPxX;
         int targetPxY;
@@ -355,12 +300,12 @@ public partial class AdPopupWindow : Window
             _lastAppliedPxY = targetPxY;
             ShellWin32.SetWindowPos(
                 _hwnd,
-                IntPtr.Zero,
+                new IntPtr(-1), // HWND_TOPMOST: stay cleanly over the taskbar while roaming
                 targetPxX,
                 targetPxY,
                 0,
                 0,
-                ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOZORDER | ShellWin32.SWP_NOACTIVATE);
+                ShellWin32.SWP_NOSIZE | ShellWin32.SWP_NOACTIVATE);
         }
     }
 
@@ -380,8 +325,6 @@ public partial class AdPopupWindow : Window
         int remaining = Math.Max(1, RemainingSeconds());
         Dispatcher.BeginInvoke(() =>
         {
-            NativeTopStatus.Text = WindowLockHelper.DefaultBlockedToastMessage;
-            _altF4NoticeUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
             WebViewHostHelper.PostMessage(WebView, "ad_shake", new { remainingSeconds = remaining });
             _onEarlyCloseAttempt(_adCopy.Id, remaining);
         });

@@ -920,3 +920,15 @@
   border-color: var(--zsa-border);
   color: var(--zsa-danger);
 }
+
+/* ZSA OS 9.1.0 — Testy / Demo Grid */
+.admin-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.admin-demo-grid .zsa-btn {
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 0;
+}

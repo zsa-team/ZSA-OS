@@ -56,7 +56,8 @@ public sealed class LiveActionStepItem
 public partial class MascotWindow : Window
 {
     private const double DragThresholdPx = 6.0;
-    private const double TaskbarReservePx = 54.0;
+    private const double TaskbarHeightPx = 48.0;
+    private const double TaskbarMarginPx = 12.0;
 
     private static readonly SolidColorBrush OrangeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF9, 0x73, 0x16)));
     private static readonly SolidColorBrush GreenBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80)));
@@ -119,7 +120,7 @@ public partial class MascotWindow : Window
         ChatMessagesList.ItemsSource = _chatBubbles;
         LiveStepsList.ItemsSource = _liveSteps;
 
-        AddBotBubble("Cześć! Jestem Pan ZSA (ZSA OS 9.0.1). Kliknij szybki skrót albo napisz polecenie — pomogę z komputerem, planem lekcji z Librusa i nauką INF.03!", "Offline");
+        AddBotBubble("Cześć! Jestem Pan ZSA (ZSA OS 9.1.0). Kliknij szybki skrót albo napisz polecenie — pomogę z komputerem, planem lekcji z Librusa i nauką INF.03!", "Offline");
 
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.6) };
         _blinkTimer.Tick += (_, _) => RunNaturalBlink();
@@ -198,11 +199,13 @@ public partial class MascotWindow : Window
     {
         UpdateLayout();
         var wa = SystemParameters.WorkArea;
+        double safeBottom = Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - TaskbarHeightPx);
         double w = ActualWidth > 10 ? ActualWidth : (_isCollapsed ? 76 : 140);
         double h = ActualHeight > 10 ? ActualHeight : (_isCollapsed ? 76 : 152);
 
         Left = Math.Max(wa.Left + 8, wa.Right - w - 14);
-        Top = Math.Max(wa.Top + 8, Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - TaskbarReservePx) - h - 8);
+        Top = Math.Max(wa.Top + 8, safeBottom - h - TaskbarMarginPx);
+        Topmost = true;
         UpdateDrawerOrientation();
     }
 
@@ -276,6 +279,7 @@ public partial class MascotWindow : Window
             Left = onLeft ? Left : prevRight - ActualWidth;
             Top = prevBottom - ActualHeight;
         }
+        Topmost = true;
         ClampToWorkArea();
     }
 
@@ -657,7 +661,7 @@ public partial class MascotWindow : Window
     {
         UpdateLayout();
         var wa = SystemParameters.WorkArea;
-        double maxBottom = Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - TaskbarReservePx);
+        double maxBottom = Math.Min(wa.Bottom, SystemParameters.PrimaryScreenHeight - TaskbarHeightPx) - TaskbarMarginPx;
         double w = ActualWidth > 10 ? ActualWidth : 128;
         double h = ActualHeight > 10 ? ActualHeight : 138;
 

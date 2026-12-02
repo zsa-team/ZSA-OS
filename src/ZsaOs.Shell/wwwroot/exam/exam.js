@@ -1,12 +1,13 @@
 /**
- * ZSA OS 9.0.1 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.1.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
- * - Free-tier Exam Trolling Engine (100% disabled on Premium/ULTRA):
+ * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
  *   2. Uciekający Przycisk (Dodge Troll, swaps DOM order up to 2x on hover)
  *   3. Fałszywa Bomba 5s (5.0 -> 1.0 -> 0.9 -> 0.89 -> 0.889...)
  *   4. Przesłuchanie Guardiana (swapped button colors modal)
  *   5. Krzywa Karta (3deg tilt + "Wyprostuj w ZSA Premium")
+ *   6. Uciekający przycisk "Pomiń test (tylko ULTRA)" + cheeky top ticker + dramatic wrong-answer stamp flash
  * - 5s Fake 2G Ad Buffering overlay for 50/50 & Skip Question (25s ads)
  */
 (function () {
@@ -118,11 +119,28 @@
     'Buforowanie 99%... Proszę nie zamykać okna...'
   ];
 
+  const FREE_TICKER_QUIPS = [
+    'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
+    'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
+    'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
+    'ZSA Guardian 9.1.0 mierzy poziom stresu na Twojej myszce...'
+  ];
+
+  const ULTRA_SKIP_DODGE_QUIPS = [
+    'Prawie! Ale tylko posiadacze ZSA ULTRA mogą pominąć cały test!',
+    'Za wolny kursor! ZSA ULTRA All-in-One wyłącza egzamin bez klikania!',
+    'Nice try! Ten przycisk ma alergię na plan Free — sprawdź ZSA Market (kod ZSA2026)!',
+    'Uciekł! W planie ZSA ULTRA ten przycisk sam się klika (bo nie ma testu).'
+  ];
+
+  const WRONG_STAMP_LABELS = ['BŁĄD!', 'PUDŁO!', 'DO POPRAWY!'];
+
   const state = {
     isBootGate: true,
     isRedemption: false,
     skipSplash: false,
     isPremium: false,
+    isMaxOrUltra: false,
     examReason: '',
     subject: 'INF.03',
     title: 'Egzamin wstępny',
@@ -174,6 +192,10 @@
     reactionText: document.getElementById('reaction-text'),
     btnLifeline: document.getElementById('btn-lifeline'),
     btnSkipQuestion: document.getElementById('btn-skip-question'),
+    btnUltraSkipPrank: document.getElementById('btn-ultra-skip-prank'),
+    freePrankTicker: document.getElementById('free-prank-ticker'),
+    freePrankTickerText: document.getElementById('free-prank-ticker-text'),
+    wrongStampOverlay: document.getElementById('wrong-stamp-overlay'),
     lifelineStatus: document.getElementById('lifeline-status'),
     resultView: document.getElementById('result-view'),
     resultCard: document.getElementById('result-card'),
@@ -207,25 +229,50 @@
     }));
   }
 
+  function isFreeTier() {
+    return !state.isPremium && !state.isMaxOrUltra;
+  }
+
   function detectPremiumFlag(payload) {
     if (!payload || typeof payload !== 'object') return null;
-    if (typeof payload.isPremium === 'boolean') return payload.isPremium;
-    if (typeof payload.isUltra === 'boolean' && payload.isUltra) return true;
-    const tier = String(payload.planTier || payload.tier || payload.subscriptionTier || payload.planId || '').toLowerCase();
-    if (tier.includes('monthly') || tier.includes('annual') || tier.includes('premium') || tier.includes('ultra') || tier === 'vip') {
+    if (payload.isMaxOrUltra === true || payload.isUltra === true || payload.isMax === true) {
+      state.isMaxOrUltra = true;
       return true;
     }
-    if (tier === 'free') return false;
+    if (typeof payload.isPremium === 'boolean') return payload.isPremium;
+    const tier = String(payload.planTier || payload.tier || payload.subscriptionTier || payload.planId || '').toLowerCase();
+    if (tier.includes('ultra') || tier.includes('max')) {
+      state.isMaxOrUltra = true;
+      return true;
+    }
+    if (tier.includes('monthly') || tier.includes('annual') || tier.includes('premium') || tier === 'vip') {
+      return true;
+    }
+    if (tier === 'free') {
+      state.isMaxOrUltra = false;
+      return false;
+    }
     return null;
+  }
+
+  function syncFreeTierPrankUi() {
+    const free = isFreeTier();
+    if (dom.freePrankTicker) dom.freePrankTicker.classList.toggle('hidden', !free);
+    if (dom.btnUltraSkipPrank) {
+      dom.btnUltraSkipPrank.classList.toggle('hidden', !free);
+      if (!free) dom.btnUltraSkipPrank.style.transform = '';
+    }
   }
 
   function setPremiumMode(isVip) {
     state.isPremium = Boolean(isVip);
+    if (!state.isPremium) state.isMaxOrUltra = false;
     if (dom.tierStatusBadge) {
-      dom.tierStatusBadge.textContent = state.isPremium ? 'ZSA PREMIUM • ZERO TROLLINGU' : 'TRYB FREE';
-      dom.tierStatusBadge.classList.toggle('vip', state.isPremium);
+      dom.tierStatusBadge.textContent = isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU';
+      dom.tierStatusBadge.classList.toggle('vip', !isFreeTier());
     }
-    if (state.isPremium) {
+    syncFreeTierPrankUi();
+    if (!isFreeTier()) {
       disableAllActiveTrolls();
     }
   }
@@ -235,12 +282,12 @@
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 9.0.1 (AT MANS Łomża)...',
+    '[OK] Uruchamianie jądra ZSA-NT 9.1.0 (AT MANS Łomża)...',
     '[OK] Montowanie systemu plików BufetFS...',
     '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v9.0.1...',
+    '[OK] Aktywacja zapory ZSA Guardian v9.1.0...',
     '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.0.1...',
+    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.1.0...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
@@ -397,16 +444,62 @@
     if (guardianDelayTimeout) { clearTimeout(guardianDelayTimeout); guardianDelayTimeout = null; }
   }
 
+  let ultraDodgeCount = 0;
+  let freeTickerIdx = 0;
+  let freeTickerInterval = null;
+
+  function startFreePrankTicker() {
+    if (freeTickerInterval) clearInterval(freeTickerInterval);
+    syncFreeTierPrankUi();
+    if (!dom.freePrankTickerText) return;
+    dom.freePrankTickerText.textContent = FREE_TICKER_QUIPS[0];
+    freeTickerInterval = setInterval(() => {
+      if (!isFreeTier() || !dom.freePrankTickerText) return;
+      freeTickerIdx = (freeTickerIdx + 1) % FREE_TICKER_QUIPS.length;
+      dom.freePrankTickerText.textContent = FREE_TICKER_QUIPS[freeTickerIdx];
+    }, 5200);
+  }
+
+  function dodgeUltraSkipButton() {
+    if (!isFreeTier() || !dom.btnUltraSkipPrank) return;
+    ultraDodgeCount++;
+    const dirX = (ultraDodgeCount % 2 === 0 ? 1 : -1) * (58 + (ultraDodgeCount % 3) * 34);
+    const dirY = (ultraDodgeCount % 3 === 0 ? -36 : (ultraDodgeCount % 2 === 0 ? -24 : 20));
+    dom.btnUltraSkipPrank.style.transform = `translate(${dirX}px, ${dirY}px)`;
+    const quip = ULTRA_SKIP_DODGE_QUIPS[(ultraDodgeCount - 1) % ULTRA_SKIP_DODGE_QUIPS.length];
+    showTrollBanner(quip);
+    window.ZsaBridge.playSound('bell');
+  }
+
+  function triggerWrongAnswerPrankFlash() {
+    if (!isFreeTier()) return;
+    if (dom.questionCard) {
+      dom.questionCard.classList.remove('prank-wrong-shake');
+      void dom.questionCard.offsetWidth;
+      dom.questionCard.classList.add('prank-wrong-shake');
+    }
+    if (dom.wrongStampOverlay) {
+      const span = dom.wrongStampOverlay.querySelector('span');
+      if (span) {
+        span.textContent = WRONG_STAMP_LABELS[Math.floor(Math.random() * WRONG_STAMP_LABELS.length)];
+      }
+      dom.wrongStampOverlay.classList.remove('flash');
+      void dom.wrongStampOverlay.offsetWidth;
+      dom.wrongStampOverlay.classList.add('flash');
+    }
+  }
+
   function armTrollsForCurrentQuestion() {
     stopFakeBomb();
     hideTrollBanner();
     setCardTilt(false);
+    if (dom.btnUltraSkipPrank) dom.btnUltraSkipPrank.style.transform = '';
     if (guardianDelayTimeout) { clearTimeout(guardianDelayTimeout); guardianDelayTimeout = null; }
 
     state.swapUsedForCurrent = false;
     state.dodgeRemainingForCurrent = 0;
 
-    if (state.isPremium) return;
+    if (!isFreeTier()) return;
 
     // 1. Dodge Troll (~45% of questions): correct button dodges up to 2 times on hover
     if (Math.random() < 0.45) {
@@ -657,6 +750,7 @@
       showReaction(true);
     } else {
       window.ZsaBridge.playSound('fail');
+      triggerWrongAnswerPrankFlash();
       showReaction(false);
     }
 
@@ -840,7 +934,7 @@
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       dom.rewardPill.className = 'reward-pill';
       dom.rewardText.textContent = '+50 ZSA Coins • +30 PKT W DZIENNIKU';
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.0.1.';
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.1.0.';
       dom.btnResultAction.className = 'btn-primary-action';
       dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;
 
@@ -1073,6 +1167,15 @@
     if (window.ZsaIcons) window.ZsaIcons.hydrate(document);
     if (dom.btnLifeline) dom.btnLifeline.addEventListener('click', () => startSlowAdBuffer('hint'));
     if (dom.btnSkipQuestion) dom.btnSkipQuestion.addEventListener('click', () => startSlowAdBuffer('skip'));
+    if (dom.btnUltraSkipPrank) {
+      dom.btnUltraSkipPrank.addEventListener('mouseenter', dodgeUltraSkipButton);
+      dom.btnUltraSkipPrank.addEventListener('click', () => {
+        if (!isFreeTier()) return;
+        dodgeUltraSkipButton();
+        window.ZsaBridge.send('open_app', { app: 'market' });
+      });
+    }
+    startFreePrankTicker();
     if (dom.btnStraightenCard) {
       dom.btnStraightenCard.addEventListener('click', () => {
         window.ZsaBridge.send('open_app', { app: 'market' });

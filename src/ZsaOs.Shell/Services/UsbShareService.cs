@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using ZsaOs.Core.Services;
 using ZsaOs.Shell.Infrastructure;
@@ -13,7 +14,11 @@ public sealed record UsbShareCopyResult(
 
 public sealed class UsbShareService : IDisposable
 {
-    private const string SetupFolderName = "ZSA_OS_9.0.1_Setup";
+    private const string SetupFolderName = "ZSA_OS_9.1.0_Setup";
+    private const string SetupExeFileName = "ZSA_OS_9.1.0_Setup.exe";
+    private const int WM_DEVICECHANGE = 0x0219;
+    private const int DBT_DEVICEARRIVAL = 0x8000;
+    private const int DBT_DEVICEREMOVECOMPLETE = 0x8004;
     private static readonly TimeSpan PerDriveCooldown = TimeSpan.FromMinutes(10);
 
     private readonly EconomyService _economy;
@@ -22,6 +27,7 @@ public sealed class UsbShareService : IDisposable
     private readonly HashSet<string> _knownDrives = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _promptCooldowns = new(StringComparer.OrdinalIgnoreCase);
 
+    private HwndSource? _deviceListenerSource;
     private bool _initialized;
     private bool _disposed;
 
@@ -33,7 +39,7 @@ public sealed class UsbShareService : IDisposable
         _isPaused = isPaused;
         _timer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(2500)
+            Interval = TimeSpan.FromMilliseconds(1800)
         };
         _timer.Tick += (_, _) => PollRemovableDrives();
     }
@@ -43,11 +49,64 @@ public sealed class UsbShareService : IDisposable
         if (_disposed) return;
 
         SnapshotInitialDrives();
+        StartDeviceChangeListener();
         _timer.Start();
-        ZsaLogger.LogInfo("UsbShare", $"Monitor nośników USB uruchomiony (wykryto początkowo {_knownDrives.Count} pendrive'ów).");
+        ZsaLogger.LogInfo("UsbShare", $"Monitor nośników USB uruchomiony (WM_DEVICECHANGE + DriveInfo, wykryto początkowo {_knownDrives.Count} pendrive'ów).");
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop()
+    {
+        _timer.Stop();
+        StopDeviceChangeListener();
+    }
+
+    private void StartDeviceChangeListener()
+    {
+        if (_deviceListenerSource is not null) return;
+        try
+        {
+            var parameters = new HwndSourceParameters("ZsaUsbDeviceListener")
+            {
+                Width = 0,
+                Height = 0,
+                WindowStyle = 0
+            };
+            _deviceListenerSource = new HwndSource(parameters);
+            _deviceListenerSource.AddHook(OnDeviceChangeWndProc);
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("UsbShare", "Nie udało się utworzyć odbiornika WM_DEVICECHANGE — aktywne skanowanie DriveInfo.", ex);
+        }
+    }
+
+    private void StopDeviceChangeListener()
+    {
+        if (_deviceListenerSource is null) return;
+        try
+        {
+            _deviceListenerSource.RemoveHook(OnDeviceChangeWndProc);
+            _deviceListenerSource.Dispose();
+        }
+        catch
+        {
+            // Ignore shutdown disposal error
+        }
+        _deviceListenerSource = null;
+    }
+
+    private IntPtr OnDeviceChangeWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_DEVICECHANGE && !_disposed && _initialized)
+        {
+            int evt = wParam.ToInt32();
+            if (evt == DBT_DEVICEARRIVAL || evt == DBT_DEVICEREMOVECOMPLETE)
+            {
+                _timer.Dispatcher.BeginInvoke(PollRemovableDrives);
+            }
+        }
+        return IntPtr.Zero;
+    }
 
     private void SnapshotInitialDrives()
     {
@@ -125,7 +184,7 @@ public sealed class UsbShareService : IDisposable
     }
 
     /// <summary>
-    /// Creates a clean, transparent ZSA_OS_9.0.1_Setup folder on the selected USB drive ONLY after explicit user confirmation.
+    /// Creates a clean, transparent ZSA_OS_9.1.0_Setup folder on the selected USB drive ONLY after explicit user confirmation.
     /// NEVER modifies existing files on the drive and NEVER creates autorun.inf.
     /// </summary>
     public async Task<UsbShareCopyResult> CreateInstallerOnUsbAsync(
@@ -181,7 +240,7 @@ public sealed class UsbShareService : IDisposable
                     progress?.Report((Math.Clamp(pct, 10, 92), $"Kopiowanie: {label} ({copied}/{totalFiles})"));
                 }
 
-                progress?.Report((95, "Zapisywanie pliku README_ZSA_OS_7.txt..."));
+                progress?.Report((95, "Zapisywanie pliku README_ZSA_OS_9.txt..."));
                 WriteReadmeFile(targetRoot);
 
                 progress?.Report((100, $"Gotowe! Utworzono czysty pakiet {SetupFolderName} na {normalized}."));
@@ -189,7 +248,7 @@ public sealed class UsbShareService : IDisposable
 
                 return new UsbShareCopyResult(
                     Success: true,
-                    Message: $"Pomyślnie utworzono pakiet ZSA OS 9.0.1 w folderze {targetRoot}! Twoje pozostałe pliki na pendrive pozostały nietknięte.",
+                    Message: $"Pomyślnie utworzono pakiet ZSA OS 9.1.0 w folderze {targetRoot}! Twoje pozostałe pliki na pendrive pozostały nietknięte.",
                     TargetFolder: targetRoot);
             }
             catch (OperationCanceledException)
@@ -222,11 +281,11 @@ public sealed class UsbShareService : IDisposable
             }
         }
 
-        // 1. Locate ZSA_OS_Setup.exe in dist / installer / sibling / current folders
+        // 1. Locate ZSA_OS_9.1.0_Setup.exe / ZSA_OS_Setup.exe in dist / installer / sibling / current folders
         var setupExe = FindInstallerExecutable();
         if (!string.IsNullOrWhiteSpace(setupExe))
         {
-            AddFile(setupExe, Path.Combine(targetRoot, "ZSA_OS_Setup.exe"), "ZSA_OS_Setup.exe");
+            AddFile(setupExe, Path.Combine(targetRoot, SetupExeFileName), SetupExeFileName);
         }
 
         // 2. Copy Shell binaries & runtime files from AppContext.BaseDirectory into payload\
@@ -287,9 +346,13 @@ public sealed class UsbShareService : IDisposable
         var baseDir = AppContext.BaseDirectory;
         var candidates = new[]
         {
+            Path.Combine(baseDir, SetupExeFileName),
             Path.Combine(baseDir, "ZSA_OS_Setup.exe"),
+            Path.GetFullPath(Path.Combine(baseDir, "..", SetupExeFileName)),
             Path.GetFullPath(Path.Combine(baseDir, "..", "ZSA_OS_Setup.exe")),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "dist", SetupExeFileName)),
             Path.GetFullPath(Path.Combine(baseDir, "..", "..", "dist", "ZSA_OS_Setup.exe")),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "dist", SetupExeFileName)),
             Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "dist", "ZSA_OS_Setup.exe")),
             Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "ZsaOs.Installer", "bin", "Release", "net10.0-windows", "ZSA_OS_Setup.exe")),
             Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "ZsaOs.Installer", "bin", "Debug", "net10.0-windows", "ZSA_OS_Setup.exe"))
@@ -303,17 +366,17 @@ public sealed class UsbShareService : IDisposable
         var readmePath = Path.Combine(targetRoot, "README_ZSA_OS_9.txt");
         var content = """
             ===================================================================
-              ZSA OS 9.0.1 — AT MANS Łomża Edition (Pakiet Instalacyjny USB)
+              ZSA OS 9.1.0 — AT MANS Łomża Edition (Pakiet Instalacyjny USB)
             ===================================================================
 
             Ten folder został utworzony wyłącznie za wyraźną zgodą użytkownika
             poprzez funkcję „Ambasador ZSA USB”. Żadne inne pliki na tym
             pendrive nie zostały zmodyfikowane ani usunięte.
 
-            JAK URUCHOMIĆ / ZAINSTALOWAĆ ZSA OS 9.0.1:
-            1. Uruchom plik ZSA_OS_Setup.exe (jeśli znajduje się w tym folderze),
+            JAK URUCHOMIĆ / ZAINSTALOWAĆ ZSA OS 9.1.0:
+            1. Uruchom plik ZSA_OS_9.1.0_Setup.exe (jeśli znajduje się w tym folderze),
                lub uruchom bezpośrednio payload\ZSA_OS.exe w trybie przenośnym.
-            2. Wszystkie funkcje ZSA OS 9.0.1 działają jako bezpieczna nakładka
+            2. Wszystkie funkcje ZSA OS 9.1.0 działają jako bezpieczna nakładka
                edukacyjno-satyryczna (tryb MANS / przygotowanie do INF.03).
 
             JAK PRZYWRÓCIĆ ZWYKŁY WINDOWS W DOWOLNYM MOMENCIE:
@@ -321,7 +384,7 @@ public sealed class UsbShareService : IDisposable
             - Menu Start ZSA OS -> „Przywróć Windows”
             - Lub uruchom plik: payload\ZSA_OS_Uninstaller.exe
 
-            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 9.0.1 AT MANS Edition
+            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 9.1.0 AT MANS Edition
             """;
 
         File.WriteAllText(readmePath, content, Encoding.UTF8);
@@ -369,6 +432,6 @@ public sealed class UsbShareService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _timer.Stop();
+        Stop();
     }
 }
