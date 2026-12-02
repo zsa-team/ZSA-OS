@@ -10,12 +10,14 @@ namespace ZsaOs.Shell.Windows;
 
 public partial class UpdateCountdownWindow : Window
 {
-    private const int CountdownTotalSeconds = 30;
+    private const int CountdownTotalSeconds = 15;
 
     private readonly Action _onCountdownCompleted;
     private readonly Action<string> _onPlaySound;
     private readonly Action? _onEmergencyExit;
     private readonly DispatcherTimer _timer;
+    private readonly bool _realWindowsReboot;
+    private readonly string _cleanVersion;
 
     private int _remainingSeconds = CountdownTotalSeconds;
     private bool _allowClose;
@@ -32,15 +34,16 @@ public partial class UpdateCountdownWindow : Window
         _onCountdownCompleted = onCountdownCompleted;
         _onPlaySound = onPlaySound;
         _onEmergencyExit = onEmergencyExit;
+        _realWindowsReboot = realWindowsReboot;
 
-        string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "9.1.0"
+        _cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
+            ? ZsaVersionInfo.AppVersion
             : changelog.Version.Trim().TrimStart('v', 'V');
 
-        TxtUpdateHeading.Text = $"BARDZO WAŻNA AKTUALIZACJA SYSTEMU ZSA OS {cleanVersion}";
+        TxtUpdateHeading.Text = $"AKTUALIZACJA SYSTEMU ZSA OS {_cleanVersion}";
         TxtUpdateSubtitle.Text = realWindowsReboot
             ? $"Pakiet „{changelog.Title}” wymaga prawdziwego ponownego uruchomienia systemu Windows. Zapisz wszystkie otwarte pliki!"
-            : $"Pakiet „{changelog.Title}” jest gotowy do wdrożenia. Nastąpi bezpieczne ponowne uruchomienie powłoki ZSA OS 9.1.0 (bez utraty plików).";
+            : $"Pakiet „{changelog.Title}” jest gotowy do instalacji. Powłoka ZSA OS {_cleanVersion} uruchomi się ponownie automatycznie bez restartu systemu Windows i bez utraty otwartych plików.";
 
         if (realWindowsReboot)
         {
@@ -48,6 +51,10 @@ public partial class UpdateCountdownWindow : Window
             ModeBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26));
             TxtModeBadge.Foreground = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
             TxtModeBadge.Text = "UWAGA: PRAWDZIWY RESTART WINDOWS";
+        }
+        else
+        {
+            TxtModeBadge.Text = "RESTART POWŁOKI ZSA OS (BEZ RESTARTU WINDOWS)";
         }
 
         CountdownProgress.Maximum = CountdownTotalSeconds;
@@ -67,10 +74,7 @@ public partial class UpdateCountdownWindow : Window
         Closed += (_, _) => _timer.Stop();
         PreviewKeyDown += (_, e) =>
         {
-            var actualKey = e.Key == Key.System ? e.SystemKey : e.Key;
-            if (actualKey == Key.W &&
-                (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt)) ==
-                (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt))
+            if (WindowLockHelper.IsOwnerEmergencyShortcut(e))
             {
                 e.Handled = true;
                 _onEmergencyExit?.Invoke();
@@ -109,10 +113,12 @@ public partial class UpdateCountdownWindow : Window
 
         TxtStageHint.Text = clamped switch
         {
-            > 20 => "Weryfikacja podpisu cyfrowego jądra ZSA-NT 9.1.0 oraz rejestru Sali 603...",
-            > 10 => "Ładowanie sterownika mister_e_603_rigor.sys i przygotowanie raportu dla ZSA 24 TV...",
-            > 5 => "Zamykanie nieautoryzowanych zakładek i pakowanie dziennika zmian...",
-            _ => "UWAGA: Inicjowanie procedury ponownego uruchomienia systemu!"
+            > 10 => $"Weryfikacja podpisu cyfrowego i sumy SHA-256 pakietu ZSA OS {_cleanVersion}...",
+            > 5 => "Przygotowanie bezpiecznej aktualizacji powłoki ZSA OS (bez restartu systemu Windows)...",
+            > 2 => "Zamykanie aktywnych okien ZSA OS i zabezpieczanie stanu użytkownika...",
+            _ => _realWindowsReboot
+                ? "UWAGA: Inicjowanie ponownego uruchomienia systemu Windows!"
+                : $"Inicjowanie czystego ponownego uruchomienia powłoki ZSA OS {_cleanVersion}!"
         };
     }
 

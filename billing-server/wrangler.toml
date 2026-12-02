@@ -2,11 +2,17 @@ name = "zsa-os-billing-v8"
 main = "worker.js"
 compatibility_date = "2026-01-15"
 
-# Przestrzeń nazw Cloudflare KV dla licencji, urządzeń i kolejki trollingów.
+# Przestrzeń nazw Cloudflare KV dla dużych plików binarnych ZET (> 512 KB).
 # Utwórz ją poleceniem: npx wrangler kv namespace create ZSA_KV
 [[kv_namespaces]]
 binding = "ZSA_KV"
 id = "755d4981ec114e459e357371d232d410"
+
+# Baza danych Cloudflare D1 (100 000 zapisów/dzień w planie Free) dla kont, rate-limitów, alertów, recenzji i floty.
+[[d1_databases]]
+binding = "ZSA_DB"
+database_name = "zsa_os_db"
+database_id = "cb501102-ebb7-4f2e-b847-6a35058b2a4f"
 
 [vars]
 ENVIRONMENT = "production"

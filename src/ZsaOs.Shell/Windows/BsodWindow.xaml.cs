@@ -2,13 +2,14 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using ZsaOs.Core.Models;
 using ZsaOs.Shell.Infrastructure;
 
 namespace ZsaOs.Shell.Windows;
 
 public sealed record BsodLaunchOptions(
     string Mode = "orange",
-    string Version = "9.1.0",
+    string Version = ZsaVersionInfo.AppVersion,
     bool RealWindowsReboot = false,
     string ChangelogTitle = "",
     string StopCode = "ZSA_CRITICAL_BRAK_KAWY_I_NAUKI",

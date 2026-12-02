@@ -33,6 +33,11 @@ public partial class BootExamWindow : Window
 
     private List<ExamQuestion>? _preselectedQuestions;
     private bool _allowClose;
+    private bool _webViewReady;
+    private bool _bootSplashActive;
+    private (string Stage, string Message, int Percent)? _pendingBootOtaStatus;
+
+    public bool IsBootSplashActive => _bootSplashActive;
 
     public BootExamWindow(
         int questionCount,
@@ -56,6 +61,7 @@ public partial class BootExamWindow : Window
         _isBootGate = isBootGate;
         _isRedemption = isRedemption;
         _skipSplash = skipSplash;
+        _bootSplashActive = isBootGate && !skipSplash;
         _examReason = examReason?.Trim() ?? string.Empty;
         _preselectedQuestions = preselectedQuestions is { Count: > 0 } ? preselectedQuestions.ToList() : null;
         _onExamCompleted = onExamCompleted;
@@ -91,8 +97,18 @@ public partial class BootExamWindow : Window
                 transparentBackground: false,
                 onNavigationCompleted: () =>
                 {
+                    _webViewReady = true;
                     PushState(_getSnapshot());
                     SendFreshExam();
+                    if (_pendingBootOtaStatus is { } pending)
+                    {
+                        WebViewHostHelper.PostMessage(WebView, "boot_ota_status", new
+                        {
+                            stage = pending.Stage,
+                            message = pending.Message,
+                            percent = pending.Percent
+                        });
+                    }
                 });
         }
         catch
@@ -127,15 +143,15 @@ public partial class BootExamWindow : Window
         }
         else if (_isBootGate)
         {
-            title = "BRAMKA STARTOWA ZSA OS 9.1.0";
+            title = $"BRAMKA STARTOWA ZSA OS {ZsaVersionInfo.AppVersion}";
         }
         else if (!string.IsNullOrWhiteSpace(_examReason))
         {
-            title = $"TEST OKRESOWY ZSA OS 9.1.0 • {subject}";
+            title = $"TEST OKRESOWY ZSA OS {ZsaVersionInfo.AppVersion} • {subject}";
         }
         else
         {
-            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS 9.1.0 • {subject}";
+            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS {ZsaVersionInfo.AppVersion} • {subject}";
         }
 
         var snapshot = _getSnapshot();
@@ -159,6 +175,30 @@ public partial class BootExamWindow : Window
     public void PushState(ZsaStateSnapshot snapshot)
     {
         WebViewHostHelper.PostMessage(WebView, "state_update", WebViewHostHelper.BuildFrontendStatePayload(snapshot));
+    }
+
+    public void PushBootOtaStatus(string stage, string message, int percent = -1)
+    {
+        void Send()
+        {
+            _pendingBootOtaStatus = (stage, message, percent);
+            if (!_webViewReady) return;
+            WebViewHostHelper.PostMessage(WebView, "boot_ota_status", new
+            {
+                stage,
+                message,
+                percent
+            });
+        }
+
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(Send);
+        }
+        else
+        {
+            Send();
+        }
     }
 
     public void GrantHint()
@@ -191,6 +231,10 @@ public partial class BootExamWindow : Window
         {
             case "get_state":
                 PushState(_getSnapshot());
+                break;
+
+            case "boot_splash_finished":
+                _bootSplashActive = false;
                 break;
 
             case "play_sound":

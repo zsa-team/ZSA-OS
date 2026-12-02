@@ -6,7 +6,7 @@ using ZsaOs.Core.Models;
 namespace ZsaOs.Core.Services;
 
 /// <summary>
-/// Offline ECDSA P-256 license key verifier for ZSA OS 9.1.1.
+/// Offline ECDSA P-256 license key verifier for ZSA OS 9.1.2.
 /// Contains ONLY the public verification key PEM (NEVER any private key or secret Stripe key).
 /// Format: ZSA8-&lt;PLAN&gt;-&lt;EXPIRY_YYYYMMDD|LIFE&gt;-&lt;RAND&gt;-&lt;B64URL_SIG&gt; (also accepts ZSA9- prefix)
 /// </summary>
@@ -29,7 +29,7 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIcMlpF9hSEpovWAzxkYDux+OLu9i
         {
             return new LicenseVerificationResult(
                 false, "free", "none", "none", null, string.Empty,
-                "Wprowadź klucz licencyjny ZSA OS 9.1.1.");
+                "Wprowadź klucz licencyjny ZSA OS 9.1.2.");
         }
 
         var trimmed = rawKey.Trim();

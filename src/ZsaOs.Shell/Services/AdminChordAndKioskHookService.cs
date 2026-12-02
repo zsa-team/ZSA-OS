@@ -6,7 +6,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.1.0:
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.1.2:
 /// 1) Secret Admin Chord: hold Ctrl + Shift + Alt + W and press 6, 7, 6, 7 in sequence
 ///    (top-row D6/D7 or NumPad6/NumPad7, 2.5s step timeout) -> opens AdminPanelWindow.
 /// 2) Single-tap LWin / RWin interception -> suppresses Windows Start Menu and toggles ZSA Start Menu.

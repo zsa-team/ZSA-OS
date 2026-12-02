@@ -14,7 +14,7 @@ namespace ZsaOs.Shell.Services;
 public sealed record TrollDispatchResult(bool Success, string Message);
 
 /// <summary>
-/// Orchestrates all 12 ZSA OS 9.1.1 troll modes locally ("self") or over the network via BillingServerUrl
+/// Orchestrates all 12 ZSA OS 9.1.2 troll modes locally ("self") or over the network via BillingServerUrl
 /// (/api/troll/send and 30s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsMaxOrUltra).
 /// Always respects Ctrl+Shift+Alt+W owner emergency safety on overlays &amp; ad barrages.
 /// </summary>
@@ -489,7 +489,7 @@ public sealed class TrollDirectorService : IDisposable
         _adsBarrageCts = new CancellationTokenSource();
         var token = _adsBarrageCts.Token;
 
-        _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): 10 minut reklam bez pomijania! Użyj Ctrl+Shift+Alt+W w razie awarii.", "angry");
+        _onMascotSay($"CENTRUM TROLLINGU ({senderLabel}): 10 minut reklam bez pomijania!", "angry");
 
         // 10 sequential non-skippable 60-second ads = 600s (10 minutes total)
         void SpawnNextAd(int index)

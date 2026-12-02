@@ -16,10 +16,10 @@ public sealed record GuardianEnforcementEvent(
     int SecurityBypassAttempts = 0);
 
 /// <summary>
-/// Guardian 4.0 (ZSA OS 9.1.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
+/// Guardian 4.2 (ZSA OS 9.1.2) — UIPI-safe, off-UI-thread window &amp; process monitor.
 /// Combines WinEventHook (50ms debounce), 350ms window scan (even when title is empty),
-/// and 1.2s background Process.GetProcesses() scan to catch Games, AI, Installers, and
-/// Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA ULTRA).
+/// and 1.2s background Process.GetProcesses() scan to catch Games, AI (browser &amp; desktop),
+/// Installers, and Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA MAX/ULTRA).
 /// </summary>
 public sealed class GuardianService : IDisposable
 {
@@ -31,7 +31,17 @@ public sealed class GuardianService : IDisposable
     private const uint WindowTitleTimeoutMs = 35;
 
     private static readonly TimeSpan TabCloseCooldown = TimeSpan.FromMilliseconds(900);
+    private static readonly TimeSpan StubbornRetryCloseCooldown = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan PenaltyCooldown = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan StubbornPenaltyBackoff = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan StubbornAttemptResetWindow = TimeSpan.FromMinutes(2);
+
+    private sealed class StubbornWindowState
+    {
+        public int ConsecutiveSurvivals { get; set; }
+        public DateTimeOffset LastAttemptUtc { get; set; }
+        public DateTimeOffset PenaltyBackoffUntilUtc { get; set; }
+    }
 
     private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,12 +56,14 @@ public sealed class GuardianService : IDisposable
         "zsa_os_setup", "zsa_os_uninstaller", "devenv", "code",
         "cmd", "powershell", "pwsh", "windowsterminal", "dwm", "csrss", "wininit",
         "svchost", "services", "lsass", "system", "shellexperiencehost", "searchhost",
-        "msedgewebview2", "mswebview2", "applicationframehost"
+        "msedgewebview2", "mswebview2", "applicationframehost",
+        "zas", "zet", "ztv", "zsaos.zas", "zsaos.zet", "zsaos.ztv"
     };
 
     private readonly EconomyService _economy;
     private readonly Dictionary<string, DateTimeOffset> _closeCooldowns = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _penaltyCooldowns = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, StubbornWindowState> _stubbornAttempts = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _cooldownLock = new();
     private readonly Func<bool> _isPaused;
     private readonly Win32Native.WinEventDelegate _winEventCallback;
@@ -101,7 +113,7 @@ public sealed class GuardianService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("Guardian", "ZSA Guardian 4.0 (ZSA OS 9.1.0) uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + blokada Torrent poza MAX/ULTRA).");
+        ZsaLogger.LogInfo("Guardian", $"ZSA Guardian {ZsaVersionInfo.AppVersion} uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + ochrona AI/Gry/Torrent/Anti-Loop).");
     }
 
     public void Stop()
@@ -315,7 +327,7 @@ public sealed class GuardianService : IDisposable
 
     private void RunNonReentrantScan(ScanMode mode, IntPtr eventHwnd)
     {
-        if (_disposed || _isPaused()) return;
+        if (_disposed || _isPaused() || IsTemporarilyPaused()) return;
 
         if (Interlocked.CompareExchange(ref _scanInProgress, 1, 0) != 0)
         {
@@ -523,7 +535,11 @@ public sealed class GuardianService : IDisposable
                             mainHwnd,
                             mainTitle,
                             isForeground: mainHwnd != IntPtr.Zero && mainHwnd == Win32Native.GetForegroundWindow(),
-                            settings);
+                            settings,
+                            isPremium,
+                            hasAiPass,
+                            hasGamesPass,
+                            isMaxOrUltra);
                         break;
                     }
                 }
@@ -596,7 +612,19 @@ public sealed class GuardianService : IDisposable
 
             if (match is null) return false;
 
-            return HandleGuardianMatch(match, process, (int)pid, processName, hwnd, title, isForeground, settings);
+            return HandleGuardianMatch(
+                match,
+                process,
+                (int)pid,
+                processName,
+                hwnd,
+                title,
+                isForeground,
+                settings,
+                isPremium,
+                hasAiPass,
+                hasGamesPass,
+                isMaxOrUltra);
         }
         finally
         {
@@ -612,7 +640,11 @@ public sealed class GuardianService : IDisposable
         IntPtr hwnd,
         string title,
         bool isForeground,
-        ZsaSettings settings)
+        ZsaSettings settings,
+        bool isPremium,
+        bool hasAiPass,
+        bool hasGamesPass,
+        bool isMaxOrUltra)
     {
         bool isAi = string.Equals(match.ViolationType, "AI", StringComparison.OrdinalIgnoreCase);
         bool isGameSite = string.Equals(match.ViolationType, "GAME_SITE", StringComparison.OrdinalIgnoreCase);
@@ -624,18 +656,53 @@ public sealed class GuardianService : IDisposable
                                  string.Equals(processName, "taskmgr", StringComparison.OrdinalIgnoreCase);
 
         var cooldownKey = $"{match.ViolationType}:{match.ProcessName}:{match.TargetName}";
-        var now = DateTimeOffset.Now;
+        var windowKey = $"{pid}:{hwnd.ToInt64()}";
+        var now = DateTimeOffset.UtcNow;
 
         bool allowClose;
         bool allowPenalty;
+        bool inStubbornBackoff = false;
 
         lock (_cooldownLock)
         {
-            allowClose = !_closeCooldowns.TryGetValue(cooldownKey, out var lastClose) || (now - lastClose >= TabCloseCooldown);
-            allowPenalty = !_penaltyCooldowns.TryGetValue(cooldownKey, out var lastPenalty) || (now - lastPenalty >= PenaltyCooldown);
+            PruneStaleStubbornEntriesLocked(now);
 
-            if (allowClose) _closeCooldowns[cooldownKey] = now;
-            if (allowPenalty) _penaltyCooldowns[cooldownKey] = now;
+            if (_stubbornAttempts.TryGetValue(windowKey, out var existingStubborn) &&
+                existingStubborn.PenaltyBackoffUntilUtc > now)
+            {
+                inStubbornBackoff = true;
+            }
+            else if (hwnd == IntPtr.Zero)
+            {
+                var pidPrefix = $"{pid}:";
+                foreach (var kv in _stubbornAttempts)
+                {
+                    if (kv.Key.StartsWith(pidPrefix, StringComparison.Ordinal) &&
+                        kv.Value.PenaltyBackoffUntilUtc > now)
+                    {
+                        inStubbornBackoff = true;
+                        break;
+                    }
+                }
+            }
+
+            var effectiveCloseCooldown = inStubbornBackoff ? StubbornRetryCloseCooldown : TabCloseCooldown;
+            allowClose = !_closeCooldowns.TryGetValue(cooldownKey, out var lastClose) ||
+                         (now - lastClose >= effectiveCloseCooldown);
+            allowPenalty = !inStubbornBackoff &&
+                           (!_penaltyCooldowns.TryGetValue(cooldownKey, out var lastPenalty) ||
+                            (now - lastPenalty >= PenaltyCooldown));
+
+            // NEVER issue penalties without also attempting closure first!
+            if (allowPenalty && !allowClose)
+            {
+                allowClose = true;
+            }
+
+            if (allowClose)
+            {
+                _closeCooldowns[cooldownKey] = now;
+            }
         }
 
         if (!allowClose && !allowPenalty)
@@ -661,27 +728,71 @@ public sealed class GuardianService : IDisposable
             return true;
         }
 
+        // Anti-loop backoff active for a stubborn window (e.g. "Leave site?" modal or elevated window):
+        // gently send WM_CLOSE once per retry, NEVER pile up penalties or trigger an infinite Contract Lockout loop!
+        if (inStubbornBackoff)
+        {
+            if (allowClose)
+            {
+                if (hwnd != IntPtr.Zero && ShellWin32.IsWindow(hwnd))
+                {
+                    ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                }
+                if (!match.IsBrowserWindow)
+                {
+                    try { process.CloseMainWindow(); } catch { }
+                }
+                ZsaLogger.LogInfo("Guardian", $"Oporne okno w okresie anti-loop (60s) — wysłano pojedyncze WM_CLOSE bez nowej kary: proc='{processName}', pid={pid}, hwnd=0x{hwnd.ToInt64():X}, title='{title}'.");
+            }
+            return true;
+        }
+
         // 1. Instant enforcement — ALWAYS terminate/close the offending app or tab BEFORE UI alarm/contract steals focus!
         if (allowClose)
         {
-            if (isBypassTool)
+            if (match.IsBrowserWindow && (isAi || isGameSite || isTorrent || isBypassTool))
             {
-                if (match.IsBrowserWindow && settings.GuardianCloseAiTab && hwnd != IntPtr.Zero)
+                if (hwnd != IntPtr.Zero)
                 {
-                    CloseOffendingBrowserTab(hwnd, title, isForeground);
+                    bool closed = CloseOffendingBrowserTab(
+                        hwnd,
+                        processName,
+                        title,
+                        isForeground,
+                        settings,
+                        isPremium,
+                        hasAiPass,
+                        hasGamesPass,
+                        isMaxOrUltra);
+
+                    if (RecordStubbornWindowResult(windowKey, survived: !closed, now, processName, pid, hwnd, title))
+                    {
+                        allowPenalty = false;
+                    }
+
+                    ZsaLogger.LogInfo("Guardian", $"Błyskawiczna blokada karty ({match.ViolationType}): proc='{processName}', pid={pid}, closed={closed}, title='{title}', match='{match.TargetName}'.");
                 }
                 else
                 {
-                    if (hwnd != IntPtr.Zero)
-                    {
-                        Win32Native.ShowWindow(hwnd, Win32Native.SW_MINIMIZE);
-                        ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-                    }
-                    try { process.CloseMainWindow(); } catch { }
-                    if (!IsProtectedProcess(processName))
-                    {
-                        ScheduleSafeAggressiveKill(pid, processName, delayMs: 300);
-                    }
+                    // Defensive guard: never issue a browser tab penalty without a valid HWND to close.
+                    allowPenalty = false;
+                }
+            }
+            else if (isBypassTool)
+            {
+                if (hwnd != IntPtr.Zero)
+                {
+                    Win32Native.ShowWindow(hwnd, Win32Native.SW_MINIMIZE);
+                    ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                }
+                try { process.CloseMainWindow(); } catch { }
+                if (!IsProtectedProcess(processName))
+                {
+                    ScheduleSafeAggressiveKill(pid, processName, delayMs: 300);
+                }
+                if (RecordNonBrowserCloseAttempt(windowKey, now, processName, pid, hwnd, title))
+                {
+                    allowPenalty = false;
                 }
                 ZsaLogger.LogInfo("Guardian", $"Wykryto i zablokowano narzędzie obejścia (BYPASS_TOOL): proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}'.");
             }
@@ -698,15 +809,31 @@ public sealed class GuardianService : IDisposable
                 {
                     ScheduleSafeAggressiveKill(pid, processName, delayMs: 350);
                 }
+                if (RecordNonBrowserCloseAttempt(windowKey, now, processName, pid, hwnd, title))
+                {
+                    allowPenalty = false;
+                }
                 ZsaLogger.LogInfo("Guardian", $"Przechwycono i zamknięto instalator: proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}'.");
             }
-            else if (match.IsBrowserWindow && (isAi || isGameSite || isTorrent))
+            else if (isAi)
             {
-                if (settings.GuardianCloseAiTab && hwnd != IntPtr.Zero)
+                // Non-browser AI desktop programs (ChatGPT Desktop, Claude, Copilot, Cursor, Perplexity, LM Studio, Ollama, Electron AI apps, etc.)
+                if (hwnd != IntPtr.Zero)
                 {
-                    CloseOffendingBrowserTab(hwnd, title, isForeground);
+                    Win32Native.ShowWindow(hwnd, Win32Native.SW_MINIMIZE);
+                    ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                 }
-                ZsaLogger.LogInfo("Guardian", $"Błyskawiczna blokada karty ({match.ViolationType}): proc='{processName}', title='{title}', match='{match.TargetName}'.");
+                try { process.CloseMainWindow(); } catch { }
+
+                if (!IsProtectedProcess(processName))
+                {
+                    ScheduleSafeAggressiveKill(pid, processName, delayMs: 300);
+                }
+                if (RecordNonBrowserCloseAttempt(windowKey, now, processName, pid, hwnd, title))
+                {
+                    allowPenalty = false;
+                }
+                ZsaLogger.LogInfo("Guardian", $"Wykryto i zamknięto desktopowy program AI: proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}'.");
             }
             else if (isTorrent)
             {
@@ -722,8 +849,12 @@ public sealed class GuardianService : IDisposable
                 {
                     ScheduleSafeAggressiveKill(pid, processName, delayMs: 350);
                 }
+                if (RecordNonBrowserCloseAttempt(windowKey, now, processName, pid, hwnd, title))
+                {
+                    allowPenalty = false;
+                }
 
-                ZsaLogger.LogInfo("Guardian", $"Wykryto i zamknięto klienta Torrent (zablokowany poza ZSA ULTRA): proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}'.");
+                ZsaLogger.LogInfo("Guardian", $"Wykryto i zamknięto klienta Torrent (zablokowany poza ZSA MAX/ULTRA): proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}'.");
             }
             else if (isGame)
             {
@@ -738,6 +869,10 @@ public sealed class GuardianService : IDisposable
                 {
                     ScheduleSafeAggressiveKill(pid, processName, delayMs: settings.GuardianAggressiveKillGames ? 350 : 900);
                 }
+                if (RecordNonBrowserCloseAttempt(windowKey, now, processName, pid, hwnd, title))
+                {
+                    allowPenalty = false;
+                }
 
                 ZsaLogger.LogInfo("Guardian", $"Wykryto i zamknięto grę: proc='{processName}', pid={pid}, title='{title}', match='{match.TargetName}', aggressiveKill={settings.GuardianAggressiveKillGames}.");
             }
@@ -746,6 +881,11 @@ public sealed class GuardianService : IDisposable
         // 2. Penalty + Alarm / Security Contract escalation
         if (allowPenalty)
         {
+            lock (_cooldownLock)
+            {
+                _penaltyCooldowns[cooldownKey] = now;
+            }
+
             int penalty = (isTorrent || isBypassTool) ? 60 : (isInstaller ? 40 : (isGameSite ? 45 : 50));
             var violation = _economy.RecordViolation(match.ViolationType, match.TargetName, penaltyPoints: penalty);
 
@@ -772,6 +912,81 @@ public sealed class GuardianService : IDisposable
         }
 
         return true;
+    }
+
+    private bool RecordStubbornWindowResult(
+        string windowKey,
+        bool survived,
+        DateTimeOffset now,
+        string processName,
+        int pid,
+        IntPtr hwnd,
+        string title)
+    {
+        lock (_cooldownLock)
+        {
+            if (!survived)
+            {
+                _stubbornAttempts.Remove(windowKey);
+                return false;
+            }
+
+            if (!_stubbornAttempts.TryGetValue(windowKey, out var state) ||
+                (now - state.LastAttemptUtc) > StubbornAttemptResetWindow)
+            {
+                state = new StubbornWindowState();
+                _stubbornAttempts[windowKey] = state;
+            }
+
+            state.ConsecutiveSurvivals++;
+            state.LastAttemptUtc = now;
+
+            if (state.ConsecutiveSurvivals >= 2)
+            {
+                state.PenaltyBackoffUntilUtc = now + StubbornPenaltyBackoff;
+                ZsaLogger.LogWarn("Guardian", $"Okno przetrwało {state.ConsecutiveSurvivals} kolejne próby zamknięcia — aktywowano 60s blokadę anti-loop kar (proc='{processName}', pid={pid}, hwnd=0x{hwnd.ToInt64():X}, title='{title}').");
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    private bool RecordNonBrowserCloseAttempt(
+        string windowKey,
+        DateTimeOffset now,
+        string processName,
+        int pid,
+        IntPtr hwnd,
+        string title)
+    {
+        // A non-browser process that is still alive and matching on a 2nd consecutive close cycle
+        // (after previous WM_CLOSE + ScheduleSafeAggressiveKill) is stubborn/elevated/protected -> 60s anti-loop backoff.
+        return RecordStubbornWindowResult(windowKey, survived: true, now, processName, pid, hwnd, title);
+    }
+
+    private void PruneStaleStubbornEntriesLocked(DateTimeOffset now)
+    {
+        if (_stubbornAttempts.Count == 0) return;
+
+        List<string>? toRemove = null;
+        foreach (var kv in _stubbornAttempts)
+        {
+            if (kv.Value.PenaltyBackoffUntilUtc <= now &&
+                (now - kv.Value.LastAttemptUtc) > StubbornAttemptResetWindow)
+            {
+                toRemove ??= new List<string>();
+                toRemove.Add(kv.Key);
+            }
+        }
+
+        if (toRemove is not null)
+        {
+            foreach (var key in toRemove)
+            {
+                _stubbornAttempts.Remove(key);
+            }
+        }
     }
 
     /// <summary>
@@ -833,49 +1048,149 @@ public sealed class GuardianService : IDisposable
         return null;
     }
 
-    private void CloseOffendingBrowserTab(IntPtr hwnd, string offendingTitle, bool isForeground)
+    private static bool FocusWindowWithThreadAttach(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !ShellWin32.IsWindow(hwnd)) return false;
+
+        if (ShellWin32.IsIconic(hwnd))
+        {
+            Win32Native.ShowWindow(hwnd, ShellWin32.SW_RESTORE);
+            Thread.Sleep(50);
+        }
+
+        if (Win32Native.GetForegroundWindow() == hwnd)
+        {
+            return true;
+        }
+
+        uint currentThreadId = ShellWin32.GetCurrentThreadId();
+        uint targetThreadId = Win32Native.GetWindowThreadProcessId(hwnd, out _);
+        IntPtr foregroundHwnd = Win32Native.GetForegroundWindow();
+        uint foregroundThreadId = foregroundHwnd != IntPtr.Zero
+            ? Win32Native.GetWindowThreadProcessId(foregroundHwnd, out _)
+            : 0;
+
+        bool attachedForeground = false;
+        bool attachedTarget = false;
+
+        try
+        {
+            if (foregroundThreadId != 0 && foregroundThreadId != currentThreadId)
+            {
+                attachedForeground = ShellWin32.AttachThreadInput(currentThreadId, foregroundThreadId, true);
+            }
+
+            if (targetThreadId != 0 && targetThreadId != currentThreadId && targetThreadId != foregroundThreadId)
+            {
+                attachedTarget = ShellWin32.AttachThreadInput(currentThreadId, targetThreadId, true);
+            }
+
+            Win32Native.AllowSetForegroundWindow(Win32Native.ASFW_ANY);
+            ShellWin32.BringWindowToTop(hwnd);
+            Win32Native.SetForegroundWindow(hwnd);
+        }
+        finally
+        {
+            if (attachedTarget)
+            {
+                ShellWin32.AttachThreadInput(currentThreadId, targetThreadId, false);
+            }
+
+            if (attachedForeground)
+            {
+                ShellWin32.AttachThreadInput(currentThreadId, foregroundThreadId, false);
+            }
+        }
+
+        Thread.Sleep(75);
+        return Win32Native.GetForegroundWindow() == hwnd;
+    }
+
+    private bool IsWindowStillOffending(
+        IntPtr hwnd,
+        string processName,
+        ZsaSettings settings,
+        bool isPremium,
+        bool hasAiPass,
+        bool hasGamesPass,
+        bool isMaxOrUltra,
+        out string remainingTitle)
+    {
+        remainingTitle = string.Empty;
+        if (!ShellWin32.IsWindow(hwnd))
+        {
+            return false;
+        }
+
+        remainingTitle = Win32Native.SafeGetWindowTitle(hwnd, WindowTitleTimeoutMs) ?? string.Empty;
+        var rematch = GuardianRules.EvaluateWindow(
+            processName,
+            remainingTitle,
+            settings,
+            isPremium,
+            hasAiPass,
+            hasGamesPass,
+            isMaxOrUltra,
+            isMaxOrUltra);
+
+        return rematch is not null;
+    }
+
+    /// <summary>
+    /// Reliably closes an offending browser tab using AttachThreadInput + Ctrl+W (with 1 retry),
+    /// re-evaluating via GuardianRules.EvaluateWindow after 180ms, and escalating to WM_CLOSE if still offending.
+    /// Returns true if the offending tab/window was closed or switched away from the blocked content.
+    /// </summary>
+    private bool CloseOffendingBrowserTab(
+        IntPtr hwnd,
+        string processName,
+        string offendingTitle,
+        bool isForeground,
+        ZsaSettings settings,
+        bool isPremium,
+        bool hasAiPass,
+        bool hasGamesPass,
+        bool isMaxOrUltra)
     {
         try
         {
-            if (!ShellWin32.IsWindow(hwnd)) return;
+            if (!ShellWin32.IsWindow(hwnd)) return true;
 
-            if (ShellWin32.IsIconic(hwnd))
-            {
-                Win32Native.ShowWindow(hwnd, ShellWin32.SW_RESTORE);
-                Thread.Sleep(50);
-            }
-
-            if (!isForeground || Win32Native.GetForegroundWindow() != hwnd)
-            {
-                Win32Native.AllowSetForegroundWindow(Win32Native.ASFW_ANY);
-                ShellWin32.BringWindowToTop(hwnd);
-                Win32Native.SetForegroundWindow(hwnd);
-                Thread.Sleep(75);
-            }
-
-            if (Win32Native.GetForegroundWindow() == hwnd)
+            // Attempt 1: focus via AttachThreadInput + send Ctrl+W + wait 180ms + re-evaluate
+            if ((isForeground && Win32Native.GetForegroundWindow() == hwnd) || FocusWindowWithThreadAttach(hwnd))
             {
                 ShellWin32.SendCtrlW();
-                Thread.Sleep(160);
+                Thread.Sleep(180);
             }
 
-            // Verify whether Ctrl+W actually closed/switched away from the offending tab.
-            // If the browser window is STILL open with the exact same offending title (e.g. focus was blocked),
-            // send WM_CLOSE so the offending window cannot remain open and cause an infinite contract loop!
-            if (ShellWin32.IsWindow(hwnd))
+            if (!IsWindowStillOffending(hwnd, processName, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra, out _))
             {
-                var remainingTitle = Win32Native.SafeGetWindowTitle(hwnd, WindowTitleTimeoutMs) ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(offendingTitle) &&
-                    string.Equals(remainingTitle, offendingTitle, StringComparison.OrdinalIgnoreCase))
-                {
-                    ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-                    ZsaLogger.LogInfo("Guardian", $"Karta przeglądarki nie zareagowała na Ctrl+W — wysłano WM_CLOSE do okna: '{offendingTitle}'.");
-                }
+                return true;
             }
+
+            // Attempt 2: retry focus + Ctrl+W once more + wait 180ms + re-evaluate
+            if (FocusWindowWithThreadAttach(hwnd))
+            {
+                ShellWin32.SendCtrlW();
+                Thread.Sleep(180);
+            }
+
+            if (!IsWindowStillOffending(hwnd, processName, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra, out var stillOffendingTitle))
+            {
+                return true;
+            }
+
+            // Escalation: window STILL matches an offending rule -> send WM_CLOSE to the browser window
+            ShellWin32.PostMessage(hwnd, ShellWin32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            ZsaLogger.LogInfo("Guardian", $"Karta przeglądarki nie zareagowała na 2x Ctrl+W — wysłano WM_CLOSE do okna: '{(string.IsNullOrWhiteSpace(stillOffendingTitle) ? offendingTitle : stillOffendingTitle)}'.");
+
+            Thread.Sleep(150);
+            return !IsWindowStillOffending(hwnd, processName, settings, isPremium, hasAiPass, hasGamesPass, isMaxOrUltra, out _);
         }
         catch (Exception ex)
         {
             ZsaLogger.LogWarn("Guardian", "Nie udało się zamknąć zablokowanej karty przeglądarki.", ex);
+            return false;
         }
     }
 

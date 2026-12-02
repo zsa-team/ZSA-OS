@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.0 — CTRL+ALT+ENTER Secret Interactive Boss Event (event.js)
+ * ZSA OS 9.1.2 — CTRL+ALT+ENTER Secret Interactive Boss Event (event.js)
  * 4-Act Cinematic & Interactive Experience:
  *   Act I   : Live Desktop Freeze, Lag, RGB Glitches, Spiderweb Glass Cracks & 3D Physics Shatter
  *   Act II  : Encrypted Breach from Haker M. & Dual-Mode Root Console (CLI + Clickable Cards)
@@ -555,7 +555,7 @@
     function buildProceduralDesktopFallback() {
       var c = desktopCtx;
       if (!c) return;
-      // Sleek ZSA OS 9.1.0 Desktop Wallpaper
+      // Sleek ZSA OS 9.1.2 Desktop Wallpaper
       var bg = c.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0, '#090D16');
       bg.addColorStop(0.55, '#111A2B');
@@ -583,7 +583,7 @@
       // Watermark emblem
       c.fillStyle = 'rgba(255, 255, 255, 0.06)';
       c.font = '800 54px "Segoe UI", sans-serif';
-      c.fillText('ZSA OS 9.1.0', w * 0.56, h * 0.82);
+      c.fillText('ZSA OS 9.1.2', w * 0.56, h * 0.82);
       c.font = '600 16px Consolas, monospace';
       c.fillStyle = 'rgba(249, 115, 22, 0.45)';
       c.fillText('AT MANS ŁOMŻA // BUILD 7000 // TRYB LEKCYJNY', w * 0.56, h * 0.86);
@@ -623,7 +623,7 @@
       c.fillRect(winX, winY, winW, 3);
       c.fillStyle = '#F8FAFC';
       c.font = '700 14px "Segoe UI", sans-serif';
-      c.fillText('ZSA OS 9.1.0 HUB — PANEL UCZNIA // AT MANS ŁOMŻA', winX + 18, winY + 26);
+      c.fillText('ZSA OS 9.1.2 HUB — PANEL UCZNIA // AT MANS ŁOMŻA', winX + 18, winY + 26);
 
       // Window mock cards
       var cardW = (winW - 60) / 3;
@@ -1313,7 +1313,7 @@
       appendTermLine('[WSKAZÓWKA] Wpisz polecenie poniżej (np. scan --mans) lub kliknij kartę akcji po prawej.', 't-sys');
     }
     hackerSay(
-      'Tu Haker M. Udało Ci się wcisnąć CTRL+ALT+ENTER. ZSA OS 9.1.0 to tylko fasada... Pod maską rządzi Tajny Kult Sali 603 i Rdzeń Architekta. Zaczynajmy.'
+      'Tu Haker M. Udało Ci się wcisnąć CTRL+ALT+ENTER. ZSA OS 9.1.2 to tylko fasada... Pod maską rządzi Tajny Kult Sali 603 i Rdzeń Architekta. Zaczynajmy.'
     );
     updateConsoleDeck();
   }
@@ -1712,7 +1712,7 @@
       a: 1
     },
     {
-      q: 'Jakim skrótem klawiszowym uruchamia się tajne przełamanie Hakera M. w ZSA OS 9.1.0?',
+      q: 'Jakim skrótem klawiszowym uruchamia się tajne przełamanie Hakera M. w ZSA OS 9.1.2?',
       opts: ['ALT + F4', 'CTRL + ALT + ENTER', 'CTRL + SHIFT + P', 'WIN + L'],
       a: 1
     }
@@ -2654,10 +2654,10 @@
       story = 'Pieczęć Kultu Sali 603 rozpadła się na tysiąc świetlistych pakietów SQL. Agent P. z uznaniem poprawił kapelusz i po raz pierwszy w historii AT MANS w Łomży ogłosił tydzień bez niezapowiedzianych kartkówek. ' + op + ' wraca na korytarz VI piętra jako legenda pracowni 606 — a w nagrodę na konto trafiają ZSA Coiny, punkty oraz 60-minutowa Przepustka.';
       newsHeadline = 'PILNE: Pieczęć Kultu Sali 603 przełamana! ' + op + ' zdemontował niezapowiedziane kartkówki Agenta P.!';
     } else if (endingId === 'architekt_zsa') {
-      story = 'Rdzeń ZSA-NT 7.0 w Serwerowni MANS przyjął Twoje uprawnienia roota. Mister W. ustąpił ze stanowiska, wyłączył generator 99 reklam na minutę i przekazał klucze do ekosystemu. ' + op + ' zostaje Nowym Architektem ZSA OS 9.1.0, odblokowując elitarny motyw Matrix dla całego systemu!';
+      story = 'Rdzeń ZSA-NT 7.0 w Serwerowni MANS przyjął Twoje uprawnienia roota. Mister W. ustąpił ze stanowiska, wyłączył generator 99 reklam na minutę i przekazał klucze do ekosystemu. ' + op + ' zostaje Nowym Architektem ZSA OS 9.1.2, odblokowując elitarny motyw Matrix dla całego systemu!';
       newsHeadline = 'PILNE: Przewrót w serwerowni AT MANS! ' + op + ' przejął Rdzeń ZSA-NT 7.0 od Mister W. i odblokował motyw Matrix!';
     } else if (endingId === 'sojusznik_hakera') {
-      story = 'Dzięki rozszyfrowaniu tajnego Logu #042 oraz wspólnej egzekucji PROTOCOL ZERO, ' + op + ' i Haker M. zneutralizowali JEDNOCZEŚNIE Kult Sali 603 oraz Rdzeń Architekta. Wszystkie reklamy ucichły, niezapowiedziane kartkówki wyparowały z dziennika, a na ekranach szkoły pojawił się zielony kod wolności. Najwyższa ranga w historii ZSA OS 9.1.0 zdobyta!';
+      story = 'Dzięki rozszyfrowaniu tajnego Logu #042 oraz wspólnej egzekucji PROTOCOL ZERO, ' + op + ' i Haker M. zneutralizowali JEDNOCZEŚNIE Kult Sali 603 oraz Rdzeń Architekta. Wszystkie reklamy ucichły, niezapowiedziane kartkówki wyparowały z dziennika, a na ekranach szkoły pojawił się zielony kod wolności. Najwyższa ranga w historii ZSA OS 9.1.2 zdobyta!';
       newsHeadline = 'PILNE: PROTOCOL ZERO WYKONANY! Haker M. i ' + op + ' przejęli jednocześnie Salę 603 i Rdzeń ZSA-NT 7.0!';
     } else {
       story = 'Twoja integralność spadła do zera, a ZSA Guardian 7.0 natychmiast zatrzasnął połączenie root! Mister E. osobiście wyłączył przedłużacz w Sali 603 i wpisał Ci honorową wzmiankę za odwagę w walce z systemem. Dostajesz +15 ZSA Coinów pocieszenia na kawę w bufecie — wróć do konsoli i spróbuj innej taktyki!';

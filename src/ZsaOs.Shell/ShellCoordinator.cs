@@ -151,7 +151,7 @@ public sealed class ShellCoordinator : IDisposable
             },
             onForceContract: () => OpenContractWindow(
                 isPreviewMode: false,
-                reason: "Centrum Trollingu ZSA OS 9.1.1: wymuszony Kontrakt Lojalnościowy!",
+                reason: "Centrum Trollingu ZSA OS 9.1.2: wymuszony Kontrakt Lojalnościowy!",
                 isSecurityContract: false),
             onLaunchCoinFlip: doubleFlip => StartCoinFlipReboot(doubleFlip),
             onPushBreakingNews: news => _news.PushLiveEvent(news),
@@ -281,14 +281,14 @@ public sealed class ShellCoordinator : IDisposable
 
         _otaCheckTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromHours(4)
+            Interval = TimeSpan.FromMinutes(15)
         };
         _otaCheckTimer.Tick += (_, _) =>
         {
             if (_isShuttingDown || _disposed) return;
             if (_economy.GetSnapshot().Settings.OtaAutoUpdateEnabled)
             {
-                _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false);
+                _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false, isBootCheck: false);
             }
         };
 
@@ -308,6 +308,10 @@ public sealed class ShellCoordinator : IDisposable
         {
             ZsaLogger.LogInfo("Shell", "Pomijam egzamin startowy (aktywny plan Premium/MAX/ULTRA lub sesja Administratora).");
             RevealDesktopShell();
+            if (snapshot.Settings.OtaAutoUpdateEnabled)
+            {
+                _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false, isBootCheck: true);
+            }
             return;
         }
 
@@ -328,6 +332,10 @@ public sealed class ShellCoordinator : IDisposable
                     "Bilet ze sklepu ZSA Market pozwolił ominąć dzisiejszą bramkę INF.03.");
                 MascotSay("Wykorzystano Zwolnienie z 1 Egzaminu Startowego! Dziś wchodzisz na pulpit bez stresu!", "happy");
                 BroadcastState();
+                if (snapshot.Settings.OtaAutoUpdateEnabled)
+                {
+                    _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false, isBootCheck: true);
+                }
                 return;
             }
 
@@ -336,10 +344,19 @@ public sealed class ShellCoordinator : IDisposable
                 forcedSubject: null,
                 isBootGate: true,
                 isRedemption: false);
+
+            if (snapshot.Settings.OtaAutoUpdateEnabled)
+            {
+                _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false, isBootCheck: true);
+            }
         }
         else
         {
             RevealDesktopShell();
+            if (snapshot.Settings.OtaAutoUpdateEnabled)
+            {
+                _ = CheckAndApplyOtaUpdateAsync(manualTrigger: false, isBootCheck: true);
+            }
         }
     }
 
@@ -351,7 +368,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.RegisterCurrentDevice(Environment.MachineName, Environment.MachineName);
         var snapshot = _economy.GetSnapshot();
 
-        // Hide Windows taskbar cleanly and show ZsaBar 9.1.1
+        // Hide Windows taskbar cleanly and show ZsaBar 9.1.2
         _customization.HideWindowsTaskbar();
 
         RecreateTvWallpaperWindow();
@@ -391,30 +408,14 @@ public sealed class ShellCoordinator : IDisposable
         _fleetVeyon.Start();
         _otaCheckTimer.Start();
 
-        if (snapshot.Settings.OtaAutoUpdateEnabled)
-        {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
-                    if (!_isShuttingDown && !_disposed)
-                    {
-                        await CheckAndApplyOtaUpdateAsync(manualTrigger: false).ConfigureAwait(false);
-                    }
-                }
-                catch { }
-            });
-        }
-
         string classHint = snapshot.Librus.IsConnected && !string.IsNullOrWhiteSpace(snapshot.Librus.ClassName)
             ? $"Plan klasy {snapshot.Librus.ClassName}"
             : "Zaloguj się przez Librus, aby podpiąć swój plan";
 
         RecordNotification(
             "SYSTEM",
-            "ZSA OS 9.1.1 gotowy do pracy",
-            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.1.1, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.1.1 są aktywne.");
+            "ZSA OS 9.1.2 gotowy do pracy",
+            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.1.2, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.1.2 są aktywne.");
 
         _audio.Play("startup");
 
@@ -425,7 +426,7 @@ public sealed class ShellCoordinator : IDisposable
             var changelogNews = NewsBank.CreateUpdateChangelogNews(pendingChangelog);
             _news.PushLiveEvent(changelogNews);
             RecordNotification(
-                "AKTUALIZACJA 9.1.1",
+                "AKTUALIZACJA 9.1.2",
                 $"Zakończono aktualizację {pendingChangelog.Version}",
                 $"{pendingChangelog.Title}: {string.Join(" • ", pendingChangelog.Highlights.Take(2))}");
             MascotSay($"Witaj po Bardzo Ważnej Aktualizacji {pendingChangelog.Version}! ZSA 24 TV już nadaje raport zmian!", "happy");
@@ -433,7 +434,7 @@ public sealed class ShellCoordinator : IDisposable
 
         BroadcastState();
 
-        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 9.1.1 uruchomiony (ZsaBar 9.1.1, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 9.1.1).");
+        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 9.1.2 uruchomiony (ZsaBar 9.1.2, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 9.1.2).");
 
         // Resume contract lockout if left pending
         if (snapshot.ContractLockActive)
@@ -488,6 +489,7 @@ public sealed class ShellCoordinator : IDisposable
         return _isShuttingDown
             || _activeExamWindow is not null
             || _activeContractWindow is not null
+            || _activeAlarmWindow is not null
             || _activeBsodWindow is not null
             || _activeSecretEventWindow is not null
             || _activeUpdateCountdownWindow is not null
@@ -692,7 +694,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.UpdateSettings(snapshot.Settings);
         RecordNotification(
             "GUARDIAN",
-            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.1.1 włączony" : "ZSA Guardian 9.1.1 wstrzymany",
+            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.1.2 włączony" : "ZSA Guardian 9.1.2 wstrzymany",
             snapshot.Settings.GuardianEnabled
                 ? "Ochrona przed AI, grami, instalatorami i klientami Torrent została aktywowana."
                 : "Ochrona ZSA Guardian została tymczasowo wyłączona w szybkich ustawieniach.");
@@ -701,7 +703,7 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ShowEmergencyMenu()
     {
-        // ZSA OS 9.1.1: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
+        // ZSA OS 9.1.2: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
         // Students can NEVER open an unauthenticated EmergencyMenuWindow.
         OpenAdminPanelWindow();
     }
@@ -1174,6 +1176,7 @@ public sealed class ShellCoordinator : IDisposable
             getSnapshot: GetCurrentSnapshot,
             onContractSigned: (serial, sigBase64, signReason, signedIsSecurity) =>
             {
+                _guardian?.PauseFor(TimeSpan.FromSeconds(12));
                 var record = _economy.SignContract(serial, sigBase64, signReason);
                 WebViewHostHelper.TrySyncSignatureToAssets(record.SignatureFile);
 
@@ -1210,7 +1213,7 @@ public sealed class ShellCoordinator : IDisposable
         _activeContractWindow.Closed += (_, _) =>
         {
             _activeContractWindow = null;
-            _guardian?.PauseFor(TimeSpan.FromSeconds(8));
+            _guardian?.PauseFor(TimeSpan.FromSeconds(12));
             if (_pendingSecurityExamAfterContract && !_isShuttingDown)
             {
                 _pendingSecurityExamAfterContract = false;
@@ -1269,7 +1272,7 @@ public sealed class ShellCoordinator : IDisposable
             {
                 if (willReboot)
                 {
-                    MascotSay("WYPADŁO RESTART PC (33.3%)! Masz 30 sekund na zapisanie wszystkich plików!", "shocked");
+                    MascotSay("WYPADŁO RESTART PC (33.3%)! Masz 15 sekund na zapisanie wszystkich plików!", "shocked");
                     StartVeryImportantUpdateSequence();
                 }
                 else
@@ -1301,7 +1304,7 @@ public sealed class ShellCoordinator : IDisposable
         bool realWindowsReboot = _economy.GetSnapshot().Settings.RealWindowsRebootOnUpdate;
 
         _adScheduler.CloseAllAds(force: true);
-        MascotSay($"UWAGA! Bardzo Ważna Aktualizacja {changelog.Version}! Masz 30 sekund na zapisanie wszystkich plików!", "shocked");
+        MascotSay($"UWAGA! Bardzo Ważna Aktualizacja {changelog.Version}! Masz 15 sekund na zapisanie wszystkich plików!", "shocked");
 
         _activeUpdateCountdownWindow = new UpdateCountdownWindow(
             changelog: changelog,
@@ -1321,7 +1324,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.SetPendingUpdateChangelog(changelog);
 
         string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "9.1.1"
+            ? "9.1.2"
             : changelog.Version.Trim().TrimStart('v', 'V');
 
         var options = new BsodLaunchOptions(
@@ -1344,7 +1347,7 @@ public sealed class ShellCoordinator : IDisposable
             try
             {
                 ZsaLogger.LogInfo("UpdatePrank", "Uruchamiam prawdziwy restart systemu Windows (shutdown /r /t 3).");
-                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.1.1: Bardzo wazna aktualizacja\"")
+                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.1.2: Bardzo wazna aktualizacja\"")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -1373,7 +1376,7 @@ public sealed class ShellCoordinator : IDisposable
         _news.PushLiveEvent(changelogNews);
 
         RecordNotification(
-            "AKTUALIZACJA 9.1.1",
+            "AKTUALIZACJA 9.1.2",
             $"Ukończono aktualizację {changelog.Version} ({changelog.Title})",
             string.Join(" • ", changelog.Highlights.Take(2)));
 
@@ -1652,9 +1655,9 @@ public sealed class ShellCoordinator : IDisposable
                 _news.PushLiveEvent(news);
                 RecordNotification(
                     "USB",
-                    "Udostępniono pakiet ZSA OS 9.1.1",
+                    "Udostępniono pakiet ZSA OS 9.1.2",
                     $"Utworzono pakiet instalacyjny na dysku {completedDrive} (+12 ZSA Coins).");
-                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.1.1 zapisany na {completedDrive} (+12 Coins)!", "happy");
+                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.1.2 zapisany na {completedDrive} (+12 Coins)!", "happy");
                 BroadcastState();
             },
             onPlaySound: sound => _audio.Play(sound));
@@ -1685,7 +1688,7 @@ public sealed class ShellCoordinator : IDisposable
                 _audio.Play(WebViewHostHelper.GetString(msg.Payload, "name"));
                 break;
 
-            // ==================== ZSA OS 9.1.1 BILLING, SUBSCRIPTIONS & DEVICES ====================
+            // ==================== ZSA OS 9.1.2 BILLING, SUBSCRIPTIONS & DEVICES ====================
             case "subscription_buy_stripe":
             case "open_stripe_checkout":
             {
@@ -1783,7 +1786,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.1.1 TROLLING CENTER ====================
+            // ==================== ZSA OS 9.1.2 TROLLING CENTER ====================
             case "troll_launch":
             {
                 var targetMode = WebViewHostHelper.GetString(msg.Payload, "targetMode", "self");
@@ -1820,7 +1823,7 @@ public sealed class ShellCoordinator : IDisposable
                 BroadcastState();
                 break;
 
-            // ==================== ZSA OS 9.1.1 EXPLORER, QUARANTINE & TASK MANAGER ====================
+            // ==================== ZSA OS 9.1.2 EXPLORER, QUARANTINE & TASK MANAGER ====================
             case "explorer_list_dir":
             {
                 var requestedPath = WebViewHostHelper.GetString(msg.Payload, "path");
@@ -2423,7 +2426,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.1.1 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
+            // ==================== ZSA OS 9.1.2 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
             case "store_get_catalog":
             {
                 PushStoreCatalog();
@@ -2536,7 +2539,7 @@ public sealed class ShellCoordinator : IDisposable
         if (res.Success)
         {
             SyncServicesAfterPlanChange();
-            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.1.1", res.Message);
+            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.1.2", res.Message);
             MascotSay($"Gratulacje! {res.Message}", "happy");
         }
 
@@ -3178,8 +3181,8 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         var confirm = MessageBox.Show(
-            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.1.1?",
-            "ZSA OS 9.1.1 — Przywróć zwykły Windows",
+            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.1.2?",
+            "ZSA OS 9.1.2 — Przywróć zwykły Windows",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -3192,7 +3195,7 @@ public sealed class ShellCoordinator : IDisposable
             _customization.RestoreWindowsFromBackup(backupDir);
             MessageBox.Show(
                 "Przywrócono standardowe ustawienia systemu Windows! Do zobaczenia na kolejnej lekcji INF.03!",
-                "ZSA OS 9.1.1 — Przywrócono Windows",
+                "ZSA OS 9.1.2 — Przywrócono Windows",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             ExitShellGracefully();
@@ -3388,7 +3391,7 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
-    // ==================== ZSA OS 9.1.1 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
+    // ==================== ZSA OS 9.1.2 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
 
     private sealed record StoreAppSpec(
         string CanonicalId,
@@ -3593,7 +3596,7 @@ public sealed class ShellCoordinator : IDisposable
                     isUltra = snap.IsUltra,
                     includedInUltra = true,
                     freeBadge = "Bezpłatna (Offline + AI)",
-                    proBadge = "Asystent ZSA OS 9.1.1"
+                    proBadge = "Asystent ZSA OS 9.1.2"
                 }
             }
         };
@@ -4557,18 +4560,35 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
-    private async Task CheckAndApplyOtaUpdateAsync(bool manualTrigger)
+    private async Task CheckAndApplyOtaUpdateAsync(bool manualTrigger, bool isBootCheck = false)
     {
         if (_otaInFlight || _isShuttingDown || _disposed) return;
         _otaInFlight = true;
 
+        void PushBootStatus(string stage, string message, int percent = -1)
+        {
+            if (!isBootCheck) return;
+            _activeExamWindow?.PushBootOtaStatus(stage, message, percent);
+        }
+
         try
         {
+            PushBootStatus("checking", "Sprawdzanie aktualizacji ZSA OS...", -1);
+
             var settings = _economy.GetSnapshot().Settings;
             var info = await _otaService.CheckForUpdateAsync(settings.GitHubRepo, ZsaVersionInfo.AppVersion).ConfigureAwait(false);
 
             if (!info.UpdateAvailable)
             {
+                if (string.IsNullOrWhiteSpace(info.ErrorMessage))
+                {
+                    PushBootStatus("up_to_date", $"System aktualny ({ZsaVersionInfo.AppVersion})", 100);
+                }
+                else
+                {
+                    PushBootStatus("offline", $"Pominięto sprawdzanie aktualizacji ({ZsaVersionInfo.AppVersion}) — tryb offline.", 100);
+                }
+
                 if (manualTrigger)
                 {
                     string msg = string.IsNullOrWhiteSpace(info.ErrorMessage)
@@ -4580,9 +4600,19 @@ public sealed class ShellCoordinator : IDisposable
                 return;
             }
 
+            string targetVersion = string.IsNullOrWhiteSpace(info.LatestVersion)
+                ? "nowa wersja"
+                : info.LatestVersion.Trim().TrimStart('v', 'V');
+
+            PushBootStatus("downloading", $"Wykryto aktualizację ZSA OS {targetVersion} — pobieranie (0%)...", 0);
+
             if (manualTrigger)
             {
-                _adminPanelWindow?.PushToast($"Znaleziono ZSA OS {info.LatestVersion}! Pobieranie i weryfikacja SHA-256...", false);
+                _adminPanelWindow?.PushToast($"Znaleziono ZSA OS {targetVersion}! Pobieranie i weryfikacja SHA-256...", false);
+            }
+            else if (_desktopRevealed)
+            {
+                _hubWindow?.PushToast($"Wykryto aktualizację ZSA OS {targetVersion} — pobieranie w tle...", "info");
             }
 
             var otaDir = Path.Combine(
@@ -4590,10 +4620,32 @@ public sealed class ShellCoordinator : IDisposable
                 "ZSA_OS",
                 "ota");
 
-            var download = await _otaService.DownloadAndVerifyAsync(info, otaDir).ConfigureAwait(false);
+            int lastBootReportedPct = -1;
+            int lastToastMilestone = 0;
+            var downloadProgress = new Progress<int>(pct =>
+            {
+                int clamped = Math.Clamp(pct, 0, 100);
+                if (isBootCheck && clamped != lastBootReportedPct)
+                {
+                    lastBootReportedPct = clamped;
+                    PushBootStatus(
+                        "downloading",
+                        $"Wykryto aktualizację ZSA OS {targetVersion} — pobieranie ({clamped}%)...",
+                        clamped);
+                }
+
+                if (manualTrigger && clamped >= lastToastMilestone + 25 && clamped < 100)
+                {
+                    lastToastMilestone = (clamped / 25) * 25;
+                    _adminPanelWindow?.PushToast($"Pobieranie ZSA OS {targetVersion}: {clamped}%...", false);
+                }
+            });
+
+            var download = await _otaService.DownloadAndVerifyAsync(info, otaDir, downloadProgress).ConfigureAwait(false);
             if (!download.Success)
             {
-                ZsaLogger.LogWarn("OTA", $"Nie udało się pobrać aktualizacji OTA {info.LatestVersion}: {download.Message}");
+                ZsaLogger.LogWarn("OTA", $"Nie udało się pobrać aktualizacji OTA {targetVersion}: {download.Message}");
+                PushBootStatus("error", $"Błąd pobierania aktualizacji: {download.Message}", 100);
                 if (manualTrigger)
                 {
                     _adminPanelWindow?.PushToast(download.Message, true);
@@ -4601,27 +4653,45 @@ public sealed class ShellCoordinator : IDisposable
                 return;
             }
 
-            ZsaLogger.LogInfo("OTA", $"Pobrano i zweryfikowano OTA {info.LatestVersion} ({download.FilePath}, shaVerified={download.Sha256Verified}).");
+            ZsaLogger.LogInfo("OTA", $"Pobrano i zweryfikowano OTA {targetVersion} ({download.FilePath}, shaVerified={download.Sha256Verified}).");
 
             var changelog = new PendingUpdateChangelog
             {
-                Version = info.LatestVersion,
-                Title = string.IsNullOrWhiteSpace(info.ReleaseName) ? $"Aktualizacja OTA ZSA OS {info.LatestVersion}" : info.ReleaseName,
+                Version = targetVersion,
+                Title = string.IsNullOrWhiteSpace(info.ReleaseName) ? $"Aktualizacja OTA ZSA OS {targetVersion}" : info.ReleaseName,
                 Highlights = string.IsNullOrWhiteSpace(info.ReleaseNotes)
                     ? new List<string> { "Zainstalowano nową zweryfikowaną wersję z GitHub Releases (SHA-256 OK)." }
                     : info.ReleaseNotes.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(5).ToList()
             };
 
-            Application.Current?.Dispatcher?.BeginInvoke(() =>
+            Application.Current?.Dispatcher?.BeginInvoke(async () =>
             {
                 if (_isShuttingDown) return;
 
                 _economy.SetPendingUpdateChangelog(changelog);
+
+                // Boot-time OTA update during Boot Splash (before exam questions start):
+                // install & restart seamlessly without interrupting the exam or rebooting Windows!
+                if (isBootCheck && !_desktopRevealed && _activeExamWindow is { IsBootSplashActive: true })
+                {
+                    _activeExamWindow.PushBootOtaStatus(
+                        "installing",
+                        $"Aktualizacja ZSA OS {targetVersion} zweryfikowana (SHA-256 OK) — instalowanie i ponowne uruchomienie...",
+                        100);
+                    await Task.Delay(1200);
+                    if (!_isShuttingDown)
+                    {
+                        LaunchDetachedSelfUpdater(download.FilePath, skipBootExamOnRelaunch: false);
+                    }
+                    return;
+                }
+
+                // Runtime / desktop-unlocked OTA update: 15-second clean ZSA OS restart countdown (no Windows reboot!)
                 _activeUpdateCountdownWindow?.ForceClose();
                 _activeUpdateCountdownWindow = new UpdateCountdownWindow(
                     changelog: changelog,
-                    realWindowsReboot: true,
-                    onCountdownCompleted: () => LaunchDetachedOtaUpdaterAndReboot(download.FilePath),
+                    realWindowsReboot: false,
+                    onCountdownCompleted: () => LaunchDetachedSelfUpdater(download.FilePath, skipBootExamOnRelaunch: _desktopRevealed),
                     onPlaySound: sound => _audio.Play(sound),
                     onEmergencyExit: OpenAdminPanelWindow);
                 _activeUpdateCountdownWindow.Closed += (_, _) => _activeUpdateCountdownWindow = null;
@@ -4632,6 +4702,7 @@ public sealed class ShellCoordinator : IDisposable
         catch (Exception ex)
         {
             ZsaLogger.LogWarn("OTA", "Nieoczekiwany błąd procesu aktualizacji OTA.", ex);
+            PushBootStatus("error", $"Pominięto aktualizację OTA: {ex.Message}", 100);
             if (manualTrigger)
             {
                 _adminPanelWindow?.PushToast($"Błąd OTA: {ex.Message}", true);
@@ -4643,31 +4714,144 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
-    private void LaunchDetachedOtaUpdaterAndReboot(string zipFilePath)
+    private void LaunchDetachedSelfUpdater(string zipFilePath, bool skipBootExamOnRelaunch)
     {
         try
         {
-            var installDir = Path.Combine(
+            var targetDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+            var currentProcessPath = Environment.ProcessPath;
+            var exePath = (!string.IsNullOrWhiteSpace(currentProcessPath) &&
+                           File.Exists(currentProcessPath) &&
+                           string.Equals(Path.GetExtension(currentProcessPath), ".exe", StringComparison.OrdinalIgnoreCase) &&
+                           !string.Equals(Path.GetFileName(currentProcessPath), "dotnet.exe", StringComparison.OrdinalIgnoreCase))
+                ? currentProcessPath
+                : Path.Combine(targetDir, "ZSA_OS.exe");
+
+            var parentPid = Environment.ProcessId;
+            var otaDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ZSA_OS");
-            var otaDir = Path.Combine(installDir, "ota");
+                "ZSA_OS",
+                "ota");
             Directory.CreateDirectory(otaDir);
 
             var scriptPath = Path.Combine(otaDir, "apply_ota_update.ps1");
             var escapedZip = zipFilePath.Replace("'", "''");
-            var escapedTarget = installDir.Replace("'", "''");
+            var escapedTarget = targetDir.Replace("'", "''");
+            var escapedOtaDir = otaDir.Replace("'", "''");
+            var escapedExePath = exePath.Replace("'", "''");
+            var skipBootFlag = skipBootExamOnRelaunch ? "$true" : "$false";
 
             var script = $$"""
-                Start-Sleep -Seconds 3
+                $ErrorActionPreference = 'Stop'
+                $parentPid = {{parentPid}}
+                $zipPath = '{{escapedZip}}'
+                $targetDir = '{{escapedTarget}}'
+                $otaDir = '{{escapedOtaDir}}'
+                $exePath = '{{escapedExePath}}'
+                $skipBootExam = {{skipBootFlag}}
+                $stagingDir = Join-Path $otaDir 'staging'
+                $logPath = Join-Path $otaDir 'ota_error.log'
+
                 try {
-                    Expand-Archive -Path '{{escapedZip}}' -DestinationPath '{{escapedTarget}}' -Force
+                    # 1. Wait up to 20s for parent ZSA_OS process to exit cleanly
+                    for ($i = 0; $i -lt 40; $i++) {
+                        $proc = Get-Process -Id $parentPid -ErrorAction SilentlyContinue
+                        if (-not $proc) { break }
+                        Start-Sleep -Milliseconds 500
+                    }
+
+                    $stillAlive = Get-Process -Id $parentPid -ErrorAction SilentlyContinue
+                    if ($stillAlive) {
+                        Stop-Process -Id $parentPid -Force -ErrorAction SilentlyContinue
+                    }
+
+                    # Stop any remaining ZSA_OS processes running inside $targetDir so no DLL/WebView2 lock blocks overwrite
+                    $normalizedTarget = [System.IO.Path]::GetFullPath($targetDir).TrimEnd('\') + '\'
+                    Get-Process -Name 'ZSA_OS' -ErrorAction SilentlyContinue | ForEach-Object {
+                        try {
+                            $pPath = $_.Path
+                            if ($pPath -and $pPath.StartsWith($normalizedTarget, [System.StringComparison]::OrdinalIgnoreCase)) {
+                                Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+                            }
+                        } catch { }
+                    }
+                    Start-Sleep -Milliseconds 500
+
+                    # 2. Extract zip to clean staging folder
+                    if (Test-Path -LiteralPath $stagingDir) {
+                        Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+                    }
+                    New-Item -ItemType Directory -Path $stagingDir -Force | Out-Null
+                    Expand-Archive -LiteralPath $zipPath -DestinationPath $stagingDir -Force
+
+                    # Support both flat ZIP layout and single top-level wrapper folder
+                    $sourceRoot = $stagingDir
+                    $topItems = @(Get-ChildItem -LiteralPath $stagingDir -Force)
+                    if ($topItems.Count -eq 1 -and $topItems[0].PSIsContainer -and -not (Test-Path -LiteralPath (Join-Path $stagingDir 'ZSA_OS.exe'))) {
+                        if (Test-Path -LiteralPath (Join-Path $topItems[0].FullName 'ZSA_OS.exe')) {
+                            $sourceRoot = $topItems[0].FullName
+                        }
+                    }
+
+                    # 3. Copy all staged files into $targetDir with a 5-attempt retry loop (never touch user state.json)
+                    $sourcePrefix = [System.IO.Path]::GetFullPath($sourceRoot).TrimEnd('\') + '\'
+                    $allFiles = [System.IO.Directory]::GetFiles($sourceRoot, '*', [System.IO.SearchOption]::AllDirectories)
+                    $copied = $false
+                    $lastErr = $null
+
+                    for ($attempt = 1; $attempt -le 5; $attempt++) {
+                        try {
+                            foreach ($srcFile in $allFiles) {
+                                $fullSrc = [System.IO.Path]::GetFullPath($srcFile)
+                                $relPath = $fullSrc.Substring($sourcePrefix.Length)
+                                if ($relPath -ieq 'state.json') { continue }
+
+                                $destFile = Join-Path $targetDir $relPath
+                                $destParent = [System.IO.Path]::GetDirectoryName($destFile)
+                                if ($destParent -and -not (Test-Path -LiteralPath $destParent)) {
+                                    [System.IO.Directory]::CreateDirectory($destParent) | Out-Null
+                                }
+                                [System.IO.File]::Copy($fullSrc, $destFile, $true)
+                            }
+                            $copied = $true
+                            break
+                        } catch {
+                            $lastErr = $_
+                            Start-Sleep -Milliseconds 1000
+                        }
+                    }
+
+                    if (-not $copied -and $lastErr) {
+                        throw $lastErr
+                    }
+
+                    # 4. Clean up staging folder and zip package
+                    try {
+                        if (Test-Path -LiteralPath $stagingDir) {
+                            Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+                        }
+                        if (Test-Path -LiteralPath $zipPath) {
+                            Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+                        }
+                    } catch { }
                 } catch {
-                    Add-Content -Path (Join-Path '{{escapedTarget}}' 'ota_error.log') -Value $_.ToString()
+                    try {
+                        $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+                        Add-Content -LiteralPath $logPath -Value "[$stamp] OTA apply failed: $($_.ToString())"
+                    } catch { }
+                } finally {
+                    # 5. Immediately relaunch updated ZSA_OS.exe in its real working directory
+                    if (Test-Path -LiteralPath $exePath) {
+                        if ($skipBootExam) {
+                            Start-Process -FilePath $exePath -ArgumentList '--skip-boot-exam' -WorkingDirectory $targetDir
+                        } else {
+                            Start-Process -FilePath $exePath -WorkingDirectory $targetDir
+                        }
+                    }
                 }
-                Start-Process -FilePath 'shutdown.exe' -ArgumentList '/r /t 5 /c "ZSA OS OTA Update"' -WindowStyle Hidden
                 """;
 
-            File.WriteAllText(scriptPath, script, Encoding.UTF8);
+            File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
             Process.Start(new ProcessStartInfo("powershell.exe")
             {
@@ -4676,14 +4860,21 @@ public sealed class ShellCoordinator : IDisposable
                 CreateNoWindow = true
             });
 
-            ZsaLogger.LogInfo("OTA", $"Uruchomiono skrypt aktualizacji OTA '{scriptPath}' i zamykam ZSA OS przed restartem Windows.");
+            ZsaLogger.LogInfo("OTA", $"Uruchomiono detached self-updater '{scriptPath}' (targetDir='{targetDir}', pid={parentPid}, skipBootExam={skipBootExamOnRelaunch}).");
         }
         catch (Exception ex)
         {
             ZsaLogger.LogError("OTA", "Nie udało się uruchomić detached skryptu aktualizacji OTA.", ex);
         }
 
-        ExitShellGracefully();
+        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(ExitShellGracefully);
+        }
+        else
+        {
+            ExitShellGracefully();
+        }
     }
 
     private static void CloseWindowSafely(Action closeAction)

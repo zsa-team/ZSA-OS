@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.0 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
+ * ZSA OS 9.1.2 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
  * Zero embedded secrets or QR codes for Admin.
  * Communicates strictly with C# WebView2 host via window.ZsaBridge.
  */
@@ -185,7 +185,7 @@
     el.setVeyonKeyword = document.getElementById('set-veyon-keyword');
     el.setTeacherWebhook = document.getElementById('set-teacher-webhook');
 
-    // Testy / Demo & Blocklist Reports (v9.1.0)
+    // Testy / Demo & Blocklist Reports (v9.1.2)
     el.adminReportsPill = document.getElementById('admin-reports-pill');
     el.adminReportsUpdated = document.getElementById('admin-reports-updated');
     el.btnAdminRefreshReports = document.getElementById('btn-admin-refresh-reports');
@@ -679,7 +679,7 @@
       };
     }
 
-    // Testy / Demo & Blocklist Reports bindings (v9.1.0)
+    // Testy / Demo & Blocklist Reports bindings (v9.1.2)
     if (el.btnAdminDemoList) {
       el.btnAdminDemoList.forEach(btn => {
         btn.onclick = () => {
@@ -735,7 +735,7 @@
       el.btnEmgRestartShell.onclick = () => {
         window.ZsaBridge.send('admin_restart_shell', {});
         addLog('Panel Awaryjny: Restart powłoki ZSA OS.', true);
-        showToast('Restartowanie powłoki ZSA OS 9.1.0...', false);
+        showToast('Restartowanie powłoki ZSA OS 9.1.2...', false);
       };
     }
 

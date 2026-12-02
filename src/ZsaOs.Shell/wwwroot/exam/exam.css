@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.1.0 — Minimal OS Boot Splash, INF.03/INF.04 Exam & Trolling Engine (exam.css)
+   ZSA OS 9.1.2 — Minimal OS Boot Splash, INF.03/INF.04 Exam & Trolling Engine (exam.css)
    ========================================================================== */
 
 body {
@@ -143,6 +143,24 @@ body {
 
 .terminal-body .term-ok {
   color: var(--zsa-success);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.terminal-body .term-info {
+  color: #38BDF8;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.terminal-body .term-warn {
+  color: var(--zsa-orange);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.terminal-body .term-dim {
+  color: var(--zsa-text-dim);
   font-weight: 700;
   margin-right: 6px;
 }
@@ -1010,7 +1028,7 @@ body {
 }
 
 /* ==========================================================================
-   ZSA OS 9.1.0 — FREE-TIER PRANKS (HIDDEN ON PREMIUM / MAX / ULTRA)
+   ZSA OS 9.1.2 — FREE-TIER PRANKS (HIDDEN ON PREMIUM / MAX / ULTRA)
    ========================================================================== */
 .free-prank-ticker {
   display: flex;

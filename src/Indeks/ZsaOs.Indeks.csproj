@@ -4,7 +4,7 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>9.1.1</Version>
+    <Version>9.1.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../assets/branding/zet.svg" LogicalName="zet.svg"/>

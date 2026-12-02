@@ -324,14 +324,14 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.1.0 state fields are always present
+        // Ensure v4.1 & v9.1.2 state fields are always present
         node["appVersion"] = ZsaVersionInfo.AppVersion;
         node["buildNumber"] = ZsaVersionInfo.BuildNumber;
         node["examSkipTokens"] ??= snapshot.ExamSkipTokens;
         node["wheelCooldownRemainingSec"] ??= snapshot.WheelCooldownRemainingSec;
         node["guardianStats"] ??= JsonSerializer.SerializeToNode(snapshot.GuardianStats ?? new GuardianStats(), ZsaJsonOptions.Default);
 
-        // Explicit v9.1.0 Subscription Gating, Exam Suppression, Station Identity, Admin RAM Session & Teacher Exemption fields
+        // Explicit v9.1.2 Subscription Gating, Exam Suppression, Station Identity, Admin RAM Session & Teacher Exemption fields
         node["canAccessThemeSettings"] = snapshot.CanAccessThemeSettings;
         node["canAccessSecuritySettings"] = snapshot.CanAccessSecuritySettings;
         node["shouldSuppressAutoExams"] = snapshot.ShouldSuppressAutoExams;

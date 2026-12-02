@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.1.2 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
  * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
@@ -123,7 +123,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.1.0 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.1.2 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -155,6 +155,10 @@
     skipAvailable: true,
     isBufferingAd: false,
     bootCompleted: false,
+    bootFinishing: false,
+    bootLogsFinished: false,
+    bootOtaState: 'idle',
+    bootOtaPercent: -1,
     // Per-question & per-exam trolling state
     swapUsedForCurrent: false,
     dodgeRemainingForCurrent: 0,
@@ -278,27 +282,178 @@
   }
 
   // ==========================================================================
-  // PHASE A: BOOT SPLASH SEQUENCE
+  // PHASE A: BOOT SPLASH SEQUENCE + LIVE BOOT-TIME OTA UPDATE STATUS
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 9.1.0 (AT MANS Łomża)...',
+    '[OK] Uruchamianie jądra ZSA-NT 9.1.2 (AT MANS Łomża)...',
     '[OK] Montowanie systemu plików BufetFS...',
     '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v9.1.0...',
+    '[OK] Aktywacja zapory ZSA Guardian v9.1.2...',
     '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.1.0...',
+    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.1.2...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
   let bootProgressInterval = null;
   let bootLogInterval = null;
   let bootFinishTimeout = null;
+  let bootOtaCheckTimeout = null;
+  let bootOtaDownloadLineEl = null;
+  let bootOtaLastStage = '';
 
   function clearBootTimers() {
     if (bootProgressInterval) { clearInterval(bootProgressInterval); bootProgressInterval = null; }
     if (bootLogInterval) { clearInterval(bootLogInterval); bootLogInterval = null; }
     if (bootFinishTimeout) { clearTimeout(bootFinishTimeout); bootFinishTimeout = null; }
+    if (bootOtaCheckTimeout) { clearTimeout(bootOtaCheckTimeout); bootOtaCheckTimeout = null; }
+  }
+
+  function appendBootOtaLine(prefixTag, tagClass, message, reuseDownloadLine) {
+    if (!dom.bootTerminalLog) return;
+    const html = `<span class="${tagClass}">${escapeHtml(prefixTag)}</span>${escapeHtml(message)}`;
+
+    if (reuseDownloadLine && bootOtaDownloadLineEl && bootOtaDownloadLineEl.parentNode === dom.bootTerminalLog) {
+      bootOtaDownloadLineEl.innerHTML = html;
+      dom.bootTerminalLog.scrollTop = dom.bootTerminalLog.scrollHeight;
+      return;
+    }
+
+    const lineDiv = document.createElement('div');
+    lineDiv.className = 'term-line';
+    lineDiv.innerHTML = html;
+    dom.bootTerminalLog.appendChild(lineDiv);
+    dom.bootTerminalLog.scrollTop = dom.bootTerminalLog.scrollHeight;
+
+    if (reuseDownloadLine) {
+      bootOtaDownloadLineEl = lineDiv;
+    }
+  }
+
+  function handleBootOtaStatus(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    const stage = String(payload.stage || 'idle').trim().toLowerCase();
+    const message = String(payload.message || '').trim();
+    const percent = typeof payload.percent === 'number' && !Number.isNaN(payload.percent)
+      ? Math.max(0, Math.min(100, Math.round(payload.percent)))
+      : -1;
+
+    state.bootOtaState = stage;
+    if (percent >= 0) {
+      state.bootOtaPercent = percent;
+    }
+
+    if (state.bootCompleted) return;
+
+    if (stage === 'checking') {
+      if (bootOtaLastStage !== 'checking') {
+        bootOtaLastStage = 'checking';
+        bootOtaDownloadLineEl = null;
+        appendBootOtaLine('[..]', 'term-info', message || 'Sprawdzanie aktualizacji ZSA OS...', false);
+      }
+      return;
+    }
+
+    if (stage === 'downloading') {
+      if (bootOtaCheckTimeout) {
+        clearTimeout(bootOtaCheckTimeout);
+        bootOtaCheckTimeout = null;
+      }
+      if (bootProgressInterval) {
+        clearInterval(bootProgressInterval);
+        bootProgressInterval = null;
+      }
+      bootOtaLastStage = 'downloading';
+      appendBootOtaLine(
+        '[!!]',
+        'term-warn',
+        message || `Wykryto aktualizację ZSA OS — pobieranie (${percent >= 0 ? percent : 0}%)...`,
+        true
+      );
+      if (dom.bootProgressBar && percent >= 0) {
+        dom.bootProgressBar.style.width = Math.max(2, percent) + '%';
+      }
+      return;
+    }
+
+    if (stage === 'installing') {
+      if (bootOtaCheckTimeout) {
+        clearTimeout(bootOtaCheckTimeout);
+        bootOtaCheckTimeout = null;
+      }
+      if (bootProgressInterval) {
+        clearInterval(bootProgressInterval);
+        bootProgressInterval = null;
+      }
+      bootOtaLastStage = 'installing';
+      bootOtaDownloadLineEl = null;
+      appendBootOtaLine(
+        '[!!]',
+        'term-warn',
+        message || 'Aktualizacja ZSA OS gotowa — instalowanie i ponowne uruchomienie...',
+        false
+      );
+      if (dom.bootProgressBar) {
+        dom.bootProgressBar.style.width = '100%';
+      }
+      return;
+    }
+
+    // Terminal non-updating stages: up_to_date, offline, error, idle
+    if (bootOtaCheckTimeout) {
+      clearTimeout(bootOtaCheckTimeout);
+      bootOtaCheckTimeout = null;
+    }
+    bootOtaDownloadLineEl = null;
+
+    if (stage === 'up_to_date') {
+      if (bootOtaLastStage !== 'up_to_date') {
+        bootOtaLastStage = 'up_to_date';
+        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.1.2)', false);
+      }
+    } else if (stage === 'offline' || stage === 'error') {
+      if (bootOtaLastStage !== stage) {
+        bootOtaLastStage = stage;
+        appendBootOtaLine('[--]', 'term-dim', message || 'Pominięto sprawdzanie aktualizacji OTA.', false);
+      }
+    }
+
+    if (state.bootLogsFinished && !state.bootCompleted && !state.bootFinishing) {
+      if (bootFinishTimeout) clearTimeout(bootFinishTimeout);
+      bootFinishTimeout = setTimeout(() => {
+        tryFinishBootSplash();
+      }, 350);
+    }
+  }
+
+  function tryFinishBootSplash() {
+    if (state.bootCompleted || state.bootFinishing || !state.bootLogsFinished) return;
+
+    // Hold on the Boot Splash while downloading or installing an OTA update
+    if (state.bootOtaState === 'downloading' || state.bootOtaState === 'installing') {
+      if (bootOtaCheckTimeout) {
+        clearTimeout(bootOtaCheckTimeout);
+        bootOtaCheckTimeout = null;
+      }
+      return;
+    }
+
+    // Pause briefly (max 6 seconds) while checking GitHub Releases for a boot-time update
+    if (state.bootOtaState === 'checking') {
+      if (!bootOtaCheckTimeout) {
+        bootOtaCheckTimeout = setTimeout(() => {
+          bootOtaCheckTimeout = null;
+          if (state.bootOtaState === 'checking' && !state.bootCompleted && !state.bootFinishing) {
+            appendBootOtaLine('[--]', 'term-dim', 'Limit czasu sprawdzania aktualizacji — przechodzenie do egzaminu...', false);
+            state.bootOtaState = 'offline';
+            finishBootSplash();
+          }
+        }, 6000);
+      }
+      return;
+    }
+
+    finishBootSplash();
   }
 
   function runBootSequence() {
@@ -308,6 +463,8 @@
     }
 
     clearBootTimers();
+    state.bootLogsFinished = false;
+    state.bootFinishing = false;
     window.ZsaBridge.playSound('startup');
 
     let currentLine = 0;
@@ -316,6 +473,12 @@
     const startTime = Date.now();
 
     bootProgressInterval = setInterval(() => {
+      if (state.bootOtaState === 'downloading' || state.bootOtaState === 'installing') {
+        clearInterval(bootProgressInterval);
+        bootProgressInterval = null;
+        return;
+      }
+
       const elapsed = Date.now() - startTime;
       const progress = Math.min(100, Math.floor((elapsed / totalDuration) * 100));
       if (dom.bootProgressBar) dom.bootProgressBar.style.width = progress + '%';
@@ -338,8 +501,9 @@
       } else {
         clearInterval(bootLogInterval);
         bootLogInterval = null;
+        state.bootLogsFinished = true;
         bootFinishTimeout = setTimeout(() => {
-          finishBootSplash();
+          tryFinishBootSplash();
         }, 420);
       }
     }, intervalTime);
@@ -350,16 +514,28 @@
     if (dom.bootSplash) dom.bootSplash.style.display = 'none';
     if (dom.examContainer) dom.examContainer.classList.remove('hidden');
     state.bootCompleted = true;
+    state.bootLogsFinished = true;
+    window.ZsaBridge.send('boot_splash_finished', {});
     renderCurrentQuestion();
   }
 
   function finishBootSplash() {
-    if (state.bootCompleted) return;
+    if (state.bootCompleted || state.bootFinishing) return;
+    if (state.bootOtaState === 'downloading' || state.bootOtaState === 'installing') return;
+
+    state.bootFinishing = true;
+    if (bootOtaCheckTimeout) {
+      clearTimeout(bootOtaCheckTimeout);
+      bootOtaCheckTimeout = null;
+    }
+
+    window.ZsaBridge.send('boot_splash_finished', {});
     if (dom.bootSplash) dom.bootSplash.classList.add('fade-out');
     bootFinishTimeout = setTimeout(() => {
       if (dom.bootSplash) dom.bootSplash.style.display = 'none';
       if (dom.examContainer) dom.examContainer.classList.remove('hidden');
       state.bootCompleted = true;
+      state.bootFinishing = false;
       renderCurrentQuestion();
     }, 550);
   }
@@ -934,7 +1110,7 @@
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       dom.rewardPill.className = 'reward-pill';
       dom.rewardText.textContent = '+50 ZSA Coins • +30 PKT W DZIENNIKU';
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.1.0.';
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.1.2.';
       dom.btnResultAction.className = 'btn-primary-action';
       dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;
 
@@ -1040,6 +1216,10 @@
     } else {
       updateExamReasonBanner();
     }
+  });
+
+  window.ZsaBridge.on('boot_ota_status', (payload) => {
+    handleBootOtaStatus(payload);
   });
 
   window.ZsaBridge.on('exam_hint_granted', () => {

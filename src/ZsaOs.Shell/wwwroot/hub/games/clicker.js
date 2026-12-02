@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.0.1 — ZSA Empire Clicker
+ * ZSA OS 9.1.2 — ZSA Empire Clicker
  * Idle clicker: mine ZSA Bytes, buy server infrastructure upgrades, and cash out ZSA Coins.
  * Zero emojis — uses crisp window.ZsaIcons.get(...) SVGs exclusively.
  */
@@ -40,7 +40,7 @@
     { id: 'uczen', name: 'Uczeń INF.03 na Praktykach', baseCost: 120, bps: 6, icon: 'graduation', desc: 'Darmowa siła robocza technikum (+6 B/s)' },
     { id: 'ups', name: 'Zasilacz Awaryjny UPS', baseCost: 480, bps: 22, icon: 'sparkles', desc: 'Serwerownia nie gaśnie przy burzy (+22 B/s)' },
     { id: 'serwerownia', name: 'Serwerownia MANS w Piwnicy', baseCost: 2000, bps: 85, icon: 'monitor', desc: 'Własny rack z macierzą dyskową (+85 B/s)' },
-    { id: 'blokada_chatgpt', name: 'Blokada ChatGPT v9.0.1', baseCost: 8500, bps: 350, icon: 'shield', desc: 'Zmusza uczniów do samodzielnego myślenia (+350 B/s)' },
+    { id: 'blokada_chatgpt', name: 'Blokada ChatGPT v9.1.2', baseCost: 8500, bps: 350, icon: 'shield', desc: 'Zmusza uczniów do samodzielnego myślenia (+350 B/s)' },
     { id: 'superkomputer', name: 'Superkomputer Dyrektora ZSA', baseCost: 35000, bps: 1500, icon: 'crown', desc: 'Liczy średnie ocen z prędkością światła (+1500 B/s)' }
   ];
 

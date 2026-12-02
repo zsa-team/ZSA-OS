@@ -1,10 +1,10 @@
 /**
- * ZSA OS 9.1.0 — Application Hub Controller (hub.js)
+ * ZSA OS 9.1.2 — Application Hub Controller (hub.js)
  * Implements 4-tier subscription store (Free / ZSA Premium / ZSA MAX / ZSA ULTRA All-in-One),
  * ZSA Store 2.0 (ZET, ZTV, ZAS + Reviews), ZSA Pay modal (Stripe BLIK/Przelewy24/Karta / License Key ECDSA / ZSA Coins),
  * Centrum Trollingu ZSA (12 modes + 20-meme picker + 5h/weekly quotas), ZSA Eksplorator Plików,
  * ZSA Menedżer Zadań (read-only 2s polling), Moje Urządzenia, Kwarantanna ZSA,
- * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v9.1.0,
+ * live "Stracono bez Premium" counter, Librus/Terminarz, 5 games, terminal zsa-sh v9.1.2,
  * and pure SVG icons (ZERO emojis).
  */
 (function () {
@@ -212,7 +212,7 @@
     { id: 'high_rank', icon: 'code', title: 'Technik Programista', description: 'Osiągnij 400 punktów w Dzienniku ZSA.' },
     { id: 'director', icon: 'award', title: 'Dyrektor Generalny ZSA', description: 'Osiągnij najwyższą rangę 1500 punktów!' },
     { id: 'gold_theme', icon: 'crown', title: 'Złoty Standard', description: 'Przełącz wygląd ZSA OS na motyw Gold VIP.' },
-    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.1.0 na pendrive ze znajomym!' },
+    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.1.2 na pendrive ze znajomym!' },
     { id: 'wheel_winner', icon: 'wheel', title: 'Szczęściarz z Przerwy', description: 'Zakręciłeś Kołem Fortuny ZSA!' }
   ];
 
@@ -228,7 +228,7 @@
       id: 'architekt_zsa',
       code: 'ZAKOŃCZENIE #2',
       title: 'Architekt Nowego ZSA',
-      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.1.0.',
+      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.1.2.',
       icon: 'crown'
     },
     {
@@ -276,21 +276,21 @@
       zet: {
         appId: 'zet',
         name: 'ZET',
-        version: '9.1.0',
+        version: '9.1.2',
         installed: false,
         installing: false
       },
       ztv: {
         appId: 'ztv',
         name: 'ZTV',
-        version: '9.1.0',
+        version: '9.1.2',
         installed: false,
         installing: false
       },
       zas: {
         appId: 'zas',
         name: 'ZAS',
-        version: '9.1.0',
+        version: '9.1.2',
         installed: false,
         installing: false
       }
@@ -431,8 +431,8 @@
         { id: 'pluszak_pingwin_zsa', name: 'Pluszak Pingwin ZSA', description: 'Oficjalna maskotka pracowni sieciowej. Przytul, gdy MySQL rzuci błędem składni #1064.', priceCoins: 160, iconType: 'plush', isConsumable: false },
         { id: 'zloty_dlugopis_zsa', name: 'Złoty Długopis ZSA', description: 'Idealny do podpisywania kartkówek oraz 7-stronicowych Kontraktów Lojalnościowych ZSA.', priceCoins: 130, iconType: 'pen', isConsumable: false },
         { id: 'tarcza_anty_kontraktowa', name: 'Tarcza Anty-Kontraktowa', description: 'JEDNORAZOWA! Pochłania jedno wykroczenie ZSA Guardian bez utraty punktów i bez ostrzeżenia.', priceCoins: 150, iconType: 'shield', isConsumable: true },
-        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.1.0.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
-        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.1.0 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
+        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.1.2.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
+        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.1.2 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
         { id: 'plecak_zsa_pro', name: 'Plecak ZSA Pro 17"', description: 'Mieści laptopa, zasilacz, 3 kable RJ-45, kanapkę ze sklepiku oraz godność po niezdanym próbnym.', priceCoins: 310, iconType: 'backpack', isConsumable: false },
         { id: 'podkladka_inf03', name: 'Podkładka pod mysz INF.03 XXL', description: 'Z nadrukowaną ściągą z JOIN-ów SQL, flexboxa i kodów błędów HTTP. 100% legalna w domu.', priceCoins: 115, iconType: 'mousepad', isConsumable: false },
         { id: 'zwolnienie_egzamin', name: 'Zwolnienie z 1 Egzaminu Startowego', description: 'JEDNORAZOWE! Pozwala pominąć 1 poranny egzamin startowy INF.03 bez utraty punktów.', priceCoins: 180, iconType: 'ticket', isConsumable: true },
@@ -607,14 +607,14 @@
     el.trollUsePaidCredit = document.getElementById('troll-use-paid-credit');
     el.trollCardsGrid = document.getElementById('troll-cards-grid');
 
-    // Trial-Ended Modal (9.1.1)
+    // Trial-Ended Modal (9.1.2)
     el.trialEndedModal = document.getElementById('zsa-trial-ended-modal');
     el.btnCloseTrialEndedModal = document.getElementById('btn-close-trial-ended-modal');
     el.btnTrialEndedMonthly = document.getElementById('btn-trial-ended-monthly');
     el.btnTrialEndedAnnual = document.getElementById('btn-trial-ended-annual');
     el.btnTrialEndedMarket = document.getElementById('btn-trial-ended-market');
 
-    // Profile Nickname Editor & Trial Status (9.1.1)
+    // Profile Nickname Editor & Trial Status (9.1.2)
     el.btnProfilEditNick = document.getElementById('btn-profil-edit-nick');
     el.profilNickEditRow = document.getElementById('profil-nick-edit-row');
     el.profilNickInput = document.getElementById('profil-nick-input');
@@ -622,7 +622,7 @@
     el.btnProfilNickCancel = document.getElementById('btn-profil-nick-cancel');
     el.profilTrialStatus = document.getElementById('profil-trial-status');
 
-    // Store Reviews Enhanced (9.1.1)
+    // Store Reviews Enhanced (9.1.2)
     el.storeMyReviewBox = document.getElementById('store-my-review-box');
     el.storeReviewAnonRow = document.getElementById('store-review-anon-row');
     el.storeReviewAnon = document.getElementById('store-review-anon');
@@ -727,7 +727,7 @@
     el.gstatUsb = document.getElementById('gstat-usb');
     el.themeOptions = document.querySelectorAll('.theme-card-option');
 
-    // Settings Gating & Report Form (v9.1.0)
+    // Settings Gating & Report Form (v9.1.2)
     el.settingsQuarantineCard = document.getElementById('settings-quarantine-card');
     el.settingsQuarantineLock = document.getElementById('settings-quarantine-lock');
     el.settingsThemeCard = document.getElementById('settings-theme-card');
@@ -802,7 +802,7 @@
     el.toggleSound = document.getElementById('toggle-sound');
     el.toggleAutostart = document.getElementById('toggle-autostart');
 
-    // Profil (Konto ZSA OS 9.1.0)
+    // Profil (Konto ZSA OS 9.1.2)
     el.profilGuestView = document.getElementById('profil-guest-view');
     el.profilConnectedView = document.getElementById('profil-connected-view');
     el.btnProfilConnectLibrus = document.getElementById('btn-profil-connect-librus');
@@ -1122,7 +1122,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // TAB 0: PROFIL (KONTO ZSA OS 9.1.0 — AVATAR, 2FA, SUBSKRYPCJA, ZSA SYNCHRONIZACJA)
+  // TAB 0: PROFIL (KONTO ZSA OS 9.1.2 — AVATAR, 2FA, SUBSKRYPCJA, ZSA SYNCHRONIZACJA)
   // ------------------------------------------------------------------------
   function makeSvgDataUrl(svg) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1676,7 +1676,7 @@
       screenshots: [
         {
           caption: 'Wysyłanie kodem 6-cyfrowym',
-          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text-dim)"><span>ZET v9.1.0</span><span>TRANSFER</span></div><div style="text-align:center;font-family:var(--zsa-font-mono);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--zsa-orange);border:1px solid var(--zsa-border);padding:8px 0;background:var(--zsa-surface)">482 917</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--zsa-text-muted)"><span>projekt_inf03.zip</span><span>14,2 MB</span></div>'
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text-dim)"><span>ZET v9.1.2</span><span>TRANSFER</span></div><div style="text-align:center;font-family:var(--zsa-font-mono);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--zsa-orange);border:1px solid var(--zsa-border);padding:8px 0;background:var(--zsa-surface)">482 917</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--zsa-text-muted)"><span>projekt_inf03.zip</span><span>14,2 MB</span></div>'
         },
         {
           caption: 'Odbiór przez QR z telefonu',
@@ -1708,7 +1708,7 @@
       screenshots: [
         {
           caption: 'Studio ZSA 24 Na Żywo',
-          html: '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#B91C1C;color:#FFF;font-size:9px;font-weight:800;padding:2px 5px;font-family:var(--zsa-font-mono)">NA ŻYWO</span><span style="font-size:10px;font-family:var(--zsa-font-mono);color:var(--zsa-text-dim)">ZTV · 9.1.0</span></div><div style="font-size:12px;font-weight:700;color:var(--zsa-text);line-height:1.3">PILNE: Nowy rekord punktów INF.03 w sali 603!</div><div style="background:var(--zsa-orange);color:#FFF;padding:3px 6px;font-size:9.5px;font-family:var(--zsa-font-mono)">ZSA NEWS · AKADEMICKIE TECHNIKUM MANS</div>'
+          html: '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#B91C1C;color:#FFF;font-size:9px;font-weight:800;padding:2px 5px;font-family:var(--zsa-font-mono)">NA ŻYWO</span><span style="font-size:10px;font-family:var(--zsa-font-mono);color:var(--zsa-text-dim)">ZTV · 9.1.2</span></div><div style="font-size:12px;font-weight:700;color:var(--zsa-text);line-height:1.3">PILNE: Nowy rekord punktów INF.03 w sali 603!</div><div style="background:var(--zsa-orange);color:#FFF;padding:3px 6px;font-size:9.5px;font-family:var(--zsa-font-mono)">ZSA NEWS · AKADEMICKIE TECHNIKUM MANS</div>'
         },
         {
           caption: 'Kanał RSS + Komunikaty',
@@ -1730,7 +1730,7 @@
       size: '~16 MB',
       defaultRating: 4.9,
       logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><path fill="currentColor" d="M 4,4 L 44,4 L 35,13 L 13,13 L 13,35 L 4,44 Z"/><path fill="currentColor" d="M 60,44 L 20,44 L 29,35 L 51,35 L 51,13 L 60,4 Z"/><polygon fill="currentColor" points="32,12 42,24 32,36 22,24"/></svg>',
-      description: 'Nowy inteligentny asystent szkolny ZSA OS 9.1.0 w architekturze Indeks. Działa błyskawicznie w trybie Offline (baza INF.03 / INF.04, szybkie komendy systemowe) oraz w trybie AI Online.',
+      description: 'Nowy inteligentny asystent szkolny ZSA OS 9.1.2 w architekturze Indeks. Działa błyskawicznie w trybie Offline (baza INF.03 / INF.04, szybkie komendy systemowe) oraz w trybie AI Online.',
       highlights: [
         'Dwa tryby pracy: 100% Offline (zawsze dostępny) + AI Online',
         'Pomoc z INF.03, INF.04, SQL, PHP, HTML/CSS, JavaScript i C#',
@@ -1762,7 +1762,7 @@
   function getStoreRuntime(appId) {
     const id = normalizeStoreAppId(appId);
     if (!state.storeCatalog[id]) {
-      state.storeCatalog[id] = { appId: id, name: id.toUpperCase(), version: '9.1.0', installed: false, installing: false };
+      state.storeCatalog[id] = { appId: id, name: id.toUpperCase(), version: '9.1.2', installed: false, installing: false };
     }
     return state.storeCatalog[id];
   }
@@ -2086,7 +2086,7 @@
     if (el.storeDetailSource) el.storeDetailSource.textContent = meta.source;
     if (el.storeDetailLogo) el.storeDetailLogo.innerHTML = meta.logoSvg;
     if (el.storeDetailName) el.storeDetailName.textContent = meta.name;
-    if (el.storeDetailVersion) el.storeDetailVersion.textContent = `v${runtime.version || '9.1.0'}`;
+    if (el.storeDetailVersion) el.storeDetailVersion.textContent = `v${runtime.version || '9.1.2'}`;
     if (el.storeDetailCategory) el.storeDetailCategory.textContent = meta.categoryLabel;
     if (el.storeDetailTagline) el.storeDetailTagline.textContent = meta.tagline;
     if (el.storeDetailSize) el.storeDetailSize.textContent = `Rozmiar: ${meta.size}`;
@@ -2187,7 +2187,7 @@
               <div class="indeks-store-card-head">
                 <div class="indeks-store-title-row">
                   <h3 class="indeks-store-app-name">${escapeHtml(meta.name)}</h3>
-                  <span class="store-version-pill tabular-nums">v${escapeHtml(runtime.version || '9.1.0')}</span>
+                  <span class="store-version-pill tabular-nums">v${escapeHtml(runtime.version || '9.1.2')}</span>
                 </div>
                 <p class="indeks-store-app-sub">${escapeHtml(meta.tagline)}</p>
                 <div class="store-card-meta-row tabular-nums">
@@ -2685,7 +2685,7 @@
         guardianActive: state.settings.guardianEnabled,
         lastScannedTarget: 'ZsaOs.Shell (OK)',
         processes: [
-          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.1.0 — Hub' },
+          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.1.2 — Hub' },
           { pid: 3892, name: 'msedgewebview2.exe', ramMb: 245, windowTitle: 'ZSA 24 TV Wallpaper' },
           { pid: 1044, name: 'explorer.exe', ramMb: 92, windowTitle: 'Pulpit Windows' }
         ]
@@ -3005,7 +3005,7 @@
               <div class="device-card-icon">${icon('monitor', 16)}</div>
               <div>
                 <div class="device-name-row">
-                  <span>Ten komputer (ZSA OS 9.1.0)</span>
+                  <span>Ten komputer (ZSA OS 9.1.2)</span>
                   <span class="device-current-pill">TO URZĄDZENIE</span>
                 </div>
                 <div class="device-meta">Aktywna sesja lokalna • Limit planu: ${maxDev}</div>
@@ -3540,7 +3540,7 @@
     if (!el.terminalForm || !el.terminalInput || !el.terminalOutput) return;
 
     printTerminalLine('system', '==========================================================');
-    printTerminalLine('system', '  ZSA OS 9.1.0 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
+    printTerminalLine('system', '  ZSA OS 9.1.2 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
     printTerminalLine('system', '  Wpisz "help", aby zobaczyć listę dostępnych poleceń.    ');
     printTerminalLine('system', '==========================================================');
 
@@ -3598,8 +3598,8 @@
       case 'help':
         printTerminalLine('system', 'Dostępne polecenia zsa-sh v5.0:');
         printTerminalLine('system', '  help         — wyświetla niniejszą pomoc');
-        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.1.0');
-        printTerminalLine('system', '  status       — stan ZSA Guardian 9.1.0, subskrypcji i kontraktów');
+        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.1.2');
+        printTerminalLine('system', '  status       — stan ZSA Guardian 9.1.2, subskrypcji i kontraktów');
         printTerminalLine('system', '  terminarz    — nadchodzące sprawdziany i kartkówki z Librusa');
         printTerminalLine('system', '  wymowka      — szybka wymówka dla nauczyciela (Chaos ZSA)');
         printTerminalLine('system', '  haker        — przechwycony sygnał Hakera M.');
@@ -3621,8 +3621,8 @@
         printTerminalLine('gold', `
        /\\_    _/\\      uczen@zsa-os
       /  \\___/  \\     ------------
-     (   Z S A   )    OS: ZSA OS 9.1.0 AT MANS Łomża Edition x86_64
-      \\  8 . 0  /     Kernel: ZSA-NT 9.1.0-mans-release
+     (   Z S A   )    OS: ZSA OS 9.1.2 AT MANS Łomża Edition x86_64
+      \\ 9.1.2 /      Kernel: ZSA-NT 9.1.2-mans-release
        \\_______/      Shell: zsa-sh 5.0.0
        /       \\      Moduły: 18 (Market 8.0, Trolling, Eksplorator, TaskMgr)
       / AT MANS \\     Motyw: ${state.activeTheme.toUpperCase()}
@@ -3633,7 +3633,7 @@
       }
 
       case 'status':
-        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.1.0 (ZSA OS 9.1.0) ===');
+        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.1.2 (ZSA OS 9.1.2) ===');
         printTerminalLine('system', `Guardian aktywny: ${state.settings.guardianEnabled ? 'TAK' : 'NIE'}`);
         printTerminalLine('system', `Librus połączony: ${state.librus && state.librus.isConnected ? `TAK (${state.librus.className})` : 'NIE'}`);
         printTerminalLine('system', `Tryb tapety TV: ${state.settings.wallpaperMode || 'borderless'}`);
@@ -3894,7 +3894,7 @@
         if (found) {
           state.storeCatalog[appId] = Object.assign({}, getStoreRuntime(appId), {
             appId: appId,
-            version: found.version || '9.1.0',
+            version: found.version || '9.1.2',
             installed: Boolean(found.installed ?? found.isInstalled),
             installing: false
           });
@@ -3969,7 +3969,7 @@
       showToast(msg, ok ? 'check-circle' : 'alert');
     });
 
-    // Profil (Konto ZSA OS 9.1.0) bridge events
+    // Profil (Konto ZSA OS 9.1.2) bridge events
     window.ZsaBridge.on('profile_2fa_setup_result', function (payload) {
       if (!payload) return;
       if (!payload.success) {
@@ -4102,7 +4102,7 @@
       el.btnProfilGoMarket.onclick = () => switchTab('market');
     }
 
-    // Profile inline nickname editing (9.1.1)
+    // Profile inline nickname editing (9.1.2)
     const submitProfileNickname = () => {
       if (!el.profilNickInput) return;
       const nick = el.profilNickInput.value.trim();
@@ -4359,7 +4359,7 @@
       }
     });
 
-    // Trial-Ended Modal controls (9.1.1)
+    // Trial-Ended Modal controls (9.1.2)
     if (el.btnCloseTrialEndedModal) {
       el.btnCloseTrialEndedModal.onclick = () => closeTrialEndedModal(true);
     }

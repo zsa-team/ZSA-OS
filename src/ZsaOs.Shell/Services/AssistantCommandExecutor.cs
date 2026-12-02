@@ -307,10 +307,10 @@ public sealed class AssistantCommandExecutor : IDisposable
         var classLine = string.IsNullOrWhiteSpace(classLabel) ? "AT MANS w Łomży" : $"Klasa: {classLabel} • AT MANS w Łomży";
 
         var body = string.IsNullOrWhiteSpace(content)
-            ? "Notatka utworzona przez Pana ZSA (ZSA OS 9.1.0 — AT MANS Łomża)."
+            ? "Notatka utworzona przez Pana ZSA (ZSA OS 9.1.2 — AT MANS Łomża)."
             : content.Trim();
 
-        var fileContent = $"ZSA OS 9.1.0 • Notatka Pana ZSA ({DateTime.Now:dd.MM.yyyy HH:mm:ss}){Environment.NewLine}" +
+        var fileContent = $"ZSA OS 9.1.2 • Notatka Pana ZSA ({DateTime.Now:dd.MM.yyyy HH:mm:ss}){Environment.NewLine}" +
                           $"{classLine}{Environment.NewLine}" +
                           $"--------------------------------------------------{Environment.NewLine}" +
                           body + Environment.NewLine;
@@ -380,7 +380,7 @@ public sealed class AssistantCommandExecutor : IDisposable
             return ("Podaj hasło do wyszukania w sieci.", false);
         }
 
-        reportStep("Weryfikuję zapytanie w ZSA Guardian 9.1.0...", false);
+        reportStep("Weryfikuję zapytanie w ZSA Guardian 9.1.2...", false);
         var blocked = CheckGuardianBlock(query);
         if (blocked is not null)
         {
@@ -423,7 +423,7 @@ public sealed class AssistantCommandExecutor : IDisposable
             return ("Nie podano adresu strony.", false);
         }
 
-        reportStep("Sprawdzam adres w ZSA Guardian 9.1.0...", false);
+        reportStep("Sprawdzam adres w ZSA Guardian 9.1.2...", false);
         var blocked = CheckGuardianBlock(text);
         if (blocked is not null)
         {
@@ -519,7 +519,7 @@ public sealed class AssistantCommandExecutor : IDisposable
 
             _playSound("pass");
             reportStep($"Zapisano zrzut: {fileName}", true);
-            _recordNotification("PAN ZSA", "Zapisano zrzut ekranu", $"Plik {fileName} został zapisany na Pulpicie.");
+            _recordNotification("ZAS", "Zapisano zrzut ekranu", $"Plik {fileName} został zapisany na Pulpicie.");
             return $"Zrzut ekranu zapisany na Pulpicie jako „{fileName}”!";
         }
         catch (Exception ex)

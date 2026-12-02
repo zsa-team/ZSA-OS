@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.0.1 — ZSA Flappy Kanapka
+ * ZSA OS 9.1.2 — ZSA Flappy Kanapka
  * Flappy-style flying school sandwich through stacks of INF.03 textbooks.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time physics, ready state (no instant death), zero emojis.

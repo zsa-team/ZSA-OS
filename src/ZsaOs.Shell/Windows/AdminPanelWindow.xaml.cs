@@ -11,7 +11,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Windows;
 
 /// <summary>
-/// ZSA OS 9.1.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
+/// ZSA OS 9.1.2 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
 /// Hosts wwwroot/admin/index.html inside WebView2.
 /// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
 /// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.
@@ -342,52 +342,70 @@ public partial class AdminPanelWindow : Window
             using var resp = await SharedHttp.PostAsync($"{baseUrl}/api/admin/login", content).ConfigureAwait(false);
             var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-            var root = doc.RootElement;
-
-            bool ok = resp.IsSuccessStatusCode &&
-                      root.TryGetProperty("ok", out var okProp) &&
-                      okProp.ValueKind == JsonValueKind.True;
-
-            if (!ok)
+            JsonDocument? doc;
+            try
             {
-                string errMsg = root.TryGetProperty("error", out var errProp) && errProp.ValueKind == JsonValueKind.String
-                    ? errProp.GetString() ?? "Nieprawidłowy kod 2FA."
-                    : $"Błąd logowania 2FA (HTTP {(int)resp.StatusCode}).";
-                PostAuthResult(false, null, errMsg);
+                doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+            }
+            catch (JsonException)
+            {
+                PostAuthResult(false, null, $"Serwer 2FA zwrócił nieprawidłową odpowiedź (HTTP {(int)resp.StatusCode}).");
                 return;
             }
 
-            string token = root.TryGetProperty("token", out var tokProp) && tokProp.ValueKind == JsonValueKind.String
-                ? tokProp.GetString() ?? string.Empty
-                : string.Empty;
-
-            if (string.IsNullOrWhiteSpace(token))
+            using (doc)
             {
-                PostAuthResult(false, null, "Serwer nie zwrócił tokena sesji administratora.");
-                return;
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                {
+                    PostAuthResult(false, null, $"Nieprawidłowy format odpowiedzi serwera 2FA (HTTP {(int)resp.StatusCode}).");
+                    return;
+                }
+
+                bool ok = resp.IsSuccessStatusCode &&
+                          root.TryGetProperty("ok", out var okProp) &&
+                          okProp.ValueKind == JsonValueKind.True;
+
+                if (!ok)
+                {
+                    string errMsg = root.TryGetProperty("error", out var errProp) && errProp.ValueKind == JsonValueKind.String
+                        ? errProp.GetString() ?? "Nieprawidłowy kod 2FA."
+                        : $"Błąd logowania 2FA (HTTP {(int)resp.StatusCode}).";
+                    PostAuthResult(false, null, errMsg);
+                    return;
+                }
+
+                string token = root.TryGetProperty("token", out var tokProp) && tokProp.ValueKind == JsonValueKind.String
+                    ? tokProp.GetString() ?? string.Empty
+                    : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    PostAuthResult(false, null, "Serwer nie zwrócił tokena sesji administratora.");
+                    return;
+                }
+
+                DateTimeOffset expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+                if (root.TryGetProperty("expiresAtUtc", out var expProp) &&
+                    expProp.ValueKind == JsonValueKind.String &&
+                    DateTimeOffset.TryParse(expProp.GetString(), out var parsedExp))
+                {
+                    // Enforce strict maximum 15-minute admin session ceiling
+                    var maxCeiling = DateTimeOffset.UtcNow.AddMinutes(15);
+                    expiresAt = parsedExp < maxCeiling ? parsedExp : maxCeiling;
+                }
+
+                _setAdminToken(token);
+                _economy.ActivateAdminSession(expiresAt);
+
+                ZsaLogger.LogInfo("AdminPanel", $"Zalogowano administratora 2FA (sesja RAM wygasa {expiresAt:HH:mm:ss}Z).");
+
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    _onStateChanged();
+                    PostAuthResult(true, expiresAt, "Zalogowano jako Administrator (Tryb ULTRA 15 min).");
+                });
             }
-
-            DateTimeOffset expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
-            if (root.TryGetProperty("expiresAtUtc", out var expProp) &&
-                expProp.ValueKind == JsonValueKind.String &&
-                DateTimeOffset.TryParse(expProp.GetString(), out var parsedExp))
-            {
-                // Enforce strict maximum 15-minute admin session ceiling
-                var maxCeiling = DateTimeOffset.UtcNow.AddMinutes(15);
-                expiresAt = parsedExp < maxCeiling ? parsedExp : maxCeiling;
-            }
-
-            _setAdminToken(token);
-            _economy.ActivateAdminSession(expiresAt);
-
-            ZsaLogger.LogInfo("AdminPanel", $"Zalogowano administratora 2FA (sesja RAM wygasa {expiresAt:HH:mm:ss}Z).");
-
-            _ = Dispatcher.BeginInvoke(() =>
-            {
-                _onStateChanged();
-                PostAuthResult(true, expiresAt, "Zalogowano jako Administrator (Tryb ULTRA 15 min).");
-            });
 
             await RefreshDevicesAsync().ConfigureAwait(false);
             await RefreshBlockReportsAsync().ConfigureAwait(false);
@@ -464,8 +482,17 @@ public partial class AdminPanelWindow : Window
                 return;
             }
 
-            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-            var clonedRoot = doc.RootElement.Clone();
+            JsonElement clonedRoot;
+            try
+            {
+                using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                clonedRoot = doc.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                PushToast($"Serwer zwrócił nieprawidłową odpowiedź dla listy stanowisk (HTTP {(int)resp.StatusCode}).", isError: true);
+                return;
+            }
 
             _ = Dispatcher.BeginInvoke(() =>
             {
@@ -516,8 +543,17 @@ public partial class AdminPanelWindow : Window
                 return;
             }
 
-            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-            var clonedRoot = doc.RootElement.Clone();
+            JsonElement clonedRoot;
+            try
+            {
+                using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+                clonedRoot = doc.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                PushToast($"Serwer zwrócił nieprawidłową odpowiedź dla zgłoszeń blokad (HTTP {(int)resp.StatusCode}).", isError: true);
+                return;
+            }
 
             _ = Dispatcher.BeginInvoke(() =>
             {

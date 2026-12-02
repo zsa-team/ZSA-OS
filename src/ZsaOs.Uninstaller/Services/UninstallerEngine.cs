@@ -230,6 +230,7 @@ public sealed class UninstallerEngine
             .Append("ZSA OS 9.0.1")
             .Append("ZSA OS 9.1.0")
             .Append("ZSA OS 9.1.1")
+            .Append("ZSA OS 9.1.2")
             .ToArray();
         var shortcutPaths = new List<string>
         {

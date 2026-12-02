@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.1.1";
-    public const string DisplayVersion = "ZSA OS 9.1.1";
-    public const int BuildNumber = 9110;
+    public const string AppVersion = "9.1.2";
+    public const string DisplayVersion = "ZSA OS 9.1.2";
+    public const int BuildNumber = 9120;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 

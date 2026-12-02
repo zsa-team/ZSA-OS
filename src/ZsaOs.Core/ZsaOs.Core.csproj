@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <UseWPF>false</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>9.1.2</Version>
     <RootNamespace>ZsaOs.Core</RootNamespace>
   </PropertyGroup>
 </Project>

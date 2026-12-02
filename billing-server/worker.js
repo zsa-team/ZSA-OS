@@ -1,16 +1,18 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.1.1 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
+ * ZSA OS 9.1.2 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
+ *
+ * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
  *   POST /webhook/stripe        — Weryfikacja podpisu Stripe HMAC-SHA256 + wystawienie klucza ZSA8-... / kredytów
- *   GET  /api/license/verify    — Weryfikacja podpisu ECDSA P-256 klucza ZSA8-... + status w KV
+ *   GET  /api/license/verify    — Weryfikacja podpisu ECDSA P-256 klucza ZSA8-... + status w magazynie
  *   POST /api/troll/send        — Wysyłka trollingu z weryfikacją limitów, opt-in i immunitetu ULTRA
  *   GET  /api/troll/poll        — Pobieranie kolejki trollingów dla podłączonego PC (opt-in, bez ULTRA)
  *
- * Endpointy v9 / v9.0.1 / v9.1.0 / v9.1.1:
+ * Endpointy v9 / v9.0.1 / v9.1.0 / v9.1.1 / v9.1.2:
  *   POST /api/admin/login       — RFC 6238 TOTP (6 cyfr, 30s, ±1 krok, anti-replay, rate-limit) -> 15-min HMAC token
  *   POST /api/admin/logout      — Unieważnienie tokena admina w ZSA_KV (revoked_token:<jti>, TTL 900s)
  *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia + odbiór oczekujących komend (KV write throttled 10 min / zmiana stanu)
@@ -111,6 +113,15 @@ const LIBRUS_HASH_RE = /^[a-f0-9]{16,64}$/i;
 
 if (!(globalThis.__fleetKvWriteAt instanceof Map)) {
   globalThis.__fleetKvWriteAt = new Map();
+}
+if (!(globalThis.__rateLimitMem instanceof Map)) {
+  globalThis.__rateLimitMem = new Map();
+}
+if (!(globalThis.__usedTotpMem instanceof Map)) {
+  globalThis.__usedTotpMem = new Map();
+}
+if (!(globalThis.__revokedTokensMem instanceof Map)) {
+  globalThis.__revokedTokensMem = new Map();
 }
 
 function normalizeLibrusHash(val) {
@@ -266,6 +277,248 @@ async function sha256Hex(text) {
 }
 
 // ============================================================================
+// Drop-In Cloudflare D1 Storage Adapter (100,000 writes/day Free Tier)
+// Keeps raw ZSA_KV for large binary ZET payloads (> 500 KB up to 24 MB).
+// ============================================================================
+
+const MAX_D1_BINARY_BYTES = 500 * 1024; // 500 KB -> ~683 KB Base64 (< 1 MB D1 SQLite limit)
+
+function createStore(env) {
+  const db = env && env.ZSA_DB ? env.ZSA_DB : null;
+  const rawKv = env && env.ZSA_KV ? env.ZSA_KV : null;
+  if (!db && !rawKv) return null;
+
+  const nowSec = () => Math.floor(Date.now() / 1000);
+
+  function isBinaryValue(val) {
+    return val instanceof ArrayBuffer || ArrayBuffer.isView(val);
+  }
+
+  function toUint8Array(val) {
+    if (val instanceof Uint8Array) return val;
+    if (val instanceof ArrayBuffer) return new Uint8Array(val);
+    return new Uint8Array(val.buffer, val.byteOffset, val.byteLength);
+  }
+
+  function resolveExp(opts) {
+    if (!opts || typeof opts !== "object") return null;
+    if (Number.isFinite(Number(opts.expirationTtl)) && Number(opts.expirationTtl) > 0) {
+      return nowSec() + Math.floor(Number(opts.expirationTtl));
+    }
+    if (Number.isFinite(Number(opts.expiration)) && Number(opts.expiration) > 0) {
+      return Math.floor(Number(opts.expiration));
+    }
+    return null;
+  }
+
+  function escapeLike(prefix) {
+    return String(prefix || "").replace(/[\\%_]/g, "\\$&");
+  }
+
+  return {
+    async get(key, opts) {
+      const k = String(key || "");
+      if (!k) return null;
+      const type = typeof opts === "string" ? opts : (opts && typeof opts === "object" ? opts.type : "text");
+
+      if (type === "arrayBuffer") {
+        if (rawKv) {
+          try {
+            const kvBuf = await rawKv.get(k, "arrayBuffer");
+            if (kvBuf) return kvBuf;
+          } catch (kvErr) {
+            console.error("KV binary get failed:", k, kvErr?.message || kvErr);
+          }
+        }
+        if (db) {
+          try {
+            const row = await db
+              .prepare("SELECT v FROM kv_store WHERE k = ? AND (exp IS NULL OR exp > ?)")
+              .bind(k, nowSec())
+              .first();
+            if (!row || typeof row.v !== "string") return null;
+            if (row.v.startsWith("B64:")) {
+              return base64ToBytes(row.v.slice(4)).buffer;
+            }
+            return new TextEncoder().encode(row.v).buffer;
+          } catch (dbErr) {
+            console.error("D1 binary get failed:", k, dbErr?.message || dbErr);
+            return null;
+          }
+        }
+        return null;
+      }
+
+      if (db) {
+        try {
+          const row = await db
+            .prepare("SELECT v FROM kv_store WHERE k = ? AND (exp IS NULL OR exp > ?)")
+            .bind(k, nowSec())
+            .first();
+          if (!row || row.v === null || row.v === undefined) return null;
+          if (type === "json") {
+            try {
+              return JSON.parse(row.v);
+            } catch {
+              return null;
+            }
+          }
+          return String(row.v);
+        } catch (dbErr) {
+          console.error("D1 get failed:", k, dbErr?.message || dbErr);
+          return null;
+        }
+      }
+
+      if (rawKv) {
+        try {
+          return await rawKv.get(k, opts);
+        } catch (kvErr) {
+          console.error("KV get failed:", k, kvErr?.message || kvErr);
+          return null;
+        }
+      }
+      return null;
+    },
+
+    async put(key, val, opts) {
+      const k = String(key || "");
+      if (!k) return false;
+      const exp = resolveExp(opts);
+
+      if (isBinaryValue(val)) {
+        const bytes = toUint8Array(val);
+        if (rawKv) {
+          try {
+            const buf =
+              bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+                ? bytes.buffer
+                : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+            await rawKv.put(k, buf, opts);
+            return true;
+          } catch (kvErr) {
+            console.error("KV binary put failed:", k, kvErr?.message || kvErr);
+            if (!(db && bytes.byteLength <= MAX_D1_BINARY_BYTES)) {
+              return false;
+            }
+          }
+        }
+        if (db && bytes.byteLength <= MAX_D1_BINARY_BYTES) {
+          try {
+            const encoded = "B64:" + bytesToBase64(bytes);
+            await db
+              .prepare("INSERT OR REPLACE INTO kv_store (k, v, exp) VALUES (?, ?, ?)")
+              .bind(k, encoded, exp)
+              .run();
+            return true;
+          } catch (dbErr) {
+            console.error("D1 binary fallback put failed:", k, dbErr?.message || dbErr);
+            return false;
+          }
+        }
+        return false;
+      }
+
+      const strVal = typeof val === "string" ? val : String(val ?? "");
+      if (db) {
+        try {
+          await db
+            .prepare("INSERT OR REPLACE INTO kv_store (k, v, exp) VALUES (?, ?, ?)")
+            .bind(k, strVal, exp)
+            .run();
+          if (Math.random() < 0.01) {
+            try {
+              await db
+                .prepare("DELETE FROM kv_store WHERE k IN (SELECT k FROM kv_store WHERE exp IS NOT NULL AND exp <= ? LIMIT 100)")
+                .bind(nowSec())
+                .run();
+            } catch {
+              // best-effort background expiry cleanup
+            }
+          }
+          return true;
+        } catch (dbErr) {
+          console.error("D1 put failed:", k, dbErr?.message || dbErr);
+          return false;
+        }
+      }
+
+      if (rawKv) {
+        try {
+          await rawKv.put(k, strVal, opts);
+          return true;
+        } catch (kvErr) {
+          console.error("KV put failed:", k, kvErr?.message || kvErr);
+          return false;
+        }
+      }
+      return false;
+    },
+
+    async delete(key) {
+      const k = String(key || "");
+      if (!k) return;
+      if (db) {
+        try {
+          await db.prepare("DELETE FROM kv_store WHERE k = ?").bind(k).run();
+        } catch (dbErr) {
+          console.error("D1 delete failed:", k, dbErr?.message || dbErr);
+        }
+      }
+      if (rawKv && (!db || k.startsWith("zsend_data:"))) {
+        try {
+          await rawKv.delete(k);
+        } catch (kvErr) {
+          console.error("KV delete failed:", k, kvErr?.message || kvErr);
+        }
+      }
+    },
+
+    async list(opts = {}) {
+      const prefix = opts && typeof opts.prefix === "string" ? opts.prefix : "";
+      const rawLimit = opts && Number.isFinite(Number(opts.limit)) ? Math.floor(Number(opts.limit)) : 500;
+      const limit = Math.max(1, Math.min(1000, rawLimit));
+
+      if (db) {
+        try {
+          const now = nowSec();
+          const res = prefix
+            ? await db
+                .prepare("SELECT k, exp FROM kv_store WHERE k LIKE ? ESCAPE '\\' AND (exp IS NULL OR exp > ?) ORDER BY k LIMIT ?")
+                .bind(escapeLike(prefix) + "%", now, limit)
+                .all()
+            : await db
+                .prepare("SELECT k, exp FROM kv_store WHERE (exp IS NULL OR exp > ?) ORDER BY k LIMIT ?")
+                .bind(now, limit)
+                .all();
+          const rows = Array.isArray(res?.results) ? res.results : [];
+          return {
+            keys: rows.map((r) => ({
+              name: r.k,
+              ...(r.exp != null ? { expiration: r.exp } : {})
+            })),
+            list_complete: rows.length < limit
+          };
+        } catch (dbErr) {
+          console.error("D1 list failed:", dbErr?.message || dbErr);
+          return { keys: [], list_complete: true };
+        }
+      }
+
+      if (rawKv) {
+        try {
+          return await rawKv.list(opts);
+        } catch (kvErr) {
+          console.error("KV list failed:", kvErr?.message || kvErr);
+          return { keys: [], list_complete: true };
+        }
+      }
+      return { keys: [], list_complete: true };
+    }
+  };
+}
+
+// ============================================================================
 // Base32 & RFC 6238 TOTP (HMAC-SHA1, 6 digits, 30s, ±1 step) via WebCrypto
 // ============================================================================
 
@@ -365,42 +618,127 @@ async function verifyTotpCode(secretBase32, rawCode, nowMs = Date.now()) {
 }
 
 // ============================================================================
-// Rate Limiting (5 failed attempts = 15 min block)
+// Rate Limiting (5 failed attempts = 15 min block) + TOTP Anti-Replay
+// Resilient to storage outages via in-memory isolate Map fallback.
 // ============================================================================
 
-async function checkRateLimit(env, key) {
-  if (!env.ZSA_KV) return { blocked: false, attempts: 0 };
-  const raw = await env.ZSA_KV.get(key);
-  if (!raw) return { blocked: false, attempts: 0 };
-  try {
-    const data = JSON.parse(raw);
-    const now = Date.now();
-    if (data.blockedUntil && data.blockedUntil > now) {
-      return {
-        blocked: true,
-        attempts: data.attempts || RATE_LIMIT_MAX_ATTEMPTS,
-        retryAfterSec: Math.ceil((data.blockedUntil - now) / 1000)
-      };
+function getRateLimitMem() {
+  if (!(globalThis.__rateLimitMem instanceof Map)) {
+    globalThis.__rateLimitMem = new Map();
+  }
+  return globalThis.__rateLimitMem;
+}
+
+function getUsedTotpMem() {
+  if (!(globalThis.__usedTotpMem instanceof Map)) {
+    globalThis.__usedTotpMem = new Map();
+  }
+  return globalThis.__usedTotpMem;
+}
+
+function getRevokedTokensMem() {
+  if (!(globalThis.__revokedTokensMem instanceof Map)) {
+    globalThis.__revokedTokensMem = new Map();
+  }
+  return globalThis.__revokedTokensMem;
+}
+
+function pruneExpiryMap(map, nowMs, maxEntries = 2000) {
+  if (map.size <= maxEntries) return;
+  for (const [k, v] of map.entries()) {
+    const exp = typeof v === "number" ? v : Number(v?.expiresAtMs || 0);
+    if (!exp || exp <= nowMs) {
+      map.delete(k);
     }
-    return { blocked: false, attempts: data.attempts || 0 };
-  } catch {
-    return { blocked: false, attempts: 0 };
   }
 }
 
+function parseRateLimitState(data, now) {
+  if (!data || typeof data !== "object") {
+    return { blocked: false, attempts: 0 };
+  }
+  if (data.blockedUntil && data.blockedUntil > now) {
+    return {
+      blocked: true,
+      attempts: data.attempts || RATE_LIMIT_MAX_ATTEMPTS,
+      retryAfterSec: Math.ceil((data.blockedUntil - now) / 1000)
+    };
+  }
+  return { blocked: false, attempts: Number(data.attempts || 0) };
+}
+
+async function checkRateLimit(env, key) {
+  const now = Date.now();
+  const mem = getRateLimitMem();
+  let memEntry = mem.get(key);
+  if (memEntry && memEntry.expiresAtMs <= now) {
+    mem.delete(key);
+    memEntry = null;
+  }
+
+  let storageRaw = null;
+  let storageFailed = false;
+  if (env && env.ZSA_KV) {
+    try {
+      storageRaw = await env.ZSA_KV.get(key);
+    } catch {
+      storageFailed = true;
+    }
+  }
+
+  if (storageRaw) {
+    try {
+      const parsed = JSON.parse(storageRaw);
+      const state = parseRateLimitState(parsed, now);
+      if (memEntry) {
+        const memState = parseRateLimitState(memEntry, now);
+        if (memState.blocked && !state.blocked) return memState;
+        if (memState.attempts > state.attempts) return memState;
+      }
+      return state;
+    } catch {
+      // fall through to memEntry / default
+    }
+  }
+
+  if (memEntry && (storageFailed || !storageRaw)) {
+    return parseRateLimitState(memEntry, now);
+  }
+  return { blocked: false, attempts: 0 };
+}
+
 async function recordFailedAttempt(env, key) {
-  if (!env.ZSA_KV) return { blocked: false, attempts: 1 };
+  const now = Date.now();
   const current = await checkRateLimit(env, key);
   const attempts = (current.attempts || 0) + 1;
   const blocked = attempts >= RATE_LIMIT_MAX_ATTEMPTS;
   const payload = {
     attempts,
-    blockedUntil: blocked ? Date.now() + RATE_LIMIT_BLOCK_SECONDS * 1000 : 0,
-    updatedAt: new Date().toISOString()
+    blockedUntil: blocked ? now + RATE_LIMIT_BLOCK_SECONDS * 1000 : 0,
+    updatedAt: new Date(now).toISOString()
   };
-  await env.ZSA_KV.put(key, JSON.stringify(payload), {
-    expirationTtl: RATE_LIMIT_BLOCK_SECONDS
-  });
+
+  let persisted = false;
+  if (env && env.ZSA_KV) {
+    try {
+      const res = await env.ZSA_KV.put(key, JSON.stringify(payload), {
+        expirationTtl: RATE_LIMIT_BLOCK_SECONDS
+      });
+      persisted = res !== false;
+    } catch {
+      persisted = false;
+    }
+  }
+
+  if (!persisted) {
+    const mem = getRateLimitMem();
+    mem.set(key, {
+      ...payload,
+      expiresAtMs: now + RATE_LIMIT_BLOCK_SECONDS * 1000
+    });
+    pruneExpiryMap(mem, now);
+  }
+
   return {
     blocked,
     attempts,
@@ -408,10 +746,51 @@ async function recordFailedAttempt(env, key) {
   };
 }
 
-async function clearRateLimit(env, key) {
-  if (env.ZSA_KV) {
+async function clearRateLimit(env, key, currentState = null) {
+  const mem = getRateLimitMem();
+  const hadMem = mem.delete(key);
+
+  if (!env || !env.ZSA_KV) return;
+  try {
+    const existing = currentState || (await checkRateLimit(env, key));
+    const hasState = Boolean(existing && (existing.attempts > 0 || existing.blocked));
+    if (!hasState && !hadMem) {
+      return;
+    }
     await env.ZSA_KV.delete(key);
+  } catch {
+    // Never crash login/auth polling on storage error
   }
+}
+
+async function checkAndMarkTotpReplay(env, replayKey, ttlSeconds = 120) {
+  const now = Date.now();
+  const mem = getUsedTotpMem();
+  const memExp = mem.get(replayKey);
+  if (memExp && memExp > now) {
+    return { replayed: true };
+  }
+  if (memExp && memExp <= now) {
+    mem.delete(replayKey);
+  }
+
+  if (env && env.ZSA_KV) {
+    try {
+      const alreadyUsed = await env.ZSA_KV.get(replayKey);
+      if (alreadyUsed) {
+        mem.set(replayKey, now + ttlSeconds * 1000);
+        pruneExpiryMap(mem, now);
+        return { replayed: true };
+      }
+      await env.ZSA_KV.put(replayKey, "1", { expirationTtl: ttlSeconds });
+    } catch {
+      // Storage outage fallback: rely on isolate Map below so login never 500s
+    }
+  }
+
+  mem.set(replayKey, now + ttlSeconds * 1000);
+  pruneExpiryMap(mem, now);
+  return { replayed: false };
 }
 
 // ============================================================================
@@ -503,10 +882,19 @@ async function verifyAdminToken(request, env) {
     return { ok: false, status: 401, error: "Token wygasł lub jest nieprawidłowy." };
   }
 
+  const revokedMem = getRevokedTokensMem();
+  const revokedExp = revokedMem.get(payload.jti);
+  if (revokedExp && revokedExp > Date.now()) {
+    return { ok: false, status: 401, error: "Token został unieważniony (wylogowano)." };
+  }
   if (env.ZSA_KV) {
-    const revoked = await env.ZSA_KV.get(`revoked_token:${payload.jti}`);
-    if (revoked) {
-      return { ok: false, status: 401, error: "Token został unieważniony (wylogowano)." };
+    try {
+      const revoked = await env.ZSA_KV.get(`revoked_token:${payload.jti}`);
+      if (revoked) {
+        return { ok: false, status: 401, error: "Token został unieważniony (wylogowano)." };
+      }
+    } catch {
+      // Storage outage — in-memory check above already ran
     }
   }
 
@@ -553,7 +941,7 @@ async function verifyTeacherOrAdminAuth(request, env) {
     };
   }
 
-  await clearRateLimit(env, rlKey);
+  await clearRateLimit(env, rlKey, rl);
   return { ok: true, mode: "teacher_pin" };
 }
 
@@ -962,20 +1350,17 @@ async function handleAdminLogin(request, env) {
     );
   }
 
-  // Anti-replay check in ZSA_KV (TTL 120s)
+  // Anti-replay check (D1 + isolate Map fallback, TTL 120s)
   const replayKey = `used_totp:admin:${check.step}`;
-  if (env.ZSA_KV) {
-    const alreadyUsed = await env.ZSA_KV.get(replayKey);
-    if (alreadyUsed) {
-      return jsonResponse(
-        { ok: false, error: "Ten kod TOTP został już użyty. Poczekaj na następny 30-sekundowy kod." },
-        401
-      );
-    }
-    await env.ZSA_KV.put(replayKey, "1", { expirationTtl: 120 });
+  const replay = await checkAndMarkTotpReplay(env, replayKey, 120);
+  if (replay.replayed) {
+    return jsonResponse(
+      { ok: false, error: "Ten kod TOTP został już użyty. Poczekaj na następny 30-sekundowy kod." },
+      401
+    );
   }
 
-  await clearRateLimit(env, rlKey);
+  await clearRateLimit(env, rlKey, rl);
   const issued = await signAdminToken(env);
   return jsonResponse({
     ok: true,
@@ -989,8 +1374,18 @@ async function handleAdminLogout(request, env) {
   if (!verified.ok) {
     return jsonResponse({ ok: false, error: verified.error }, verified.status);
   }
-  if (env.ZSA_KV && verified.payload.jti) {
-    await env.ZSA_KV.put(`revoked_token:${verified.payload.jti}`, "1", { expirationTtl: 900 });
+  if (verified.payload.jti) {
+    const now = Date.now();
+    const revokedMem = getRevokedTokensMem();
+    revokedMem.set(verified.payload.jti, now + ADMIN_TOKEN_TTL_SECONDS * 1000);
+    pruneExpiryMap(revokedMem, now);
+    if (env.ZSA_KV) {
+      try {
+        await env.ZSA_KV.put(`revoked_token:${verified.payload.jti}`, "1", { expirationTtl: 900 });
+      } catch {
+        // Isolate revocation Map above already recorded the token
+      }
+    }
   }
   return jsonResponse({ ok: true, revoked: true });
 }
@@ -1028,7 +1423,7 @@ async function handleFleetHeartbeat(request, env) {
     isUltra: Boolean(body.isUltra),
     points: Number(body.points || 0),
     strikes: Number(body.strikes || 0),
-    version: String(body.version || "9.1.1").trim(),
+    version: String(body.version || "9.1.2").trim(),
     librusHash: String(body.librusHash || "").trim(),
     lastSeenUtc: nowIso
   };
@@ -1505,6 +1900,7 @@ function renderTeacherDashboardHtml() {
             <button class="btn-ghost" id="refreshBtn" type="button">Odśwież teraz</button>
           </div>
         </div>
+        <div id="dashErr" class="err"></div>
         <div id="alertsList"></div>
       </div>
     </section>
@@ -1569,9 +1965,11 @@ function renderTeacherDashboardHtml() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ code: val })
           });
-          const data = await res.json();
+          const text = await res.text();
+          let data = {};
+          try { data = text ? JSON.parse(text) : {}; } catch {}
           if (!res.ok || !data.ok) {
-            $("loginErr").textContent = data.error || "Błąd logowania TOTP.";
+            $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
             return;
           }
           authType = "totp";
@@ -1580,10 +1978,12 @@ function renderTeacherDashboardHtml() {
           authType = "pin";
           authValue = val;
           const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-          const data = await res.json();
+          const text = await res.text();
+          let data = {};
+          try { data = text ? JSON.parse(text) : {}; } catch {}
           if (!res.ok || !data.ok) {
             authType = null; authValue = null;
-            $("loginErr").textContent = data.error || "Nieprawidłowy PIN.";
+            $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
             return;
           }
         }
@@ -1591,6 +1991,7 @@ function renderTeacherDashboardHtml() {
         $("dashCard").classList.remove("hidden");
         $("logoutBtn").classList.remove("hidden");
         $("secretInput").value = "";
+        $("dashErr").textContent = "";
         await loadAlerts();
         if (timer) clearInterval(timer);
         timer = setInterval(loadAlerts, 5000);
@@ -1603,13 +2004,19 @@ function renderTeacherDashboardHtml() {
       if (!authType) return;
       try {
         const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-        const data = await res.json();
+        const text = await res.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch {}
         if (res.status === 401) {
           doLogout();
-          $("loginErr").textContent = "Sesja wygasła — zaloguj się ponownie.";
+          $("loginErr").textContent = data.error || "Sesja wygasła — zaloguj się ponownie.";
           return;
         }
-        if (!data.ok) return;
+        if (!res.ok || !data.ok) {
+          $("dashErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
+          return;
+        }
+        $("dashErr").textContent = "";
         const list = data.alerts || [];
         $("countBadge").textContent = TEXT.alertsCount(list.length);
         const container = $("alertsList");
@@ -1656,6 +2063,7 @@ function renderTeacherDashboardHtml() {
         try { await fetch("/api/admin/logout", { method: "POST", headers: authHeaders() }); } catch {}
       }
       authType = null; authValue = null;
+      $("dashErr").textContent = "";
       $("dashCard").classList.add("hidden");
       $("logoutBtn").classList.add("hidden");
       $("loginCard").classList.remove("hidden");
@@ -2042,11 +2450,9 @@ async function handleAccount2faConfirm(request, env) {
   }
 
   const replayKey = `used_totp:user:${librusHash}:${check.step}`;
-  if (env.ZSA_KV) {
-    if (await env.ZSA_KV.get(replayKey)) {
-      return jsonResponse({ ok: false, error: "Ten kod TOTP został już użyty." }, 401);
-    }
-    await env.ZSA_KV.put(replayKey, "1", { expirationTtl: 120 });
+  const replay = await checkAndMarkTotpReplay(env, replayKey, 120);
+  if (replay.replayed) {
+    return jsonResponse({ ok: false, error: "Ten kod TOTP został już użyty." }, 401);
   }
 
   const verifiedDevices = new Set(Array.isArray(record.verifiedDevices) ? record.verifiedDevices : []);
@@ -2063,7 +2469,7 @@ async function handleAccount2faConfirm(request, env) {
     updatedAtUtc: new Date().toISOString()
   };
   await saveUser2faRecord(env, librusHash, updated);
-  await clearRateLimit(env, rlKey);
+  await clearRateLimit(env, rlKey, rl);
 
   return jsonResponse({
     ok: true,
@@ -2094,11 +2500,9 @@ async function verifyUser2faCredential(env, librusHash, record, codeRaw, recover
   }
 
   const replayKey = `used_totp:user:${librusHash}:${check.step}`;
-  if (env.ZSA_KV) {
-    if (await env.ZSA_KV.get(replayKey)) {
-      return { ok: false, error: "Ten kod TOTP został już użyty. Poczekaj na następny kod." };
-    }
-    await env.ZSA_KV.put(replayKey, "1", { expirationTtl: 120 });
+  const replay = await checkAndMarkTotpReplay(env, replayKey, 120);
+  if (replay.replayed) {
+    return { ok: false, error: "Ten kod TOTP został już użyty. Poczekaj na następny kod." };
   }
   return { ok: true, usedRecoveryCode: false };
 }
@@ -2147,7 +2551,7 @@ async function handleAccount2faVerify(request, env) {
   }
   record.updatedAtUtc = new Date().toISOString();
   await saveUser2faRecord(env, librusHash, record);
-  await clearRateLimit(env, rlKey);
+  await clearRateLimit(env, rlKey, rl);
 
   return jsonResponse({
     ok: true,
@@ -2196,7 +2600,7 @@ async function handleAccount2faDisable(request, env) {
   if (env.ZSA_KV) {
     await env.ZSA_KV.delete(`account_2fa:${librusHash}`);
   }
-  await clearRateLimit(env, rlKey);
+  await clearRateLimit(env, rlKey, rl);
 
   return jsonResponse({
     ok: true,
@@ -2627,8 +3031,14 @@ async function handleZsendCreate(request, env) {
     ttlSeconds
   };
 
-  await env.ZSA_KV.put(`zsend_data:${code}`, bytes.buffer, { expirationTtl: ttlSeconds });
-  await env.ZSA_KV.put(`zsend_meta:${code}`, JSON.stringify(meta), { expirationTtl: ttlSeconds });
+  const dataSaved = await env.ZSA_KV.put(`zsend_data:${code}`, bytes.buffer, { expirationTtl: ttlSeconds });
+  if (dataSaved === false) {
+    return jsonResponse({ ok: false, error: "Nie udało się zapisać pliku na serwerze ZET. Spróbuj ponownie." }, 503);
+  }
+  const metaSaved = await env.ZSA_KV.put(`zsend_meta:${code}`, JSON.stringify(meta), { expirationTtl: ttlSeconds });
+  if (metaSaved === false) {
+    return jsonResponse({ ok: false, error: "Nie udało się zapisać metadanych pliku ZET. Spróbuj ponownie." }, 503);
+  }
 
   return jsonResponse({
     ok: true,
@@ -2732,7 +3142,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.1.1</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.1.2</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -3797,134 +4207,151 @@ async function handleAiChat(request, env) {
 // Main Router
 // ============================================================================
 
+async function routeRequest(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  // Health, Teacher Web Dashboard & ZET Web UI
+  if (request.method === "GET" && path === "/health") {
+    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.2" });
+  }
+  if (request.method === "GET" && path === "/teacher") {
+    return htmlResponse(renderTeacherDashboardHtml());
+  }
+  if (request.method === "GET" && path === "/send") {
+    return htmlResponse(renderZsendPageHtml());
+  }
+
+  // 6. ZSA Store Reviews DB
+  if (request.method === "GET" && path === "/api/store/reviews") {
+    return await handleStoreReviewsGet(url, env);
+  }
+  if (request.method === "POST" && path === "/api/store/reviews") {
+    return await handleStoreReviewsPost(request, env);
+  }
+  if (request.method === "DELETE" && path === "/api/store/reviews") {
+    return await handleStoreReviewsDelete(request, env);
+  }
+
+  // 7. Confidential Blocklist Report Queue
+  if (request.method === "POST" && path === "/api/reports/block") {
+    return await handleBlockReportPost(request, env);
+  }
+  if (request.method === "GET" && path === "/api/admin/block-reports") {
+    return await handleAdminBlockReportsGet(request, env);
+  }
+
+  // 8. Confidential ZAS AI Assistant Proxy
+  if (request.method === "POST" && path === "/api/ai/chat") {
+    return await handleAiChat(request, env);
+  }
+
+  // 5. ZET API
+  if (request.method === "POST" && path === "/api/zsend/create") {
+    return await handleZsendCreate(request, env);
+  }
+  if (request.method === "GET" && path === "/api/zsend/info") {
+    return await handleZsendInfo(url, env);
+  }
+  if (request.method === "GET" && path === "/api/zsend/download") {
+    return await handleZsendDownload(url, env);
+  }
+
+  // 1. Admin Auth
+  if (request.method === "POST" && path === "/api/admin/login") {
+    return await handleAdminLogin(request, env);
+  }
+  if (request.method === "POST" && path === "/api/admin/logout") {
+    return await handleAdminLogout(request, env);
+  }
+
+  // 2. Fleet Monitoring, Admin Commands & Signed Grants
+  if (request.method === "POST" && path === "/api/fleet/heartbeat") {
+    return await handleFleetHeartbeat(request, env);
+  }
+  if (request.method === "GET" && path === "/api/admin/devices") {
+    return await handleAdminDevices(request, env);
+  }
+  if (request.method === "POST" && path === "/api/admin/command") {
+    return await handleAdminCommand(request, env);
+  }
+  if (request.method === "POST" && path === "/api/admin/grant") {
+    return await handleAdminGrant(request, env);
+  }
+
+  // 3. Silent Teacher / Veyon Dashboard API
+  if (request.method === "POST" && path === "/api/teacher/alert") {
+    return await handleTeacherAlert(request, env);
+  }
+  if (request.method === "GET" && path === "/api/teacher/alerts") {
+    return await handleTeacherAlertsList(request, env);
+  }
+  if (request.method === "POST" && path === "/api/teacher/allow") {
+    return await handleTeacherAllow(request, env);
+  }
+
+  // 4. Cloud Accounts & Per-User 2FA
+  if (request.method === "POST" && path === "/api/account/sync") {
+    return await handleAccountSync(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/trial") {
+    return await handleAccountTrial(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/avatar") {
+    return await handleAccountAvatar(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/unlink-device") {
+    return await handleAccountUnlinkDevice(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/2fa/setup") {
+    return await handleAccount2faSetup(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/2fa/confirm") {
+    return await handleAccount2faConfirm(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/2fa/verify") {
+    return await handleAccount2faVerify(request, env);
+  }
+  if (request.method === "POST" && path === "/api/account/2fa/disable") {
+    return await handleAccount2faDisable(request, env);
+  }
+
+  // Legacy v8 Billing & Troll endpoints
+  if (request.method === "POST" && path === "/webhook/stripe") {
+    return await handleStripeWebhook(request, env);
+  }
+  if (request.method === "GET" && path === "/api/license/verify") {
+    return await handleLicenseVerify(url, env);
+  }
+  if (request.method === "POST" && path === "/api/troll/send") {
+    return await handleTrollSend(request, env);
+  }
+  if (request.method === "GET" && path === "/api/troll/poll") {
+    return await handleTrollPoll(url, env);
+  }
+
+  return jsonResponse({ ok: false, error: "Nie znaleziono zasobu." }, 404);
+}
+
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders() });
-    }
+    try {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: corsHeaders() });
+      }
 
-    const url = new URL(request.url);
-    const path = url.pathname;
+      const store = createStore(env);
+      const envWithStore = Object.assign(Object.create(null), env || {}, {
+        ZSA_KV: store,
+        _RAW_KV: env ? env.ZSA_KV : undefined
+      });
 
-    // Health, Teacher Web Dashboard & ZET Web UI
-    if (request.method === "GET" && path === "/health") {
-      return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.1" });
+      return await routeRequest(request, envWithStore);
+    } catch (err) {
+      return jsonResponse(
+        { ok: false, error: "Błąd wewnętrzny serwera ZSA: " + (err?.message || "unknown") },
+        500
+      );
     }
-    if (request.method === "GET" && path === "/teacher") {
-      return htmlResponse(renderTeacherDashboardHtml());
-    }
-    if (request.method === "GET" && path === "/send") {
-      return htmlResponse(renderZsendPageHtml());
-    }
-
-    // 6. ZSA Store Reviews DB
-    if (request.method === "GET" && path === "/api/store/reviews") {
-      return handleStoreReviewsGet(url, env);
-    }
-    if (request.method === "POST" && path === "/api/store/reviews") {
-      return handleStoreReviewsPost(request, env);
-    }
-    if (request.method === "DELETE" && path === "/api/store/reviews") {
-      return handleStoreReviewsDelete(request, env);
-    }
-
-    // 7. Confidential Blocklist Report Queue
-    if (request.method === "POST" && path === "/api/reports/block") {
-      return handleBlockReportPost(request, env);
-    }
-    if (request.method === "GET" && path === "/api/admin/block-reports") {
-      return handleAdminBlockReportsGet(request, env);
-    }
-
-    // 8. Confidential ZAS AI Assistant Proxy
-    if (request.method === "POST" && path === "/api/ai/chat") {
-      return handleAiChat(request, env);
-    }
-
-    // 5. ZET API
-    if (request.method === "POST" && path === "/api/zsend/create") {
-      return handleZsendCreate(request, env);
-    }
-    if (request.method === "GET" && path === "/api/zsend/info") {
-      return handleZsendInfo(url, env);
-    }
-    if (request.method === "GET" && path === "/api/zsend/download") {
-      return handleZsendDownload(url, env);
-    }
-
-    // 1. Admin Auth
-    if (request.method === "POST" && path === "/api/admin/login") {
-      return handleAdminLogin(request, env);
-    }
-    if (request.method === "POST" && path === "/api/admin/logout") {
-      return handleAdminLogout(request, env);
-    }
-
-    // 2. Fleet Monitoring, Admin Commands & Signed Grants
-    if (request.method === "POST" && path === "/api/fleet/heartbeat") {
-      return handleFleetHeartbeat(request, env);
-    }
-    if (request.method === "GET" && path === "/api/admin/devices") {
-      return handleAdminDevices(request, env);
-    }
-    if (request.method === "POST" && path === "/api/admin/command") {
-      return handleAdminCommand(request, env);
-    }
-    if (request.method === "POST" && path === "/api/admin/grant") {
-      return handleAdminGrant(request, env);
-    }
-
-    // 3. Silent Teacher / Veyon Dashboard API
-    if (request.method === "POST" && path === "/api/teacher/alert") {
-      return handleTeacherAlert(request, env);
-    }
-    if (request.method === "GET" && path === "/api/teacher/alerts") {
-      return handleTeacherAlertsList(request, env);
-    }
-    if (request.method === "POST" && path === "/api/teacher/allow") {
-      return handleTeacherAllow(request, env);
-    }
-
-    // 4. Cloud Accounts & Per-User 2FA
-    if (request.method === "POST" && path === "/api/account/sync") {
-      return handleAccountSync(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/trial") {
-      return handleAccountTrial(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/avatar") {
-      return handleAccountAvatar(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/unlink-device") {
-      return handleAccountUnlinkDevice(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/2fa/setup") {
-      return handleAccount2faSetup(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/2fa/confirm") {
-      return handleAccount2faConfirm(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/2fa/verify") {
-      return handleAccount2faVerify(request, env);
-    }
-    if (request.method === "POST" && path === "/api/account/2fa/disable") {
-      return handleAccount2faDisable(request, env);
-    }
-
-    // Legacy v8 Billing & Troll endpoints
-    if (request.method === "POST" && path === "/webhook/stripe") {
-      return handleStripeWebhook(request, env);
-    }
-    if (request.method === "GET" && path === "/api/license/verify") {
-      return handleLicenseVerify(url, env);
-    }
-    if (request.method === "POST" && path === "/api/troll/send") {
-      return handleTrollSend(request, env);
-    }
-    if (request.method === "GET" && path === "/api/troll/poll") {
-      return handleTrollPoll(url, env);
-    }
-
-    return jsonResponse({ ok: false, error: "Nie znaleziono zasobu." }, 404);
   }
 };

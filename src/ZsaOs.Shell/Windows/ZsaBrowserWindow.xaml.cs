@@ -104,8 +104,8 @@ public partial class ZsaBrowserWindow : Window
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.1.0.", ex);
-            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.1.0.");
+            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.1.2.", ex);
+            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.1.2.");
         }
     }
 

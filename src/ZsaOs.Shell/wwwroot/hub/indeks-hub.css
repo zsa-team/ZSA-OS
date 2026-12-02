@@ -242,7 +242,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 @media(max-width:650px){ .indeks-store-card-top { flex-wrap:wrap; } }
 
 /* ============================================================================
-   ZSA OS 9.1.0 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
+   ZSA OS 9.1.2 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
    ============================================================================ */
 
 /* 1. PROFIL: STRICT 0PX CORNERS EVERYWHERE (CARDS, INFO ROWS, SQUARE AVATARS) */
@@ -830,7 +830,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
-   ZSA OS 9.1.1 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
+   ZSA OS 9.1.2 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
    ============================================================================ */
 
 /* 1. STORE REVIEWS: SQUARE AVATARS, MY REVIEW BOX, ANONYMOUS TOGGLE */

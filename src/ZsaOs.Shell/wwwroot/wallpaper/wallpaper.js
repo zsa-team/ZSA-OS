@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.0 — Interactive Mouse-Reactive Architectural Indeks Wallpaper (wallpaper.js)
+ * ZSA OS 9.1.2 — Interactive Mouse-Reactive Architectural Indeks Wallpaper (wallpaper.js)
  * 60fps Canvas blueprint hairline grid with parallax, magnetic cobalt crosshairs,
  * fading geometric cursor trails, 3D leaning ZSA bookmark emblem, and live Polish clock stamp.
  */

@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.0 — Built-in Apps Controller (apps.js)
+ * ZSA OS 9.1.2 — Built-in Apps Controller (apps.js)
  * 1. Kalkulator ZSA (INF.03 + Free-tier division upsell gag)
  * 2. ZSA CodePad (Notatnik INF.03 + ZSA Linter + Free export badge + localStorage auto-save)
  * 3. Koło Fortuny ZSA (HTML5 Canvas prize wheel synced with wheel_spin / wheel_result)
@@ -955,7 +955,7 @@ mysqli_close($conn);
         ctx.fillText('ZSA', cx, cy - 5);
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 9px "Segoe UI", sans-serif';
-        ctx.fillText('9.1.0', cx, cy + 9);
+        ctx.fillText('9.1.2', cx, cy + 9);
         ctx.restore();
       }
     },
@@ -2724,7 +2724,7 @@ mysqli_close($conn);
         3: [
           'Zostałem zatrzymany na VI piętrze pod s. 603 — Mister E. kazał mi wyrecytować specyfikację HTML5 przed wejściem na {subject} w {room}!',
           'Agent P. przejął mój pendrive z zadaniem z {subject} w ramach tajnego rytuału kabli Cat 6A na korytarzu przed {room}.',
-          'ZSA OS 9.1.0 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
+          'ZSA OS 9.1.2 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
           'Haker M. włamał się w moje reklamy systemowe i przekierował moje notatki z {subject} prosto do zablokowanego sektora sali 603.',
           'Mój komputer uruchomił 5-minutowy losowy test z INF.03 i nie pozwolił mi wyjść z domu na {subject} w {room}, dopóki nie zdałem na 100%!',
           'Podczas robienia zadania z {subject} kliknąłem w ZSA Empire Clicker i serwerownia w piwnicy MANS przegrzała mój zasilacz.',
@@ -2736,7 +2736,7 @@ mysqli_close($conn);
           'Mister W. wysłał dyplomatyczną depeszę do ZSA 24 TV, która zasłoniła mi cały pulpit podczas pisania pracy z {subject}.',
           'Moja kanapka ze sklepiku wpadła w tryb Flappy Kanapka między stosami podręczników INF.03 i zablokowała wejście do {room} na {subject}.',
           'Terminal zsa-sh włączył tryb Matrix po komendzie „hack oceny” i od tamtej pory moje zadanie z {subject} wyświetla się wyłącznie w kodzie binarnym.',
-          'ZSA Brain Core v9.1.0 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
+          'ZSA Brain Core v9.1.2 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
           'System wykrył podejrzany brak entuzjazmu przed sprawdzianem z {subject} i przekierował mnie na Kwest Rehabilitacji przed dotarciem do {room}.'
         ]
       },
@@ -3138,7 +3138,7 @@ mysqli_close($conn);
 
         if (main === 'haker') {
           printLine('gold', '[SYGNAŁ SZYFROWANY // HAKER M. // KANAŁ 603-X]');
-          printLine('system', '  "System ZSA OS 9.1.0 ukrywa rdzeń kontroli na VI piętrze."');
+          printLine('system', '  "System ZSA OS 9.1.2 ukrywa rdzeń kontroli na VI piętrze."');
           printLine('system', '  "Gdy zobaczysz zakłóconą zieloną reklamę z moim podpisem — lub kiedy będziesz gotów:"');
           printLine('warning', '  >>> WCIŚNIJ: CTRL + ALT + ENTER (lub wpisz w terminalu: event) <<<');
           if (global.ZsaBridge) global.ZsaBridge.playSound('news_bumper');
@@ -3164,7 +3164,7 @@ mysqli_close($conn);
 
         if (main === 'wymowka') {
           const text = ZsaApps.wymowki.generateRandomText('Pracownia INF.03', 's. 606', 3);
-          printLine('gold', '[GENERATOR WYMÓWEK ZSA 9.1.0]:');
+          printLine('gold', '[GENERATOR WYMÓWEK ZSA 9.1.2]:');
           printLine('system', `  "${text}"`);
           if (global.ZsaBridge) global.ZsaBridge.send('excuse_generated', { excuseText: text, broadcastToTv: false });
           return true;
@@ -3174,10 +3174,10 @@ mysqli_close($conn);
           const delay = (state.settings && state.settings.sessionUpdateDelayMinutes) || 10;
           const real = Boolean(state.settings && state.settings.realWindowsRebootOnUpdate);
           if (parts[1] === 'now' || parts[1] === 'demo' || parts[1] === 'start') {
-            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 9.1.0 (30s -> BSOD)...');
+            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 9.1.2 (15s -> BSOD)...');
             if (global.ZsaBridge) global.ZsaBridge.send('trigger_update_prank', {});
           } else {
-            printLine('system', '=== ZSA UPDATE ENGINE v9.1.0 ===');
+            printLine('system', '=== ZSA UPDATE ENGINE v9.1.2 ===');
             printLine('system', `  Harmonogram aktualizacji sesji: ${state.settings && state.settings.sessionUpdatePrankEnabled !== false ? `AKTYWNY (po ${delay} min)` : 'WYŁĄCZONY'}`);
             printLine('system', `  Tryb restartu: ${real ? 'PRAWDZIWY RESTART WINDOWS' : 'BEZPIECZNA SYMULACJA UEFI'}`);
             printLine('system', '  Wpisz "update now", aby przetestować procedurę aktualizacji natychmiast.');
@@ -3197,7 +3197,7 @@ mysqli_close($conn);
         if (main === 'event') {
           const se = state.secretEvent || {};
           const unlocked = Array.isArray(se.unlockedEndings) ? se.unlockedEndings.length : 0;
-          printLine('gold', `[TAJNY EVENT ZSA 9.1.0] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
+          printLine('gold', `[TAJNY EVENT ZSA 9.1.2] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
           printLine('warning', '[OVERRIDING SHELL] Wysyłam sygnał przełamania CTRL+ALT+ENTER...');
           if (global.ZsaBridge) {
             global.ZsaBridge.send('trigger_secret_event', {});

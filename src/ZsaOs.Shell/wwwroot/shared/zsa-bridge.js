@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.0.1 — Shared WebView2 & Core Bridge Helper
+ * ZSA OS 9.1.2 — Shared WebView2 & Core Bridge Helper
  * Connects frontend HTML5 applications to the C# Core Shell.
  */
 (function (global) {

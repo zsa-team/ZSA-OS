@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -6,11 +7,20 @@ using ZsaOs.Core.Models;
 namespace ZsaOs.Core.Services;
 
 /// <summary>
-/// GitHub Releases OTA updater with SemVer comparison and strict SHA-256 verification.
+/// GitHub Releases OTA updater with CDN-first manifest check, SemVer comparison, and strict SHA-256 verification.
 /// </summary>
 public sealed class OtaUpdateService
 {
-    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.1.1";
+    public const string UpdaterUserAgent = "ZSA-OS-Updater/9.1.2";
+
+    private static readonly TimeSpan CdnManifestTimeout = TimeSpan.FromSeconds(10);
+
+    private static readonly HashSet<string> ExcludedCompanionArchives = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ZAS_Release.zip",
+        "ZET_Release.zip",
+        "ZTV_Release.zip"
+    };
 
     private static readonly HttpClient SharedHttpClient = CreateDefaultClient();
     private readonly HttpClient _http;
@@ -48,10 +58,19 @@ public sealed class OtaUpdateService
 
         try
         {
+            // 1. CDN-first version.json check (bypasses GitHub API 60 req/hr unauthenticated rate limit)
+            var cdnResult = await TryFetchCdnManifestAsync(repo, current, ct).ConfigureAwait(false);
+            if (cdnResult is not null)
+            {
+                return cdnResult;
+            }
+
+            // 2. Fallback to GitHub Releases REST API only when CDN version.json is unavailable or invalid
             var url = $"https://api.github.com/repos/{repo}/releases/latest";
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.UserAgent.ParseAdd(UpdaterUserAgent);
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
@@ -90,6 +109,7 @@ public sealed class OtaUpdateService
             string? zipFileName = null;
             string? zipDigest = null;
             long zipSize = 0;
+            int bestZipPriority = int.MaxValue;
 
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
@@ -109,12 +129,17 @@ public sealed class OtaUpdateService
                     {
                         versionJsonUrl = downloadUrl;
                     }
-                    else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && zipDownloadUrl is null)
+                    else
                     {
-                        zipDownloadUrl = downloadUrl;
-                        zipFileName = name;
-                        zipSize = size;
-                        zipDigest = ExtractSha256FromDigest(digest);
+                        int priority = GetZipAssetPriority(name);
+                        if (priority < bestZipPriority)
+                        {
+                            bestZipPriority = priority;
+                            zipDownloadUrl = downloadUrl;
+                            zipFileName = name;
+                            zipSize = size;
+                            zipDigest = ExtractSha256FromDigest(digest);
+                        }
                     }
                 }
             }
@@ -129,7 +154,7 @@ public sealed class OtaUpdateService
             if (string.IsNullOrWhiteSpace(result.DownloadUrl) && !string.IsNullOrWhiteSpace(zipDownloadUrl))
             {
                 result.DownloadUrl = zipDownloadUrl;
-                result.AssetFileName = zipFileName ?? "ZSA_OS_Update.zip";
+                result.AssetFileName = zipFileName ?? "ZSA_OS_Release.zip";
                 result.AssetSizeBytes = zipSize;
             }
 
@@ -173,7 +198,7 @@ public sealed class OtaUpdateService
             }
         }
 
-        // Release without prerelease suffix > prerelease (e.g. 9.1.0 > 9.1.0-beta.1)
+        // Release without prerelease suffix > prerelease (e.g. 9.1.2 > 9.1.2-beta.1)
         bool aPre = !string.IsNullOrEmpty(parsedA.Prerelease);
         bool bPre = !string.IsNullOrEmpty(parsedB.Prerelease);
         if (!aPre && bPre) return 1;
@@ -296,12 +321,159 @@ public sealed class OtaUpdateService
         }
     }
 
+    private async Task<OtaReleaseInfo?> TryFetchCdnManifestAsync(string repo, string currentVersion, CancellationToken ct)
+    {
+        try
+        {
+            long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var cdnUrl = $"https://github.com/{repo}/releases/latest/download/version.json?t={timestamp}";
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, cdnUrl);
+            req.Headers.UserAgent.ParseAdd(UpdaterUserAgent);
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+
+            using var cdnCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cdnCts.CancelAfter(CdnManifestTimeout);
+
+            using var resp = await _http.SendAsync(req, cdnCts.Token).ConfigureAwait(false);
+            if (resp.StatusCode != HttpStatusCode.OK)
+            {
+                return null;
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(cdnCts.Token).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var latestVersion = NormalizeVersionString(GetStringProp(root, "version"));
+            var downloadUrl = GetStringProp(root, "downloadUrl");
+            if (string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                downloadUrl = GetStringProp(root, "url");
+            }
+
+            if (string.IsNullOrWhiteSpace(latestVersion) || string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                return null;
+            }
+
+            if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var parsedUri) ||
+                (parsedUri.Scheme != Uri.UriSchemeHttps && parsedUri.Scheme != Uri.UriSchemeHttp))
+            {
+                return null;
+            }
+
+            var tag = GetStringProp(root, "tag");
+            if (string.IsNullOrWhiteSpace(tag))
+            {
+                tag = $"v{latestVersion}";
+            }
+
+            var title = GetStringProp(root, "title");
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                title = GetStringProp(root, "name");
+            }
+
+            var sha = GetStringProp(root, "sha256");
+            if (string.IsNullOrWhiteSpace(sha))
+            {
+                sha = GetStringProp(root, "expectedSha256");
+            }
+
+            var fileName = GetStringProp(root, "fileName");
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                fileName = ExtractFileNameFromUrl(downloadUrl);
+            }
+
+            var releasePageUrl = GetStringProp(root, "releasePageUrl");
+            if (string.IsNullOrWhiteSpace(releasePageUrl))
+            {
+                releasePageUrl = $"https://github.com/{repo}/releases/tag/{tag}";
+            }
+
+            long assetSize = GetInt64Prop(root, "assetSizeBytes");
+            if (assetSize <= 0)
+            {
+                assetSize = GetInt64Prop(root, "size");
+            }
+
+            DateTimeOffset? publishedAtUtc = null;
+            var releasedStr = GetStringProp(root, "releasedAtUtc");
+            if (string.IsNullOrWhiteSpace(releasedStr))
+            {
+                releasedStr = GetStringProp(root, "publishedAtUtc");
+            }
+            if (DateTimeOffset.TryParse(releasedStr, out var parsedDate))
+            {
+                publishedAtUtc = parsedDate.ToUniversalTime();
+            }
+
+            return new OtaReleaseInfo
+            {
+                CurrentVersion = currentVersion,
+                LatestVersion = latestVersion,
+                ReleaseName = string.IsNullOrWhiteSpace(title) ? $"ZSA OS {latestVersion}" : title,
+                ReleaseNotes = ExtractReleaseNotes(root),
+                ReleasePageUrl = releasePageUrl,
+                DownloadUrl = downloadUrl,
+                AssetFileName = fileName,
+                ExpectedSha256 = string.IsNullOrWhiteSpace(sha) ? string.Empty : NormalizeSha256(sha),
+                AssetSizeBytes = assetSize,
+                PublishedAtUtc = publishedAtUtc,
+                UpdateAvailable = CompareSemVer(latestVersion, currentVersion) > 0,
+                ErrorMessage = string.Empty
+            };
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // CDN manifest failed, timed out, or malformed — caller falls back to GitHub Releases API
+            return null;
+        }
+    }
+
+    private static int GetZipAssetPriority(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return int.MaxValue;
+        }
+
+        if (ExcludedCompanionArchives.Contains(name))
+        {
+            return int.MaxValue;
+        }
+
+        if (string.Equals(name, "ZSA_OS_Release.zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        if (name.StartsWith("ZSA_OS_", StringComparison.OrdinalIgnoreCase))
+        {
+            return name.EndsWith("_win-x64.zip", StringComparison.OrdinalIgnoreCase) ? 3 : 2;
+        }
+
+        return int.MaxValue;
+    }
+
     private async Task TryApplyVersionManifestAsync(string versionJsonUrl, OtaReleaseInfo target, CancellationToken ct)
     {
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, versionJsonUrl);
             req.Headers.UserAgent.ParseAdd(UpdaterUserAgent);
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) return;
 
@@ -329,8 +501,13 @@ public sealed class OtaUpdateService
                 target.ExpectedSha256 = NormalizeSha256(sha);
             }
 
-            var notes = GetStringProp(root, "notes");
-            if (string.IsNullOrWhiteSpace(notes)) notes = GetStringProp(root, "changelog");
+            var title = GetStringProp(root, "title");
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                target.ReleaseName = title;
+            }
+
+            var notes = ExtractReleaseNotes(root);
             if (!string.IsNullOrWhiteSpace(notes))
             {
                 target.ReleaseNotes = notes;
@@ -341,6 +518,13 @@ public sealed class OtaUpdateService
             {
                 target.AssetFileName = fileName;
             }
+
+            var releasedStr = GetStringProp(root, "releasedAtUtc");
+            if (string.IsNullOrWhiteSpace(releasedStr)) releasedStr = GetStringProp(root, "publishedAtUtc");
+            if (DateTimeOffset.TryParse(releasedStr, out var parsedDate))
+            {
+                target.PublishedAtUtc = parsedDate.ToUniversalTime();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -350,6 +534,64 @@ public sealed class OtaUpdateService
         {
             // Non-fatal: fall back to GitHub release metadata
         }
+    }
+
+    private static string ExtractReleaseNotes(JsonElement root)
+    {
+        var notes = GetStringOrJoinedLinesProp(root, "notes");
+        if (!string.IsNullOrWhiteSpace(notes)) return notes;
+
+        var highlights = GetStringOrJoinedLinesProp(root, "highlights");
+        if (!string.IsNullOrWhiteSpace(highlights)) return highlights;
+
+        var changelog = GetStringOrJoinedLinesProp(root, "changelog");
+        if (!string.IsNullOrWhiteSpace(changelog)) return changelog;
+
+        return string.Empty;
+    }
+
+    private static string GetStringOrJoinedLinesProp(JsonElement element, string name)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out var prop))
+        {
+            return string.Empty;
+        }
+
+        if (prop.ValueKind == JsonValueKind.String)
+        {
+            return prop.GetString()?.Trim() ?? string.Empty;
+        }
+
+        if (prop.ValueKind == JsonValueKind.Array)
+        {
+            var lines = new List<string>();
+            foreach (var item in prop.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.String)
+                {
+                    var line = item.GetString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(line))
+                    {
+                        lines.Add(line);
+                    }
+                }
+            }
+            return lines.Count > 0 ? string.Join("\n", lines) : string.Empty;
+        }
+
+        return string.Empty;
+    }
+
+    private static long GetInt64Prop(JsonElement element, string name)
+    {
+        if (element.ValueKind == JsonValueKind.Object &&
+            element.TryGetProperty(name, out var prop) &&
+            prop.ValueKind == JsonValueKind.Number &&
+            prop.TryGetInt64(out var val))
+        {
+            return val;
+        }
+        return 0;
     }
 
     private static (int[] Numbers, string Prerelease) ParseSemVer(string? version)
