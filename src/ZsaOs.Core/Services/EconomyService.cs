@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ZsaOs.Core.Content;
 using ZsaOs.Core.Models;
@@ -36,6 +37,25 @@ public sealed class EconomyService
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _state = _store.Load();
+
+        // ZSA OS 9.3.0: Always re-enable Guardian on boot/startup and clear any expired teacher exemption.
+        bool changed = false;
+        if (!_state.Settings.GuardianEnabled)
+        {
+            _state.Settings.GuardianEnabled = true;
+            changed = true;
+        }
+
+        if (_state.TeacherExemptionExpiresAt.HasValue && _state.TeacherExemptionExpiresAt.Value <= DateTimeOffset.Now)
+        {
+            _state.TeacherExemptionExpiresAt = null;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            SaveStateInternal();
+        }
     }
 
     public StateStore Store => _store;
@@ -67,6 +87,21 @@ public sealed class EconomyService
             int gamesRemaining = _state.GamesPassExpiresAt.HasValue && _state.GamesPassExpiresAt > now
                 ? (int)Math.Ceiling((_state.GamesPassExpiresAt.Value - now).TotalSeconds)
                 : 0;
+
+            int teacherExemptionRemaining = _state.TeacherExemptionExpiresAt.HasValue && _state.TeacherExemptionExpiresAt > now
+                ? (int)Math.Ceiling((_state.TeacherExemptionExpiresAt.Value - now).TotalSeconds)
+                : 0;
+
+            ZsaSettings effectiveSettings = _state.Settings;
+            if (ZsaEdition.IsDemoPresentation)
+            {
+                effectiveSettings = JsonSerializer.Deserialize<ZsaSettings>(
+                    JsonSerializer.Serialize(_state.Settings, ZsaJsonOptions.Default),
+                    ZsaJsonOptions.Default) ?? new ZsaSettings();
+                effectiveSettings.AdsEnabled = false;
+                effectiveSettings.CoinFlipRebootEnabled = false;
+                effectiveSettings.MultiplayerTrollsOptIn = false;
+            }
 
             int wheelCooldownRemaining = 0;
             if (_state.LastWheelSpinAt.HasValue)
@@ -197,7 +232,7 @@ public sealed class EconomyService
                 SignedContracts = _state.SignedContracts.ToList(),
                 RemarksLog = _state.RemarksLog.Take(40).ToList(),
                 Catalog = CatalogData.CreateCatalogSnapshot(),
-                Settings = _state.Settings,
+                Settings = effectiveSettings,
                 AssistantConfig = new AssistantConfig
                 {
                     Provider = _state.AssistantConfig.Provider,
@@ -280,7 +315,8 @@ public sealed class EconomyService
                 PurchaseHistory = _state.PurchaseHistory.ToList(),
                 IsAdminSessionActive = adminActive,
                 AdminSessionExpiresAt = adminActive ? _adminSessionExpiresAt : null,
-                TeacherExemptionExpiresAt = _state.TeacherExemptionExpiresAt
+                TeacherExemptionExpiresAt = _state.TeacherExemptionExpiresAt,
+                TeacherExemptionRemainingSec = teacherExemptionRemaining
             };
         }
     }
@@ -479,7 +515,7 @@ public sealed class EconomyService
             RecordPurchaseHistoryInternal($"Pakiet {label} (metoda: {via})");
             AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", bonusPts);
             _state.Points += bonusPts;
-            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.2.0!"));
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.3.0!"));
             EvaluateAchievementsInternal();
             SaveStateInternal();
             return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
@@ -522,7 +558,7 @@ public sealed class EconomyService
             RecordPurchaseHistoryInternal($"Dodatek {label} (metoda: {via})");
             AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", 25);
             _state.Points += 25;
-            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.2.0!"));
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.3.0!"));
             EvaluateAchievementsInternal();
             SaveStateInternal();
             return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
@@ -960,6 +996,34 @@ public sealed class EconomyService
         }
     }
 
+    public DateTimeOffset GrantTeacherGuardianUnlock(int minutes = 40)
+    {
+        lock (_sync)
+        {
+            int clamped = Math.Clamp(minutes, 1, 40);
+            var expiresAt = DateTimeOffset.Now.AddMinutes(clamped);
+            _state.TeacherExemptionExpiresAt = expiresAt;
+            AddRemark("pochwala", $"Odblokowanie nauczyciela (Guardian): przyznano {clamped} min (do {expiresAt:HH:mm}).", 0);
+            SaveStateInternal();
+            return expiresAt;
+        }
+    }
+
+    public int GetTeacherExemptionRemainingSeconds()
+    {
+        lock (_sync)
+        {
+            RefreshExpirations();
+            var now = DateTimeOffset.Now;
+            if (!_state.TeacherExemptionExpiresAt.HasValue || _state.TeacherExemptionExpiresAt.Value <= now)
+            {
+                return 0;
+            }
+
+            return (int)Math.Ceiling((_state.TeacherExemptionExpiresAt.Value - now).TotalSeconds);
+        }
+    }
+
     public ExamResultSummary RecordExamResult(string subject, int score, int total, bool passed, bool isRedemption = false)
     {
         lock (_sync)
@@ -1095,7 +1159,7 @@ public sealed class EconomyService
             int points = isMajor ? 8 : 5;
             _state.Coins += coins;
             _state.Points += points;
-            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.2.0" : title.Trim();
+            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.3.0" : title.Trim();
             AddRemark("pochwala", $"{label} (+{coins} Coinów)", points);
             EvaluateAchievementsInternal();
             SaveStateInternal();
@@ -1207,7 +1271,7 @@ public sealed class EconomyService
             _state.GuardianStats.UsbSharesCreated++;
 
             UnlockAchievementInternal("ambasador_usb");
-            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.2.0 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
+            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.3.0 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
             var news = NewsBank.CreateUsbShareNews(normalizedDrive);
             PushNews(news);
 
@@ -1621,7 +1685,7 @@ public sealed class EconomyService
         _state.Points += bonusPoints;
         RecordPurchaseHistoryInternal($"{label} za {price} ZSA Coins (ważny do {exp:yyyy-MM-dd})");
         AddRemark("pochwala", $"Zakupiono {label} za {price} ZSA Coins!", bonusPoints);
-        PushNews(NewsBank.CreateLiveEventNews("ZSA MARKET", $"ZAKUP ZA COINY: {_state.UserName} aktywował {label} za {price} ZSA Coins w ZSA OS 9.2.0!"));
+        PushNews(NewsBank.CreateLiveEventNews("ZSA MARKET", $"ZAKUP ZA COINY: {_state.UserName} aktywował {label} za {price} ZSA Coins w ZSA OS 9.3.0!"));
 
         EvaluateAchievementsInternal();
         SaveStateInternal();
@@ -1691,7 +1755,7 @@ public sealed class EconomyService
                 };
                 RecordPurchaseHistoryInternal($"Subskrypcja {planLabel} (metoda: {newSub.ActivatedVia})");
                 AddRemark("pochwala", $"Aktywowano pakiet {planLabel} (metoda: {newSub.ActivatedVia})!", bonusPts);
-                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.2.0!"));
+                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.3.0!"));
             }
             else
             {
@@ -1977,10 +2041,10 @@ public sealed class EconomyService
         {
             _state.SecurityBypassAttempts++;
             _state.Points -= 30;
-            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.2.0!", -30);
+            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.3.0!", -30);
             PushNews(NewsBank.CreateLiveEventNews(
                 "ALARM BEZPIECZEŃSTWA",
-                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.2.0 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
+                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.3.0 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
                 "cctv",
                 "ŁOMŻA • OCHRONA RDZENIA ZSA"));
             SaveStateInternal();
@@ -2390,7 +2454,7 @@ public sealed class EconomyService
             AddRemark("pochwala", $"Połączono plan lekcji i Terminarz ({classLabel} • {modeLabel}).", 0);
             PushNews(NewsBank.CreateLiveEventNews(
                 "LIBRUS SYNERGIA",
-                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.2.0 ({syncedItems.Count} wpisów w Terminarzu)!",
+                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.3.0 ({syncedItems.Count} wpisów w Terminarzu)!",
                 sceneHint: "schedule_live",
                 locationTag: "ŁOMŻA • LIBRUS SYNERGIA"));
 

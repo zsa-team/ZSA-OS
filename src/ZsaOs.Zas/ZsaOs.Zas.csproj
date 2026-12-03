@@ -9,8 +9,8 @@
     <RootNamespace>ZsaOs.Zas</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\zas.ico</ApplicationIcon>
-    <Version>9.2.0</Version>
-    <Product>ZAS — ZSA Asystent 9.2.0</Product>
+    <Version>9.3.0</Version>
+    <Product>ZAS — ZSA Asystent 9.3.0</Product>
     <Company>ZSA OS AT MANS Łomża</Company>
   </PropertyGroup>
   <ItemGroup>

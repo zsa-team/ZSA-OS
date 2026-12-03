@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.2.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.3.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
  * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
@@ -123,7 +123,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.2.0 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.3.0 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -238,11 +238,14 @@
   }
 
   function isFreeTier() {
-    return !state.isPremium && !state.isMaxOrUltra;
+    return !state.isPremium && !state.isMaxOrUltra && !state.isDemoPresentation;
   }
 
   function detectPremiumFlag(payload) {
     if (!payload || typeof payload !== 'object') return null;
+    if (payload.isDemoPresentation === true) {
+      state.isDemoPresentation = true;
+    }
     if (typeof payload.dailyExamCoinsEarned === 'number') {
       state.dailyExamCoinsEarned = payload.dailyExamCoinsEarned;
     }
@@ -293,7 +296,9 @@
     state.isPremium = Boolean(isVip);
     if (!state.isPremium) state.isMaxOrUltra = false;
     if (dom.tierStatusBadge) {
-      dom.tierStatusBadge.textContent = isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU';
+      dom.tierStatusBadge.textContent = state.isDemoPresentation
+        ? 'ZSA OS 9.3.0 DEMO'
+        : (isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU');
       dom.tierStatusBadge.classList.toggle('vip', !isFreeTier());
     }
     syncFreeTierPrankUi();
@@ -307,12 +312,12 @@
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 9.2.0 (AT MANS Łomża)...',
+    '[OK] Uruchamianie jądra ZSA-NT 9.3.0 (AT MANS Łomża)...',
     '[OK] Montowanie systemu plików BufetFS...',
     '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v9.2.0...',
+    '[OK] Aktywacja zapory ZSA Guardian v9.3.0...',
     '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.2.0...',
+    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.3.0...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
@@ -430,7 +435,7 @@
     if (stage === 'up_to_date') {
       if (bootOtaLastStage !== 'up_to_date') {
         bootOtaLastStage = 'up_to_date';
-        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.2.0)', false);
+        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.3.0)', false);
       }
     } else if (stage === 'offline' || stage === 'error') {
       if (bootOtaLastStage !== stage) {
@@ -1167,7 +1172,7 @@
       dom.resultBadgeIcon.innerHTML = icon('award', 36);
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       renderRewardPill(true, preview.coinsDelta, preview.pointsDelta);
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.2.0.';
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.3.0.';
       dom.btnResultAction.className = 'btn-primary-action';
       dom.btnResultAction.disabled = false;
       dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;

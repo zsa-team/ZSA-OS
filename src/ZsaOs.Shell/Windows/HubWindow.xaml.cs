@@ -46,6 +46,10 @@ public partial class HubWindow : Window
     public HubWindow(Action<BridgeIncomingMessage> onBridgeMessage, Func<ZsaStateSnapshot> getSnapshot)
     {
         InitializeComponent();
+        if (ZsaEdition.IsDemoPresentation)
+        {
+            TxtHubBrandDemo.Visibility = Visibility.Visible;
+        }
         ZsaOs.Indeks.WindowMotion.Attach(this);
         _onBridgeMessage = onBridgeMessage;
         _getSnapshot = getSnapshot;
@@ -297,6 +301,7 @@ public partial class HubWindow : Window
     {
         if (string.IsNullOrWhiteSpace(tab)) return "market";
         var key = tab.Trim().ToLowerInvariant();
+        if (ZsaEdition.IsDemoPresentation && key == "trolling") return "store";
         return TabTitles.ContainsKey(key) ? key : "market";
     }
 
@@ -304,7 +309,9 @@ public partial class HubWindow : Window
     {
         var label = TabTitles.TryGetValue(tab, out var friendly) ? friendly : "Centrum Aplikacji";
         TxtWindowTitle.Text = label;
-        Title = $"{label} — ZSA OS";
+        Title = ZsaEdition.IsDemoPresentation
+            ? $"{label} — ZSA OS 9.3.0 Demo"
+            : $"{label} — ZSA OS";
     }
 
     private void ApplyThemeChrome(ZsaStateSnapshot snapshot)

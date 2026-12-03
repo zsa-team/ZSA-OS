@@ -45,7 +45,8 @@ public sealed record ZcordInitState(
     string BillingServerUrl,
     bool SoundEnabled,
     ZcordLibrusInfo Librus,
-    ZcordBillingUrls BillingUrls);
+    ZcordBillingUrls BillingUrls,
+    bool IsDemoPresentation = false);
 
 public sealed partial class ZcordStateService
 {
@@ -297,7 +298,7 @@ public sealed partial class ZcordStateService
         var billingUrls = ReadBillingUrls();
 
         return new ZcordInitState(
-            Version: "9.2.0",
+            Version: "9.3.0",
             LibrusAccountHash: librusAccountHash,
             UserName: string.IsNullOrWhiteSpace(userName) ? "Uczeń ZSA" : userName,
             ProfileAvatarDataUrl: avatarDataUrl,
@@ -317,7 +318,8 @@ public sealed partial class ZcordStateService
                 IsConnected: librusConnected,
                 ClassName: librusClassName,
                 SchoolName: librusSchoolName),
-            BillingUrls: billingUrls);
+            BillingUrls: billingUrls,
+            IsDemoPresentation: ZsaEdition.IsDemoPresentation);
     }
 
     public static string BuildStripeCheckoutUrlWithReference(string rawUrl, string? librusAccountHash)

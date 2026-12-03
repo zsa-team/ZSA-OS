@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -15,8 +16,9 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.2.0 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
-/// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands.
+/// ZSA OS 9.3.0 Fleet Heartbeat + Activity History Batcher + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands (incl. download_decision).
+/// - Batches activity history (tab/search/download/app) every 20s to POST /api/fleet/history (automatically suppressed in Incognito Desktop mode).
 /// - Reports violations silently to /api/teacher/alert (+ optional TeacherWebhookUrl + veyon_alerts.log) with ZERO student popup,
 ///   and stays 100% silent on ZSA ULTRA.
 /// - Watches visible Veyon worker message windows for teacher approval keywords (ZSA-OK / ZSA-ALLOW &lt;minutes&gt;).
@@ -46,15 +48,22 @@ public sealed partial class FleetAndVeyonService : IDisposable
     private readonly Action _onAdminOtaUpdate;
     private readonly Action<string, string> _onNotification;
     private readonly Action _onStateChanged;
+    private readonly Func<bool>? _isIncognitoActive;
+    private readonly Action<string, string, string>? _onDownloadDecision;
 
     private readonly DispatcherTimer _heartbeatTimer;
     private readonly DispatcherTimer _veyonWatcherTimer;
+    private readonly DispatcherTimer _historyFlushTimer;
+    private readonly ConcurrentQueue<ActivityHistoryItem> _activityQueue = new();
     private readonly HashSet<string> _seenCommandIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _seenVeyonApprovals = new(StringComparer.OrdinalIgnoreCase);
 
     private bool _heartbeatInFlight;
     private bool _veyonScanInFlight;
+    private bool _historyFlushInFlight;
     private bool _disposed;
+
+    private sealed record ActivityHistoryItem(string Kind, string Title, string Detail, string Timestamp);
 
     public static string VeyonAlertsLogPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -69,7 +78,9 @@ public sealed partial class FleetAndVeyonService : IDisposable
         Action onAdminAd,
         Action onAdminOtaUpdate,
         Action<string, string> onNotification,
-        Action onStateChanged)
+        Action onStateChanged,
+        Func<bool>? isIncognitoActive = null,
+        Action<string, string, string>? onDownloadDecision = null)
     {
         _economy = economy;
         _onAdminTroll = onAdminTroll;
@@ -79,6 +90,8 @@ public sealed partial class FleetAndVeyonService : IDisposable
         _onAdminOtaUpdate = onAdminOtaUpdate;
         _onNotification = onNotification;
         _onStateChanged = onStateChanged;
+        _isIncognitoActive = isIncognitoActive;
+        _onDownloadDecision = onDownloadDecision;
 
         _heartbeatTimer = new DispatcherTimer
         {
@@ -91,6 +104,12 @@ public sealed partial class FleetAndVeyonService : IDisposable
             Interval = TimeSpan.FromSeconds(3)
         };
         _veyonWatcherTimer.Tick += async (_, _) => await ScanVeyonApprovalWindowsAsync();
+
+        _historyFlushTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(20)
+        };
+        _historyFlushTimer.Tick += async (_, _) => await FlushActivityHistoryAsync();
     }
 
     public void Start()
@@ -108,13 +127,99 @@ public sealed partial class FleetAndVeyonService : IDisposable
             _veyonWatcherTimer.Start();
         }
 
-        ZsaLogger.LogInfo("FleetVeyon", "Uruchomiono Fleet Heartbeat (60s) oraz obserwator Veyon (3s).");
+        if (!_historyFlushTimer.IsEnabled)
+        {
+            _historyFlushTimer.Start();
+        }
+
+        ZsaLogger.LogInfo("FleetVeyon", "Uruchomiono Fleet Heartbeat (60s), historię aktywności (20s) oraz obserwator Veyon (3s).");
     }
 
     public void Stop()
     {
         _heartbeatTimer.Stop();
         _veyonWatcherTimer.Stop();
+        _historyFlushTimer.Stop();
+    }
+
+    public void RecordActivity(string kind, string title, string detail = "")
+    {
+        if (_disposed) return;
+        if (_isIncognitoActive?.Invoke() == true) return;
+
+        var cleanKind = string.IsNullOrWhiteSpace(kind) ? "event" : kind.Trim().ToLowerInvariant();
+        var cleanTitle = (title ?? string.Empty).Trim();
+        var cleanDetail = (detail ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(cleanTitle) && string.IsNullOrWhiteSpace(cleanDetail)) return;
+
+        _activityQueue.Enqueue(new ActivityHistoryItem(
+            cleanKind,
+            cleanTitle.Length > 180 ? cleanTitle[..180] : cleanTitle,
+            cleanDetail.Length > 300 ? cleanDetail[..300] : cleanDetail,
+            DateTimeOffset.UtcNow.ToString("O")));
+
+        while (_activityQueue.Count > 120 && _activityQueue.TryDequeue(out _)) { }
+    }
+
+    public async Task FlushActivityHistoryAsync()
+    {
+        if (_disposed || _historyFlushInFlight || _activityQueue.IsEmpty) return;
+        if (_isIncognitoActive?.Invoke() == true)
+        {
+            while (_activityQueue.TryDequeue(out _)) { }
+            return;
+        }
+
+        var snapshot = _economy.GetSnapshot();
+        var serverUrl = (snapshot.Settings.BillingServerUrl ?? string.Empty).Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(serverUrl)) return;
+
+        var batch = new List<object>(60);
+        while (batch.Count < 60 && _activityQueue.TryDequeue(out var item))
+        {
+            batch.Add(new
+            {
+                kind = item.Kind,
+                title = item.Title,
+                detail = item.Detail,
+                timestamp = item.Timestamp
+            });
+        }
+
+        if (batch.Count == 0) return;
+
+        _historyFlushInFlight = true;
+        try
+        {
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+
+            var payload = new
+            {
+                deviceId = Environment.MachineName,
+                hostName = stationDisplayName,
+                room = snapshot.RoomNumber ?? string.Empty,
+                studentName = snapshot.UserName ?? string.Empty,
+                entries = batch
+            };
+
+            var json = JsonSerializer.Serialize(payload, ZsaJsonOptions.Default);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var resp = await SharedHttp.PostAsync($"{serverUrl}/api/fleet/history", content).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka /api/fleet/history zwróciła HTTP {(int)resp.StatusCode}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka historii aktywności nie powiodła się: {ex.Message}");
+        }
+        finally
+        {
+            _historyFlushInFlight = false;
+        }
     }
 
     public async Task SendHeartbeatAsync()
@@ -140,9 +245,12 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 deviceId,
                 hostName = stationDisplayName,
                 stationDisplayName,
+                room = snapshot.RoomNumber ?? string.Empty,
                 roomNumber = snapshot.RoomNumber ?? string.Empty,
                 studentName = snapshot.UserName,
                 activeApp,
+                activeWindow = activeApp,
+                guardianEnabled = snapshot.Settings.GuardianEnabled,
                 plan = snapshot.Subscription.PlanId,
                 isMax = snapshot.IsMax,
                 isMaxOrUltra = snapshot.IsMaxOrUltra,
@@ -279,16 +387,51 @@ public sealed partial class FleetAndVeyonService : IDisposable
                     }
 
                     case "teacher_allow":
+                    case "teacher_guardian_allow":
                     {
-                        int durationMinutes = hasPayload ? GetIntProp(payload, "durationMinutes", 15) : 15;
-                        durationMinutes = Math.Clamp(durationMinutes, 1, 240);
+                        int durationMinutes = hasPayload ? GetIntProp(payload, "durationMinutes", 40) : 40;
                         string reason = hasPayload ? GetStringProp(payload, "reason") : string.Empty;
+                        string scope = hasPayload ? GetStringProp(payload, "scope") : string.Empty;
+                        bool isGuardianUnlock =
+                            string.Equals(commandType, "teacher_guardian_allow", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(scope, "guardian", StringComparison.OrdinalIgnoreCase) ||
+                            reason.Contains("guardian", StringComparison.OrdinalIgnoreCase);
 
-                        _economy.GrantTeacherExemption(durationMinutes, "veyon");
-                        string msg = string.IsNullOrWhiteSpace(reason)
-                            ? $"Nauczyciel zezwolił (Veyon) — wszystko OK przez {durationMinutes} min."
-                            : $"Nauczyciel zezwolił ({durationMinutes} min): {reason}";
-                        _onNotification("NAUCZYCIEL / VEYON", msg);
+                        if (isGuardianUnlock)
+                        {
+                            int unlockMinutes = Math.Clamp(durationMinutes > 0 ? durationMinutes : 40, 1, 40);
+                            _economy.GrantTeacherGuardianUnlock(unlockMinutes);
+                            string gMsg = string.IsNullOrWhiteSpace(reason)
+                                ? $"Nauczyciel odblokował ZSA Guardian na {unlockMinutes} min."
+                                : $"Nauczyciel odblokował ZSA Guardian ({unlockMinutes} min): {reason}";
+                            _onNotification("NAUCZYCIEL / GUARDIAN", gMsg);
+                        }
+                        else
+                        {
+                            durationMinutes = Math.Clamp(durationMinutes, 1, 240);
+                            _economy.GrantTeacherExemption(durationMinutes, "veyon");
+                            string msg = string.IsNullOrWhiteSpace(reason)
+                                ? $"Nauczyciel zezwolił (Veyon) — wszystko OK przez {durationMinutes} min."
+                                : $"Nauczyciel zezwolił ({durationMinutes} min): {reason}";
+                            _onNotification("NAUCZYCIEL / VEYON", msg);
+                        }
+                        _onStateChanged();
+                        break;
+                    }
+
+                    case "download_decision":
+                    {
+                        string decision = hasPayload ? GetStringProp(payload, "decision", "deny").Trim().ToLowerInvariant() : "deny";
+                        string fileName = hasPayload ? GetStringProp(payload, "fileName") : string.Empty;
+                        string sha256 = hasPayload ? GetStringProp(payload, "sha256") : string.Empty;
+
+                        _onDownloadDecision?.Invoke(decision, fileName, sha256);
+
+                        string label = string.IsNullOrWhiteSpace(fileName) ? "pobrany plik" : $"„{fileName}”";
+                        string msg = decision == "allow"
+                            ? $"Nauczyciel / Admin zatwierdził pobranie: {label}."
+                            : $"Nauczyciel / Admin odrzucił pobranie: {label}.";
+                        _onNotification("DECYZJA POBIERANIA", msg);
                         _onStateChanged();
                         break;
                     }
@@ -397,7 +540,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.2.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.3.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
                     hostName = stationDisplayName,
                     stationDisplayName,
@@ -562,7 +705,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.2.0";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.3.0";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -594,7 +737,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.2.0";
+            return "ZSA OS 9.3.0";
         }
     }
 

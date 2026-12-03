@@ -12,12 +12,12 @@ public sealed class V912ReliabilityTests
     private const string SampleSha256Lower = "640e2ac1c1fc98ca60eafa7439d09814e54b045998088ff0020d96fab0e4660b";
 
     [Fact]
-    public void VersionInfo_And_OtaUserAgent_AreV920_Build9200()
+    public void VersionInfo_And_OtaUserAgent_AreV930_Build9300()
     {
-        Assert.Equal("9.2.0", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.2.0", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9200, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.2.0", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.3.0", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.3.0", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9300, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.3.0", OtaUpdateService.UpdaterUserAgent);
     }
 
     [Fact]

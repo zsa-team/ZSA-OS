@@ -6,11 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ZSA_OS</AssemblyName>
-    <Version>9.2.0</Version>
+    <Version>9.3.0</Version>
     <Product>ZSA OS</Product>
     <RootNamespace>ZsaOs.Shell</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
+    <DefineConstants Condition="'$(ZsaEdition)' == 'demo'">$(DefineConstants);ZSA_DEMO_MODE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />

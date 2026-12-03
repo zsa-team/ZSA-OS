@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.2.0";
-    public const string DisplayVersion = "ZSA OS 9.2.0";
-    public const int BuildNumber = 9200;
+    public const string AppVersion = "9.3.0";
+    public const string DisplayVersion = "ZSA OS 9.3.0";
+    public const int BuildNumber = 9300;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 
@@ -405,6 +405,7 @@ public sealed class ZsaSettings
     public string RoomNumber { get; set; } = string.Empty;
     public string ComputerNumberOrName { get; set; } = string.Empty;
     public string StationDisplayName { get; set; } = string.Empty;
+    public bool ShowDesktopPcInfo { get; set; } = true;
 
     public List<string> BlockedAiKeywords { get; set; } = new()
     {
@@ -685,6 +686,7 @@ public sealed class ZsaStateSnapshot
     public bool IsAdminSessionActive { get; set; }
     public DateTimeOffset? AdminSessionExpiresAt { get; set; }
     public DateTimeOffset? TeacherExemptionExpiresAt { get; set; }
+    public int TeacherExemptionRemainingSec { get; set; }
 
     public bool CanAccessThemeSettings => IsPremium || IsMaxOrUltra || IsAdminSessionActive;
     public bool CanAccessSecuritySettings => IsMaxOrUltra || IsAdminSessionActive;

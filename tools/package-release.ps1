@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$IncludeUpdateAssets
+    [switch]$IncludeUpdateAssets,
+    [switch]$DemoEdition
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -21,6 +22,7 @@ function Publish-Project([string]$ProjectName, [string]$Destination, [bool]$Sing
         '-p:DebugType=none','-p:DebugSymbols=false',"-p:PublishSingleFile=$SingleFile",
         '-o', $Destination)
     if ($SingleFile) { $options += @('-p:IncludeNativeLibrariesForSelfExtract=true','-p:EnableCompressionInSingleFile=true') }
+    if ($DemoEdition) { $options += '-p:ZsaEdition=demo' }
     & dotnet publish $project @options --nologo
     if ($LASTEXITCODE -ne 0) { throw "Publish failed for $ProjectName" }
 }
@@ -32,25 +34,40 @@ function Write-Archive([string]$Directory, [string]$Name) {
 try {
     Publish-Project 'ZsaOs.Shell' $payload $false
     Publish-Project 'ZsaOs.Uninstaller' $payload $false
-    foreach ($product in @('Zet','Ztv','Zas','Zcord')) {
+    if ($DemoEdition) {
+        [IO.File]::WriteAllText((Join-Path $payload 'demo_mode.flag'), "demo=true`n")
+    }
+    $storeProducts = if ($DemoEdition) { @('Zet','Zas','Zcord') } else { @('Zet','Ztv','Zas','Zcord') }
+    foreach ($product in $storeProducts) {
         $appDir = Join-Path $stage ('store-apps/' + $product.ToLowerInvariant())
         Publish-Project "ZsaOs.$product" $appDir $true
-        Write-Archive $appDir ($product.ToUpperInvariant() + '_Release.zip')
+        if (-not $DemoEdition) {
+            Write-Archive $appDir ($product.ToUpperInvariant() + '_Release.zip')
+        }
     }
     Publish-Project 'ZsaOs.Installer' (Join-Path $stage 'setup') $true
     $setup = Join-Path $offline 'ZSA_OS_Setup.exe'
     Copy-Item -LiteralPath (Join-Path $stage 'setup/ZSA_OS_Setup.exe') -Destination $setup
     $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup).FileVersion -replace '\.0$',''
-    Write-Archive $offline "ZSA_OS_${version}_win-x64.zip"
-    if ($IncludeUpdateAssets) {
-        Write-Archive $payload 'ZSA_OS_Release.zip'
-        Copy-Item -LiteralPath $setup -Destination $ready
+    if ($DemoEdition) {
+        $demoSetupName = "ZSA_OS_${version}-demo_Setup.exe"
+        $demoZipName = "ZSA_OS_${version}-demo_win-x64.zip"
+        Copy-Item -LiteralPath $setup -Destination (Join-Path $ready $demoSetupName)
+        Write-Archive $offline $demoZipName
+    }
+    else {
+        Write-Archive $offline "ZSA_OS_${version}_win-x64.zip"
+        if ($IncludeUpdateAssets) {
+            Write-Archive $payload 'ZSA_OS_Release.zip'
+            Copy-Item -LiteralPath $setup -Destination $ready
+        }
     }
     $artifacts = @(Get-ChildItem -LiteralPath $ready -File)
     foreach ($file in $artifacts) {
         Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $output $file.Name) -Force
     }
-    $hashes = foreach ($file in $artifacts) {
+    $outputArtifacts = @(Get-ChildItem -LiteralPath $output -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name)
+    $hashes = foreach ($file in $outputArtifacts) {
         $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         "$digest  $($file.Name)"
     }

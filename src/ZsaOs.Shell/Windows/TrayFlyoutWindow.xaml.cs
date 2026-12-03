@@ -20,6 +20,8 @@ public sealed record NotificationViewItem(
 public partial class TrayFlyoutWindow : Window
 {
     private static readonly CultureInfo PolishCulture = new("pl-PL");
+    private static readonly SolidColorBrush AmberBrush = new(Color.FromRgb(0xD9, 0x77, 0x06));
+    private static readonly SolidColorBrush AmberBgBrush = new(Color.FromRgb(0xFE, 0xF3, 0xC7));
 
     private Brush AccentBrush => (Brush)FindResource("IndeksBlue");
     private Brush ActiveSurfaceBrush => (Brush)FindResource("IndeksTint");
@@ -27,12 +29,14 @@ public partial class TrayFlyoutWindow : Window
     private Brush Room603BorderBrush => (Brush)FindResource("IndeksBlue");
     private Brush Room603TextBrush => (Brush)FindResource("IndeksInk");
     private Brush BaseSurfaceBrush => (Brush)FindResource("IndeksPaper");
+    private Brush SheetSurfaceBrush => (Brush)FindResource("IndeksSheet");
     private Brush HairlineBrush => (Brush)FindResource("IndeksRule");
     private Brush ToggleOffBrush => (Brush)FindResource("IndeksMuted");
     private Brush TextPrimaryBrush => (Brush)FindResource("IndeksInk");
     private Brush TextSecondaryBrush => (Brush)FindResource("IndeksMuted");
     private Brush TextMutedBrush => (Brush)FindResource("IndeksMuted");
     private Brush RoomBadgeBgBrush => (Brush)FindResource("IndeksSheet");
+    private Brush AccentTextBrush => (Brush)FindResource("IndeksAccentText");
 
     private Brush SprawdzianBgBrush => (Brush)FindResource("IndeksTint");
     private Brush SprawdzianFgBrush => (Brush)FindResource("IndeksInk");
@@ -42,16 +46,29 @@ public partial class TrayFlyoutWindow : Window
     private Brush ZadanieFgBrush => (Brush)FindResource("IndeksInk");
 
     private readonly Action _onToggleSound;
-    private readonly Action<string> _onChangeWallpaperMode;
-    private readonly Action _onToggleTvVisibility;
     private readonly Action _onToggleGuardian;
     private readonly Action _onOpenAllSettings;
     private readonly Action _onClearNotifications;
     private readonly Action _onNotificationsViewed;
+    private readonly Action? _onToggleDesktopPcInfo;
+    private readonly Action? _onRequestGuardianTeacherAccess;
+    private readonly Func<bool>? _isAdminSession;
+    private readonly Action<string>? _onPlaySound;
+    private readonly Action<string, string, string>? _onRecordNotification;
+    private readonly SystemHardwareService _hardware;
     private readonly DispatcherTimer _liveTimer;
 
+    private NetworkMonitorService? _networkMonitor;
+    private NetworkStatusSnapshot? _latestNetworkSnapshot;
     private ZsaStateSnapshot? _latestSnapshot;
-    private string _activeMode = "calendar";
+
+    private string _activeMode = "network";
+    private bool _suppressSliderEvents;
+    private bool _suppressAutoClose;
+    private bool _netActionBusy;
+    private bool _isMasterMuted;
+    private bool _brightnessProbed;
+
     private int _renderedCalendarDay = -1;
     private int _renderedCalendarMonth = -1;
     private int _lastActiveLessonNumber = -2;
@@ -63,22 +80,40 @@ public partial class TrayFlyoutWindow : Window
 
     public TrayFlyoutWindow(
         Action onToggleSound,
-        Action<string> onChangeWallpaperMode,
-        Action onToggleTvVisibility,
-        Action onToggleGuardian,
-        Action onOpenAllSettings,
-        Action onClearNotifications,
-        Action onNotificationsViewed)
+        Action<string>? onChangeWallpaperMode = null,
+        Action? onToggleTvVisibility = null,
+        Action? onToggleGuardian = null,
+        Action? onOpenAllSettings = null,
+        Action? onClearNotifications = null,
+        Action? onNotificationsViewed = null,
+        NetworkMonitorService? networkMonitor = null,
+        SystemHardwareService? hardwareService = null,
+        Action? onToggleDesktopPcInfo = null,
+        Action? onRequestGuardianTeacherAccess = null,
+        Func<bool>? isAdminSession = null,
+        Action<string>? onPlaySound = null,
+        Action<string, string, string>? onRecordNotification = null)
     {
         InitializeComponent();
 
         _onToggleSound = onToggleSound;
-        _onChangeWallpaperMode = onChangeWallpaperMode;
-        _onToggleTvVisibility = onToggleTvVisibility;
-        _onToggleGuardian = onToggleGuardian;
-        _onOpenAllSettings = onOpenAllSettings;
-        _onClearNotifications = onClearNotifications;
-        _onNotificationsViewed = onNotificationsViewed;
+        _ = onChangeWallpaperMode; // Legacy param kept for constructor compatibility (ZSA 24 TV removed from Quick Settings)
+        _ = onToggleTvVisibility;
+        _onToggleGuardian = onToggleGuardian ?? (() => { });
+        _onOpenAllSettings = onOpenAllSettings ?? (() => { });
+        _onClearNotifications = onClearNotifications ?? (() => { });
+        _onNotificationsViewed = onNotificationsViewed ?? (() => { });
+        _onToggleDesktopPcInfo = onToggleDesktopPcInfo;
+        _onRequestGuardianTeacherAccess = onRequestGuardianTeacherAccess;
+        _isAdminSession = isAdminSession;
+        _onPlaySound = onPlaySound;
+        _onRecordNotification = onRecordNotification;
+        _hardware = hardwareService ?? new SystemHardwareService();
+
+        if (networkMonitor is not null)
+        {
+            AttachNetworkMonitor(networkMonitor);
+        }
 
         _liveTimer = new DispatcherTimer
         {
@@ -86,20 +121,47 @@ public partial class TrayFlyoutWindow : Window
         };
         _liveTimer.Tick += (_, _) =>
         {
-            if (IsVisible && string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
+            if (!IsVisible) return;
+            if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
             {
                 RefreshCalendarAndBells();
+            }
+            else if (string.Equals(_activeMode, "quick", StringComparison.OrdinalIgnoreCase) && _latestSnapshot is not null)
+            {
+                UpdateGuardianCardVisual(_latestSnapshot);
+            }
+        };
+
+        SizeChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                if (_activeMode == "network" && _latestNetworkSnapshot is not null)
+                {
+                    RenderNetworkSparkline(_latestNetworkSnapshot);
+                }
+                PositionBottomRight();
             }
         };
 
         Deactivated += (_, _) =>
         {
+            if (_suppressAutoClose) return;
             LastHiddenUtc = DateTime.UtcNow;
             _liveTimer.Stop();
+            _networkMonitor?.SetFlyoutVisible(false);
             Hide();
         };
 
-        Closed += (_, _) => _liveTimer.Stop();
+        Closed += (_, _) =>
+        {
+            _liveTimer.Stop();
+            if (_networkMonitor is not null)
+            {
+                _networkMonitor.StatusChanged -= OnNetworkStatusChanged;
+                _networkMonitor.SetFlyoutVisible(false);
+            }
+        };
 
         var now = DateTime.Now;
         BuildCalendarGrid(now);
@@ -107,30 +169,59 @@ public partial class TrayFlyoutWindow : Window
         BuildTerminarzList();
     }
 
+    public void AttachNetworkMonitor(NetworkMonitorService monitor)
+    {
+        if (_networkMonitor is not null)
+        {
+            _networkMonitor.StatusChanged -= OnNetworkStatusChanged;
+        }
+
+        _networkMonitor = monitor;
+        _latestNetworkSnapshot = monitor.LatestSnapshot;
+        _networkMonitor.StatusChanged += OnNetworkStatusChanged;
+        RenderNetworkSnapshot(_latestNetworkSnapshot);
+    }
+
     public void ShowMode(
         string mode,
         ZsaStateSnapshot snapshot,
         IReadOnlyList<NotificationEntry> notifications,
-        bool isTvVisible)
+        bool isTvVisible = false)
     {
+        _ = isTvVisible;
         _latestSnapshot = snapshot;
-        SetActiveMode(mode);
+
+        SetActiveMode(mode, animate: false);
         UpdateState(snapshot, isTvVisible);
         UpdateNotifications(notifications);
 
-        if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
+        if (_activeMode == "network")
         {
+            _networkMonitor?.SetFlyoutVisible(true);
+            if (_networkMonitor is not null)
+            {
+                _latestNetworkSnapshot = _networkMonitor.LatestSnapshot;
+                RenderNetworkSnapshot(_latestNetworkSnapshot);
+            }
+            _liveTimer.Stop();
+        }
+        else if (_activeMode == "calendar")
+        {
+            _networkMonitor?.SetFlyoutVisible(false);
             RefreshCalendarAndBells(forceRebuild: true);
             _liveTimer.Start();
         }
+        else if (_activeMode == "notifications")
+        {
+            _networkMonitor?.SetFlyoutVisible(false);
+            _liveTimer.Stop();
+            _onNotificationsViewed();
+        }
         else
         {
-            _liveTimer.Stop();
-        }
-
-        if (string.Equals(_activeMode, "notifications", StringComparison.OrdinalIgnoreCase))
-        {
-            _onNotificationsViewed();
+            _networkMonitor?.SetFlyoutVisible(false);
+            RefreshHardwareControls();
+            _liveTimer.Start();
         }
 
         UpdateLayout();
@@ -147,50 +238,73 @@ public partial class TrayFlyoutWindow : Window
         }
 
         Activate();
+        if (_activeMode == "network" && _latestNetworkSnapshot is not null)
+        {
+            RenderNetworkSparkline(_latestNetworkSnapshot);
+        }
     }
 
-    public void UpdateState(ZsaStateSnapshot snapshot, bool isTvVisible)
+    public void UpdateState(ZsaStateSnapshot snapshot, bool isTvVisible = false)
     {
+        _ = isTvVisible;
         ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
         _latestSnapshot = snapshot;
         var settings = snapshot.Settings;
 
-        // Sound toggle visuals
-        ApplyToggleVisual(PillQuickSound, KnobQuickSound, settings.SoundEnabled);
+        // Dźwięki ZSA toggle (rectangular switch inside Audio & Brightness)
+        ApplyRectangularSwitch(SwitchSoundTrack, SwitchSoundX, settings.SoundEnabled, animate: IsVisible);
         TxtQuickSoundSub.Text = settings.SoundEnabled
-            ? "Efekty dźwiękowe systemu włączone"
+            ? "Efekty dźwiękowe interfejsu włączone"
             : "Dźwięki ZSA OS są wyciszone";
-        QuickSoundIcon.Data = (Geometry)FindResource(settings.SoundEnabled ? "IconVolumeOn" : "IconVolumeOff");
 
-        // TV mode visuals
-        string mode = (settings.WallpaperMode ?? "borderless").Trim().ToLowerInvariant();
-        ApplySegmentButtonVisual(BtnModeBorderless, mode == "borderless");
-        ApplySegmentButtonVisual(BtnModeWorkerW, mode == "workerw");
-        ApplySegmentButtonVisual(BtnModeWindow, mode == "window");
+        // Informacje o PC na pulpicie toggle
+        ApplyRectangularSwitch(SwitchPcInfoTrack, SwitchPcInfoX, settings.ShowDesktopPcInfo, animate: IsVisible);
+        TxtQuickPcInfoSub.Text = settings.ShowDesktopPcInfo
+            ? "Widżet informacji o komputerze widoczny na pulpicie"
+            : "Widżet informacji o komputerze ukryty";
 
-        TxtQuickTvSub.Text = !isTvVisible
-            ? "Transmisja ZSA 24 TV jest wstrzymana"
-            : mode switch
-            {
-                "workerw" => "Tryb WorkerW (osadzony za ikonami)",
-                "window" => "Tryb pływającego okna TV",
-                _ => "Bezpieczny tryb Borderless (domyślny)"
-            };
-        BtnToggleTvVisible.Content = isTvVisible ? "Ukryj TV" : "Pokaż TV";
+        // ZSA Guardian card (locked with Indeks padlock unless Admin 2FA or Teacher 40-min access)
+        UpdateGuardianCardVisual(snapshot);
 
-        // Guardian toggle
-        ApplyToggleVisual(PillQuickGuardian, KnobQuickGuardian, settings.GuardianEnabled);
-        TxtQuickGuardianSub.Text = settings.GuardianEnabled
-            ? "Aktywna ochrona Guardian 9.2.0 (AI, gry, strony)"
-            : "Ochrona ZSA Guardian wstrzymana";
-
-        if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
+        if (_activeMode == "calendar" && IsVisible)
         {
-            UpdateCalendarTitleFromSnapshot();
-            if (IsVisible)
-            {
-                RefreshCalendarAndBells(forceRebuild: true);
-            }
+            RefreshCalendarAndBells(forceRebuild: true);
+        }
+        else if (_activeMode == "network" && _latestNetworkSnapshot is not null)
+        {
+            RenderNetworkSnapshot(_latestNetworkSnapshot);
+        }
+    }
+
+    private void UpdateGuardianCardVisual(ZsaStateSnapshot snapshot)
+    {
+        bool isAdmin = snapshot.IsAdminSessionActive || (_isAdminSession?.Invoke() == true);
+        int teacherSec = Math.Max(0, snapshot.TeacherExemptionRemainingSec);
+        bool hasTeacherAccess = teacherSec > 0;
+        bool isUnlocked = isAdmin || hasTeacherAccess;
+
+        GuardianLockBadge.Visibility = isUnlocked ? Visibility.Collapsed : Visibility.Visible;
+        SwitchGuardianTrack.Visibility = isUnlocked ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!isUnlocked)
+        {
+            TxtQuickGuardianSub.Text = "Zablokowane • Poproś nauczyciela o dostęp (40 min)";
+            QuickGuardianIcon.Data = (Geometry)FindResource("IconLock");
+        }
+        else if (isAdmin)
+        {
+            QuickGuardianIcon.Data = (Geometry)FindResource("IconShield");
+            ApplyRectangularSwitch(SwitchGuardianTrack, SwitchGuardianX, snapshot.Settings.GuardianEnabled, animate: IsVisible);
+            TxtQuickGuardianSub.Text = snapshot.Settings.GuardianEnabled
+                ? "Sesja Admin 2FA • Ochrona Guardian aktywna"
+                : "Sesja Admin 2FA • Ochrona Guardian wstrzymana";
+        }
+        else
+        {
+            int minsLeft = Math.Max(1, (int)Math.Ceiling(teacherSec / 60.0));
+            QuickGuardianIcon.Data = (Geometry)FindResource("IconUnlock");
+            ApplyRectangularSwitch(SwitchGuardianTrack, SwitchGuardianX, snapshot.Settings.GuardianEnabled, animate: IsVisible);
+            TxtQuickGuardianSub.Text = $"Dostęp nauczyciela: {minsLeft} min • kliknij, aby przełączyć";
         }
     }
 
@@ -216,47 +330,92 @@ public partial class TrayFlyoutWindow : Window
                 : $"{list.Count} zapisanych zdarzeń";
     }
 
-    private void UpdateCalendarTitleFromSnapshot()
+    private static int GetTabIndex(string mode) => mode switch
     {
-        bool linked = _latestSnapshot?.Librus?.IsConnected == true &&
-                      !string.IsNullOrWhiteSpace(_latestSnapshot.Librus.ClassName);
-        TxtFlyoutTitle.Text = linked
-            ? $"Kalendarz i Plan {_latestSnapshot!.Librus.ClassName}"
-            : "Kalendarz i Plan Lekcji ZSA";
-    }
+        "network" => 0,
+        "calendar" => 1,
+        "notifications" => 2,
+        "quick" => 3,
+        _ => 0
+    };
 
-    private void SetActiveMode(string rawMode)
+    private void SetActiveMode(string rawMode, bool animate)
     {
-        _activeMode = (rawMode ?? "calendar").Trim().ToLowerInvariant() switch
+        string prevMode = _activeMode;
+        int prevIdx = GetTabIndex(prevMode);
+
+        _activeMode = (rawMode ?? "network").Trim().ToLowerInvariant() switch
         {
+            "network" or "net" or "wifi" => "network",
+            "calendar" => "calendar",
             "notifications" => "notifications",
-            "quick" => "quick",
-            _ => "calendar"
+            "quick" or "settings" => "quick",
+            _ => "network"
         };
 
+        int nextIdx = GetTabIndex(_activeMode);
+
+        NetworkPanel.Visibility = _activeMode == "network" ? Visibility.Visible : Visibility.Collapsed;
         CalendarPanel.Visibility = _activeMode == "calendar" ? Visibility.Visible : Visibility.Collapsed;
         NotificationsPanel.Visibility = _activeMode == "notifications" ? Visibility.Visible : Visibility.Collapsed;
         QuickSettingsPanel.Visibility = _activeMode == "quick" ? Visibility.Visible : Visibility.Collapsed;
+        DevicesSubViewPanel.Visibility = Visibility.Collapsed;
 
+        ApplyModeTabHighlight(BtnTabNetwork, _activeMode == "network");
         ApplyModeTabHighlight(BtnTabCalendar, _activeMode == "calendar");
         ApplyModeTabHighlight(BtnTabNotifications, _activeMode == "notifications");
         ApplyModeTabHighlight(BtnTabQuick, _activeMode == "quick");
 
+        // Clean Polish titles — ZERO version numbers!
         switch (_activeMode)
         {
-            case "notifications":
-                TxtFlyoutTitle.Text = "Centrum Powiadomień ZSA";
-                HeaderIcon.Data = (Geometry)FindResource("IconBell");
+            case "network":
+                TxtFlyoutTitle.Text = "Sieć i Internet";
+                HeaderIcon.Data = (Geometry)FindResource("IconActivity");
                 break;
-            case "quick":
-                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.2.0";
-                HeaderIcon.Data = (Geometry)FindResource("IconSliders");
-                break;
-            default:
-                UpdateCalendarTitleFromSnapshot();
+            case "calendar":
+                TxtFlyoutTitle.Text = "Kalendarz";
                 HeaderIcon.Data = (Geometry)FindResource("IconCalendar");
                 break;
+            case "notifications":
+                TxtFlyoutTitle.Text = "Powiadomienia";
+                HeaderIcon.Data = (Geometry)FindResource("IconBell");
+                break;
+            default:
+                TxtFlyoutTitle.Text = "Szybkie Ustawienia";
+                HeaderIcon.Data = (Geometry)FindResource("IconSliders");
+                break;
         }
+
+        if (animate && prevIdx != nextIdx)
+        {
+            PlayViewTransitionAnimation(fromRight: nextIdx > prevIdx);
+        }
+    }
+
+    private void PlayViewTransitionAnimation(bool fromRight)
+    {
+        ViewStage.BeginAnimation(OpacityProperty, null);
+        ViewStageTransform.BeginAnimation(TranslateTransform.XProperty, null);
+        if (!ZsaOs.Indeks.WindowMotion.Enabled)
+        {
+            ViewStage.Opacity = 1;
+            ViewStageTransform.X = 0;
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var slide = new DoubleAnimation(fromRight ? 22 : -22, 0, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = ease
+        };
+        var fade = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = ease
+        };
+
+        ViewStageTransform.BeginAnimation(TranslateTransform.XProperty, slide);
+        ViewStage.BeginAnimation(OpacityProperty, fade);
     }
 
     private void PositionBottomRight()
@@ -277,18 +436,575 @@ public partial class TrayFlyoutWindow : Window
         if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
-        {
-            EasingFunction = ease
-        };
-        var slide = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(180))
-        {
-            EasingFunction = ease
-        };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
+        var slide = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease };
 
         BeginAnimation(OpacityProperty, fade);
         FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, slide);
     }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: NETWORK TELEMETRY & WI-FI
+    // -------------------------------------------------------------------------
+
+    private void OnNetworkStatusChanged(NetworkStatusSnapshot snapshot)
+    {
+        _latestNetworkSnapshot = snapshot;
+        if (!IsVisible || _activeMode != "network") return;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!IsVisible || _activeMode != "network") return;
+            RenderNetworkSnapshot(snapshot);
+        });
+    }
+
+    private void RenderNetworkSnapshot(NetworkStatusSnapshot snap)
+    {
+        switch (snap.State)
+        {
+            case "Ethernet":
+            case "WiFi":
+            case "Vpn":
+                TxtNetStatusBadge.Text = snap.State == "Vpn" ? "VPN ONLINE" : "ONLINE";
+                TxtNetStatusBadge.Foreground = AccentBrush;
+                NetStatusPill.Background = ActiveSurfaceBrush;
+                NetStatusPill.BorderBrush = AccentBrush;
+                NetActiveAccentBar.Background = AccentBrush;
+                break;
+
+            case "Connecting":
+                TxtNetStatusBadge.Text = "ŁĄCZENIE...";
+                TxtNetStatusBadge.Foreground = AccentBrush;
+                NetStatusPill.Background = ActiveSurfaceBrush;
+                NetStatusPill.BorderBrush = AccentBrush;
+                NetActiveAccentBar.Background = AccentBrush;
+                break;
+
+            case "Limited":
+                TxtNetStatusBadge.Text = "OGRANICZONA";
+                TxtNetStatusBadge.Foreground = AmberBrush;
+                NetStatusPill.Background = AmberBgBrush;
+                NetStatusPill.BorderBrush = AmberBrush;
+                NetActiveAccentBar.Background = AmberBrush;
+                break;
+
+            default:
+                TxtNetStatusBadge.Text = "OFFLINE";
+                TxtNetStatusBadge.Foreground = TextMutedBrush;
+                NetStatusPill.Background = BaseSurfaceBrush;
+                NetStatusPill.BorderBrush = HairlineBrush;
+                NetActiveAccentBar.Background = TextMutedBrush;
+                break;
+        }
+
+        string ispText = string.IsNullOrWhiteSpace(snap.IspName) ? "—" : snap.IspName;
+        TxtNetIspInline.Text = $"ISP: {ispText}";
+        TxtNetIspInline.ToolTip = $"Dostawca internetu (ISP): {ispText}";
+
+        TxtNetActiveTitle.Text = snap.State switch
+        {
+            "WiFi" => string.IsNullOrWhiteSpace(snap.Ssid) ? "Wi-Fi" : $"Wi-Fi • {snap.Ssid}",
+            "Ethernet" => "Ethernet (Połączenie kablowe)",
+            "Vpn" => string.IsNullOrWhiteSpace(snap.InterfaceName) ? "Tunel VPN" : $"VPN • {snap.InterfaceName}",
+            "Connecting" => string.IsNullOrWhiteSpace(snap.Ssid) ? "Łączenie z siecią..." : $"Łączenie • {snap.Ssid}",
+            "Limited" => $"{snap.ConnectionType} • Brak dostępu do Internetu",
+            _ => "Brak połączenia z siecią"
+        };
+
+        if (snap.State == "Vpn" && !string.IsNullOrWhiteSpace(snap.UnderlyingConnection))
+        {
+            TxtNetActiveSubtitle.Text = $"Łącze bazowe: {snap.UnderlyingConnection}";
+        }
+        else if (string.IsNullOrWhiteSpace(snap.InterfaceName))
+        {
+            TxtNetActiveSubtitle.Text = "Sprawdź kabel sieciowy lub kartę Wi-Fi";
+        }
+        else if (snap.State == "Ethernet" && !string.IsNullOrWhiteSpace(snap.Ssid))
+        {
+            TxtNetActiveSubtitle.Text = $"{snap.InterfaceName} • {snap.Ssid}";
+        }
+        else
+        {
+            TxtNetActiveSubtitle.Text = snap.InterfaceName;
+        }
+
+        bool canDisconnectWifi = snap.HasWifiAdapter &&
+                                 (snap.State == "WiFi" || (snap.State == "Limited" && snap.ConnectionType == "Wi-Fi"));
+        BtnNetDisconnectWifi.Visibility = canDisconnectWifi ? Visibility.Visible : Visibility.Collapsed;
+
+        TxtNetMetricSignal.Text = snap.State == "Offline" ? "0%" : snap.State == "Ethernet" ? "100%" : $"{snap.SignalPercent}%";
+        TxtNetMetricPing.Text = snap.PingMs >= 0 ? $"{snap.PingMs} ms" : "—";
+        TxtNetMetricLink.Text = NetworkMonitorService.FormatLinkSpeed(snap.LinkSpeedMbps);
+        TxtNetMetricBand.Text = snap.State switch
+        {
+            "WiFi" => string.IsNullOrWhiteSpace(snap.WifiBand) ? "Wi-Fi" : snap.WifiBand,
+            "Ethernet" => "RJ-45",
+            "Vpn" => "Tunel",
+            "Connecting" => "Skany",
+            "Limited" => "LAN",
+            _ => "Brak"
+        };
+
+        TxtNetLiveDown.Text = $"↓ {NetworkMonitorService.FormatSpeed(snap.DownloadKbps)}";
+        TxtNetLiveUp.Text = $"↑ {NetworkMonitorService.FormatSpeed(snap.UploadKbps)}";
+        RenderNetworkSparkline(snap);
+
+        TxtNetIpv4.Text = string.IsNullOrWhiteSpace(snap.Ipv4Address) ? "—" : snap.Ipv4Address;
+        TxtNetGateway.Text = string.IsNullOrWhiteSpace(snap.Gateway) ? "—" : snap.Gateway;
+        TxtNetDns.Text = string.IsNullOrWhiteSpace(snap.DnsServer) ? "—" : snap.DnsServer;
+
+        BuildWifiList(snap);
+    }
+
+    private void RenderNetworkSparkline(NetworkStatusSnapshot snap)
+    {
+        double w = NetSparklineCanvas.ActualWidth > 40 ? NetSparklineCanvas.ActualWidth : 340;
+        double h = NetSparklineCanvas.ActualHeight > 20 ? NetSparklineCanvas.ActualHeight : 54;
+
+        NetGridTop.X2 = NetGridMid.X2 = NetGridBot.X2 = w;
+        NetGridTop.Y1 = NetGridTop.Y2 = h * 0.25;
+        NetGridMid.Y1 = NetGridMid.Y2 = h * 0.50;
+        NetGridBot.Y1 = NetGridBot.Y2 = h * 0.75;
+
+        var down = snap.DownHistory;
+        var up = snap.UpHistory;
+        int count = Math.Max(down.Count, up.Count);
+        if (count < 2)
+        {
+            NetDownLine.Points.Clear();
+            NetUpLine.Points.Clear();
+            NetDownArea.Points.Clear();
+            return;
+        }
+
+        double peak = 64.0;
+        for (int i = 0; i < down.Count; i++) if (down[i] > peak) peak = down[i];
+        for (int i = 0; i < up.Count; i++) if (up[i] > peak) peak = up[i];
+        double maxScale = peak * 1.18;
+        TxtNetGraphScale.Text = $"• skala {NetworkMonitorService.FormatSpeed(maxScale)}";
+
+        var downPts = new PointCollection(count);
+        var upPts = new PointCollection(count);
+        var areaPts = new PointCollection(count + 2);
+
+        double padTop = 4;
+        double padBot = 3;
+        double usableH = Math.Max(10, h - padTop - padBot);
+
+        areaPts.Add(new Point(0, h));
+        for (int i = 0; i < count; i++)
+        {
+            double x = (i / (double)(count - 1)) * w;
+            double dv = i < down.Count ? down[i] : 0;
+            double uv = i < up.Count ? up[i] : 0;
+            double dy = padTop + usableH * (1.0 - Math.Clamp(dv / maxScale, 0, 1));
+            double uy = padTop + usableH * (1.0 - Math.Clamp(uv / maxScale, 0, 1));
+            downPts.Add(new Point(x, dy));
+            upPts.Add(new Point(x, uy));
+            areaPts.Add(new Point(x, dy));
+        }
+        areaPts.Add(new Point(w, h));
+
+        NetDownLine.Points = downPts;
+        NetUpLine.Points = upPts;
+        NetDownArea.Points = areaPts;
+    }
+
+    private void BuildWifiList(NetworkStatusSnapshot snap)
+    {
+        NetWifiListPanel.Children.Clear();
+        if (!snap.HasWifiAdapter)
+        {
+            NetWifiSection.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        NetWifiSection.Visibility = Visibility.Visible;
+        var nets = snap.NearbyWifiNetworks;
+        TxtNetWifiCount.Text = nets.Count == 1 ? "1 sieć" : $"{nets.Count} sieci";
+
+        if (nets.Count == 0)
+        {
+            NetWifiListPanel.Children.Add(new TextBlock
+            {
+                Text = "Brak wykrytych sieci Wi-Fi — kliknij Odśwież.",
+                Foreground = TextMutedBrush,
+                FontSize = 10.2,
+                Padding = new Thickness(6, 5, 6, 5)
+            });
+            return;
+        }
+
+        foreach (var net in nets)
+        {
+            var row = new Border
+            {
+                Background = net.IsConnected ? ActiveSurfaceBrush : BaseSurfaceBrush,
+                BorderBrush = net.IsConnected ? AccentBrush : HairlineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(0),
+                Padding = new Thickness(7, 5, 7, 5),
+                Margin = new Thickness(1, 1.5, 1, 1.5)
+            };
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var infoStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            infoStack.Children.Add(new TextBlock
+            {
+                Text = net.Ssid,
+                Foreground = TextPrimaryBrush,
+                FontSize = 11,
+                FontWeight = net.IsConnected ? FontWeights.Bold : FontWeights.SemiBold,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            var metaParts = new List<string> { $"{net.SignalPercent}%", net.Authentication };
+            if (!string.IsNullOrWhiteSpace(net.Band)) metaParts.Add(net.Band);
+            infoStack.Children.Add(new TextBlock
+            {
+                Text = string.Join(" • ", metaParts),
+                Foreground = TextMutedBrush,
+                FontSize = 9.5
+            });
+            Grid.SetColumn(infoStack, 0);
+
+            var actionBtn = new Button
+            {
+                Content = net.IsConnected ? "Rozłącz" : "Połącz",
+                Style = (Style)FindResource(net.IsConnected ? "IndeksSmallButton" : "IndeksPrimarySmallButton"),
+                Tag = net.Ssid,
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            actionBtn.Click += net.IsConnected ? OnNetDisconnectWifiClick : OnNetConnectWifiItemClick;
+            Grid.SetColumn(actionBtn, 1);
+
+            grid.Children.Add(infoStack);
+            grid.Children.Add(actionBtn);
+            row.Child = grid;
+            NetWifiListPanel.Children.Add(row);
+        }
+    }
+
+    private async void OnNetRefreshClick(object sender, RoutedEventArgs e)
+    {
+        if (_networkMonitor is null || _netActionBusy) return;
+        _netActionBusy = true;
+        BtnNetRefresh.IsEnabled = false;
+        try
+        {
+            var snap = await _networkMonitor.RefreshNowAsync(scanNearbyWifi: true);
+            _latestNetworkSnapshot = snap;
+            RenderNetworkSnapshot(snap);
+        }
+        finally
+        {
+            BtnNetRefresh.IsEnabled = true;
+            _netActionBusy = false;
+        }
+    }
+
+    private async void OnNetConnectWifiItemClick(object sender, RoutedEventArgs e)
+    {
+        if (_networkMonitor is null || _netActionBusy || sender is not Button btn || btn.Tag is not string ssid) return;
+        _netActionBusy = true;
+        _suppressAutoClose = true;
+        try
+        {
+            var (ok, msg) = await _networkMonitor.ConnectWifiAsync(ssid);
+            ShowNetDiagText(msg);
+            _onPlaySound?.Invoke(ok ? "notify" : "error");
+            _onRecordNotification?.Invoke("SIEĆ", ok ? "Połączono z Wi-Fi" : "Błąd Wi-Fi", msg);
+        }
+        finally
+        {
+            _suppressAutoClose = false;
+            _netActionBusy = false;
+        }
+    }
+
+    private async void OnNetDisconnectWifiClick(object sender, RoutedEventArgs e)
+    {
+        if (_networkMonitor is null || _netActionBusy) return;
+        _netActionBusy = true;
+        try
+        {
+            var (_, msg) = await _networkMonitor.DisconnectWifiAsync();
+            ShowNetDiagText(msg);
+        }
+        finally
+        {
+            _netActionBusy = false;
+        }
+    }
+
+    private async void OnNetDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        if (_networkMonitor is null || _netActionBusy) return;
+        _netActionBusy = true;
+        BtnNetDiag.IsEnabled = false;
+        ShowNetDiagText("Uruchamianie diagnostyki połączenia...");
+        try
+        {
+            var res = await _networkMonitor.RunDiagnosticsAsync();
+            ShowNetDiagText($"{res.Summary}\n{string.Join("\n", res.Steps)}");
+        }
+        finally
+        {
+            BtnNetDiag.IsEnabled = true;
+            _netActionBusy = false;
+        }
+    }
+
+    private async void OnNetFlushDnsClick(object sender, RoutedEventArgs e)
+    {
+        if (_networkMonitor is null || _netActionBusy) return;
+        _netActionBusy = true;
+        BtnNetFlushDns.IsEnabled = false;
+        try
+        {
+            var (_, msg) = await _networkMonitor.FlushDnsAsync();
+            ShowNetDiagText(msg);
+        }
+        finally
+        {
+            BtnNetFlushDns.IsEnabled = true;
+            _netActionBusy = false;
+        }
+    }
+
+    private void ShowNetDiagText(string text)
+    {
+        TxtNetDiagOutput.Text = text;
+        NetDiagBox.Visibility = Visibility.Visible;
+        PositionBottomRight();
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 4: HARDWARE CONTROLS & BLUETOOTH SUB-VIEW
+    // -------------------------------------------------------------------------
+
+    private void RefreshHardwareControls()
+    {
+        _suppressSliderEvents = true;
+        try
+        {
+            var (vol, muted, avail) = _hardware.GetMasterVolume();
+            _isMasterMuted = muted;
+            MasterVolumeSlider.IsEnabled = avail;
+            BtnMasterMute.IsEnabled = avail;
+            MasterVolumeSlider.Value = vol;
+            TxtMasterVolumeVal.Text = muted ? "0%" : $"{vol}%";
+            MasterVolumeIcon.Data = (Geometry)FindResource(muted || vol == 0 ? "IconVolumeOff" : "IconVolumeOn");
+        }
+        finally
+        {
+            _suppressSliderEvents = false;
+        }
+
+        if (!_brightnessProbed)
+        {
+            _brightnessProbed = true;
+            _ = ProbeBrightnessAsync();
+        }
+    }
+
+    private async Task ProbeBrightnessAsync()
+    {
+        var status = await _hardware.GetBrightnessAsync();
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (!status.IsSupported)
+            {
+                BrightnessRow.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _suppressSliderEvents = true;
+            try
+            {
+                BrightnessRow.Visibility = Visibility.Visible;
+                BrightnessSlider.Value = status.LevelPercent;
+                TxtBrightnessVal.Text = $"{status.LevelPercent}%";
+            }
+            finally
+            {
+                _suppressSliderEvents = false;
+            }
+            PositionBottomRight();
+        });
+    }
+
+    private void OnMasterVolumeSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressSliderEvents) return;
+        int val = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
+        TxtMasterVolumeVal.Text = $"{val}%";
+        _isMasterMuted = val == 0;
+        MasterVolumeIcon.Data = (Geometry)FindResource(val == 0 ? "IconVolumeOff" : "IconVolumeOn");
+        _hardware.SetMasterVolume(val);
+    }
+
+    private void OnMasterMuteClick(object sender, RoutedEventArgs e)
+    {
+        _isMasterMuted = !_isMasterMuted;
+        _hardware.SetMasterMute(_isMasterMuted);
+        int vol = (int)Math.Round(MasterVolumeSlider.Value);
+        TxtMasterVolumeVal.Text = _isMasterMuted ? "0%" : $"{vol}%";
+        MasterVolumeIcon.Data = (Geometry)FindResource(_isMasterMuted || vol == 0 ? "IconVolumeOff" : "IconVolumeOn");
+    }
+
+    private void OnBrightnessSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressSliderEvents) return;
+        int val = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
+        TxtBrightnessVal.Text = $"{val}%";
+        _ = _hardware.SetBrightnessAsync(val);
+    }
+
+    private void OnOpenDevicesSubViewClick(object sender, RoutedEventArgs e)
+    {
+        QuickSettingsPanel.Visibility = Visibility.Collapsed;
+        DevicesSubViewPanel.Visibility = Visibility.Visible;
+        TxtFlyoutTitle.Text = "Urządzenia i Bluetooth";
+        HeaderIcon.Data = (Geometry)FindResource("IconPlugins");
+        PopulateDevicesSubView();
+        PlayViewTransitionAnimation(fromRight: true);
+        PositionBottomRight();
+    }
+
+    private void OnBackFromDevicesSubViewClick(object sender, RoutedEventArgs e)
+    {
+        DevicesSubViewPanel.Visibility = Visibility.Collapsed;
+        QuickSettingsPanel.Visibility = Visibility.Visible;
+        TxtFlyoutTitle.Text = "Szybkie Ustawienia";
+        HeaderIcon.Data = (Geometry)FindResource("IconSliders");
+        PlayViewTransitionAnimation(fromRight: false);
+        PositionBottomRight();
+    }
+
+    private void OnRefreshDevicesClick(object sender, RoutedEventArgs e) => PopulateDevicesSubView();
+
+    private void PopulateDevicesSubView()
+    {
+        BluetoothDevicesListPanel.Children.Clear();
+        AudioDevicesListPanel.Children.Clear();
+
+        var btDevices = _hardware.GetPairedBluetoothDevices();
+        if (btDevices.Count == 0)
+        {
+            BluetoothDevicesListPanel.Children.Add(new TextBlock
+            {
+                Text = "Brak sparowanych urządzeń Bluetooth.",
+                Foreground = TextMutedBrush,
+                FontSize = 10.4,
+                Padding = new Thickness(6, 6, 6, 6)
+            });
+        }
+        else
+        {
+            foreach (var dev in btDevices)
+            {
+                BluetoothDevicesListPanel.Children.Add(BuildDeviceRow(dev.Name, dev.Address, dev.StatusLabel, highlight: false));
+            }
+        }
+
+        var audioDevices = _hardware.GetAudioOutputDevices();
+        if (audioDevices.Count == 0)
+        {
+            AudioDevicesListPanel.Children.Add(new TextBlock
+            {
+                Text = "Brak aktywnych wyjść audio.",
+                Foreground = TextMutedBrush,
+                FontSize = 10.4,
+                Padding = new Thickness(6, 6, 6, 6)
+            });
+        }
+        else
+        {
+            foreach (var dev in audioDevices)
+            {
+                AudioDevicesListPanel.Children.Add(BuildDeviceRow(dev.Name, dev.IsDefault ? "Domyślne wyjście audio" : "Aktywne urządzenie", dev.IsDefault ? "AKTYWNE" : "GOTOWE", highlight: dev.IsDefault));
+            }
+        }
+
+        TxtQuickDevicesSub.Text = $"Bluetooth: {btDevices.Count} • Audio: {audioDevices.Count}";
+    }
+
+    private Border BuildDeviceRow(string title, string subtitle, string badge, bool highlight)
+    {
+        var row = new Border
+        {
+            Background = highlight ? ActiveSurfaceBrush : BaseSurfaceBrush,
+            BorderBrush = highlight ? AccentBrush : HairlineBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(7, 5, 7, 5),
+            Margin = new Thickness(1, 1.5, 1, 1.5)
+        };
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock
+        {
+            Text = title,
+            Foreground = TextPrimaryBrush,
+            FontSize = 10.8,
+            FontWeight = highlight ? FontWeights.Bold : FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = subtitle,
+            Foreground = TextMutedBrush,
+            FontSize = 9.4,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        Grid.SetColumn(stack, 0);
+
+        var pill = new Border
+        {
+            Background = highlight ? AccentBrush : SheetSurfaceBrush,
+            BorderBrush = highlight ? AccentBrush : HairlineBrush,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(5, 1, 5, 1),
+            Margin = new Thickness(6, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = badge,
+                Foreground = highlight ? AccentTextBrush : TextSecondaryBrush,
+                FontSize = 8.8,
+                FontWeight = FontWeights.Bold
+            }
+        };
+        Grid.SetColumn(pill, 1);
+
+        grid.Children.Add(stack);
+        grid.Children.Add(pill);
+        row.Child = grid;
+        return row;
+    }
+
+    private void OnOpenWindowsBluetoothSettingsClick(object sender, RoutedEventArgs e)
+    {
+        SystemHardwareService.OpenBluetoothSettings();
+    }
+
+    private void OnOpenWindowsSoundSettingsClick(object sender, RoutedEventArgs e)
+    {
+        SystemHardwareService.OpenSoundSettings();
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: CALENDAR & BELLS
+    // -------------------------------------------------------------------------
 
     private void RefreshCalendarAndBells(bool forceRebuild = false)
     {
@@ -337,7 +1053,6 @@ public partial class TrayFlyoutWindow : Window
     {
         _renderedCalendarDay = now.Day;
         _renderedCalendarMonth = now.Month;
-
         CalendarDaysGrid.Children.Clear();
 
         var firstDayOfMonth = new DateTime(now.Year, now.Month, 1);
@@ -349,48 +1064,38 @@ public partial class TrayFlyoutWindow : Window
 
         for (int i = 0; i < startOffset; i++)
         {
-            int dayNum = daysInPrevMonth - startOffset + 1 + i;
-            CalendarDaysGrid.Children.Add(CreateDayCell(dayNum, isCurrentMonth: false, isToday: false));
+            CalendarDaysGrid.Children.Add(CreateDayCell(daysInPrevMonth - startOffset + 1 + i, false, false));
         }
-
         for (int d = 1; d <= daysInMonth; d++)
         {
-            CalendarDaysGrid.Children.Add(CreateDayCell(d, isCurrentMonth: true, isToday: d == now.Day));
+            CalendarDaysGrid.Children.Add(CreateDayCell(d, true, d == now.Day));
         }
-
         int totalCells = startOffset + daysInMonth;
         int trailing = (7 - (totalCells % 7)) % 7;
         for (int d = 1; d <= trailing; d++)
         {
-            CalendarDaysGrid.Children.Add(CreateDayCell(d, isCurrentMonth: false, isToday: false));
+            CalendarDaysGrid.Children.Add(CreateDayCell(d, false, false));
         }
     }
 
     private Border CreateDayCell(int dayNumber, bool isCurrentMonth, bool isToday)
     {
-        var border = new Border
+        return new Border
         {
             Height = 24,
             Margin = new Thickness(1.5),
             CornerRadius = new CornerRadius(0),
-            Background = isToday ? AccentBrush : Brushes.Transparent
+            Background = isToday ? AccentBrush : Brushes.Transparent,
+            Child = new TextBlock
+            {
+                Text = dayNumber.ToString(CultureInfo.InvariantCulture),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 11,
+                FontWeight = isToday ? FontWeights.Bold : FontWeights.Medium,
+                Foreground = isToday ? AccentTextBrush : isCurrentMonth ? TextPrimaryBrush : TextMutedBrush
+            }
         };
-
-        border.Child = new TextBlock
-        {
-            Text = dayNumber.ToString(CultureInfo.InvariantCulture),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            FontSize = 11,
-            FontWeight = isToday ? FontWeights.Bold : FontWeights.Medium,
-            Foreground = isToday
-                ? (Brush)FindResource("IndeksAccentText")
-                : isCurrentMonth
-                    ? TextPrimaryBrush
-                    : TextMutedBrush
-        };
-
-        return border;
     }
 
     private void BuildBellScheduleList(DayOfWeek dayOfWeek, int activeLessonNumber)
@@ -405,23 +1110,22 @@ public partial class TrayFlyoutWindow : Window
         if (!isLinked)
         {
             TxtScheduleHeader.Text = "PLAN LEKCJI • NIEPRZYPISANA KLASA";
-            var infoBorder = new Border
+            BellSchedulePanel.Children.Add(new Border
             {
                 Background = ActiveSurfaceBrush,
                 BorderBrush = HairlineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(0),
-                Padding = new Thickness(10, 9, 10, 9),
+                Padding = new Thickness(10, 8, 10, 8),
                 Margin = new Thickness(2),
                 Child = new TextBlock
                 {
                     Text = "Klasa nieprzypisana — otwórz Librus Synergia lub Plan Lekcji w ZSA Hub, aby podpiąć swój plan zajęć.",
                     Foreground = TextSecondaryBrush,
-                    FontSize = 10.8,
+                    FontSize = 10.6,
                     TextWrapping = TextWrapping.Wrap
                 }
-            };
-            BellSchedulePanel.Children.Add(infoBorder);
+            });
             return;
         }
 
@@ -451,16 +1155,8 @@ public partial class TrayFlyoutWindow : Window
 
             var rowBorder = new Border
             {
-                Background = isRoom603
-                    ? Room603BgBrush
-                    : isActive
-                        ? ActiveSurfaceBrush
-                        : Brushes.Transparent,
-                BorderBrush = isRoom603
-                    ? Room603BorderBrush
-                    : isActive
-                        ? AccentBrush
-                        : Brushes.Transparent,
+                Background = isRoom603 ? Room603BgBrush : isActive ? ActiveSurfaceBrush : Brushes.Transparent,
+                BorderBrush = isRoom603 ? Room603BorderBrush : isActive ? AccentBrush : Brushes.Transparent,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(7, 4, 7, 4),
@@ -489,15 +1185,10 @@ public partial class TrayFlyoutWindow : Window
             var subjectText = new TextBlock
             {
                 Text = subjectLabel,
-                Foreground = lesson is not null
-                    ? (isRoom603 ? Room603TextBrush : TextPrimaryBrush)
-                    : TextMutedBrush,
+                Foreground = lesson is not null ? (isRoom603 ? Room603TextBrush : TextPrimaryBrush) : TextMutedBrush,
                 FontSize = 10.4,
                 FontWeight = isActive || isRoom603 ? FontWeights.SemiBold : FontWeights.Normal,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                ToolTip = lesson is not null
-                    ? $"{slot.Number}. {lesson.Subject} ({lesson.Room}, {slot.StartTime}-{slot.EndTime})"
-                    : $"{slot.Number}. {slot.StartTime}-{slot.EndTime}",
                 Margin = new Thickness(4, 0, 6, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -517,8 +1208,8 @@ public partial class TrayFlyoutWindow : Window
                     Child = new TextBlock
                     {
                         Text = lesson.Room,
-                        Foreground = isRoom603 ? (Brush)FindResource("IndeksAccentText") : (isActive ? AccentBrush : TextSecondaryBrush),
-                        FontSize = 9.6,
+                        Foreground = isRoom603 ? AccentTextBrush : (isActive ? AccentBrush : TextSecondaryBrush),
+                        FontSize = 9.5,
                         FontWeight = FontWeights.Bold
                     }
                 };
@@ -550,9 +1241,7 @@ public partial class TrayFlyoutWindow : Window
             .Take(4)
             .ToList();
 
-        TxtTerminarzCount.Text = upcoming.Count == 1
-            ? "1 nadchodzący"
-            : $"{upcoming.Count} nadchodzące";
+        TxtTerminarzCount.Text = upcoming.Count == 1 ? "1 nadchodzący" : $"{upcoming.Count} nadchodzące";
 
         if (upcoming.Count == 0)
         {
@@ -595,10 +1284,7 @@ public partial class TrayFlyoutWindow : Window
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(0),
                 Padding = new Thickness(7, 5, 7, 5),
-                Margin = new Thickness(1, 2, 1, 2),
-                ToolTip = string.IsNullOrWhiteSpace(item.Topic)
-                    ? $"{item.Type}: {item.Subject} ({item.DateIso})"
-                    : $"{item.Type}: {item.Subject} — {item.Topic} ({item.DateIso})"
+                Margin = new Thickness(1, 2, 1, 2)
             };
 
             var grid = new Grid();
@@ -625,9 +1311,7 @@ public partial class TrayFlyoutWindow : Window
 
             var titleBlock = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(item.Topic)
-                    ? item.Subject
-                    : $"{item.Subject} • {item.Topic}",
+                Text = string.IsNullOrWhiteSpace(item.Topic) ? item.Subject : $"{item.Subject} • {item.Topic}",
                 Foreground = TextPrimaryBrush,
                 FontSize = 10.4,
                 FontWeight = FontWeights.Medium,
@@ -656,28 +1340,54 @@ public partial class TrayFlyoutWindow : Window
         }
     }
 
+    // -------------------------------------------------------------------------
+    // ARCHITECTURAL INDEKS HELPERS & EVENT HANDLERS
+    // -------------------------------------------------------------------------
+
     private void ApplyModeTabHighlight(Button button, bool isActive)
     {
         button.Background = isActive ? ActiveSurfaceBrush : Brushes.Transparent;
         button.Foreground = isActive ? AccentBrush : TextSecondaryBrush;
     }
 
-    private void ApplyToggleVisual(Border pill, FrameworkElement knob, bool enabled)
+    private void ApplyRectangularSwitch(Border track, TranslateTransform thumbTransform, bool enabled, bool animate)
     {
-        pill.Background = enabled ? AccentBrush : ToggleOffBrush;
-        knob.HorizontalAlignment = enabled ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        track.Background = enabled ? AccentBrush : ToggleOffBrush;
+        track.BorderBrush = enabled ? AccentBrush : HairlineBrush;
+        double targetX = enabled ? 18.0 : 0.0;
+
+        if (animate && ZsaOs.Indeks.WindowMotion.Enabled)
+        {
+            var anim = new DoubleAnimation(targetX, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            thumbTransform.BeginAnimation(TranslateTransform.XProperty, anim);
+        }
+        else
+        {
+            thumbTransform.BeginAnimation(TranslateTransform.XProperty, null);
+            thumbTransform.X = targetX;
+        }
     }
 
-    private void ApplySegmentButtonVisual(Button button, bool isActive)
+    private void OnTabNetworkClick(object sender, RoutedEventArgs e)
     {
-        button.Background = isActive ? ActiveSurfaceBrush : BaseSurfaceBrush;
-        button.BorderBrush = isActive ? AccentBrush : HairlineBrush;
-        button.Foreground = isActive ? AccentBrush : TextSecondaryBrush;
+        SetActiveMode("network", animate: true);
+        _liveTimer.Stop();
+        _networkMonitor?.SetFlyoutVisible(true);
+        if (_networkMonitor is not null)
+        {
+            _latestNetworkSnapshot = _networkMonitor.LatestSnapshot;
+            RenderNetworkSnapshot(_latestNetworkSnapshot);
+        }
+        PositionBottomRight();
     }
 
     private void OnTabCalendarClick(object sender, RoutedEventArgs e)
     {
-        SetActiveMode("calendar");
+        SetActiveMode("calendar", animate: true);
+        _networkMonitor?.SetFlyoutVisible(false);
         RefreshCalendarAndBells(forceRebuild: true);
         _liveTimer.Start();
         PositionBottomRight();
@@ -685,7 +1395,8 @@ public partial class TrayFlyoutWindow : Window
 
     private void OnTabNotificationsClick(object sender, RoutedEventArgs e)
     {
-        SetActiveMode("notifications");
+        SetActiveMode("notifications", animate: true);
+        _networkMonitor?.SetFlyoutVisible(false);
         _liveTimer.Stop();
         _onNotificationsViewed();
         PositionBottomRight();
@@ -693,8 +1404,10 @@ public partial class TrayFlyoutWindow : Window
 
     private void OnTabQuickClick(object sender, RoutedEventArgs e)
     {
-        SetActiveMode("quick");
-        _liveTimer.Stop();
+        SetActiveMode("quick", animate: true);
+        _networkMonitor?.SetFlyoutVisible(false);
+        RefreshHardwareControls();
+        _liveTimer.Start();
         PositionBottomRight();
     }
 
@@ -702,17 +1415,30 @@ public partial class TrayFlyoutWindow : Window
 
     private void OnToggleSoundClick(object sender, RoutedEventArgs e) => _onToggleSound();
 
-    private void OnToggleTvVisibilityClick(object sender, RoutedEventArgs e) => _onToggleTvVisibility();
+    private void OnToggleDesktopPcInfoClick(object sender, RoutedEventArgs e) => _onToggleDesktopPcInfo?.Invoke();
 
-    private void OnWallpaperModeClick(object sender, RoutedEventArgs e)
+    private void OnToggleGuardianClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is string mode)
-        {
-            _onChangeWallpaperMode(mode);
-        }
-    }
+        var snap = _latestSnapshot;
+        bool isAdmin = snap?.IsAdminSessionActive == true || (_isAdminSession?.Invoke() == true);
+        bool hasTeacherAccess = (snap?.TeacherExemptionRemainingSec ?? 0) > 0;
 
-    private void OnToggleGuardianClick(object sender, RoutedEventArgs e) => _onToggleGuardian();
+        if (!isAdmin && !hasTeacherAccess)
+        {
+            if (_onRequestGuardianTeacherAccess is not null)
+            {
+                Hide();
+                _onRequestGuardianTeacherAccess();
+            }
+            else
+            {
+                _onToggleGuardian();
+            }
+            return;
+        }
+
+        _onToggleGuardian();
+    }
 
     private void OnOpenAllSettingsClick(object sender, RoutedEventArgs e)
     {

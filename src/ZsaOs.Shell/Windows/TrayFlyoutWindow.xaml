@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Panel Zasobnika ZSA OS"
-        Width="366"
+        Width="396"
         SizeToContent="Height"
-        MaxHeight="680"
+        MaxHeight="720"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -17,9 +17,8 @@
             <Setter Property="Foreground" Value="{DynamicResource IndeksMuted}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Height" Value="28" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -42,11 +41,11 @@
         </Style>
 
         <Style x:Key="QuickToggleCardButton" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
+            <Setter Property="Background" Value="{DynamicResource IndeksSheet}" />
             <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Padding" Value="11,9" />
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -63,8 +62,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -72,13 +71,13 @@
             </Setter>
         </Style>
 
-        <Style x:Key="SegmentModeButton" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource IndeksPaper}" />
-            <Setter Property="Foreground" Value="{DynamicResource IndeksMuted}" />
+        <Style x:Key="IndeksActionButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource IndeksSheet}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
             <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Height" Value="30" />
-            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -90,15 +89,119 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="0"
-                                Padding="6,0">
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
-                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksBlue}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksBlue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksAccentText}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
                             </Trigger>
                         </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IndeksSmallButton" TargetType="Button" BasedOn="{StaticResource IndeksActionButton}">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="10.2" />
+        </Style>
+
+        <Style x:Key="IndeksPrimarySmallButton" TargetType="Button" BasedOn="{StaticResource IndeksSmallButton}">
+            <Setter Property="Background" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksAccentText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Signature Indeks 0px Rectangular Architectural Slider -->
+        <Style x:Key="IndeksSliderStyle" TargetType="Slider">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Background="Transparent">
+                            <Border Height="4"
+                                    Background="{DynamicResource IndeksRule}"
+                                    CornerRadius="0"
+                                    VerticalAlignment="Center" />
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" Background="{DynamicResource IndeksBlue}" CornerRadius="0" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" Background="Transparent" CornerRadius="0" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="10" Height="16" Cursor="Hand">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbBox"
+                                                        Background="{DynamicResource IndeksInk}"
+                                                        BorderBrush="{DynamicResource IndeksPaper}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="0" />
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbBox" Property="Background" Value="{DynamicResource IndeksBlue}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbBox" Property="Background" Value="{DynamicResource IndeksBlue}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -116,7 +219,7 @@
             <TranslateTransform x:Name="FlyoutSlideTransform" Y="0" />
         </Border.RenderTransform>
         <Border.Effect>
-            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.65" Color="#000000" />
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.62" Color="#000000" />
         </Border.Effect>
 
         <Grid>
@@ -126,7 +229,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Compact Header + Mode Switcher -->
+            <!-- Compact Header + 4-Tab Switcher (ZERO version text!) -->
             <Grid Grid.Row="0" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -135,7 +238,7 @@
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Path x:Name="HeaderIcon"
-                          Data="{StaticResource IconCalendar}"
+                          Data="{StaticResource IconActivity}"
                           Stroke="{DynamicResource IndeksBlue}"
                           StrokeThickness="1.7"
                           StrokeStartLineCap="Round"
@@ -147,312 +250,633 @@
                           Margin="0,0,8,0"
                           VerticalAlignment="Center" />
                     <TextBlock x:Name="TxtFlyoutTitle"
-                               Text="Kalendarz i Dzwonki ZSA"
+                               Text="Sieć i Internet"
                                Foreground="{DynamicResource IndeksInk}"
-                               FontSize="13"
+                               FontSize="13.5"
                                FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                 </StackPanel>
 
+                <!-- 4-Tab Top-Right Switcher: 1. Sieć, 2. Kalendarz, 3. Powiadomienia, 4. Szybkie Ustawienia -->
                 <Border Grid.Column="1" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="2">
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="BtnTabCalendar" Style="{StaticResource ModeTabButton}" ToolTip="Kalendarz i dzwonki" Click="OnTabCalendarClick">
+                        <Button x:Name="BtnTabNetwork" Style="{StaticResource ModeTabButton}" ToolTip="Sieć i Internet" Click="OnTabNetworkClick">
+                            <Path Data="{StaticResource IconActivity}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
+                        </Button>
+                        <Button x:Name="BtnTabCalendar" Style="{StaticResource ModeTabButton}" ToolTip="Kalendarz" Click="OnTabCalendarClick">
                             <Path Data="{StaticResource IconCalendar}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
                         </Button>
                         <Button x:Name="BtnTabNotifications" Style="{StaticResource ModeTabButton}" ToolTip="Powiadomienia" Click="OnTabNotificationsClick">
                             <Path Data="{StaticResource IconBell}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
                         </Button>
-                        <Button x:Name="BtnTabQuick" Style="{StaticResource ModeTabButton}" ToolTip="Szybkie ustawienia" Click="OnTabQuickClick">
+                        <Button x:Name="BtnTabQuick" Style="{StaticResource ModeTabButton}" ToolTip="Szybkie Ustawienia" Click="OnTabQuickClick">
                             <Path Data="{StaticResource IconSliders}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform" />
                         </Button>
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <Border Grid.Row="1" Height="1" Background="{DynamicResource IndeksSheet}" Margin="0,0,0,12" />
+            <Border Grid.Row="1" Height="1" Background="{DynamicResource IndeksRule}" Opacity="0.7" Margin="0,0,0,10" />
 
-            <!-- VIEW 1: CALENDAR & BELL SCHEDULE -->
-            <StackPanel x:Name="CalendarPanel" Grid.Row="2" Visibility="Visible">
-                <Grid Margin="0,0,0,8">
-                    <TextBlock x:Name="TxtMonthYear"
-                               Text="Listopad 2026"
-                               Foreground="{DynamicResource IndeksInk}"
-                               FontSize="13.5"
-                               FontWeight="Bold" />
-                    <TextBlock x:Name="TxtTodayFull"
-                               Text="Środa, 25.11"
-                               Foreground="{DynamicResource IndeksMuted}"
-                               FontSize="11"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center" />
-                </Grid>
+            <!-- Animated Tab / Sub-View Stage -->
+            <Grid x:Name="ViewStage" Grid.Row="2" ClipToBounds="True">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="ViewStageTransform" X="0" />
+                </Grid.RenderTransform>
 
-                <!-- Weekday Headers -->
-                <UniformGrid Columns="7" Margin="0,0,0,4">
-                    <TextBlock Text="Pn" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Wt" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Śr" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Cz" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Pt" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="So" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Nd" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                </UniformGrid>
-
-                <!-- Calendar Day Cells -->
-                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="6" Margin="0,0,0,10">
-                    <UniformGrid x:Name="CalendarDaysGrid" Columns="7" />
-                </Border>
-
-                <!-- Live Bell Countdown Banner -->
-                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="10,9" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="{DynamicResource IndeksTint}" CornerRadius="0" Margin="0,1,0,1" />
-                        <Path Grid.Column="1"
-                              Data="{StaticResource IconClock}"
-                              Stroke="{DynamicResource IndeksBlue}"
-                              StrokeThickness="1.7"
-                              Width="15"
-                              Height="15"
-                              Stretch="Uniform"
-                              Margin="10,0,8,0"
-                              VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtBellCountdown"
-                                   Grid.Column="2"
-                                   Text="Po lekcjach — czas na INF.03!"
-                                   Foreground="{DynamicResource IndeksInk}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
-                    </Grid>
-                </Border>
-
-                <!-- Dynamic Librus Bell Schedule & Today's Lessons -->
-                <Grid Margin="2,0,0,5">
-                    <TextBlock x:Name="TxtScheduleHeader" Text="PLAN LEKCJI • DZWONKI AT MANS" Foreground="{DynamicResource IndeksMuted}" FontSize="9.8" FontWeight="Bold" />
-                    <TextBlock Text="AT MANS Łomża" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                </Grid>
-                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5" Margin="0,0,0,8">
-                    <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="BellSchedulePanel" />
-                    </ScrollViewer>
-                </Border>
-
-                <!-- Upcoming Terminarz (Sprawdziany / Kartkówki) -->
-                <Grid Margin="2,0,0,5">
-                    <TextBlock x:Name="TxtTerminarzHeader" Text="NADCHODZĄCY TERMINARZ" Foreground="{DynamicResource IndeksMuted}" FontSize="9.8" FontWeight="Bold" />
-                    <TextBlock x:Name="TxtTerminarzCount" Text="0 wpisów" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                </Grid>
-                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5">
-                    <ScrollViewer MaxHeight="118" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="TerminarzSchedulePanel" />
-                    </ScrollViewer>
-                </Border>
-            </StackPanel>
-
-            <!-- VIEW 2: NOTIFICATIONS CENTER -->
-            <Grid x:Name="NotificationsPanel" Grid.Row="2" Visibility="Collapsed" MaxHeight="440">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" Margin="0,0,0,8">
-                    <TextBlock x:Name="TxtNotificationsCount"
-                               Text="Ostatnie zdarzenia systemu"
-                               Foreground="{DynamicResource IndeksMuted}"
-                               FontSize="11"
-                               VerticalAlignment="Center" />
-                    <Button x:Name="BtnClearNotifications"
-                            HorizontalAlignment="Right"
-                            Click="OnClearNotificationsClick"
-                            Background="{DynamicResource IndeksPaper}"
-                            Foreground="{DynamicResource IndeksInk}"
-                            BorderBrush="{DynamicResource IndeksRule}"
-                            BorderThickness="1"
-                            Padding="9,4"
-                            Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Data="{StaticResource IconTrash}" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.5" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0" />
-                                        <TextBlock Text="Wyczyść wszystko" FontSize="10.5" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </Grid>
-
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="380">
+                <!-- ========================================================= -->
+                <!-- TAB 1: SIEĆ I INTERNET                                     -->
+                <!-- ========================================================= -->
+                <ScrollViewer x:Name="NetworkPanel"
+                              Visibility="Visible"
+                              MaxHeight="615"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <ItemsControl x:Name="NotificationsItems">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource IndeksPaper}"
-                                            BorderBrush="{DynamicResource IndeksRule}"
-                                            BorderThickness="1"
-                                            CornerRadius="0"
-                                            Padding="10,8"
-                                            Margin="0,0,0,6">
-                                        <StackPanel>
-                                            <Grid Margin="0,0,0,3">
-                                                <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5,1" HorizontalAlignment="Left">
-                                                    <TextBlock Text="{Binding Category}" Foreground="{DynamicResource IndeksBlue}" FontSize="9.5" FontWeight="Bold" />
-                                                </Border>
-                                                <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IndeksMuted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            </Grid>
-                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Body}" Foreground="{DynamicResource IndeksMuted}" FontSize="10.8" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Border x:Name="EmptyNotificationsState"
-                                Background="{DynamicResource IndeksPaper}"
-                                BorderBrush="{DynamicResource IndeksRule}"
-                                BorderThickness="1"
-                                CornerRadius="0"
-                                Padding="18,24"
-                                Visibility="Collapsed">
-                            <StackPanel HorizontalAlignment="Center">
-                                <Path Data="{StaticResource IconBell}" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.5" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" />
-                                <TextBlock Text="Brak nowych powiadomień" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="Nowe powiadomienia pojawią się tutaj." Foreground="{DynamicResource IndeksMuted}" FontSize="10.8" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
-
-            <!-- VIEW 3: QUICK SETTINGS -->
-            <StackPanel x:Name="QuickSettingsPanel" Grid.Row="2" Visibility="Collapsed">
-                <!-- Sound Toggle -->
-                <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleSoundClick">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Path x:Name="QuickSoundIcon" Grid.Column="0" Data="{StaticResource IconVolumeOn}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="Dźwięki ZSA" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TxtQuickSoundSub" Text="Efekty dźwiękowe systemu włączone" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" />
-                        </StackPanel>
-                        <Border x:Name="PillQuickSound" Grid.Column="2" Width="36" Height="20" CornerRadius="0" Background="{DynamicResource IndeksTint}" VerticalAlignment="Center" Padding="2">
-                            <Ellipse x:Name="KnobQuickSound" Width="16" Height="16" Fill="White" HorizontalAlignment="Right" />
-                        </Border>
-                    </Grid>
-                </Button>
-
-                <!-- ZSA 24 TV Mode Switcher -->
-                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="12,10" Margin="0,0,0,8">
-                    <StackPanel>
+                        <!-- Status Row -->
                         <Grid Margin="0,0,0,8">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconTv}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                <StackPanel>
-                                    <TextBlock Text="Tryb ZSA 24 TV" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="TxtQuickTvSub" Text="Bezpieczny tryb Borderless" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" />
-                                </StackPanel>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="NetStatusPill"
+                                        Background="{DynamicResource IndeksTint}"
+                                        BorderBrush="{DynamicResource IndeksBlue}"
+                                        BorderThickness="1"
+                                        CornerRadius="0"
+                                        Padding="7,2"
+                                        Margin="0,0,8,0">
+                                    <TextBlock x:Name="TxtNetStatusBadge"
+                                               Text="ONLINE"
+                                               Foreground="{DynamicResource IndeksBlue}"
+                                               FontSize="9.5"
+                                               FontWeight="Bold" />
+                                </Border>
+                                <TextBlock x:Name="TxtNetIspInline"
+                                           Text="ISP: —"
+                                           Foreground="{DynamicResource IndeksMuted}"
+                                           FontSize="10.2"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxWidth="195"
+                                           VerticalAlignment="Center" />
                             </StackPanel>
-                            <Button x:Name="BtnToggleTvVisible"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Click="OnToggleTvVisibilityClick"
-                                    Background="{DynamicResource IndeksSheet}"
-                                    Foreground="{DynamicResource IndeksInk}"
-                                    BorderBrush="{DynamicResource IndeksRule}"
-                                    BorderThickness="1"
-                                    Padding="8,4"
-                                    FontSize="10.5"
-                                    FontWeight="SemiBold"
-                                    Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
-                                Przełącz TV
+
+                            <Button x:Name="BtnNetRefresh"
+                                    Grid.Column="1"
+                                    Style="{StaticResource IndeksSmallButton}"
+                                    ToolTip="Odśwież połączenie i listę sieci Wi-Fi"
+                                    Click="OnNetRefreshClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="10" Height="10" Stretch="Uniform" Margin="0,0,5,0" />
+                                    <TextBlock Text="Odśwież" VerticalAlignment="Center" />
+                                </StackPanel>
                             </Button>
                         </Grid>
 
-                        <UniformGrid Columns="3">
-                            <Button x:Name="BtnModeBorderless" Content="Borderless" Style="{StaticResource SegmentModeButton}" Tag="borderless" Click="OnWallpaperModeClick" />
-                            <Button x:Name="BtnModeWorkerW" Content="WorkerW" Style="{StaticResource SegmentModeButton}" Tag="workerw" Click="OnWallpaperModeClick" />
-                            <Button x:Name="BtnModeWindow" Content="Okno TV" Style="{StaticResource SegmentModeButton}" Tag="window" Click="OnWallpaperModeClick" />
-                        </UniformGrid>
-                    </StackPanel>
-                </Border>
+                        <!-- Active Connection Card -->
+                        <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="NetActiveAccentBar" Grid.Column="0" Background="{DynamicResource IndeksBlue}" />
+                                <StackPanel Grid.Column="1" Margin="10,9,10,9">
+                                    <Grid Margin="0,0,0,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock x:Name="TxtNetActiveTitle"
+                                                       Text="Sprawdzanie połączenia..."
+                                                       Foreground="{DynamicResource IndeksInk}"
+                                                       FontSize="12.5"
+                                                       FontWeight="Bold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="TxtNetActiveSubtitle"
+                                                       Text="Interfejs sieciowy"
+                                                       Foreground="{DynamicResource IndeksMuted}"
+                                                       FontSize="10.2"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,1,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="BtnNetDisconnectWifi"
+                                                Grid.Column="1"
+                                                Style="{StaticResource IndeksSmallButton}"
+                                                Content="Rozłącz"
+                                                VerticalAlignment="Center"
+                                                Margin="6,0,0,0"
+                                                Visibility="Collapsed"
+                                                Click="OnNetDisconnectWifiClick" />
+                                    </Grid>
 
-                <!-- Guardian Toggle -->
-                <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleGuardianClick">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Path Grid.Column="0" Data="{StaticResource IconShield}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="ZSA Guardian" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock x:Name="TxtQuickGuardianSub" Text="Ochrona przed AI, grami i instalatorami" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" />
-                        </StackPanel>
-                        <Border x:Name="PillQuickGuardian" Grid.Column="2" Width="36" Height="20" CornerRadius="0" Background="{DynamicResource IndeksTint}" VerticalAlignment="Center" Padding="2">
-                            <Ellipse x:Name="KnobQuickGuardian" Width="16" Height="16" Fill="White" HorizontalAlignment="Right" />
+                                    <UniformGrid Columns="4">
+                                        <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,4" Margin="0,0,4,0">
+                                            <StackPanel>
+                                                <TextBlock Text="SYGNAŁ" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                                <TextBlock x:Name="TxtNetMetricSignal" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,4" Margin="0,0,4,0">
+                                            <StackPanel>
+                                                <TextBlock Text="PING" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                                <TextBlock x:Name="TxtNetMetricPing" Text="—" Foreground="{DynamicResource IndeksBlue}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,4" Margin="0,0,4,0">
+                                            <StackPanel>
+                                                <TextBlock Text="ŁĄCZE" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                                <TextBlock x:Name="TxtNetMetricLink" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,4">
+                                            <StackPanel>
+                                                <TextBlock Text="TRYB" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                                <TextBlock x:Name="TxtNetMetricBand" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Grid>
                         </Border>
-                    </Grid>
-                </Button>
 
-                <!-- All Settings Shortcut -->
-                <Button Click="OnOpenAllSettingsClick"
-                        Height="36"
-                        Margin="0,2,0,0"
-                        Background="{DynamicResource IndeksSheet}"
-                        Foreground="{DynamicResource IndeksInk}"
-                        BorderBrush="{DynamicResource IndeksRule}"
-                        BorderThickness="1"
-                        Cursor="Hand">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="12,0">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconSettings}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
-                                    <TextBlock Text="Wszystkie ustawienia" FontSize="12" FontWeight="SemiBold" />
+                        <!-- Live Rx/Tx Sparkline -->
+                        <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,5">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="RUCH NA ŻYWO" Foreground="{DynamicResource IndeksMuted}" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtNetGraphScale" Text=" • 0 KB/s" Foreground="{DynamicResource IndeksMuted}" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtNetLiveDown" Text="↓ 0 KB/s" Foreground="{DynamicResource IndeksBlue}" FontSize="10.2" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,0,8,0" />
+                                        <TextBlock x:Name="TxtNetLiveUp" Text="↑ 0 KB/s" Foreground="{DynamicResource IndeksInk}" FontSize="10.2" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Height="56" ClipToBounds="True">
+                                    <Canvas x:Name="NetSparklineCanvas" Height="54" ClipToBounds="True">
+                                        <Line x:Name="NetGridTop" X1="0" Y1="14" X2="340" Y2="14" Stroke="{DynamicResource IndeksRule}" StrokeThickness="0.6" StrokeDashArray="2,3" Opacity="0.6" />
+                                        <Line x:Name="NetGridMid" X1="0" Y1="27" X2="340" Y2="27" Stroke="{DynamicResource IndeksRule}" StrokeThickness="0.6" StrokeDashArray="2,3" Opacity="0.6" />
+                                        <Line x:Name="NetGridBot" X1="0" Y1="40" X2="340" Y2="40" Stroke="{DynamicResource IndeksRule}" StrokeThickness="0.6" StrokeDashArray="2,3" Opacity="0.6" />
+                                        <Polygon x:Name="NetDownArea" Fill="{DynamicResource IndeksTint}" Opacity="0.7" />
+                                        <Polyline x:Name="NetDownLine" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" StrokeLineJoin="Round" />
+                                        <Polyline x:Name="NetUpLine" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.2" StrokeDashArray="3,2" Opacity="0.78" />
+                                    </Canvas>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- IPv4 / Gateway / DNS / ISP Strip -->
+                        <UniformGrid Columns="3" Margin="0,0,0,8">
+                            <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="7,5" Margin="0,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="IPv4" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtNetIpv4" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="10.4" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                                 </StackPanel>
                             </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-            </StackPanel>
+                            <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="7,5" Margin="0,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="BRAMA" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtNetGateway" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="10.4" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="7,5">
+                                <StackPanel>
+                                    <TextBlock Text="DNS" Foreground="{DynamicResource IndeksMuted}" FontSize="8.5" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtNetDns" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="10.4" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Nearby Wi-Fi Networks -->
+                        <StackPanel x:Name="NetWifiSection" Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="DOSTĘPNE SIECI WI-FI" Foreground="{DynamicResource IndeksMuted}" FontSize="9.2" FontWeight="Bold" />
+                                <TextBlock x:Name="TxtNetWifiCount" Text="0 sieci" Foreground="{DynamicResource IndeksMuted}" FontSize="9.2" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="4">
+                                <ScrollViewer MaxHeight="128" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel x:Name="NetWifiListPanel" />
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Diagnostics & Flush DNS -->
+                        <UniformGrid Columns="2" Margin="0,0,0,4">
+                            <Button x:Name="BtnNetDiag" Style="{StaticResource IndeksActionButton}" Margin="0,0,4,0" Click="OnNetDiagnosticsClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconActivity}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" />
+                                    <TextBlock Text="Diagnostyka" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnNetFlushDns" Style="{StaticResource IndeksActionButton}" Margin="4,0,0,0" Click="OnNetFlushDnsClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" />
+                                    <TextBlock Text="Wyczyść DNS" />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+
+                        <Border x:Name="NetDiagBox"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource IndeksSheet}"
+                                BorderBrush="{DynamicResource IndeksRule}"
+                                BorderThickness="1"
+                                Padding="8,6"
+                                Margin="0,4,0,0">
+                            <TextBlock x:Name="TxtNetDiagOutput"
+                                       Foreground="{DynamicResource IndeksInk}"
+                                       FontSize="10.2"
+                                       TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: KALENDARZ                                           -->
+                <!-- ========================================================= -->
+                <StackPanel x:Name="CalendarPanel" Visibility="Collapsed">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock x:Name="TxtMonthYear"
+                                   Text="Listopad 2026"
+                                   Foreground="{DynamicResource IndeksInk}"
+                                   FontSize="13.5"
+                                   FontWeight="Bold" />
+                        <TextBlock x:Name="TxtTodayFull"
+                                   Text="Środa, 25.11"
+                                   Foreground="{DynamicResource IndeksMuted}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <UniformGrid Columns="7" Margin="0,0,0,4">
+                        <TextBlock Text="Pn" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Wt" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Śr" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Cz" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Pt" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="So" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Nd" Foreground="{DynamicResource IndeksMuted}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </UniformGrid>
+
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="6" Margin="0,0,0,10">
+                        <UniformGrid x:Name="CalendarDaysGrid" Columns="7" />
+                    </Border>
+
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource IndeksBlue}" CornerRadius="0" />
+                            <Path Grid.Column="1" Data="{StaticResource IconClock}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="9,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtBellCountdown"
+                                       Grid.Column="2"
+                                       Text="Po lekcjach — czas na INF.03!"
+                                       Foreground="{DynamicResource IndeksInk}"
+                                       FontSize="11.2"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="2,0,0,4">
+                        <TextBlock x:Name="TxtScheduleHeader" Text="PLAN LEKCJI • DZWONKI AT MANS" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="Bold" />
+                        <TextBlock Text="AT MANS Łomża" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5" Margin="0,0,0,8">
+                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="BellSchedulePanel" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <Grid Margin="2,0,0,4">
+                        <TextBlock x:Name="TxtTerminarzHeader" Text="NADCHODZĄCY TERMINARZ" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtTerminarzCount" Text="0 wpisów" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5">
+                        <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="TerminarzSchedulePanel" />
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: POWIADOMIENIA                                       -->
+                <!-- ========================================================= -->
+                <Grid x:Name="NotificationsPanel" Visibility="Collapsed" MaxHeight="480">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock x:Name="TxtNotificationsCount"
+                                   Text="Ostatnie zdarzenia systemu"
+                                   Foreground="{DynamicResource IndeksMuted}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center" />
+                        <Button x:Name="BtnClearNotifications"
+                                HorizontalAlignment="Right"
+                                Click="OnClearNotificationsClick"
+                                Style="{StaticResource IndeksSmallButton}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconTrash}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0" />
+                                <TextBlock Text="Wyczyść wszystko" FontSize="10.2" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="420">
+                        <StackPanel>
+                            <ItemsControl x:Name="NotificationsItems">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource IndeksSheet}"
+                                                BorderBrush="{DynamicResource IndeksRule}"
+                                                BorderThickness="1"
+                                                CornerRadius="0"
+                                                Padding="10,8"
+                                                Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,3">
+                                                    <Border Background="{DynamicResource IndeksTint}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="5,1" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Category}" Foreground="{DynamicResource IndeksBlue}" FontSize="9.2" FontWeight="Bold" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding FormattedTime}" Foreground="{DynamicResource IndeksMuted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Body}" Foreground="{DynamicResource IndeksMuted}" FontSize="10.6" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border x:Name="EmptyNotificationsState"
+                                    Background="{DynamicResource IndeksSheet}"
+                                    BorderBrush="{DynamicResource IndeksRule}"
+                                    BorderThickness="1"
+                                    CornerRadius="0"
+                                    Padding="18,24"
+                                    Visibility="Collapsed">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconBell}" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.5" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                                    <TextBlock Text="Brak nowych powiadomień" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Nowe powiadomienia pojawią się tutaj." Foreground="{DynamicResource IndeksMuted}" FontSize="10.6" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ========================================================= -->
+                <!-- TAB 4: SZYBKIE USTAWIENIA                                  -->
+                <!-- ========================================================= -->
+                <StackPanel x:Name="QuickSettingsPanel" Visibility="Collapsed">
+                    <!-- Audio & Brightness Card -->
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" CornerRadius="0" Padding="11,9" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="DŹWIĘK I JASNOŚĆ" Foreground="{DynamicResource IndeksMuted}" FontSize="9.2" FontWeight="Bold" Margin="0,0,0,7" />
+
+                            <!-- Master Volume Row -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="38" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="BtnMasterMute"
+                                        Grid.Column="0"
+                                        Style="{StaticResource IndeksSmallButton}"
+                                        Width="28"
+                                        Height="24"
+                                        Padding="0"
+                                        Margin="0,0,8,0"
+                                        ToolTip="Wycisz / Odcisz dźwięk systemu Windows"
+                                        Click="OnMasterMuteClick">
+                                    <Path x:Name="MasterVolumeIcon" Data="{StaticResource IconVolumeOn}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" />
+                                </Button>
+
+                                <Slider x:Name="MasterVolumeSlider"
+                                        Grid.Column="1"
+                                        Style="{StaticResource IndeksSliderStyle}"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnMasterVolumeSliderChanged" />
+
+                                <TextBlock x:Name="TxtMasterVolumeVal"
+                                           Grid.Column="2"
+                                           Text="50%"
+                                           Foreground="{DynamicResource IndeksInk}"
+                                           FontSize="10.8"
+                                           FontWeight="Bold"
+                                           Typography.NumeralAlignment="Tabular"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+
+                            <!-- Screen Brightness Row (Hidden cleanly when unsupported) -->
+                            <Grid x:Name="BrightnessRow" Margin="0,0,0,8" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="38" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Width="28" Height="24" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconSparkles}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.6" Width="12" Height="12" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+
+                                <Slider x:Name="BrightnessSlider"
+                                        Grid.Column="1"
+                                        Style="{StaticResource IndeksSliderStyle}"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnBrightnessSliderChanged" />
+
+                                <TextBlock x:Name="TxtBrightnessVal"
+                                           Grid.Column="2"
+                                           Text="100%"
+                                           Foreground="{DynamicResource IndeksInk}"
+                                           FontSize="10.8"
+                                           FontWeight="Bold"
+                                           Typography.NumeralAlignment="Tabular"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource IndeksRule}" Opacity="0.55" Margin="0,0,0,8" />
+
+                            <!-- Dźwięki ZSA Toggle (moved inside Audio & Brightness) -->
+                            <Button Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" HorizontalContentAlignment="Stretch" Click="OnToggleSoundClick">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="Transparent">
+                                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="Dźwięki ZSA" Foreground="{DynamicResource IndeksInk}" FontSize="11.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="TxtQuickSoundSub" Text="Efekty dźwiękowe interfejsu włączone" Foreground="{DynamicResource IndeksMuted}" FontSize="10" />
+                                    </StackPanel>
+                                    <!-- Signature Indeks 0px Rectangular Switch -->
+                                    <Border x:Name="SwitchSoundTrack" Grid.Column="1" Width="38" Height="18" CornerRadius="0" Background="{DynamicResource IndeksBlue}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="2" VerticalAlignment="Center">
+                                        <Border x:Name="SwitchSoundThumb" Width="14" Height="12" CornerRadius="0" Background="{DynamicResource IndeksPaper}" HorizontalAlignment="Left">
+                                            <Border.RenderTransform>
+                                                <TranslateTransform x:Name="SwitchSoundX" X="18" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Border>
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bluetooth & Devices Sub-View Entry Card -->
+                    <Button Style="{StaticResource QuickToggleCardButton}" Click="OnOpenDevicesSubViewClick">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconPlugins}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="Bluetooth i Urządzenia" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtQuickDevicesSub" Text="Sparowane urządzenia Bluetooth i wyjścia audio" Foreground="{DynamicResource IndeksMuted}" FontSize="10.2" />
+                            </StackPanel>
+                            <Path Grid.Column="2" Data="{StaticResource IconArrowRight}" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.7" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
+                    <!-- Informacje o PC na pulpicie Toggle -->
+                    <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleDesktopPcInfoClick">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconIdCard}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="Informacje o PC na pulpicie" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtQuickPcInfoSub" Text="Widżet nazwy stanowiska i zasobów na tapecie" Foreground="{DynamicResource IndeksMuted}" FontSize="10.2" />
+                            </StackPanel>
+                            <Border x:Name="SwitchPcInfoTrack" Grid.Column="2" Width="38" Height="18" CornerRadius="0" Background="{DynamicResource IndeksBlue}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="2" VerticalAlignment="Center">
+                                <Border x:Name="SwitchPcInfoThumb" Width="14" Height="12" CornerRadius="0" Background="{DynamicResource IndeksPaper}" HorizontalAlignment="Left">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="SwitchPcInfoX" X="18" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </Button>
+
+                    <!-- ZSA Guardian Card (Locked with Indeks Padlock unless Admin 2FA or 40-min Teacher Access) -->
+                    <Button x:Name="BtnQuickGuardian" Style="{StaticResource QuickToggleCardButton}" Click="OnToggleGuardianClick">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path x:Name="QuickGuardianIcon" Grid.Column="0" Data="{StaticResource IconShield}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="ZSA Guardian" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtQuickGuardianSub" Text="Poproś nauczyciela o dostęp (40 min)" Foreground="{DynamicResource IndeksMuted}" FontSize="10.2" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <!-- Lock Badge (shown when locked) -->
+                            <Border x:Name="GuardianLockBadge" Grid.Column="2" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="7,4" VerticalAlignment="Center" Visibility="Visible">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconLock}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="1.7" Width="12" Height="12" Stretch="Uniform" Margin="0,0,4,0" />
+                                    <TextBlock Text="ZABLOK." Foreground="{DynamicResource IndeksInk}" FontSize="9" FontWeight="Bold" />
+                                </StackPanel>
+                            </Border>
+                            <!-- Rectangular Switch (shown when unlocked by Teacher 40 min or Admin 2FA) -->
+                            <Border x:Name="SwitchGuardianTrack" Grid.Column="2" Width="38" Height="18" CornerRadius="0" Background="{DynamicResource IndeksBlue}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="2" VerticalAlignment="Center" Visibility="Collapsed">
+                                <Border x:Name="SwitchGuardianThumb" Width="14" Height="12" CornerRadius="0" Background="{DynamicResource IndeksPaper}" HorizontalAlignment="Left">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="SwitchGuardianX" X="18" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </Button>
+
+                    <!-- All Settings Shortcut -->
+                    <Button Click="OnOpenAllSettingsClick"
+                            Height="34"
+                            Margin="0,2,0,0"
+                            Style="{StaticResource IndeksActionButton}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconSettings}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
+                            <TextBlock Text="Wszystkie ustawienia" FontSize="11.8" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- ========================================================= -->
+                <!-- SUB-VIEW: URZĄDZENIA I BLUETOOTH                           -->
+                <!-- ========================================================= -->
+                <StackPanel x:Name="DevicesSubViewPanel" Visibility="Collapsed">
+                    <Grid Margin="0,0,0,10">
+                        <Button Style="{StaticResource IndeksSmallButton}" HorizontalAlignment="Left" Click="OnBackFromDevicesSubViewClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconArrowLeft}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0" />
+                                <TextBlock Text="Wróć" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource IndeksSmallButton}" HorizontalAlignment="Right" Click="OnRefreshDevicesClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Width="10" Height="10" Stretch="Uniform" Margin="0,0,5,0" />
+                                <TextBlock Text="Odśwież" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="SPAROWANE URZĄDZENIA BLUETOOTH" Foreground="{DynamicResource IndeksMuted}" FontSize="9.2" FontWeight="Bold" Margin="0,0,0,4" />
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="5" Margin="0,0,0,10">
+                        <ScrollViewer MaxHeight="145" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="BluetoothDevicesListPanel" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBlock Text="WYJŚCIA AUDIO SYSTEMU" Foreground="{DynamicResource IndeksMuted}" FontSize="9.2" FontWeight="Bold" Margin="0,0,0,4" />
+                    <Border Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="5" Margin="0,0,0,10">
+                        <ScrollViewer MaxHeight="125" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="AudioDevicesListPanel" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <UniformGrid Columns="2">
+                        <Button Style="{StaticResource IndeksActionButton}" Margin="0,0,4,0" Click="OnOpenWindowsBluetoothSettingsClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconExternalLink}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="11" Height="11" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="Bluetooth Windows" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource IndeksActionButton}" Margin="4,0,0,0" Click="OnOpenWindowsSoundSettingsClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconVolumeOn}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Width="11" Height="11" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="Dźwięk Windows" />
+                            </StackPanel>
+                        </Button>
+                    </UniformGrid>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>

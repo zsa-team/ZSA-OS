@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -7,6 +8,7 @@ using Microsoft.Web.WebView2.Wpf;
 using ZsaOs.Core.Models;
 using ZsaOs.Core.Windows;
 using ZsaOs.Shell.Infrastructure;
+using ZsaOs.Shell.Services;
 
 namespace ZsaOs.Shell.Windows;
 
@@ -22,6 +24,10 @@ public partial class TvWallpaperWindow : Window
 
     private WebView2 _activeWebView;
     private HwndSource? _hwndSource;
+    private DesktopIconsService? _desktopIcons;
+    private bool _ownsDesktopIcons;
+    private IncognitoDesktopService? _incognitoService;
+    private bool _allowKeyboardActivation;
     private string _currentMode = "borderless";
     private IntPtr _attachedHostHwnd = IntPtr.Zero;
     private bool _isBorderlessActive;
@@ -44,6 +50,12 @@ public partial class TvWallpaperWindow : Window
         _onBridgeMessage = onBridgeMessage;
         _getSnapshot = getSnapshot;
         _currentMode = NormalizeMode(_getSnapshot().Settings.WallpaperMode);
+
+        // Initialize default DesktopIconsService so Pulpit icons work immediately;
+        // ShellCoordinator may replace it with shared services via AttachDesktopServices(...)
+        _desktopIcons = new DesktopIconsService();
+        _ownsDesktopIcons = true;
+        _desktopIcons.IconsChanged += OnDesktopIconsChanged;
 
         Left = 0;
         Top = 0;
@@ -81,12 +93,232 @@ public partial class TvWallpaperWindow : Window
             _isClosed = true;
             _bottomKeepTimer.Stop();
             _workerWCursorTimer.Stop();
+            DetachDesktopServices();
             if (_hwndSource is not null)
             {
                 _hwndSource.RemoveHook(WallpaperWndProc);
                 _hwndSource = null;
             }
         };
+    }
+
+    public void AttachDesktopServices(DesktopIconsService iconsService, IncognitoDesktopService? incognitoService = null)
+    {
+        DetachDesktopServices();
+
+        _desktopIcons = iconsService;
+        _ownsDesktopIcons = false;
+        _desktopIcons.IconsChanged += OnDesktopIconsChanged;
+
+        _incognitoService = incognitoService;
+        if (_incognitoService is not null)
+        {
+            _incognitoService.IncognitoStateChanged += OnIncognitoStateChanged;
+        }
+
+        if (_ready && !_isClosed)
+        {
+            PushDesktopIcons(_desktopIcons.GetIcons());
+            PushIncognitoState(_incognitoService?.IsIncognitoActive == true);
+        }
+    }
+
+    public void PushIncognitoState(bool active)
+    {
+        if (!_ready || _isClosed) return;
+        WebViewHostHelper.PostMessage(_activeWebView, "incognito_state", new { active });
+    }
+
+    public void PushDesktopIcons(IReadOnlyList<DesktopIconItem> icons)
+    {
+        if (!_ready || _isClosed) return;
+        WebViewHostHelper.PostMessage(_activeWebView, "desktop_icons_update", new
+        {
+            isIncognito = _desktopIcons?.IsIncognitoMode == true,
+            items = icons
+        });
+    }
+
+    private void DetachDesktopServices()
+    {
+        if (_desktopIcons is not null)
+        {
+            _desktopIcons.IconsChanged -= OnDesktopIconsChanged;
+            if (_ownsDesktopIcons)
+            {
+                _desktopIcons.Dispose();
+            }
+            _desktopIcons = null;
+            _ownsDesktopIcons = false;
+        }
+
+        if (_incognitoService is not null)
+        {
+            _incognitoService.IncognitoStateChanged -= OnIncognitoStateChanged;
+            _incognitoService = null;
+        }
+    }
+
+    private void OnDesktopIconsChanged(IReadOnlyList<DesktopIconItem> icons)
+    {
+        if (_isClosed) return;
+        Dispatcher.BeginInvoke(() => PushDesktopIcons(icons));
+    }
+
+    private void OnIncognitoStateChanged(bool active)
+    {
+        if (_isClosed) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            PushIncognitoState(active);
+            if (_desktopIcons is not null)
+            {
+                PushDesktopIcons(_desktopIcons.GetIcons());
+            }
+        });
+    }
+
+    private void HandleIncomingBridgeMessage(BridgeIncomingMessage msg)
+    {
+        if (TryHandleDesktopMessage(msg))
+        {
+            return;
+        }
+        _onBridgeMessage(msg);
+    }
+
+    private bool TryHandleDesktopMessage(BridgeIncomingMessage msg)
+    {
+        switch (msg.Type)
+        {
+            case "desktop_get_icons":
+            case "desktop_refresh":
+                if (_desktopIcons is not null)
+                {
+                    int maxRows = WebViewHostHelper.GetInt(msg.Payload, "maxRows", 8);
+                    PushDesktopIcons(_desktopIcons.GetIcons(maxRows));
+                    PushIncognitoState(_incognitoService?.IsIncognitoActive == true);
+                }
+                return true;
+
+            case "desktop_open_item":
+            {
+                string path = WebViewHostHelper.GetString(msg.Payload, "path");
+                _desktopIcons?.OpenItem(path);
+                return true;
+            }
+
+            case "desktop_rename_item":
+            {
+                string path = WebViewHostHelper.GetString(msg.Payload, "path");
+                string newName = WebViewHostHelper.GetString(msg.Payload, "newName");
+                _desktopIcons?.RenameItem(path, newName);
+                return true;
+            }
+
+            case "desktop_create_folder":
+            {
+                int col = WebViewHostHelper.GetInt(msg.Payload, "col", -1);
+                int row = WebViewHostHelper.GetInt(msg.Payload, "row", -1);
+                string? createdPath = _desktopIcons?.CreateNewFolder(col >= 0 ? col : null, row >= 0 ? row : null);
+                if (!string.IsNullOrWhiteSpace(createdPath) && _ready && !_isClosed)
+                {
+                    WebViewHostHelper.PostMessage(_activeWebView, "desktop_folder_created", new { path = createdPath });
+                }
+                return true;
+            }
+
+            case "desktop_delete_items":
+            {
+                if (_desktopIcons is not null &&
+                    msg.Payload.ValueKind == JsonValueKind.Object &&
+                    msg.Payload.TryGetProperty("paths", out var pathsProp) &&
+                    pathsProp.ValueKind == JsonValueKind.Array)
+                {
+                    var paths = new List<string>();
+                    foreach (var el in pathsProp.EnumerateArray())
+                    {
+                        if (el.ValueKind == JsonValueKind.String)
+                        {
+                            var p = el.GetString();
+                            if (!string.IsNullOrWhiteSpace(p)) paths.Add(p);
+                        }
+                    }
+                    _desktopIcons.DeleteItems(paths);
+                }
+                return true;
+            }
+
+            case "desktop_move_items":
+            {
+                if (_desktopIcons is not null &&
+                    msg.Payload.ValueKind == JsonValueKind.Object &&
+                    msg.Payload.TryGetProperty("moves", out var movesProp) &&
+                    movesProp.ValueKind == JsonValueKind.Array)
+                {
+                    var moves = new List<(string FullPath, int Col, int Row)>();
+                    foreach (var el in movesProp.EnumerateArray())
+                    {
+                        if (el.ValueKind != JsonValueKind.Object) continue;
+                        string path = WebViewHostHelper.GetString(el, "path");
+                        int col = WebViewHostHelper.GetInt(el, "col", -1);
+                        int row = WebViewHostHelper.GetInt(el, "row", -1);
+                        if (!string.IsNullOrWhiteSpace(path) && col >= 0 && row >= 0)
+                        {
+                            moves.Add((path, col, row));
+                        }
+                    }
+                    if (moves.Count > 0)
+                    {
+                        _desktopIcons.UpdateItemPositions(moves);
+                    }
+                }
+                return true;
+            }
+
+            case "desktop_rename_focus":
+            {
+                _allowKeyboardActivation = WebViewHostHelper.GetBool(msg.Payload, "active", false);
+                if (_allowKeyboardActivation && _isBorderlessActive)
+                {
+                    var hwnd = new WindowInteropHelper(this).Handle;
+                    if (hwnd != IntPtr.Zero)
+                    {
+                        var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+                        ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE, exStyle & ~ShellWin32.WS_EX_NOACTIVATE);
+                        Activate();
+                    }
+                }
+                else if (!_allowKeyboardActivation && _isBorderlessActive)
+                {
+                    var hwnd = new WindowInteropHelper(this).Handle;
+                    if (hwnd != IntPtr.Zero)
+                    {
+                        var exStyle = ShellWin32.GetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE);
+                        ShellWin32.SetWindowLong(hwnd, ShellWin32.GWL_EXSTYLE, exStyle | ShellWin32.WS_EX_NOACTIVATE);
+                        SendToBottom();
+                    }
+                }
+                return true;
+            }
+
+            case "desktop_exit_incognito":
+            {
+                if (_incognitoService is not null && _incognitoService.IsIncognitoActive)
+                {
+                    _incognitoService.ExitAndWipeIncognito();
+                }
+                else
+                {
+                    // Forward to coordinator if incognito is managed externally
+                    _onBridgeMessage(msg);
+                }
+                return true;
+            }
+
+            default:
+                return false;
+        }
     }
 
     public void ForceClose()
@@ -97,7 +329,9 @@ public partial class TvWallpaperWindow : Window
 
     private IntPtr WallpaperWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_MOUSEACTIVATE && !string.Equals(_currentMode, "window", StringComparison.OrdinalIgnoreCase))
+        if (msg == WM_MOUSEACTIVATE &&
+            !_allowKeyboardActivation &&
+            !string.Equals(_currentMode, "window", StringComparison.OrdinalIgnoreCase))
         {
             handled = true;
             return (IntPtr)MA_NOACTIVATE;
@@ -137,7 +371,7 @@ public partial class TvWallpaperWindow : Window
             await WebViewHostHelper.InitializeAsync(
                 targetWebView,
                 "wallpaper/index.html",
-                msg => _onBridgeMessage(msg),
+                msg => HandleIncomingBridgeMessage(msg),
                 transparentBackground: false,
                 onNavigationCompleted: () =>
                 {
@@ -147,6 +381,11 @@ public partial class TvWallpaperWindow : Window
                     var snapshot = _getSnapshot();
                     PushState(snapshot);
                     WebViewHostHelper.PostMessage(_activeWebView, "windows_mode", new { active = _isWindowsDesktopMode });
+                    PushIncognitoState(_incognitoService?.IsIncognitoActive == true);
+                    if (_desktopIcons is not null)
+                    {
+                        PushDesktopIcons(_desktopIcons.GetIcons());
+                    }
 
                     if (!_modeAppliedAfterLoad)
                     {
@@ -471,7 +710,7 @@ public partial class TvWallpaperWindow : Window
         _isBorderlessActive = true;
         SendToBottom();
         _bottomKeepTimer.Start();
-        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę ZSA OS 9.2.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.3.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
     }
 
     private void ApplyFloatingWindowMode(IntPtr hwnd)

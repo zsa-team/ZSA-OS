@@ -1,7 +1,7 @@
 /* ==========================================================================
-   ZSA OS 9.2.0 — Interactive Architectural Indeks Wallpaper (wallpaper.css)
-   Archival paper #F5F2E8, cobalt #2648C7, sharp 0px corners, adapts to
-   Gold and Matrix themes seamlessly via CSS tokens.
+   ZSA OS 9.3.0 — Interactive Architectural Indeks Pulpit & Wallpaper
+   Archival paper #F5F2E8, sheet #FCFAF3, ink #222421, cobalt #2648C7,
+   tint #E6EAF7, sharp 0px corners, adapts to Gold and Matrix themes.
    ========================================================================== */
 
 *,
@@ -19,10 +19,10 @@ body {
   overflow: hidden;
   background: var(--zsa-canvas, #F5F2E8);
   color: var(--zsa-text, #222421);
-  font-family: var(--zsa-font);
+  font-family: var(--zsa-font, 'Segoe UI Variable Text', 'Segoe UI', sans-serif);
   user-select: none;
   -webkit-user-select: none;
-  transition: background-color 320ms var(--zsa-ease), color 320ms var(--zsa-ease);
+  transition: background-color 280ms var(--zsa-ease, ease), color 280ms var(--zsa-ease, ease);
 }
 
 #wallpaper-canvas {
@@ -32,91 +32,371 @@ body {
   height: 100vh;
   display: block;
   z-index: 1;
+  pointer-events: none;
 }
 
-/* ==================== CENTER SPLIT-DIAGONAL ZSA BOOKMARK ==================== */
-.emblem-stage {
+/* ==================== TOP-CENTER INCOGNITO STRIP ==================== */
+.incognito-strip {
   position: fixed;
-  inset: 0;
-  z-index: 2;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
   display: flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  perspective: 960px;
+  gap: 10px;
+  padding: 6px 12px 6px 14px;
+  background: #222421;
+  color: #FCFAF3;
+  border: 1px solid #2648C7;
+  border-top: 3px solid #2648C7;
+  border-radius: 0;
+  box-shadow: 0 8px 24px rgba(34, 36, 33, 0.24);
+  animation: stripDropIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.emblem-rig {
+.incognito-strip[hidden] {
+  display: none;
+}
+
+@keyframes stripDropIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.incognito-shield {
+  width: 15px;
+  height: 15px;
+  fill: #2648C7;
+  stroke: #FCFAF3;
+  stroke-width: 1.4;
+  flex-shrink: 0;
+}
+
+.incognito-label {
+  font-family: var(--zsa-font-mono, Consolas, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #FCFAF3;
+  white-space: nowrap;
+}
+
+.incognito-exit-btn {
+  margin-left: 6px;
+  padding: 3px 10px;
+  background: #2648C7;
+  color: #FCFAF3;
+  border: 1px solid #FCFAF3;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.incognito-exit-btn:hover {
+  background: #FCFAF3;
+  color: #222421;
+}
+
+/* ==================== INTERACTIVE DESKTOP STAGE & GRID ==================== */
+.desktop-stage {
+  position: fixed;
+  inset: 0 0 48px 0;
+  z-index: 5;
+  overflow: hidden;
+}
+
+body.windows-desktop-mode .desktop-stage {
+  display: none;
+}
+
+.desktop-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.desktop-drop-indicator {
+  position: absolute;
+  width: 86px;
+  height: 92px;
+  border: 2px dashed #2648C7;
+  background: rgba(38, 72, 199, 0.12);
+  border-radius: 0;
+  pointer-events: none;
+  z-index: 6;
+  transition: transform 60ms linear;
+}
+
+.desktop-drop-indicator[hidden] {
+  display: none;
+}
+
+.desktop-tile {
+  position: absolute;
+  width: 86px;
+  height: 92px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  transform-style: preserve-3d;
-  will-change: transform;
-  opacity: 0.92;
+  justify-content: flex-start;
+  padding: 8px 6px 6px;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: default;
+  z-index: 7;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
 
-.emblem-svg {
-  width: clamp(130px, 16vw, 220px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 14px 28px rgba(34, 36, 33, 0.08));
+.desktop-tile:hover {
+  background: color-mix(in srgb, var(--zsa-surface, #FCFAF3) 76%, transparent);
+  border-color: var(--zsa-border, #C8C8BC);
 }
 
-body.theme-gold .emblem-svg,
-body.theme-matrix .emblem-svg {
-  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+.desktop-tile.selected {
+  background: var(--indeks-tint, #E6EAF7);
+  border-color: var(--zsa-orange, #2648C7);
+  box-shadow: inset 0 2px 0 0 var(--zsa-orange, #2648C7);
 }
 
-.emblem-poly-upper {
-  fill: var(--zsa-orange, #2648C7);
-  transition: fill 260ms var(--zsa-ease);
+body.theme-gold .desktop-tile.selected,
+body.theme-matrix .desktop-tile.selected {
+  background: color-mix(in srgb, var(--zsa-orange, #2648C7) 20%, transparent);
 }
 
-.emblem-poly-lower {
-  fill: color-mix(in srgb, var(--zsa-orange, #2648C7) 82%, var(--zsa-text, #222421));
-  transition: fill 260ms var(--zsa-ease);
+.desktop-tile.dragging {
+  opacity: 0.55;
+  z-index: 20;
+  pointer-events: none;
 }
 
-.emblem-cut-line {
-  stroke: var(--zsa-canvas, #F5F2E8);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
-  opacity: 0.72;
-}
-
-.emblem-caption {
+.desktop-tile-icon-wrap {
+  width: 40px;
+  height: 40px;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 75%, transparent);
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.emblem-wordmark {
-  font-family: var(--zsa-font);
-  font-size: 1.05rem;
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  color: var(--zsa-text, #222421);
+.desktop-tile-icon {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  pointer-events: none;
+  image-rendering: auto;
 }
 
-.emblem-wordmark b {
-  font-weight: 800;
-}
-
-.emblem-wordmark::after {
-  content: ".";
+.desktop-tile-fallback {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--zsa-surface, #FCFAF3);
+  border: 1px solid var(--zsa-text, #222421);
+  font-family: var(--zsa-font-mono, Consolas, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--zsa-orange, #2648C7);
-  font-weight: 800;
 }
 
-.emblem-edition {
-  font-family: var(--zsa-font-mono);
-  font-size: 0.68rem;
+.desktop-tile-label {
+  width: 100%;
+  text-align: center;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--zsa-text-muted, #595C55);
+  line-height: 1.22;
+  color: var(--zsa-text, #222421);
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--zsa-canvas, #F5F2E8) 85%, transparent);
+}
+
+.desktop-tile.selected .desktop-tile-label {
+  color: #222421;
+}
+
+body.theme-gold .desktop-tile.selected .desktop-tile-label,
+body.theme-matrix .desktop-tile.selected .desktop-tile-label {
+  color: var(--zsa-text, #FAF6ED);
+}
+
+/* ==================== RUBBER-BAND SELECTION BOX ==================== */
+.rubber-band {
+  position: fixed;
+  z-index: 15;
+  border: 1px solid #2648C7;
+  background: rgba(38, 72, 199, 0.14);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+.rubber-band[hidden] {
+  display: none;
+}
+
+/* ==================== INDEKS CONTEXT MENU ==================== */
+.desktop-context-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 196px;
+  background: var(--zsa-surface, #FCFAF3);
+  border: 1px solid var(--zsa-text, #222421);
+  border-radius: 0;
+  padding: 4px 0;
+  box-shadow: 0 10px 28px rgba(34, 36, 33, 0.16);
+}
+
+.desktop-context-menu[hidden] {
+  display: none;
+}
+
+.ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  color: var(--zsa-text, #222421);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ctx-item:hover {
+  background: var(--indeks-tint, #E6EAF7);
+  border-left-color: var(--zsa-orange, #2648C7);
+}
+
+.ctx-item.ctx-danger:hover {
+  background: #FCE8E8;
+  border-left-color: #C72626;
+  color: #9E1B1B;
+}
+
+.ctx-item[hidden] {
+  display: none;
+}
+
+.ctx-sep {
+  height: 1px;
+  background: var(--zsa-border, #C8C8BC);
+  margin: 4px 0;
+}
+
+.ctx-sep[hidden] {
+  display: none;
+}
+
+/* ==================== INLINE RENAME OVERLAY ==================== */
+.rename-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(34, 36, 33, 0.24);
+}
+
+.rename-overlay[hidden] {
+  display: none;
+}
+
+.rename-card {
+  width: 360px;
+  background: #FCFAF3;
+  border: 1px solid #222421;
+  border-top: 3px solid #2648C7;
+  border-radius: 0;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 14px 32px rgba(34, 36, 33, 0.22);
+}
+
+.rename-header {
+  font-family: var(--zsa-font-mono, Consolas, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #595C55;
+}
+
+.rename-input {
+  width: 100%;
+  padding: 8px 10px;
+  background: #F5F2E8;
+  border: 1px solid #222421;
+  border-radius: 0;
+  color: #222421;
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.rename-input:focus {
+  border-color: #2648C7;
+  background: #FFFFFF;
+}
+
+.rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rename-btn {
+  padding: 6px 14px;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rename-btn-cancel {
+  background: #F5F2E8;
+  border: 1px solid #C8C8BC;
+  color: #222421;
+}
+
+.rename-btn-cancel:hover {
+  border-color: #222421;
+}
+
+.rename-btn-save {
+  background: #2648C7;
+  border: 1px solid #2648C7;
+  color: #FCFAF3;
+}
+
+.rename-btn-save:hover {
+  background: #1D3AA8;
 }
 
 /* ==================== BOTTOM-LEFT ARCHITECTURAL STAMP ==================== */
@@ -134,6 +414,11 @@ body.theme-matrix .emblem-svg {
   border: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 85%, transparent);
   border-left: 3px solid var(--zsa-orange, #2648C7);
   backdrop-filter: blur(4px);
+  transition: opacity 200ms ease;
+}
+
+.corner-stamp.stamp-hidden {
+  display: none;
 }
 
 .stamp-rule {
@@ -151,7 +436,7 @@ body.theme-matrix .emblem-svg {
 }
 
 .stamp-clock {
-  font-family: var(--indeks-display);
+  font-family: var(--indeks-display, Georgia, serif);
   font-size: clamp(2.1rem, 3.6vw, 3rem);
   font-weight: 400;
   letter-spacing: -0.03em;
@@ -159,7 +444,7 @@ body.theme-matrix .emblem-svg {
 }
 
 .stamp-seconds {
-  font-family: var(--zsa-font-mono);
+  font-family: var(--zsa-font-mono, Consolas, monospace);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--zsa-orange, #2648C7);
@@ -180,7 +465,7 @@ body.theme-matrix .emblem-svg {
   margin-top: 4px;
   padding-top: 7px;
   border-top: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 70%, transparent);
-  font-family: var(--zsa-font-mono);
+  font-family: var(--zsa-font-mono, Consolas, monospace);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -216,7 +501,7 @@ body.theme-matrix .emblem-svg {
   padding: 5px 10px;
   background: color-mix(in srgb, var(--zsa-surface, #FCFAF3) 76%, transparent);
   border: 1px solid color-mix(in srgb, var(--zsa-border, #C8C8BC) 70%, transparent);
-  font-family: var(--zsa-font-mono);
+  font-family: var(--zsa-font-mono, Consolas, monospace);
   font-size: 0.66rem;
   letter-spacing: 0.08em;
   color: var(--zsa-text-muted, #595C55);

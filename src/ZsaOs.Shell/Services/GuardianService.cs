@@ -16,7 +16,7 @@ public sealed record GuardianEnforcementEvent(
     int SecurityBypassAttempts = 0);
 
 /// <summary>
-/// Guardian 4.2 (ZSA OS 9.2.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
+/// Guardian 4.2 (ZSA OS 9.3.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
 /// Combines WinEventHook (50ms debounce), 350ms window scan (even when title is empty),
 /// and 1.2s background Process.GetProcesses() scan to catch Games, AI (browser &amp; desktop),
 /// Installers, and Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA MAX/ULTRA).

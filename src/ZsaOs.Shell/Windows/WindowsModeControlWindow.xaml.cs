@@ -9,8 +9,8 @@ namespace ZsaOs.Shell.Windows;
 
 /// <summary>
 /// Minimal floating Indeks corner tab + native Win32 system-tray icon shown while
-/// ZSA OS 9.2.0 is running in persistent Interactive Live Wallpaper Windows Mode.
-/// Offers 1-click return to ZSA OS 9.2.0 or clean shutdown of the live wallpaper.
+/// ZSA OS 9.3.0 is running in persistent Interactive Live Wallpaper Windows Mode.
+/// Offers 1-click return to ZSA OS 9.3.0 or clean shutdown of the live wallpaper.
 /// </summary>
 public partial class WindowsModeControlWindow : Window
 {
@@ -105,7 +105,7 @@ public partial class WindowsModeControlWindow : Window
                 uFlags = ShellWin32.NIF_MESSAGE | ShellWin32.NIF_TIP | (_trayIconHandle != IntPtr.Zero ? ShellWin32.NIF_ICON : 0u),
                 uCallbackMessage = ShellWin32.WM_ZSA_TRAY_CALLBACK,
                 hIcon = _trayIconHandle,
-                szTip = "ZSA OS 9.2.0 — Żywa tapeta aktywna (kliknij, aby wrócić)"
+                szTip = "ZSA OS 9.3.0 — Żywa tapeta aktywna (kliknij, aby wrócić)"
             };
 
             _trayIconAdded = ShellWin32.Shell_NotifyIcon(ShellWin32.NIM_ADD, ref nid);

@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ZsaOs.Shell.Infrastructure;
 
@@ -42,12 +43,16 @@ public sealed record NetworkStatusSnapshot(
     IReadOnlyList<WifiNetworkItem> NearbyWifiNetworks,
     IReadOnlyList<double> DownHistory,
     IReadOnlyList<double> UpHistory,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc,
+    string UnderlyingConnection = "",
+    string IspName = "—");
 
 /// <summary>
-/// Live ZSA OS 9.2.0 network telemetry &amp; Wi-Fi management service.
-/// Tracks active Ethernet / Wi-Fi / VPN adapters, IPv4 byte throughput deltas, ICMP latency
-/// (1.1.1.1 with 8.8.8.8 fallback), and netsh WLAN signal / band / nearby networks.
+/// Live ZSA OS 9.3.0 network telemetry &amp; Wi-Fi management service.
+/// Probes the real OS default route (UDP 1.1.1.1:53) to prevent virtual LAN mesh adapters
+/// (Radmin VPN, Hamachi, ZeroTier, Hyper-V, WSL) from falsely showing as primary internet.
+/// Tracks active Ethernet / Wi-Fi / VPN adapters, underlying physical link, ISP via /api/net/info,
+/// IPv4 byte throughput deltas, ICMP latency, and netsh WLAN signal / band / nearby networks.
 /// </summary>
 public sealed partial class NetworkMonitorService : IDisposable
 {
@@ -56,6 +61,7 @@ public sealed partial class NetworkMonitorService : IDisposable
     private static readonly TimeSpan PingRefreshInterval = TimeSpan.FromMilliseconds(4500);
     private static readonly TimeSpan WifiInterfaceInterval = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan WifiScanInterval = TimeSpan.FromSeconds(22);
+    private static readonly TimeSpan IspRefreshInterval = TimeSpan.FromMinutes(10);
 
     private static readonly HttpClient DiagHttp = new() { Timeout = TimeSpan.FromSeconds(3) };
 
@@ -64,6 +70,7 @@ public sealed partial class NetworkMonitorService : IDisposable
     private readonly Queue<double> _downHistory = new(HistoryCapacity);
     private readonly Queue<double> _upHistory = new(HistoryCapacity);
     private readonly Func<string?>? _getCloudHealthUrl;
+    private readonly Func<string?>? _getBillingBaseUrl;
 
     private CancellationTokenSource? _cts;
     private Task? _workerTask;
@@ -78,6 +85,10 @@ public sealed partial class NetworkMonitorService : IDisposable
     private DateTimeOffset _lastPingUtc = DateTimeOffset.MinValue;
     private int _cachedPingMs = -1;
     private bool _cachedInternetReachable;
+
+    private DateTimeOffset _lastIspFetchUtc = DateTimeOffset.MinValue;
+    private string _cachedIspName = "—";
+    private string _ispAdapterId = string.Empty;
 
     private DateTimeOffset _lastWifiInterfaceUtc = DateTimeOffset.MinValue;
     private WifiInterfaceInfo _cachedWifiInfo = WifiInterfaceInfo.Empty;
@@ -100,9 +111,10 @@ public sealed partial class NetworkMonitorService : IDisposable
         }
     }
 
-    public NetworkMonitorService(Func<string?>? getCloudHealthUrl = null)
+    public NetworkMonitorService(Func<string?>? getCloudHealthUrl = null, Func<string?>? getBillingBaseUrl = null)
     {
         _getCloudHealthUrl = getCloudHealthUrl;
+        _getBillingBaseUrl = getBillingBaseUrl;
         for (int i = 0; i < HistoryCapacity; i++)
         {
             _downHistory.Enqueue(0);
@@ -127,7 +139,9 @@ public sealed partial class NetworkMonitorService : IDisposable
             NearbyWifiNetworks: Array.Empty<WifiNetworkItem>(),
             DownHistory: _downHistory.ToArray(),
             UpHistory: _upHistory.ToArray(),
-            UpdatedAtUtc: DateTimeOffset.UtcNow);
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UnderlyingConnection: string.Empty,
+            IspName: "—");
     }
 
     public void Start()
@@ -145,7 +159,7 @@ public sealed partial class NetworkMonitorService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("NetworkMonitor", "Uruchomiono monitor sieci ZSA OS 9.2.0 (1.5s telemetria + ICMP + WLAN).");
+        ZsaLogger.LogInfo("NetworkMonitor", "Uruchomiono monitor sieci ZSA OS 9.3.0 (routing OS + 1.5s telemetria + ISP + ICMP + WLAN).");
     }
 
     public void Stop()
@@ -404,6 +418,7 @@ public sealed partial class NetworkMonitorService : IDisposable
     private void OnSystemNetworkChanged(object? sender, EventArgs e)
     {
         if (_disposed) return;
+        _lastIspFetchUtc = DateTimeOffset.MinValue;
         _ = Task.Run(async () =>
         {
             await Task.Delay(350).ConfigureAwait(false);
@@ -476,9 +491,8 @@ public sealed partial class NetworkMonitorService : IDisposable
             var allInterfaces = SafeGetAllNetworkInterfaces();
             bool hasWifiAdapter = allInterfaces.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211);
 
-            var active = SelectPrimaryInterface(allInterfaces, out bool isVpn);
-
-            // Refresh Wi-Fi interface info (SSID, signal, band, connecting state)
+            // Refresh Wi-Fi interface info (SSID, signal, band, connecting state) BEFORE selecting primary
+            // so UnderlyingConnection can display the real Wi-Fi SSID when routed over a VPN.
             if (hasWifiAdapter && (forceWifiInterface || now - _lastWifiInterfaceUtc >= WifiInterfaceInterval))
             {
                 _cachedWifiInfo = await QueryWifiInterfaceAsync(ct).ConfigureAwait(false);
@@ -488,6 +502,8 @@ public sealed partial class NetworkMonitorService : IDisposable
             {
                 _cachedWifiInfo = WifiInterfaceInfo.Empty;
             }
+
+            var active = SelectPrimaryInterface(allInterfaces, _cachedWifiInfo, out bool isVpn, out string underlyingConnection);
 
             // Scan nearby Wi-Fi networks when requested (flyout open / manual refresh / startup)
             if (hasWifiAdapter && scanNearbyWifi)
@@ -603,6 +619,8 @@ public sealed partial class NetworkMonitorService : IDisposable
             {
                 _cachedPingMs = -1;
                 _cachedInternetReachable = false;
+                _cachedIspName = "—";
+                _ispAdapterId = string.Empty;
             }
             else if (forcePing || now - _lastPingUtc >= PingRefreshInterval)
             {
@@ -610,6 +628,21 @@ public sealed partial class NetworkMonitorService : IDisposable
                 _cachedPingMs = pingMs;
                 _cachedInternetReachable = pingMs >= 0;
                 _lastPingUtc = now;
+            }
+
+            // Fetch & cache ISP name from ${billingBaseUrl}/api/net/info every 10 min or on adapter change
+            string activeId = active?.Id ?? string.Empty;
+            if (!hasUsableIp || !_cachedInternetReachable)
+            {
+                _cachedIspName = "—";
+            }
+            else if (!string.Equals(_ispAdapterId, activeId, StringComparison.Ordinal) ||
+                     now - _lastIspFetchUtc >= IspRefreshInterval)
+            {
+                var isp = await FetchIspNameAsync(ct).ConfigureAwait(false);
+                _cachedIspName = string.IsNullOrWhiteSpace(isp) ? "—" : isp;
+                _lastIspFetchUtc = now;
+                _ispAdapterId = activeId;
             }
 
             // Determine unified State
@@ -673,7 +706,9 @@ public sealed partial class NetworkMonitorService : IDisposable
                     NearbyWifiNetworks: _cachedNearbyNetworks.ToList(),
                     DownHistory: _downHistory.ToArray(),
                     UpHistory: _upHistory.ToArray(),
-                    UpdatedAtUtc: now);
+                    UpdatedAtUtc: now,
+                    UnderlyingConnection: isVpn ? underlyingConnection : string.Empty,
+                    IspName: _cachedIspName);
 
                 _latest = snapshot;
             }
@@ -711,10 +746,85 @@ public sealed partial class NetworkMonitorService : IDisposable
         }
     }
 
-    private static NetworkInterface? SelectPrimaryInterface(NetworkInterface[] interfaces, out bool isVpn)
+    private static IPAddress? ProbeDefaultRouteLocalIp()
+    {
+        try
+        {
+            using var udp = new UdpClient();
+            udp.Connect("1.1.1.1", 53);
+            if (udp.Client.LocalEndPoint is IPEndPoint ep &&
+                ep.Address.AddressFamily == AddressFamily.InterNetwork &&
+                !IPAddress.IsLoopback(ep.Address) &&
+                !ep.Address.Equals(IPAddress.Any))
+            {
+                return ep.Address;
+            }
+        }
+        catch
+        {
+            // Offline or no IPv4 default route
+        }
+
+        return null;
+    }
+
+    private static bool IsVirtualLanOrVmAdapter(string descLower, string nameLower)
+    {
+        return descLower.Contains("radmin") ||
+               nameLower.Contains("radmin") ||
+               descLower.Contains("hamachi") ||
+               nameLower.Contains("hamachi") ||
+               descLower.Contains("zerotier") ||
+               nameLower.Contains("zerotier") ||
+               descLower.Contains("virtualbox") ||
+               nameLower.Contains("virtualbox") ||
+               descLower.Contains("vmware") ||
+               nameLower.Contains("vmware") ||
+               descLower.Contains("hyper-v") ||
+               descLower.Contains("vethernet") ||
+               nameLower.Contains("vethernet") ||
+               nameLower.Contains("wsl") ||
+               descLower.Contains("wsl") ||
+               descLower.Contains("loopback") ||
+               nameLower.Contains("loopback") ||
+               descLower.Contains("bluetooth") ||
+               descLower.Contains("npcap");
+    }
+
+    private static bool IsVpnAdapter(NetworkInterface nic, string descLower, string nameLower)
+    {
+        if (nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel)
+        {
+            return true;
+        }
+
+        return descLower.Contains("wireguard") ||
+               descLower.Contains("openvpn") ||
+               descLower.Contains("tap-windows") ||
+               descLower.Contains("wintun") ||
+               descLower.Contains("tailscale") ||
+               descLower.Contains("nordlynx") ||
+               descLower.Contains("proton") ||
+               descLower.Contains("mullvad") ||
+               descLower.Contains("cisco anyconnect") ||
+               descLower.Contains("fortinet") ||
+               descLower.Contains("radmin") ||
+               descLower.Contains("vpn") ||
+               nameLower.Contains("vpn") ||
+               nameLower.Contains("wg");
+    }
+
+    private static NetworkInterface? SelectPrimaryInterface(
+        NetworkInterface[] interfaces,
+        WifiInterfaceInfo wifiInfo,
+        out bool isVpn,
+        out string underlyingConnection)
     {
         isVpn = false;
-        NetworkInterface? bestVpn = null;
+        underlyingConnection = string.Empty;
+
+        IPAddress? routeIp = ProbeDefaultRouteLocalIp();
+        NetworkInterface? routeOwner = null;
         NetworkInterface? bestEth = null;
         NetworkInterface? bestWifi = null;
         NetworkInterface? fallbackAny = null;
@@ -727,17 +837,6 @@ public sealed partial class NetworkMonitorService : IDisposable
             string desc = (nic.Description ?? string.Empty).ToLowerInvariant();
             string name = (nic.Name ?? string.Empty).ToLowerInvariant();
 
-            // Skip virtual switch / Hyper-V / WSL / VMware / VirtualBox / Bluetooth noise unless nothing else exists
-            bool isVirtualNoise =
-                desc.Contains("hyper-v") ||
-                desc.Contains("vethernet") ||
-                desc.Contains("vmware") ||
-                desc.Contains("virtualbox") ||
-                desc.Contains("bluetooth") ||
-                desc.Contains("npcap") ||
-                name.Contains("wsl") ||
-                name.Contains("vethernet");
-
             IPInterfaceProperties ipProps;
             try
             {
@@ -748,39 +847,27 @@ public sealed partial class NetworkMonitorService : IDisposable
                 continue;
             }
 
-            var hasIpv4 = ipProps.UnicastAddresses.Any(a =>
-                a.Address.AddressFamily == AddressFamily.InterNetwork &&
-                !IPAddress.IsLoopback(a.Address) &&
-                !a.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal));
+            var ipv4Addrs = ipProps.UnicastAddresses
+                .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
+                            !IPAddress.IsLoopback(a.Address) &&
+                            !a.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+                .Select(a => a.Address)
+                .ToList();
 
-            if (!hasIpv4) continue;
+            if (ipv4Addrs.Count == 0) continue;
+
+            if (routeIp is not null && routeOwner is null && ipv4Addrs.Any(a => a.Equals(routeIp)))
+            {
+                routeOwner = nic;
+            }
+
+            // Skip virtual LAN mesh / VM adapters (Radmin VPN, Hamachi, ZeroTier, VirtualBox, VMware, Hyper-V, WSL, etc.)
+            if (IsVirtualLanOrVmAdapter(desc, name)) continue;
+            if (IsVpnAdapter(nic, desc, name)) continue;
 
             var hasGateway = ipProps.GatewayAddresses.Any(g =>
                 g.Address.AddressFamily == AddressFamily.InterNetwork &&
                 !g.Address.Equals(IPAddress.Any));
-
-            bool looksVpn =
-                desc.Contains("wireguard") ||
-                desc.Contains("openvpn") ||
-                desc.Contains("tap-windows") ||
-                desc.Contains("wintun") ||
-                desc.Contains("tailscale") ||
-                desc.Contains("zerotier") ||
-                desc.Contains("nordlynx") ||
-                desc.Contains("proton") ||
-                desc.Contains("cisco anyconnect") ||
-                desc.Contains("fortinet") ||
-                desc.Contains("vpn") ||
-                name.Contains("vpn") ||
-                name.Contains("wg");
-
-            if (looksVpn && (hasGateway || nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel))
-            {
-                bestVpn ??= nic;
-                continue;
-            }
-
-            if (isVirtualNoise) continue;
 
             if (nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
             {
@@ -806,15 +893,91 @@ public sealed partial class NetworkMonitorService : IDisposable
             }
         }
 
-        if (bestVpn is not null)
+        // Determine the best physical underlying link (used when OS default route traverses a VPN tunnel)
+        var physical = (bestEth is not null && HasDefaultGateway(bestEth))
+            ? bestEth
+            : (bestWifi is not null && HasDefaultGateway(bestWifi))
+                ? bestWifi
+                : bestEth ?? bestWifi ?? fallbackAny;
+
+        if (routeOwner is not null)
         {
-            isVpn = true;
-            return bestVpn;
+            string rDesc = (routeOwner.Description ?? string.Empty).ToLowerInvariant();
+            string rName = (routeOwner.Name ?? string.Empty).ToLowerInvariant();
+            bool routeIsVpn = IsVpnAdapter(routeOwner, rDesc, rName);
+
+            if (routeIsVpn)
+            {
+                isVpn = true;
+                if (physical is not null && !string.Equals(physical.Id, routeOwner.Id, StringComparison.Ordinal))
+                {
+                    if (physical.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
+                    {
+                        var ssidLabel = !string.IsNullOrWhiteSpace(wifiInfo.Ssid) ? wifiInfo.Ssid : physical.Name;
+                        underlyingConnection = $"Wi-Fi • {ssidLabel}";
+                    }
+                    else
+                    {
+                        underlyingConnection = $"Ethernet • {physical.Name}";
+                    }
+                }
+            }
+
+            return routeOwner;
         }
 
-        if (bestEth is not null && HasDefaultGateway(bestEth)) return bestEth;
-        if (bestWifi is not null && HasDefaultGateway(bestWifi)) return bestWifi;
-        return bestEth ?? bestWifi ?? fallbackAny;
+        return physical;
+    }
+
+    private string ResolveBillingBaseUrl()
+    {
+        var explicitBase = _getBillingBaseUrl?.Invoke();
+        if (!string.IsNullOrWhiteSpace(explicitBase))
+        {
+            return explicitBase.Trim().TrimEnd('/');
+        }
+
+        var healthUrl = _getCloudHealthUrl?.Invoke();
+        if (!string.IsNullOrWhiteSpace(healthUrl) &&
+            Uri.TryCreate(healthUrl.Trim(), UriKind.Absolute, out var uri))
+        {
+            return uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+        }
+
+        return string.Empty;
+    }
+
+    private async Task<string> FetchIspNameAsync(CancellationToken ct)
+    {
+        var baseUrl = ResolveBillingBaseUrl();
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            return "—";
+        }
+
+        try
+        {
+            using var resp = await DiagHttp.GetAsync($"{baseUrl}/api/net/info", ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return "—";
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("isp", out var ispProp) &&
+                ispProp.ValueKind == JsonValueKind.String)
+            {
+                var isp = (ispProp.GetString() ?? string.Empty).Trim();
+                return string.IsNullOrWhiteSpace(isp) ? "—" : isp;
+            }
+        }
+        catch
+        {
+            // Offline or timeout — return clean fallback
+        }
+
+        return "—";
     }
 
     private static bool HasDefaultGateway(NetworkInterface nic)
@@ -1219,12 +1382,15 @@ public sealed partial class NetworkMonitorService : IDisposable
     {
         var downTxt = FormatSpeed(snap.DownloadKbps);
         var pingTxt = snap.PingMs >= 0 ? $"{snap.PingMs} ms" : "brak ping";
+        var ispSuffix = !string.IsNullOrWhiteSpace(snap.IspName) && snap.IspName != "—" ? $" • {snap.IspName}" : string.Empty;
 
         return snap.State switch
         {
-            "WiFi" => $"Wi-Fi • {(string.IsNullOrWhiteSpace(snap.Ssid) ? snap.InterfaceName : snap.Ssid)} • {snap.SignalPercent}% • {pingTxt} • ↓ {downTxt}",
-            "Ethernet" => $"Ethernet • {(string.IsNullOrWhiteSpace(snap.InterfaceName) ? "Kabel" : snap.InterfaceName)} • {FormatLinkSpeed(snap.LinkSpeedMbps)} • {pingTxt} • ↓ {downTxt}",
-            "Vpn" => $"VPN • {(string.IsNullOrWhiteSpace(snap.InterfaceName) ? snap.Ssid : snap.InterfaceName)} • {pingTxt} • ↓ {downTxt}",
+            "WiFi" => $"Wi-Fi • {(string.IsNullOrWhiteSpace(snap.Ssid) ? snap.InterfaceName : snap.Ssid)} • {snap.SignalPercent}% • {pingTxt} • ↓ {downTxt}{ispSuffix}",
+            "Ethernet" => $"Ethernet • {(string.IsNullOrWhiteSpace(snap.InterfaceName) ? "Kabel" : snap.InterfaceName)} • {FormatLinkSpeed(snap.LinkSpeedMbps)} • {pingTxt} • ↓ {downTxt}{ispSuffix}",
+            "Vpn" => string.IsNullOrWhiteSpace(snap.UnderlyingConnection)
+                ? $"VPN • {(string.IsNullOrWhiteSpace(snap.InterfaceName) ? snap.Ssid : snap.InterfaceName)} • {pingTxt} • ↓ {downTxt}{ispSuffix}"
+                : $"VPN ({snap.UnderlyingConnection}) • {pingTxt} • ↓ {downTxt}{ispSuffix}",
             "Connecting" => string.IsNullOrWhiteSpace(snap.Ssid) ? "Łączenie z siecią..." : $"Łączenie z {snap.Ssid}...",
             "Limited" => $"Ograniczony dostęp • {snap.ConnectionType} • Brak internetu",
             _ => "Offline • Brak połączenia z siecią"

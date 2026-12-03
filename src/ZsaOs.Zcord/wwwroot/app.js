@@ -1,4 +1,4 @@
-/* ZCord — ZSA OS 9.2.0 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
+/* ZCord — ZSA OS 9.3.0 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
 (function () {
   "use strict";
 
@@ -125,6 +125,7 @@
     deviceId: "",
     stationName: "",
     soundEnabled: true,
+    isDemoPresentation: false,
     isUltra: false,
     effectiveTier: "free", // "free" | "plus" | "pro" | "max" | "ultra"
     billingCycle: "monthly", // "monthly" | "annual"
@@ -201,7 +202,11 @@
 
   function getTierSpec(tierOverride) {
     const key = tierOverride || state.effectiveTier || "free";
-    return TIER_LIMITS[key] || TIER_LIMITS.free;
+    const base = TIER_LIMITS[key] || TIER_LIMITS.free;
+    if (!tierOverride && state.isDemoPresentation && !base.hideAds) {
+      return Object.assign({}, base, { hideAds: true });
+    }
+    return base;
   }
 
   function tierBadgeClass(tier) {
@@ -779,6 +784,7 @@
   }
 
   function selectChannel(channelId) {
+    if (state.isDemoPresentation && channelId === "zsa-oferty") return;
     if (!channelId || !state.channels.some((c) => c.id === channelId)) return;
     state.activeChannelId = channelId;
     state.unreadCounts[channelId] = 0;
@@ -1398,13 +1404,17 @@
   }
 
   function renderPromoOffersFeed(listEl) {
+    if (state.isDemoPresentation) {
+      listEl.innerHTML = "";
+      return;
+    }
     const serverMsgs = (state.messagesByChannel["zsa-oferty"] || []).filter((m) => m && m.content);
     const rotated = PROMO_CARDS.slice(state.promoRotationStep).concat(PROMO_CARDS.slice(0, state.promoRotationStep));
 
     const html = [
       '<div class="promo-feed-header">' +
       '<span class="eyebrow-tag tag-ad">KANAŁ OBOWIĄZKOWY · PLAN ZCORD FREE</span>' +
-      "<h2>Oficjalne oferty ZSA OS 9.2.0</h2>" +
+      "<h2>Oficjalne oferty ZSA OS 9.3.0</h2>" +
       "<p>Ten kanał finansuje darmowe serwery szkolnego komunikatora ZCord. Przejdź na <strong>ZCord Plus (7,99 zł/m)</strong>, aby natychmiast go ukryć i zyskać 0s slowmode, ankiety oraz 2 000 znaków.</p>" +
       "</div>"
     ];
@@ -2493,6 +2503,7 @@
       state.schoolName = String(payload.librus.schoolName || state.schoolName);
     }
 
+    state.isDemoPresentation = Boolean(payload.isDemoPresentation);
     state.isUltra = Boolean(payload.isUltra);
     state.effectiveTier = normalizeTier(payload.zcordTier || "free", state.isUltra);
 

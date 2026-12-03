@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using ZsaOs.Core.Models;
@@ -23,12 +24,34 @@ public sealed record FileScanResult(
     int SecurityBypassAttempts,
     bool RequiresSecurityContract);
 
+public sealed record CloudFileCheckVerdict(
+    string Verdict,
+    string Reason,
+    string PreviousSha256,
+    string Note);
+
+public sealed record DownloadPipelineResult(
+    string FilePath,
+    string FileName,
+    string SourceUrl,
+    string Sha256,
+    bool IsApprovedByWhitelist,
+    bool IsHashTampered,
+    bool IsThreat,
+    bool WasQuarantined,
+    string Stage1CloudStatus,
+    string Stage2GuardStatus,
+    string Stage3DefenderStatus,
+    string Engine,
+    string Reason,
+    QuarantineEntry? Entry);
+
 /// <summary>
-/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.2.0).
-/// Watches %USERPROFILE%\Downloads and scans files on-demand via 3 layers:
-/// 1) Local torrent / crack / keygen / risky-installer rules (pure torrent exempt only on ULTRA),
-/// 2) Windows Defender CLI (MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation, 100% free),
-/// 3) Optional VirusTotal API v3 hash lookup when Settings.VirusTotalApiKey is configured.
+/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.3.0).
+/// Watches %USERPROFILE%\Downloads and runs the 3-stage download security pipeline:
+/// 1) Cloud SHA-256 Whitelist + Anti-Tamper (/api/security/file-check),
+/// 2) ZSA Guard heuristics (torrent / bypass / game installers / crack / keygen),
+/// 3) Windows Defender CLI (MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation) + optional VirusTotal v3.
 /// NEVER silently deletes user files — only safely moves threats to %LOCALAPPDATA%\ZSA_OS\quarantine\*.quarantine.
 /// </summary>
 public sealed class DownloadScannerService : IDisposable
@@ -53,6 +76,12 @@ public sealed class DownloadScannerService : IDisposable
     {
         "keygen", "crack", "kmspico", "activator", "hacktool", "cheatengine",
         "aimbot", "wallhack", "stealer", "trojan", "ransomware", "eicar", "keylogger", "rat_stub"
+    };
+
+    private static readonly string[] GameInstallerKeywords =
+    {
+        "steamsetup", "epicgamesinstaller", "robloxplayer", "tlauncher", "minecraftinstaller",
+        "valorant", "riotclient", "battle.net-setup", "gog_galaxy", "eadesktopinstaller", "ubisoftconnect"
     };
 
     private readonly EconomyService _economy;
@@ -104,7 +133,7 @@ public sealed class DownloadScannerService : IDisposable
             _watcher.Renamed += OnFileEvent;
             _watcher.Changed += OnFileEvent;
 
-            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.2.0 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
+            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.3.0 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
         }
         catch (Exception ex)
         {
@@ -315,6 +344,335 @@ public sealed class DownloadScannerService : IDisposable
             Entry: entry,
             SecurityBypassAttempts: attempts,
             RequiresSecurityContract: requiresSecurityContract);
+    }
+
+    public static string ComputeSha256(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return string.Empty;
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var hash = SHA256.HashData(fs);
+            return Convert.ToHexString(hash).ToLowerInvariant();
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    public static async Task<string> ComputeSha256Async(string path, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return string.Empty;
+        try
+        {
+            await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var hash = await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false);
+            return Convert.ToHexString(hash).ToLowerInvariant();
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    public async Task<CloudFileCheckVerdict> CheckCloudFileWhitelistAsync(
+        string billingBaseUrl,
+        string sha256,
+        string sourceUrl,
+        CancellationToken ct = default)
+    {
+        var baseUrl = (billingBaseUrl ?? string.Empty).Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(sha256) || string.IsNullOrWhiteSpace(sourceUrl))
+        {
+            return new CloudFileCheckVerdict("unknown", string.Empty, string.Empty, string.Empty);
+        }
+
+        try
+        {
+            var url = $"{baseUrl}/api/security/file-check?sha256={Uri.EscapeDataString(sha256)}&sourceUrl={Uri.EscapeDataString(sourceUrl)}";
+            using var resp = await SharedHttp.GetAsync(url, ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new CloudFileCheckVerdict("unknown", string.Empty, string.Empty, string.Empty);
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            string verdict = root.TryGetProperty("verdict", out var vp) && vp.ValueKind == JsonValueKind.String
+                ? (vp.GetString() ?? "unknown").Trim().ToLowerInvariant()
+                : "unknown";
+            string reason = root.TryGetProperty("reason", out var rp) && rp.ValueKind == JsonValueKind.String
+                ? rp.GetString() ?? string.Empty
+                : string.Empty;
+            string prev = root.TryGetProperty("previousSha256", out var pp) && pp.ValueKind == JsonValueKind.String
+                ? pp.GetString() ?? string.Empty
+                : string.Empty;
+            string note = root.TryGetProperty("note", out var np) && np.ValueKind == JsonValueKind.String
+                ? np.GetString() ?? string.Empty
+                : string.Empty;
+
+            return new CloudFileCheckVerdict(verdict, reason, prev, note);
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("DownloadScanner", $"Sprawdzenie białej listy SHA-256 nie powiodło się: {ex.Message}");
+            return new CloudFileCheckVerdict("unknown", string.Empty, string.Empty, string.Empty);
+        }
+    }
+
+    public async Task<(bool Success, string Message)> ReportBlockedOrAppealAsync(
+        string billingBaseUrl,
+        string fileName,
+        string sha256,
+        string sourceUrl,
+        string reason,
+        string engine,
+        string? appealMessage = null,
+        bool isAppeal = false,
+        CancellationToken ct = default)
+    {
+        var baseUrl = (billingBaseUrl ?? string.Empty).Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            return (false, "Brak adresu serwera chmury ZSA OS.");
+        }
+
+        try
+        {
+            var snapshot = _economy.GetSnapshot();
+            var stationName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+
+            var payload = new
+            {
+                fileName = fileName ?? "nieznany_plik",
+                sha256 = (sha256 ?? string.Empty).Trim().ToLowerInvariant(),
+                sourceUrl = sourceUrl ?? string.Empty,
+                reason = reason ?? "Zablokowano przez ochronę pobierania",
+                engine = engine ?? "zsa-guard",
+                deviceId = Environment.MachineName,
+                hostName = stationName,
+                room = snapshot.RoomNumber ?? string.Empty,
+                librusHash = snapshot.LibrusAccountHash ?? string.Empty,
+                studentName = snapshot.UserName ?? "Uczeń ZSA",
+                appealMessage = (appealMessage ?? string.Empty).Trim(),
+                isAppeal,
+                isBlockedDownload = !isAppeal
+            };
+
+            var endpoint = isAppeal ? $"{baseUrl}/api/security/appeal" : $"{baseUrl}/api/security/blocked-file";
+            var json = JsonSerializer.Serialize(payload, ZsaJsonOptions.Default);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var resp = await SharedHttp.PostAsync(endpoint, content, ct).ConfigureAwait(false);
+            if (resp.IsSuccessStatusCode)
+            {
+                return (true, isAppeal
+                    ? "Apelacja została wysłana do nauczyciela i administratora ZSA OS."
+                    : "Zdarzenie zablokowanego pliku zostało zgłoszone.");
+            }
+
+            return (false, $"Serwer zwrócił błąd HTTP {(int)resp.StatusCode}.");
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("DownloadScanner", $"Nie udało się wysłać zgłoszenia/apelacji pliku: {ex.Message}");
+            return (false, $"Błąd połączenia z serwerem: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Runs the full ZSA OS 9.3.0 3-stage download verification pipeline:
+    /// 1) Cloud SHA-256 Whitelist (with anti-tamper detection),
+    /// 2) ZSA Guard (torrent / bypass / game / crack),
+    /// 3) Windows Defender CLI antivirus.
+    /// </summary>
+    public async Task<DownloadPipelineResult> ScanDownloadedFileAsync(
+        string path,
+        string sourceUrl,
+        string billingBaseUrl,
+        CancellationToken ct = default)
+    {
+        var fileName = Path.GetFileName(path);
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return new DownloadPipelineResult(
+                path, fileName, sourceUrl, string.Empty,
+                false, false, false, false,
+                "Pominięto", "Pominięto", "Pominięto",
+                "ZSA Scanner", "Plik nie istnieje.", null);
+        }
+
+        string sha256 = await ComputeSha256Async(path, ct).ConfigureAwait(false);
+        var snapshot = _economy.GetSnapshot();
+        var ext = Path.GetExtension(path);
+
+        // STAGE 1: Cloud SHA-256 Whitelist + Anti-Tamper
+        var cloud = await CheckCloudFileWhitelistAsync(billingBaseUrl, sha256, sourceUrl, ct).ConfigureAwait(false);
+        bool isApproved = string.Equals(cloud.Verdict, "approved", StringComparison.OrdinalIgnoreCase);
+        bool isTampered = string.Equals(cloud.Verdict, "hash_changed", StringComparison.OrdinalIgnoreCase);
+
+        string stage1 = isApproved
+            ? "Zatwierdzony (SHA-256)"
+            : isTampered
+                ? "WYKRYTO ZMIANĘ SHA-256!"
+                : "Brak na liście";
+
+        bool isThreat = false;
+        bool isTorrentRelated = false;
+        string engine = "ZSA 3-Etapowy Skaner";
+        string reason = "Plik zweryfikowany jako bezpieczny.";
+        string stage2 = isApproved ? "Zwolniony (Biała lista)" : "Czysty";
+        string stage3 = "Oczekuje";
+
+        if (isTampered)
+        {
+            isThreat = true;
+            engine = "ZSA Anti-Tamper SHA-256";
+            reason = string.IsNullOrWhiteSpace(cloud.Reason)
+                ? "Plik z zatwierdzonego wcześniej źródła został podmieniony (inny SHA-256)!"
+                : cloud.Reason;
+            stage2 = "Zablokowany (Anti-Tamper)";
+            stage3 = "Pominięto";
+        }
+
+        // STAGE 2: ZSA Guard (torrent / bypass / game / crack) — bypassed only if Cloud Whitelist explicitly approved exact SHA-256
+        if (!isThreat && !isApproved)
+        {
+            if (IsMalwareOrCrackName(fileName))
+            {
+                isThreat = true;
+                engine = "ZSA Guard (Crack/Heurystyka)";
+                reason = $"Wykryto zakazany plik typu crack/keygen/cheat: {fileName}";
+                stage2 = "Zablokowany (Crack)";
+            }
+            else if (IsTorrentFilename(fileName, ext))
+            {
+                isTorrentRelated = true;
+                if (!snapshot.IsMaxOrUltra)
+                {
+                    isThreat = true;
+                    engine = "ZSA Guard (Torrent)";
+                    reason = $"Plik lub instalator Torrent zablokowany poza ZSA MAX / ULTRA: {fileName}";
+                    stage2 = "Zablokowany (Torrent)";
+                }
+            }
+            else if (!snapshot.IsMaxOrUltra && IsBypassToolFilename(fileName, snapshot.Settings.BlockedBypassKeywords))
+            {
+                isThreat = true;
+                engine = "ZSA Guard (Anti-Bypass)";
+                reason = $"Wykryto narzędzie obejścia/deinstalator: {fileName}";
+                stage2 = "Zablokowany (Bypass)";
+            }
+            else if (!snapshot.IsMaxOrUltra && snapshot.GamesPassRemainingSec <= 0 && IsGameInstallerName(fileName))
+            {
+                isThreat = true;
+                engine = "ZSA Guard (Instalator gry)";
+                reason = $"Zablokowano instalator gry na komputerze szkolnym: {fileName}";
+                stage2 = "Zablokowany (Gra)";
+            }
+        }
+
+        // STAGE 3: Windows Defender CLI Antivirus (ALWAYS runs unless already blocked by Anti-Tamper/Guard)
+        if (!isThreat && !ct.IsCancellationRequested)
+        {
+            var defenderThreat = await ScanWithWindowsDefenderAsync(path, ct).ConfigureAwait(false);
+            if (defenderThreat is not null)
+            {
+                isThreat = true;
+                engine = "Windows Defender CLI";
+                reason = defenderThreat;
+                stage3 = "ZAGROŻENIE (Defender)";
+            }
+            else
+            {
+                stage3 = "Czysty (Defender OK)";
+            }
+        }
+        else if (stage3 == "Oczekuje")
+        {
+            stage3 = "Pominięto";
+        }
+
+        if (!isThreat)
+        {
+            _scanStatusCache[path] = ("clean", isApproved ? "Zatwierdzony (SHA-256 + Defender)" : "Czysty (3/3 OK)");
+            return new DownloadPipelineResult(
+                path, fileName, sourceUrl, sha256,
+                isApproved, false, false, false,
+                stage1, stage2, stage3,
+                engine, reason, null);
+        }
+
+        _scanStatusCache[path] = ("threat", $"Zablokowany ({engine})");
+        QuarantineEntry? entry = null;
+        bool wasQuarantined = false;
+
+        if (snapshot.Settings.AutoQuarantineLabMode)
+        {
+            entry = await MoveToSafeQuarantineAsync(path, fileName, engine, reason, ct).ConfigureAwait(false);
+            if (entry is not null)
+            {
+                wasQuarantined = true;
+                _scanStatusCache[path] = ("quarantined", "Kwarantanna ZSA");
+            }
+        }
+
+        int attempts = _economy.RecordSecurityBypassAttempt();
+        bool requiresSecurityContract = attempts >= 2;
+
+        // Notify teacher/admin silently via /api/security/blocked-file
+        if (!string.IsNullOrWhiteSpace(billingBaseUrl))
+        {
+            _ = ReportBlockedOrAppealAsync(
+                billingBaseUrl, fileName, sha256, sourceUrl, reason, engine,
+                appealMessage: null, isAppeal: false, ct: CancellationToken.None);
+        }
+
+        var legacyResult = new FileScanResult(
+            path, fileName, true, isTorrentRelated, wasQuarantined,
+            engine, reason, entry, attempts, requiresSecurityContract);
+        DispatchThreat(legacyResult);
+
+        return new DownloadPipelineResult(
+            path, fileName, sourceUrl, sha256,
+            false, isTampered, true, wasQuarantined,
+            stage1, stage2, stage3,
+            engine, reason, entry);
+    }
+
+    public (bool Success, string Message) RestoreQuarantinedByName(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return (false, "Brak nazwy pliku do przywrócenia.");
+        }
+
+        var snapshot = _economy.GetSnapshot();
+        var entry = snapshot.QuarantineLog
+            .OrderByDescending(q => q.QuarantinedAt)
+            .FirstOrDefault(q => string.Equals(q.OriginalFileName, fileName.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (entry is null)
+        {
+            return (false, $"Nie znaleziono pliku „{fileName}” w Kwarantannie ZSA.");
+        }
+
+        return RestoreQuarantineEntry(entry.Id);
+    }
+
+    private static bool IsGameInstallerName(string fileName)
+    {
+        foreach (var kw in GameInstallerKeywords)
+        {
+            if (fileName.Contains(kw, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private async Task<QuarantineEntry?> MoveToSafeQuarantineAsync(

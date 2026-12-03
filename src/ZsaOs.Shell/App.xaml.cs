@@ -18,7 +18,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        ZsaLogger.LogInfo("App", $"Uruchamianie ZSA OS 9.2.0 (PID={Environment.ProcessId}, BaseDir='{AppContext.BaseDirectory}').");
+        ZsaLogger.LogInfo("App", $"Uruchamianie ZSA OS 9.3.0 (PID={Environment.ProcessId}, BaseDir='{AppContext.BaseDirectory}').");
 
         // Guaranteed safety nets: Windows taskbar is NEVER left hidden and every exception is logged
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -50,10 +50,10 @@ public partial class App : Application
         _instanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
         if (!createdNew)
         {
-            ZsaLogger.LogWarn("App", "Wykryto drugą instancję ZSA OS 9.2.0 — zamykanie duplikatu.");
+            ZsaLogger.LogWarn("App", "Wykryto drugą instancję ZSA OS 9.3.0 — zamykanie duplikatu.");
             MessageBox.Show(
-                "ZSA OS 9.2.0 jest już uruchomiony!\nUżyj paska ZSA na dole ekranu lub skrótu Ctrl + Shift + Alt + W + 6767 (Panel Administratora 2FA).",
-                "ZSA OS 9.2.0 — AT MANS Łomża Edition",
+                "ZSA OS 9.3.0 jest już uruchomiony!\nUżyj paska ZSA na dole ekranu lub skrótu Ctrl + Shift + Alt + W + 6767 (Panel Administratora 2FA).",
+                "ZSA OS 9.3.0 — AT MANS Łomża Edition",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             Shutdown(0);
@@ -72,7 +72,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogError("App", "Krytyczny błąd podczas uruchamiania ZSA OS 9.2.0.", ex);
+            ZsaLogger.LogError("App", "Krytyczny błąd podczas uruchamiania ZSA OS 9.3.0.", ex);
             RestoreTaskbarEmergency();
             Shutdown(1);
         }
@@ -100,7 +100,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        ZsaLogger.LogInfo("App", $"Zamykanie ZSA OS 9.2.0 (kod wyjścia={e.ApplicationExitCode}).");
+        ZsaLogger.LogInfo("App", $"Zamykanie ZSA OS 9.3.0 (kod wyjścia={e.ApplicationExitCode}).");
 
         try
         {

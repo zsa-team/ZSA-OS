@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.2.0 — INF.03 Bug Blaster
+ * ZSA OS 9.3.0 — INF.03 Bug Blaster
  * Top-down arcade server-defense bug shooter.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time physics, dynamic player.y, ready state, zero emojis.

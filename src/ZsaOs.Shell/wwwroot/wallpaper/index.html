@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 9.2.0 — Interaktywna Tapeta Indeks</title>
+  <title>ZSA OS 9.3.0 — Pulpit Indeks</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
@@ -13,23 +13,26 @@
   <!-- 60fps Architectural Blueprint Grid, Magnetic Crosshairs & Geometric Trails -->
   <canvas id="wallpaper-canvas" aria-hidden="true"></canvas>
 
-  <!-- Subtle Floating Split-Diagonal ZSA Bookmark Emblem (Cursor-Reactive 3D Lean) -->
-  <div class="emblem-stage" aria-hidden="true">
-    <div class="emblem-rig" id="emblem-rig">
-      <svg class="emblem-svg" viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <polygon class="emblem-poly-upper" points="23,12 68,12 78,1 100,1 100,18 93,25 23,39" />
-        <polygon class="emblem-poly-lower" points="0,59 16,59 26,48 90,32 90,51 74,69 0,69" />
-        <line class="emblem-cut-line" x1="16" y1="45" x2="96" y2="25" />
-      </svg>
-      <div class="emblem-caption">
-        <span class="emblem-wordmark"><b>ZSA</b> OS</span>
-        <span class="emblem-edition">INDEKS // 9.2.0</span>
-      </div>
-    </div>
+  <!-- Sleek Top-Center Incognito Desktop Strip (visible only in Incognito Desktop mode) -->
+  <div class="incognito-strip" id="incognito-strip" hidden role="status" aria-live="polite">
+    <svg class="incognito-shield" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+    </svg>
+    <span class="incognito-label">PULPIT INCOGNITO • ZERO ŚLADÓW</span>
+    <button type="button" class="incognito-exit-btn" id="btn-incognito-exit" title="Zamknij i wyczyść Pulpit Incognito">
+      Wyczyść i wyjdź
+    </button>
   </div>
 
-  <!-- Minimalist Architectural Bottom-Left Corner Stamp -->
-  <aside class="corner-stamp" aria-label="Informacje o stanowisku ZSA OS">
+  <!-- Interactive Desktop Icons Layer -->
+  <main class="desktop-stage" id="desktop-stage" aria-label="Pulpit ZSA OS">
+    <div class="desktop-drop-indicator" id="desktop-drop-indicator" hidden></div>
+    <div class="desktop-grid" id="desktop-grid"></div>
+    <div class="rubber-band" id="rubber-band" hidden></div>
+  </main>
+
+  <!-- Minimalist Architectural Bottom-Left Corner Stamp (toggled by settings.showDesktopPcInfo) -->
+  <aside class="corner-stamp" id="corner-stamp" aria-label="Informacje o stanowisku ZSA OS">
     <div class="stamp-rule" aria-hidden="true"></div>
     <div class="stamp-clock-row">
       <time class="stamp-clock tabular-nums" id="wp-clock">00:00</time>
@@ -37,7 +40,7 @@
     </div>
     <div class="stamp-date" id="wp-date">Ładowanie daty...</div>
     <div class="stamp-meta">
-      <span class="stamp-version">ZSA OS 9.2.0</span>
+      <span class="stamp-version">ZSA OS 9.3.0</span>
       <span class="stamp-sep" aria-hidden="true">/</span>
       <span class="stamp-station" id="wp-station">Stanowisko AT MANS</span>
     </div>
@@ -47,6 +50,29 @@
   <div class="coord-hud tabular-nums" aria-hidden="true">
     <span class="coord-item">X:<strong id="wp-coord-x">0000</strong></span>
     <span class="coord-item">Y:<strong id="wp-coord-y">0000</strong></span>
+  </div>
+
+  <!-- Indeks Context Menu (0px sharp corners) -->
+  <div class="desktop-context-menu" id="desktop-context-menu" hidden role="menu">
+    <button type="button" class="ctx-item" data-action="open" id="ctx-open" role="menuitem">Otwórz</button>
+    <button type="button" class="ctx-item" data-action="new_folder" id="ctx-new-folder" role="menuitem">Nowy folder</button>
+    <button type="button" class="ctx-item" data-action="rename" id="ctx-rename" role="menuitem">Zmień nazwę</button>
+    <div class="ctx-sep" id="ctx-sep-delete"></div>
+    <button type="button" class="ctx-item ctx-danger" data-action="delete" id="ctx-delete" role="menuitem">Usuń</button>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item" data-action="refresh" id="ctx-refresh" role="menuitem">Odśwież</button>
+  </div>
+
+  <!-- Indeks Inline Rename Bar -->
+  <div class="rename-overlay" id="rename-overlay" hidden>
+    <form class="rename-card" id="rename-form">
+      <div class="rename-header">ZMIEŃ NAZWĘ ELEMENTU</div>
+      <input type="text" class="rename-input" id="rename-input" autocomplete="off" spellcheck="false" />
+      <div class="rename-actions">
+        <button type="button" class="rename-btn rename-btn-cancel" id="rename-cancel">Anuluj</button>
+        <button type="submit" class="rename-btn rename-btn-save">Zapisz</button>
+      </div>
+    </form>
   </div>
 
   <script src="../shared/zsa-bridge.js"></script>

@@ -30,7 +30,7 @@ public sealed class WindowsCustomizationService
     public static readonly IReadOnlyDictionary<string, (string SubKey, string IconFile)> DesktopClsidMap =
         new Dictionary<string, (string SubKey, string IconFile)>(StringComparer.OrdinalIgnoreCase)
         {
-            ["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"] = ("DefaultIcon", "drive.ico"),       // Ten komputer
+            ["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"] = ("DefaultIcon", "computer.ico"),    // Ten komputer
             ["{59031A47-3F72-44A7-89C5-5595FE6B30EE}"] = ("DefaultIcon", "user_folder.ico"), // Pliki użytkownika
             ["{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"] = ("DefaultIcon", "network.ico")      // Sieć
         };
@@ -50,18 +50,77 @@ public sealed class WindowsCustomizationService
         {
             ["3"] = "folder_empty.ico", // Closed / empty folder
             ["4"] = "folder_full.ico",  // Open / full folder
-            ["0"] = "file.ico"          // Unknown file
+            ["0"] = "unknown.ico"       // Unknown file
         };
 
     // File extension -> icon file in assets/icons/
     public static readonly IReadOnlyDictionary<string, string> ExtensionIconMap =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [".txt"] = "document.ico",
-            [".md"] = "document.ico",
-            [".log"] = "document.ico",
-            [".rtf"] = "document.ico",
-            [".csv"] = "document.ico",
+            // Text, markup & structured data
+            [".txt"] = "txt.ico",
+            [".rtf"] = "rtf.ico",
+            [".csv"] = "csv.ico",
+            [".json"] = "json.ico",
+            [".xml"] = "xml.ico",
+            [".yaml"] = "yaml.ico",
+            [".yml"] = "yaml.ico",
+            [".html"] = "html.ico",
+            [".htm"] = "html.ico",
+            [".css"] = "css.ico",
+            [".md"] = "markdown.ico",
+            [".markdown"] = "markdown.ico",
+
+            // Config, logs, binary & temporary files
+            [".ini"] = "ini.ico",
+            [".config"] = "config.ico",
+            [".cfg"] = "config.ico",
+            [".conf"] = "config.ico",
+            [".log"] = "log.ico",
+            [".dat"] = "dat.ico",
+            [".bin"] = "bin.ico",
+            [".tmp"] = "tmp.ico",
+            [".temp"] = "tmp.ico",
+            [".bak"] = "backup.ico",
+            [".backup"] = "backup.ico",
+
+            // Security, certificates, encryption & locks
+            [".cer"] = "certificate.ico",
+            [".crt"] = "certificate.ico",
+            [".pem"] = "certificate.ico",
+            [".pfx"] = "certificate.ico",
+            [".der"] = "certificate.ico",
+            [".enc"] = "encrypted.ico",
+            [".aes"] = "encrypted.ico",
+            [".gpg"] = "encrypted.ico",
+            [".lock"] = "locked_file.ico",
+            [".lck"] = "locked_file.ico",
+
+            // Fonts, torrents, databases, registry, installers, disk images, icons & cursors
+            [".ttf"] = "font.ico",
+            [".otf"] = "font.ico",
+            [".woff"] = "font.ico",
+            [".woff2"] = "font.ico",
+            [".fon"] = "font.ico",
+            [".torrent"] = "torrent.ico",
+            [".db"] = "database.ico",
+            [".sqlite"] = "database.ico",
+            [".sqlite3"] = "database.ico",
+            [".sql"] = "database.ico",
+            [".mdb"] = "database.ico",
+            [".accdb"] = "database.ico",
+            [".reg"] = "registry.ico",
+            [".msi"] = "installer.ico",
+            [".msp"] = "installer.ico",
+            [".iso"] = "iso.ico",
+            [".img"] = "iso.ico",
+            [".vhd"] = "virtual_disk.ico",
+            [".vhdx"] = "virtual_disk.ico",
+            [".ico"] = "icon.ico",
+            [".cur"] = "cursor.ico",
+            [".ani"] = "cursor.ico",
+
+            // Office, PDF & archives
             [".pdf"] = "pdf.ico",
             [".doc"] = "word.ico",
             [".docx"] = "word.ico",
@@ -72,13 +131,14 @@ public sealed class WindowsCustomizationService
             [".zip"] = "archive.ico",
             [".rar"] = "archive.ico",
             [".7z"] = "archive.ico",
+
+            // Media (images, audio, video)
             [".jpg"] = "image.ico",
             [".png"] = "image.ico",
             [".webp"] = "image.ico",
             [".gif"] = "image.ico",
             [".bmp"] = "image.ico",
             [".svg"] = "image.ico",
-            [".ico"] = "image.ico",
             [".mp3"] = "music.ico",
             [".wav"] = "music.ico",
             [".flac"] = "music.ico",
@@ -89,34 +149,24 @@ public sealed class WindowsCustomizationService
             [".webm"] = "video.ico",
             [".mov"] = "video.ico",
             [".avi"] = "video.ico",
+
+            // Source code, browser shortcuts, scripts & system libraries
             [".cs"] = "coding.ico",
             [".py"] = "coding.ico",
             [".php"] = "coding.ico",
             [".js"] = "coding.ico",
-            [".sql"] = "coding.ico",
-            [".css"] = "coding.ico",
             [".ts"] = "coding.ico",
             [".tsx"] = "coding.ico",
             [".jsx"] = "coding.ico",
-            [".xml"] = "coding.ico",
-            [".yaml"] = "coding.ico",
-            [".yml"] = "coding.ico",
             [".cpp"] = "coding.ico",
             [".h"] = "coding.ico",
             [".java"] = "coding.ico",
             [".kt"] = "coding.ico",
-            [".html"] = "browser.ico",
-            [".htm"] = "browser.ico",
             [".url"] = "browser.ico",
             [".ps1"] = "terminal.ico",
             [".bat"] = "terminal.ico",
             [".cmd"] = "terminal.ico",
             [".sh"] = "terminal.ico",
-            [".ini"] = "settings.ico",
-            [".cfg"] = "settings.ico",
-            [".conf"] = "settings.ico",
-            [".reg"] = "settings.ico",
-            [".json"] = "file.ico",
             [".dll"] = "dll.ico",
             [".sys"] = "dll.ico",
             [".ocx"] = "dll.ico",
@@ -644,7 +694,7 @@ public sealed class WindowsCustomizationService
         var assetsDir = Path.Combine(installDir, "assets");
         bool isGold = string.Equals(theme, "gold", StringComparison.OrdinalIgnoreCase);
 
-        // ZSA OS 9.2.0: Never re-apply legacy static JPEG wallpapers; interactive WorkerW renders live on top.
+        // ZSA OS 9.3.0: Never re-apply legacy static JPEG wallpapers; interactive WorkerW renders live on top.
         ApplyCursorSet(assetsDir, isGold);
         Win32Native.RefreshCursors();
     }

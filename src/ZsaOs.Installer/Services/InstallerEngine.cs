@@ -40,7 +40,7 @@ public sealed class InstallerEngine
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Installer/9.2.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Installer/9.3.0");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -72,8 +72,13 @@ public sealed class InstallerEngine
         options.ComputerNumberOrName = effectivePc;
         options.StationDisplayName = stationDisplayName;
 
-        Report(progress, 4, "Przygotowywanie środowiska ZSA OS 9.2.0...",
-            "Formatowanie dysku C:... (ŻART! Tworzymy bezpieczny punkt przywracania Windows)");
+        var isDemo = ZsaEdition.IsDemoPresentation;
+        var versionLabel = isDemo ? "ZSA OS 9.3.0 Demo" : "ZSA OS 9.3.0";
+
+        Report(progress, 4, $"Przygotowywanie środowiska {versionLabel}...",
+            isDemo
+                ? "Tworzenie bezpiecznego punktu przywracania ustawień Windows..."
+                : "Formatowanie dysku C:... (ŻART! Tworzymy bezpieczny punkt przywracania Windows)");
         await Task.Delay(450, cancellationToken);
 
         Directory.CreateDirectory(InstallDirectory);
@@ -94,15 +99,23 @@ public sealed class InstallerEngine
         await Task.Delay(300, cancellationToken);
 
         // Step C: Local offline payload OR GitHub Release download + SHA-256 verification + extraction
-        Report(progress, 34, "Wdrażanie pakietu ZSA OS 9.2.0 (Build 9200)...",
+        Report(progress, 34, $"Wdrażanie pakietu {versionLabel} (Build 9300)...",
             "Sprawdzanie lokalnego pakietu offline lub pobieranie najnowszego wydania z GitHub...");
         await InstallPayloadAsync(repo, progress, cancellationToken);
+        if (isDemo)
+        {
+            var demoFlagPath = Path.Combine(InstallDirectory, ZsaEdition.DemoFlagFileName);
+            if (!File.Exists(demoFlagPath))
+            {
+                File.WriteAllText(demoFlagPath, "demo=true\nversion=9.3.0-demo\n");
+            }
+        }
         await Task.Delay(300, cancellationToken);
 
-        Report(progress, 66, "Konfigurowanie modułu ZSA Guardian 9.2.0 i Kwarantanny...",
+        Report(progress, 66, "Konfigurowanie modułu ZSA Guardian 9.3.0 i Kwarantanny...",
             options.EnableGuardian
-                ? "Konfigurowanie zapory anty-AI (ZSA Guardian 9.2.0), blokady Torrent, skanera Pobranych i Aktu Oskarżenia..."
-                : "ZSA Guardian 9.2.0 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
+                ? "Konfigurowanie zapory anty-AI (ZSA Guardian 9.3.0), blokady Torrent, skanera Pobranych i ochrony pracowni..."
+                : "ZSA Guardian 9.3.0 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
         await Task.Delay(350, cancellationToken);
 
         Report(progress, 76, "Nakładanie motywu AT MANS Łomża Edition na Windows...",
@@ -112,15 +125,20 @@ public sealed class InstallerEngine
         await Task.Run(() => customization.ApplyZsaCustomization(options, InstallDirectory, BackupDirectory), cancellationToken);
         await Task.Delay(300, cancellationToken);
 
-        Report(progress, 84, "Konfigurowanie ZSA Market, Centrum Trollingu i ZSA Net 9.2.0...",
-            installMarketAndGames
-                ? "Zatowarowanie ZSA Market, Centrum Trollingu i instalacja 5 legalnych gier ZSA..."
-                : "Konfigurowanie podstawowego modułu ZSA Market...");
+        Report(progress, 84,
+            isDemo
+                ? "Konfigurowanie ZSA Store i przeglądarki ZSA Net 9.3.0..."
+                : "Konfigurowanie ZSA Market, Centrum Trollingu i ZSA Net 9.3.0...",
+            isDemo
+                ? "Konfigurowanie modułów edukacyjnych, ZSA Net 9.3.0 i trybu prezentacyjnego..."
+                : (installMarketAndGames
+                    ? "Zatowarowanie ZSA Market, Centrum Trollingu i instalacja 5 legalnych gier ZSA..."
+                    : "Konfigurowanie podstawowego modułu ZSA Market..."));
         await Task.Delay(300, cancellationToken);
 
-        // Step D: Shortcuts (Desktop & Start Menu ZSA OS 9.2.0 ONLY — no Desktop uninstaller shortcut)
-        Report(progress, 90, "Tworzenie skrótów ZSA OS 9.2.0 na Pulpicie i w Menu Start...",
-            "Tworzenie skrótów „ZSA OS 9.2.0” oraz czyszczenie starszych skrótów (deinstalator dostępny przez Panel Admina 2FA i Ustawienia Windows)...");
+        // Step D: Shortcuts (Desktop & Start Menu ZSA OS 9.3.0 ONLY — no Desktop uninstaller shortcut)
+        Report(progress, 90, "Tworzenie skrótów ZSA OS 9.3.0 na Pulpicie i w Menu Start...",
+            "Tworzenie skrótów „ZSA OS 9.3.0” oraz czyszczenie starszych skrótów (deinstalator dostępny przez Panel Admina 2FA i Ustawienia Windows)...");
         await Task.Run(() => CreateShortcuts(installShell, installNewsTv), cancellationToken);
 
         Report(progress, 96, "Zapisywanie profilu Dziennika ZSA...",
@@ -130,8 +148,8 @@ public sealed class InstallerEngine
         await Task.Run(() => SaveInitialSettings(options, installNewsTv, effectiveRoom, effectivePc, stationDisplayName), cancellationToken);
         await Task.Delay(300, cancellationToken);
 
-        Report(progress, 100, "Instalacja ZSA OS 9.2.0 zakończona pomyślnie",
-            "Gotowe! System ZSA OS 9.2.0 (Build 9200) — AT MANS Łomża Edition jest gotowy do uruchomienia.");
+        Report(progress, 100, $"Instalacja {versionLabel} zakończona pomyślnie",
+            $"Gotowe! System {versionLabel} (Build 9300) — AT MANS Łomża Edition jest gotowy do uruchomienia.");
     }
 
     public bool TryLaunchZsaOs(out string? errorMessage)
@@ -156,7 +174,7 @@ public sealed class InstallerEngine
         }
         catch (Exception ex)
         {
-            errorMessage = $"Nie udało się uruchomić ZSA OS 9.2.0: {ex.Message}";
+            errorMessage = $"Nie udało się uruchomić ZSA OS 9.3.0: {ex.Message}";
             return false;
         }
     }
@@ -346,8 +364,8 @@ public sealed class InstallerEngine
             Report(progress, 42, "Tryb offline: kopiowanie lokalnego folderu payload/...",
                 $"Wykryto lokalny pakiet offline: {payloadDir}");
             int copied = await Task.Run(() => CopyDirectoryRecursive(payloadDir, InstallDirectory, skipOptionalStoreApps: true), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.2.0 skopiowane (tryb offline)",
-                $"Skopiowano {copied} plików pakietu ZSA OS 9.2.0 do {InstallDirectory}.");
+            Report(progress, 60, "Pliki ZSA OS 9.3.0 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.3.0 do {InstallDirectory}.");
             return;
         }
 
@@ -358,8 +376,8 @@ public sealed class InstallerEngine
             Report(progress, 42, "Tryb offline: kopiowanie plików obok instalatora...",
                 $"Wykryto lokalny plik ZSA_OS.exe w {baseDir}");
             int copied = await Task.Run(() => CopyDirectoryRecursive(baseDir, InstallDirectory, skipSetupFiles: true, skipOptionalStoreApps: true), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.2.0 skopiowane (tryb offline)",
-                $"Skopiowano {copied} plików pakietu ZSA OS 9.2.0 do {InstallDirectory}.");
+            Report(progress, 60, "Pliki ZSA OS 9.3.0 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.3.0 do {InstallDirectory}.");
             return;
         }
 
@@ -375,9 +393,9 @@ public sealed class InstallerEngine
             Report(progress, 44, "Tryb deweloperski: kopiowanie lokalnej kompilacji...",
                 $"Nie pobrano wydania online z GitHub ({ex.Message}) — używam lokalnych binariów dev z src/.");
             int copied = await Task.Run(() => CopyDevBuildOutputs(baseDir, progress), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.2.0 skopiowane (tryb dev)",
+            Report(progress, 60, "Pliki ZSA OS 9.3.0 skopiowane (tryb dev)",
                 copied > 0
-                    ? $"Skopiowano {copied} plików deweloperskich ZSA OS 9.2.0 do {InstallDirectory}."
+                    ? $"Skopiowano {copied} plików deweloperskich ZSA OS 9.3.0 do {InstallDirectory}."
                     : "Tryb deweloperski: nie wykryto skompilowanego ZSA_OS.exe — zastosowano samą konfigurację.");
         }
     }
@@ -504,7 +522,7 @@ public sealed class InstallerEngine
                     $"Integralność pakietu potwierdzona (SHA-256 OK: {actualSha256[..16]}...).");
             }
 
-            Report(progress, 58, "Rozpakowywanie pakietu ZSA OS 9.2.0...",
+            Report(progress, 58, "Rozpakowywanie pakietu ZSA OS 9.3.0...",
                 $"Rozpakowywanie ZSA_OS_Release.zip do {InstallDirectory} (bez preinstalacji ZET/ZTV/ZAS/ZCord — pobierane na żądanie w ZSA Store)...");
             await Task.Run(() => ExtractReleaseArchiveExcludingStoreApps(tempZipPath, InstallDirectory), cancellationToken);
 
@@ -647,7 +665,7 @@ public sealed class InstallerEngine
     {
         var desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var programsDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        var startMenuDir = Path.Combine(programsDir, "ZSA OS 9.2.0");
+        var startMenuDir = Path.Combine(programsDir, "ZSA OS 9.3.0");
         Directory.CreateDirectory(startMenuDir);
 
         // Clean up legacy shortcuts (including any old Desktop "Przywróć zwykły Windows.lnk")
@@ -657,20 +675,20 @@ public sealed class InstallerEngine
         var appIcon = Path.Combine(InstallDirectory, "assets", "icons", "app.ico");
 
         var shellDesc = installNewsTv
-            ? "Uruchom ZSA OS 9.2.0 — AT MANS Łomża Edition (ZSA 24 TV + Powłoka)"
-            : "Uruchom ZSA OS 9.2.0 — AT MANS Łomża Edition";
+            ? "Uruchom ZSA OS 9.3.0 — AT MANS Łomża Edition (ZSA 24 TV + Powłoka)"
+            : "Uruchom ZSA OS 9.3.0 — AT MANS Łomża Edition";
 
         if (installShell)
         {
             CreateShortcutViaPowerShell(
-                Path.Combine(desktopDir, "ZSA OS 9.2.0.lnk"),
+                Path.Combine(desktopDir, "ZSA OS 9.3.0.lnk"),
                 shellExe,
                 InstallDirectory,
                 shellDesc,
                 File.Exists(appIcon) ? appIcon : shellExe);
 
             CreateShortcutViaPowerShell(
-                Path.Combine(startMenuDir, "ZSA OS 9.2.0.lnk"),
+                Path.Combine(startMenuDir, "ZSA OS 9.3.0.lnk"),
                 shellExe,
                 InstallDirectory,
                 shellDesc,
@@ -683,7 +701,7 @@ public sealed class InstallerEngine
 
     private static void CleanupLegacyShortcuts(string desktopDir, string programsDir)
     {
-        var legacyVersions = new[] { "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "9.0.1", "9.1.0", "9.1.1", "9.1.2" };
+        var legacyVersions = new[] { "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "9.0.1", "9.1.0", "9.1.1", "9.1.2", "9.2.0" };
         var staleFiles = new List<string>
         {
             Path.Combine(desktopDir, "Przywróć zwykły Windows.lnk")

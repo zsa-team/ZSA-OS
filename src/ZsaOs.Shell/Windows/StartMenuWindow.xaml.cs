@@ -44,7 +44,7 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.2.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.3.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
         new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "ZasMark"),
@@ -92,8 +92,17 @@ public partial class StartMenuWindow : Window
         _onExitZsaUltra = onExitZsaUltra;
         _onSystemPowerAction = onSystemPowerAction;
 
-        _allZsaApps = BaseZsaApps.Select(ResolveIcon).ToList();
+        _allZsaApps = BaseZsaApps
+            .Where(item => !ZsaEdition.IsDemoPresentation || (item.Id != "trolling" && item.Id != "ztv"))
+            .Select(ResolveIcon)
+            .ToList();
         _allWinApps = BaseWinApps.Select(ResolveIcon).ToList();
+
+        if (ZsaEdition.IsDemoPresentation)
+        {
+            Title = "Menu Start — ZSA OS 9.3.0 Demo";
+            TxtDemoBadge.Visibility = Visibility.Visible;
+        }
 
         ApplyFilter(string.Empty);
 

@@ -32,12 +32,12 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
     }
 
     [Fact]
-    public void VersionInfo_And_OtaUserAgent_AreV920_Build9200()
+    public void VersionInfo_And_OtaUserAgent_AreV930_Build9300()
     {
-        Assert.Equal("9.2.0", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.2.0", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9200, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.2.0", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.3.0", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.3.0", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9300, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.3.0", OtaUpdateService.UpdaterUserAgent);
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
     public void WindowsCustomizationService_MapsCompleteIndeksIconSet_AndSnapshotBackupRoundTripsNewFields()
     {
         // Desktop CLSIDs
-        Assert.Equal("drive.ico", WindowsCustomizationService.DesktopClsidMap["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"].IconFile);
+        Assert.Equal("computer.ico", WindowsCustomizationService.DesktopClsidMap["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"].IconFile);
         Assert.Equal("user_folder.ico", WindowsCustomizationService.DesktopClsidMap["{59031A47-3F72-44A7-89C5-5595FE6B30EE}"].IconFile);
         Assert.Equal("network.ico", WindowsCustomizationService.DesktopClsidMap["{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"].IconFile);
 
@@ -340,7 +340,7 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
         // Explorer Shell Icons
         Assert.Equal("folder_empty.ico", WindowsCustomizationService.ShellIconMap["3"]);
         Assert.Equal("folder_full.ico", WindowsCustomizationService.ShellIconMap["4"]);
-        Assert.Equal("file.ico", WindowsCustomizationService.ShellIconMap["0"]);
+        Assert.Equal("unknown.ico", WindowsCustomizationService.ShellIconMap["0"]);
 
         // Extensions & dllfile ProgID
         Assert.Equal("dll.ico", WindowsCustomizationService.ExtensionIconMap[".dll"]);
@@ -349,16 +349,16 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
         Assert.Equal("dll.ico", WindowsCustomizationService.ExtensionIconMap[".drv"]);
         Assert.Equal("dll.ico", WindowsCustomizationService.ProgIdIconMap["dllfile"]);
 
-        Assert.Equal("document.ico", WindowsCustomizationService.ExtensionIconMap[".log"]);
-        Assert.Equal("document.ico", WindowsCustomizationService.ExtensionIconMap[".rtf"]);
-        Assert.Equal("document.ico", WindowsCustomizationService.ExtensionIconMap[".csv"]);
+        Assert.Equal("log.ico", WindowsCustomizationService.ExtensionIconMap[".log"]);
+        Assert.Equal("rtf.ico", WindowsCustomizationService.ExtensionIconMap[".rtf"]);
+        Assert.Equal("csv.ico", WindowsCustomizationService.ExtensionIconMap[".csv"]);
 
-        foreach (var ext in new[] { ".css", ".ts", ".tsx", ".jsx", ".xml", ".yaml", ".yml", ".cpp", ".h", ".java", ".kt" })
+        foreach (var ext in new[] { ".ts", ".tsx", ".jsx", ".cpp", ".h", ".java", ".kt" })
         {
             Assert.Equal("coding.ico", WindowsCustomizationService.ExtensionIconMap[ext]);
         }
 
-        foreach (var ext in new[] { ".webp", ".gif", ".bmp", ".svg", ".ico" })
+        foreach (var ext in new[] { ".webp", ".gif", ".bmp", ".svg" })
         {
             Assert.Equal("image.ico", WindowsCustomizationService.ExtensionIconMap[ext]);
         }
@@ -373,13 +373,13 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
             Assert.Equal("video.ico", WindowsCustomizationService.ExtensionIconMap[ext]);
         }
 
-        Assert.Equal("browser.ico", WindowsCustomizationService.ExtensionIconMap[".htm"]);
+        Assert.Equal("html.ico", WindowsCustomizationService.ExtensionIconMap[".htm"]);
         Assert.Equal("browser.ico", WindowsCustomizationService.ExtensionIconMap[".url"]);
         Assert.Equal("terminal.ico", WindowsCustomizationService.ExtensionIconMap[".cmd"]);
         Assert.Equal("terminal.ico", WindowsCustomizationService.ExtensionIconMap[".sh"]);
-        Assert.Equal("settings.ico", WindowsCustomizationService.ExtensionIconMap[".cfg"]);
-        Assert.Equal("settings.ico", WindowsCustomizationService.ExtensionIconMap[".conf"]);
-        Assert.Equal("settings.ico", WindowsCustomizationService.ExtensionIconMap[".reg"]);
+        Assert.Equal("config.ico", WindowsCustomizationService.ExtensionIconMap[".cfg"]);
+        Assert.Equal("config.ico", WindowsCustomizationService.ExtensionIconMap[".conf"]);
+        Assert.Equal("registry.ico", WindowsCustomizationService.ExtensionIconMap[".reg"]);
 
         // Clean Indeks paper background RGB
         Assert.Equal("245 242 232", WindowsCustomizationService.IndeksPaperBackgroundRgb);

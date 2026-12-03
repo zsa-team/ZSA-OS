@@ -18,7 +18,7 @@ public partial class TaskbarWindow : Window
     private readonly Action _onToggleStartMenu;
     private readonly Action<string> _onOpenApp;
     private readonly Action<string> _onToggleTrayFlyout;
-    private readonly Action _onToggleNetworkFlyout;
+    private readonly Action _onNetworkClick;
     private readonly WindowTrackerService _windowTracker;
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _netAnimTimer;
@@ -35,15 +35,16 @@ public partial class TaskbarWindow : Window
         Action onToggleStartMenu,
         Action<string> onOpenApp,
         Action<string> onToggleTrayFlyout,
-        Action onToggleNetworkFlyout,
-        WindowTrackerService windowTracker)
+        Action? onToggleNetworkFlyout = null,
+        WindowTrackerService? windowTracker = null,
+        Action? onNetworkClick = null)
     {
         InitializeComponent();
         _onToggleStartMenu = onToggleStartMenu;
         _onOpenApp = onOpenApp;
         _onToggleTrayFlyout = onToggleTrayFlyout;
-        _onToggleNetworkFlyout = onToggleNetworkFlyout;
-        _windowTracker = windowTracker;
+        _onNetworkClick = onNetworkClick ?? onToggleNetworkFlyout ?? (() => _onToggleTrayFlyout("network"));
+        _windowTracker = windowTracker ?? throw new ArgumentNullException(nameof(windowTracker));
         ZsaOs.Indeks.WindowMotion.TaskbarButton = TaskbarAnchor;
 
         _windowTracker.WindowsChanged += OnTrackedWindowsChanged;
@@ -161,7 +162,9 @@ public partial class TaskbarWindow : Window
     {
         string state = snap.State;
         bool isWifiLike = state == "WiFi" ||
-                          (state is "Limited" or "Vpn" && string.Equals(snap.ConnectionType, "Wi-Fi", StringComparison.OrdinalIgnoreCase));
+                          (state is "Limited" or "Vpn" &&
+                           (string.Equals(snap.ConnectionType, "Wi-Fi", StringComparison.OrdinalIgnoreCase) ||
+                            snap.UnderlyingConnection.StartsWith("Wi-Fi", StringComparison.OrdinalIgnoreCase)));
         bool isEthernetLike = state == "Ethernet" ||
                               (state is "Limited" or "Vpn" && !isWifiLike);
 
@@ -430,7 +433,7 @@ public partial class TaskbarWindow : Window
         }
     }
 
-    private void OnNetworkClick(object sender, RoutedEventArgs e) => _onToggleNetworkFlyout();
+    private void OnNetworkClick(object sender, RoutedEventArgs e) => _onNetworkClick();
 
     private void OnQuickControlsClick(object sender, RoutedEventArgs e) => _onToggleTrayFlyout("quick");
 

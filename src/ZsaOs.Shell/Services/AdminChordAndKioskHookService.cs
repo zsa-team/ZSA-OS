@@ -6,11 +6,13 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.2.0:
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.3.0:
 /// 1) Secret Admin Chord: hold Ctrl + Shift + Alt + W and press 6, 7, 6, 7 in sequence
 ///    (top-row D6/D7 or NumPad6/NumPad7, 2.5s step timeout) -> opens AdminPanelWindow.
-/// 2) Single-tap LWin / RWin interception -> suppresses Windows Start Menu and toggles ZSA Start Menu.
-/// 3) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
+/// 2) Custom Alt+Tab / Shift+Alt+Tab switcher interception & Alt keyup commit.
+/// 3) Custom Win+Tab Task View interception (suppressing native Windows Task View cleanly).
+/// 4) Single-tap LWin / RWin interception -> suppresses Windows Start Menu and toggles ZSA Start Menu.
+/// 5) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
 ///    blocks LWin, RWin combos, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X/G, and intercepts Ctrl+Shift+Esc
 ///    to open ZSA's safe Custom Task Manager.
 /// NEVER modifies Task Manager registry policies and ALWAYS cleanly unhooks on Dispose().
@@ -100,17 +102,30 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private bool _lWinDown;
     private bool _rWinDown;
     private bool _winComboUsed;
+    private bool _winTabIntercepted;
+    private bool _winMaskOnRelease;
+    private bool _altTabActive;
     private int _chordStep;
     private long _lastChordStepTickMs;
     private long _lastTaskMgrDispatchTickMs;
     private long _lastWinStartDispatchTickMs;
+    private long _lastWinTabDispatchTickMs;
     private bool _disposed;
 
     public event Action? AdminChordTriggered;
     public event Action? CustomTaskManagerRequested;
     public event Action? WinKeyStartMenuRequested;
+    public event Action<bool>? AltTabStepRequested;
+    public event Action? AltTabCommitRequested;
+    public event Action? WinTabTaskViewRequested;
 
     public bool IsHookInstalled => _hookHandle != IntPtr.Zero;
+    public bool IsAltTabActive => _altTabActive;
+
+    public void ResetAltTabState()
+    {
+        _altTabActive = false;
+    }
 
     public AdminChordAndKioskHookService(Func<bool> isKioskGuardActive)
     {
@@ -165,6 +180,8 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             _lWinDown = false;
             _rWinDown = false;
             _winComboUsed = false;
+            _winTabIntercepted = false;
+            _altTabActive = false;
             ZsaLogger.LogInfo("AdminKioskHook", "Odinstalowano globalny hook klawiatury WH_KEYBOARD_LL.");
         }
     }
@@ -195,14 +212,20 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                         return (IntPtr)1;
                     }
 
-                    // 2. Single-tap LWin/RWin -> suppress Windows Start Menu and toggle ZSA Start Menu
+                    // 2. Custom Win+Tab Task View & Alt+Tab Switcher interception (suppresses native Windows overlays)
+                    if (ProcessAltTabAndWinTab(vk, isKeyDown, isKeyUp, kb.flags, out bool swallowSwitcherKey))
+                    {
+                        return swallowSwitcherKey ? (IntPtr)1 : CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+                    }
+
+                    // 3. Single-tap LWin/RWin -> suppress Windows Start Menu and toggle ZSA Start Menu
                     //    (while keeping Win+L / Win+R combos working when kiosk guard is inactive)
                     if (ProcessWinKeySingleTap(vk, isKeyDown, isKeyUp, out bool swallowWinKey))
                     {
                         return swallowWinKey ? (IntPtr)1 : CallNextHookEx(_hookHandle, nCode, wParam, lParam);
                     }
 
-                    // 3. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
+                    // 4. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
                     if (ShouldBlockKioskKey(vk, isKeyDown, isKeyUp, kb.flags))
                     {
                         return (IntPtr)1;
@@ -216,6 +239,89 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+    }
+
+    private bool ProcessAltTabAndWinTab(int vk, bool isKeyDown, bool isKeyUp, uint flags, out bool swallow)
+    {
+        swallow = false;
+        bool guardActive = EvaluateKioskGuardSafe();
+
+        // A. Alt keyup while custom Alt+Tab switcher is active -> commit selection
+        if (_altTabActive && isKeyUp && vk is VK_MENU or VK_LMENU or VK_RMENU)
+        {
+            _altTabActive = false;
+            DispatchOnUiThread(() => AltTabCommitRequested?.Invoke());
+            // Do NOT swallow Alt keyup so Windows does not think Alt is stuck down
+            swallow = false;
+            return true;
+        }
+
+        // B. Win+Tab -> suppress native Windows Task View and toggle ZSA TaskViewWindow
+        bool winHeld = _lWinDown || _rWinDown;
+        if (vk == VK_TAB && (winHeld || _winTabIntercepted))
+        {
+            if (isKeyDown && winHeld)
+            {
+                _winComboUsed = true;
+                _winTabIntercepted = true;
+                _winMaskOnRelease = true;
+
+                if (!guardActive)
+                {
+                    long now = Environment.TickCount64;
+                    if (now - _lastWinTabDispatchTickMs >= 220)
+                    {
+                        _lastWinTabDispatchTickMs = now;
+                        DispatchOnUiThread(() => WinTabTaskViewRequested?.Invoke());
+                    }
+                }
+
+                swallow = true;
+                return true;
+            }
+
+            if (isKeyUp && _winTabIntercepted)
+            {
+                _winTabIntercepted = false;
+                swallow = true;
+                return true;
+            }
+        }
+
+        // C. Alt+Tab / Shift+Alt+Tab -> suppress native Windows Alt+Tab and drive ZSA AltTabSwitcherWindow
+        if (vk == VK_TAB && !guardActive)
+        {
+            bool altDown = (flags & LLKHF_ALTDOWN) != 0 ||
+                           IsKeyPressedAsync(VK_MENU) ||
+                           IsKeyPressedAsync(VK_LMENU) ||
+                           IsKeyPressedAsync(VK_RMENU);
+            bool ctrlDown = IsKeyPressedAsync(VK_CONTROL) ||
+                            IsKeyPressedAsync(VK_LCONTROL) ||
+                            IsKeyPressedAsync(VK_RCONTROL);
+
+            if (altDown && !ctrlDown)
+            {
+                if (isKeyDown)
+                {
+                    bool shiftDown = IsKeyPressedAsync(VK_SHIFT) ||
+                                     IsKeyPressedAsync(VK_LSHIFT) ||
+                                     IsKeyPressedAsync(VK_RSHIFT);
+                    if (!_altTabActive)
+                    {
+                        _altTabActive = true;
+                        // Mask Alt so the previously focused app does not activate its menu bar
+                        SendMenuMaskKey();
+                    }
+
+                    DispatchOnUiThread(() => AltTabStepRequested?.Invoke(shiftDown));
+                }
+
+                swallow = true;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool ProcessWinKeySingleTap(int vk, bool isKeyDown, bool isKeyUp, out bool swallow)
@@ -263,10 +369,20 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                         SendMenuMaskKey();
                     }
                 }
+                else if (_winMaskOnRelease && !_lWinDown && !_rWinDown)
+                {
+                    _winMaskOnRelease = false;
+                    if (!guardActive)
+                    {
+                        // Suppress Windows Start Menu after swallowed Win+Tab
+                        SendMenuMaskKey();
+                    }
+                }
 
                 if (!_lWinDown && !_rWinDown)
                 {
                     _winComboUsed = false;
+                    _winMaskOnRelease = false;
                 }
 
                 swallow = guardActive;

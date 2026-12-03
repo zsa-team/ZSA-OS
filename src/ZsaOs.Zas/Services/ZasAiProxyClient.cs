@@ -17,7 +17,7 @@ public sealed class ZasAiProxyClient : IDisposable
         {
             Timeout = TimeSpan.FromSeconds(45)
         };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZAS/9.2.0 (ZSA OS)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZAS/9.3.0 (ZSA OS)");
     }
 
     public async Task<ZasReply> SendAsync(

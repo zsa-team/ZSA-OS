@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.2.0 — Przeglądarka ZSA Net 9.2.0 Start Portal (browser.js)
+ * ZSA OS 9.3.0 — Przeglądarka ZSA Net 9.3.0 Start Portal (browser.js)
  * DuckDuckGo/Google search, quick bookmarks, Free-tier ad slots + promo ZSA2026,
  * auto-switches to ad-free VIP TURBO layout when state.isPremium === true.
  */
@@ -17,7 +17,7 @@
   const DEFAULT_SPONSORS = [
     {
       badge: 'OFERTA ROCZNA -40%',
-      heading: 'ZSA Premium 9.2.0 — Koniec z 56 kbps!',
+      heading: 'ZSA Premium 9.3.0 — Koniec z 56 kbps!',
       body: 'Wyłącz reklamy w ZSA Net, przyspiesz otwieranie plików bez SpeedThrottle i usuń trolling w egzaminach INF.03/INF.04.',
       meta: 'KOD RABATOWY: ZSA2026 (-20%)',
       ctaText: 'Kup Premium (-40%)',
@@ -41,7 +41,7 @@
       app: 'market'
     },
     {
-      title: 'Centrum Trollingu 9.2.0',
+      title: 'Centrum Trollingu 9.3.0',
       desc: '12 trybów trollingu + 20 autorskich memów ZSA.',
       icon: 'flame',
       app: 'trolling'
@@ -107,10 +107,10 @@
     toastTimer = setTimeout(() => dom.toast.classList.remove('visible'), 2400);
   }
 
-  function navigateTo(url) {
+  function navigateTo(url, searchQuery) {
     if (!url) return;
     if (window.ZsaBridge && typeof window.ZsaBridge.send === 'function') {
-      window.ZsaBridge.send('browser_navigate', { url: url });
+      window.ZsaBridge.send('browser_navigate', { url: url, query: searchQuery || '' });
     }
     // Always navigate directly inside the WebView/browser tab as well
     window.location.href = url;
@@ -175,7 +175,7 @@
 
   function renderSponsorCardHtml(slot) {
     const badge = slot.badge || 'SPONSOR ZSA';
-    const heading = slot.heading || slot.title || 'ZSA Premium 9.2.0';
+    const heading = slot.heading || slot.title || 'ZSA Premium 9.3.0';
     const body = slot.body || slot.text || 'Aktywuj ZSA Premium i korzystaj bez reklam.';
     const meta = slot.meta || (slot.promoCode ? `KOD: ${slot.promoCode}` : 'AT MANS');
     const ctaText = slot.ctaText || 'Sprawdź ofertę';
@@ -262,8 +262,9 @@
     if (dom.searchForm) {
       dom.searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const url = buildSearchUrl(dom.searchInput ? dom.searchInput.value : '');
-        if (url) navigateTo(url);
+        const raw = dom.searchInput ? String(dom.searchInput.value || '').trim() : '';
+        const url = buildSearchUrl(raw);
+        if (url) navigateTo(url, raw);
       });
     }
 

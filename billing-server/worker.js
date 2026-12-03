@@ -1,7 +1,7 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.2.0 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
+ * ZSA OS 9.3.0 — Billing, Fleet Admin, Silent Teacher Dashboard 2.0, Download Security Whitelist (SHA-256 Anti-Tamper) & Appeals, Classrooms & Activity History, Admin Portal, ISP Net Info, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
  *
  * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
  *
@@ -75,8 +75,14 @@ const ALLOWED_ADMIN_COMMANDS = new Set([
   "admin_open",
   "admin_ad",
   "teacher_allow",
-  "admin_ota_update"
+  "admin_ota_update",
+  "download_decision"
 ]);
+
+const DEFAULT_TEACHER_ROOMS = ["Sala 603", "Sala 308", "Sala 606", "Pracownia 204"];
+const SECURITY_APPEALS_MAX_ITEMS = 250;
+const FLEET_HISTORY_MAX_ITEMS = 120;
+const FLEET_HISTORY_TTL_SECONDS = 86400;
 
 const ALLOWED_GRANT_TYPES = new Set([
   "monthly",
@@ -203,6 +209,7 @@ function htmlResponse(html, status = 200) {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Frame-Options": "DENY",
       ...SECURITY_HEADERS,
       "Content-Security-Policy": HTML_CSP
     }
@@ -1489,17 +1496,23 @@ async function handleFleetHeartbeat(request, env) {
   const stationName = String(body.hostName || body.stationName || "").trim();
   const plan = String(body.plan || "free").trim();
   const status = String(body.status || "online").trim();
+  const room = String(body.room || "").trim().slice(0, 48);
+  const activeWindow = String(body.activeWindow || body.activeApp || "").trim().slice(0, 180);
+  const guardianEnabled = body.guardianEnabled !== undefined ? Boolean(body.guardianEnabled) : true;
   const record = {
     deviceId,
     hostName: stationName,
     studentName: userName,
+    room,
     activeApp: String(body.activeApp || "").trim(),
+    activeWindow,
+    guardianEnabled,
     plan,
     status,
     isUltra: Boolean(body.isUltra),
     points: Number(body.points || 0),
     strikes: Number(body.strikes || 0),
-    version: String(body.version || "9.2.0").trim(),
+    version: String(body.version || "9.3.0").trim(),
     librusHash: String(body.librusHash || "").trim(),
     lastSeenUtc: nowIso
   };
@@ -1508,7 +1521,7 @@ async function handleFleetHeartbeat(request, env) {
     if (!(globalThis.__fleetKvWriteAt instanceof Map)) {
       globalThis.__fleetKvWriteAt = new Map();
     }
-    const fingerprint = `${userName}|${plan}|${stationName}|${status}`;
+    const fingerprint = `${userName}|${plan}|${stationName}|${status}|${room}|${activeWindow}|${guardianEnabled ? 1 : 0}`;
     const prev = globalThis.__fleetKvWriteAt.get(deviceId);
     const shouldWrite = !prev || nowMs - prev.ts >= FLEET_KV_WRITE_INTERVAL_MS || prev.fp !== fingerprint;
     if (shouldWrite) {
@@ -1746,9 +1759,14 @@ async function handleTeacherAlert(request, env) {
     id: `alert_${Date.now()}_${randomHex(4)}`,
     deviceId: String(body.deviceId || "").trim(),
     hostName: String(body.hostName || "").trim(),
+    room: String(body.room || "").trim().slice(0, 48),
     studentName: String(body.studentName || "Nieznany uczeń").trim(),
     violationType: String(body.violationType || "unknown").trim(),
     targetName: String(body.targetName || "").trim(),
+    fileName: String(body.fileName || "").trim().slice(0, 180),
+    sha256: String(body.sha256 || "").trim().toLowerCase().slice(0, 64),
+    sourceUrl: String(body.sourceUrl || "").trim().slice(0, 512),
+    reason: String(body.reason || "").trim().slice(0, 300),
     timestamp: String(body.timestamp || nowIso).trim(),
     receivedAtUtc: nowIso,
     allowed: false
@@ -1865,80 +1883,735 @@ async function handleTeacherAllow(request, env) {
   });
 }
 
+// ============================================================================
+// 3B. ISP Network Info, Download Security Whitelist (SHA-256 Anti-Tamper),
+//     Student Appeals, Classrooms & PC Activity History (ZSA OS 9.3.0)
+// ============================================================================
+
+function sanitizeCleanText(raw, maxLen = 200) {
+  return String(raw || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\x00-\x1f\x7f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function handleNetInfo(request) {
+  return jsonResponse({
+    ok: true,
+    isp: String(request.cf?.asOrganization || ""),
+    asn: Number(request.cf?.asn || 0),
+    country: String(request.cf?.country || ""),
+    city: String(request.cf?.city || "")
+  });
+}
+
+function normalizeSourceOrigin(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    return `${u.origin}${u.pathname}`.toLowerCase().slice(0, 512);
+  } catch {
+    return s.split(/[?#]/)[0].trim().toLowerCase().slice(0, 512);
+  }
+}
+
+async function readJsonList(env, key) {
+  if (!env || !env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get(key);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeRoomName(raw) {
+  const cleaned = sanitizeCleanText(raw, 32).replace(/[<>`"'\\]/g, "").trim();
+  if (cleaned.length < 2) return null;
+  return cleaned;
+}
+
+async function getTeacherRooms(env) {
+  const stored = await readJsonList(env, "teacher_rooms");
+  const valid = stored
+    .map((r) => sanitizeRoomName(r))
+    .filter(Boolean);
+  if (valid.length > 0) return valid;
+  return [...DEFAULT_TEACHER_ROOMS];
+}
+
+async function handleTeacherRoomsGet(env) {
+  const rooms = await getTeacherRooms(env);
+  return jsonResponse({ ok: true, rooms });
+}
+
+async function handleAdminRoomsPost(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const name = sanitizeRoomName(body?.name);
+  if (!name) {
+    return jsonResponse({ ok: false, error: "Nazwa sali musi mieć od 2 do 32 znaków." }, 400);
+  }
+
+  const rooms = await getTeacherRooms(env);
+  const exists = rooms.some((r) => r.toLowerCase() === name.toLowerCase());
+  if (!exists) {
+    rooms.push(name);
+    if (env.ZSA_KV) {
+      await env.ZSA_KV.put("teacher_rooms", JSON.stringify(rooms.slice(0, 100)));
+    }
+  }
+  return jsonResponse({ ok: true, added: !exists, name, rooms });
+}
+
+async function handleAdminRoomsDelete(request, url, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let nameRaw = url.searchParams.get("name") || "";
+  if (!nameRaw) {
+    try {
+      const body = await request.json();
+      nameRaw = body?.name || "";
+    } catch {
+      nameRaw = "";
+    }
+  }
+
+  const name = sanitizeRoomName(nameRaw);
+  if (!name) {
+    return jsonResponse({ ok: false, error: "Wymagana prawidłowa nazwa sali." }, 400);
+  }
+
+  const rooms = await getTeacherRooms(env);
+  const next = rooms.filter((r) => r.toLowerCase() !== name.toLowerCase());
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put("teacher_rooms", JSON.stringify(next));
+  }
+  return jsonResponse({ ok: true, deleted: name, rooms: next });
+}
+
+async function handleFleetHistoryPost(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  if (!deviceId || deviceId === "ALL") {
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
+  }
+
+  const hostName = sanitizeCleanText(body?.hostName, 80);
+  const room = sanitizeCleanText(body?.room, 48);
+  const studentName = sanitizeCleanText(body?.studentName, 64);
+  const nowIso = new Date().toISOString();
+
+  const rawEntries = Array.isArray(body?.entries) ? body.entries : [];
+  const sanitized = [];
+  for (const item of rawEntries.slice(0, 60)) {
+    if (!item || typeof item !== "object") continue;
+    const kind = sanitizeCleanText(item.kind || "event", 32).toLowerCase() || "event";
+    const title = sanitizeCleanText(item.title, 180);
+    const detail = sanitizeCleanText(item.detail, 300);
+    if (!title && !detail) continue;
+    sanitized.push({
+      kind,
+      title,
+      detail,
+      hostName,
+      room,
+      studentName,
+      timestamp: sanitizeCleanText(item.timestamp || nowIso, 40) || nowIso
+    });
+  }
+
+  if (env.ZSA_KV && sanitized.length > 0) {
+    const key = `fleet_history:${deviceId}`;
+    const existing = await readJsonList(env, key);
+    const merged = [...existing, ...sanitized].slice(-FLEET_HISTORY_MAX_ITEMS);
+    await env.ZSA_KV.put(key, JSON.stringify(merged), { expirationTtl: FLEET_HISTORY_TTL_SECONDS });
+    return jsonResponse({ ok: true, deviceId, stored: sanitized.length, total: merged.length });
+  }
+
+  return jsonResponse({ ok: true, deviceId, stored: 0 });
+}
+
+async function handleTeacherHistoryGet(request, url, env) {
+  const auth = await verifyTeacherOrAdminAuth(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  const deviceId = sanitizeCleanText(url.searchParams.get("deviceId"), 80);
+  if (!deviceId) {
+    return jsonResponse({ ok: false, error: "Wymagany parametr deviceId." }, 400);
+  }
+
+  const entries = await readJsonList(env, `fleet_history:${deviceId}`);
+  return jsonResponse({
+    ok: true,
+    deviceId,
+    count: entries.length,
+    entries
+  });
+}
+
+async function handleTeacherDevicesGet(request, url, env) {
+  const auth = await verifyTeacherOrAdminAuth(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  const roomFilterRaw = String(url.searchParams.get("room") || "").trim();
+  const roomFilter = roomFilterRaw && roomFilterRaw.toUpperCase() !== "ALL" ? roomFilterRaw.toLowerCase() : "";
+
+  const devices = [];
+  const nowMs = Date.now();
+  if (env.ZSA_KV) {
+    const listed = await env.ZSA_KV.list({ prefix: "fleet:", limit: 500 });
+    const reads = await Promise.all(
+      (listed.keys || []).map(async (k) => {
+        const raw = await env.ZSA_KV.get(k.name);
+        if (!raw) return null;
+        try {
+          const d = JSON.parse(raw);
+          const lastMs = Date.parse(d.lastSeenUtc || "");
+          const ageSec = Number.isFinite(lastMs) ? Math.max(0, Math.floor((nowMs - lastMs) / 1000)) : 999;
+          return {
+            ...d,
+            online: ageSec <= 720,
+            secondsSinceHeartbeat: ageSec
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+    for (const item of reads) {
+      if (!item) continue;
+      if (roomFilter && String(item.room || "").trim().toLowerCase() !== roomFilter) {
+        continue;
+      }
+      devices.push(item);
+    }
+  }
+
+  devices.sort((a, b) => String(b.lastSeenUtc || "").localeCompare(String(a.lastSeenUtc || "")));
+  return jsonResponse({
+    ok: true,
+    room: roomFilterRaw || "ALL",
+    count: devices.length,
+    devices
+  });
+}
+
+async function handleTeacherDownloadDecision(request, env) {
+  const auth = await verifyTeacherOrAdminAuth(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  const fileName = sanitizeCleanText(body?.fileName, 180);
+  const sha256 = String(body?.sha256 || "").trim().toLowerCase().slice(0, 64);
+  const decision = String(body?.decision || "").trim().toLowerCase();
+
+  if (!deviceId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole deviceId." }, 400);
+  }
+  if (decision !== "allow" && decision !== "deny") {
+    return jsonResponse({ ok: false, error: "Pole decision musi mieć wartość 'allow' lub 'deny'." }, 400);
+  }
+
+  const id = `dldec_${Date.now()}_${randomHex(4)}`;
+  const issuedAtUtc = new Date().toISOString();
+  const command = {
+    id,
+    commandType: "download_decision",
+    targetDeviceId: deviceId,
+    payload: {
+      decision,
+      fileName,
+      sha256,
+      decidedBy: auth.mode,
+      decidedAtUtc: issuedAtUtc
+    },
+    issuedAtUtc
+  };
+
+  await enqueueCommand(env, deviceId, command);
+
+  if (env.ZSA_KV) {
+    const alerts = await readJsonList(env, "teacher_alerts");
+    let updated = false;
+    for (const a of alerts) {
+      if (a.deviceId !== deviceId) continue;
+      const matchHash = sha256 && a.sha256 && String(a.sha256).toLowerCase() === sha256;
+      const matchName = fileName && (a.fileName === fileName || a.targetName === fileName);
+      if (matchHash || matchName || a.violationType === "BLOCKED_DOWNLOAD") {
+        a.allowed = decision === "allow";
+        a.downloadDecision = decision;
+        a.decidedAtUtc = issuedAtUtc;
+        updated = true;
+      }
+    }
+    if (updated) {
+      await env.ZSA_KV.put("teacher_alerts", JSON.stringify(alerts));
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    commandId: id,
+    deviceId,
+    fileName,
+    sha256,
+    decision,
+    issuedAtUtc
+  });
+}
+
+async function handleSecurityFileCheck(url, env) {
+  const sha256 = String(url.searchParams.get("sha256") || "").trim().toLowerCase();
+  const rawSourceUrl = String(url.searchParams.get("sourceUrl") || "").trim();
+  if (!rawSourceUrl || !sha256) {
+    return jsonResponse({ ok: true, verdict: "unknown" });
+  }
+
+  const sourceOrigin = normalizeSourceOrigin(rawSourceUrl);
+  if (!sourceOrigin) {
+    return jsonResponse({ ok: true, verdict: "unknown" });
+  }
+
+  const sourceKey = await sha256Hex(sourceOrigin);
+  if (!env.ZSA_KV) {
+    return jsonResponse({ ok: true, verdict: "unknown" });
+  }
+
+  const raw = await env.ZSA_KV.get(`file_whitelist:${sourceKey}`);
+  if (!raw) {
+    return jsonResponse({ ok: true, verdict: "unknown" });
+  }
+
+  let rec;
+  try {
+    rec = JSON.parse(raw);
+  } catch {
+    return jsonResponse({ ok: true, verdict: "unknown" });
+  }
+
+  const savedHash = String(rec.sha256 || "").trim().toLowerCase();
+  if (rec.approved !== false && savedHash && savedHash === sha256) {
+    return jsonResponse({
+      ok: true,
+      verdict: "approved",
+      fileName: rec.fileName || "",
+      approvedAtUtc: rec.approvedAtUtc || "",
+      note: rec.note || ""
+    });
+  }
+
+  // ANTI-TAMPER: source was previously approved, but SHA-256 differs (or already flagged)!
+  const nowIso = new Date().toISOString();
+  rec.tamperDetectedAtUtc = nowIso;
+  rec.lastChangedSha256 = sha256;
+  rec.approved = false;
+  await env.ZSA_KV.put(`file_whitelist:${sourceKey}`, JSON.stringify(rec));
+
+  // Sync tamper status into file_whitelist:index for Admin UI visibility
+  const index = await readJsonList(env, "file_whitelist:index");
+  let idxChanged = false;
+  for (const item of index) {
+    if (item && item.sourceKey === sourceKey) {
+      item.tamperDetectedAtUtc = nowIso;
+      item.lastChangedSha256 = sha256;
+      item.approved = false;
+      idxChanged = true;
+    }
+  }
+  if (idxChanged) {
+    await env.ZSA_KV.put("file_whitelist:index", JSON.stringify(index));
+  }
+
+  return jsonResponse({
+    ok: true,
+    verdict: "hash_changed",
+    previousSha256: rec.sha256 || "",
+    reason: "Plik z tego źródła został zmodyfikowany (inny SHA-256) — wymagana ponowna apelacja bezpieczeństwa!"
+  });
+}
+
+async function handleSecurityAppealOrBlocked(request, env, forceAppeal = false) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const nowIso = new Date().toISOString();
+  const fileName = sanitizeCleanText(body?.fileName, 180) || "nieznany_plik";
+  const sha256 = String(body?.sha256 || "").trim().toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 64);
+  const sourceUrl = String(body?.sourceUrl || "").trim().slice(0, 600);
+  const sourceOrigin = normalizeSourceOrigin(sourceUrl || fileName);
+  const sourceKey = sourceOrigin ? await sha256Hex(sourceOrigin) : "";
+  const reason = sanitizeCleanText(body?.reason, 300) || "Zablokowano przez ochronę pobierania";
+  const engine = sanitizeCleanText(body?.engine, 64) || "zsa-guard";
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  const hostName = sanitizeCleanText(body?.hostName, 80);
+  const room = sanitizeCleanText(body?.room, 48);
+  const librusHash = normalizeLibrusHash(body?.librusHash) || sanitizeCleanText(body?.librusHash, 64);
+  const studentName = sanitizeCleanText(body?.studentName, 64) || "Nieznany uczeń";
+  const appealMessage = sanitizeCleanText(body?.appealMessage, 500);
+  const isAppeal = forceAppeal ? true : Boolean(body?.isAppeal);
+
+  const record = {
+    id: `app_${Date.now()}_${randomHex(4)}`,
+    fileName,
+    sha256,
+    sourceUrl,
+    sourceOrigin,
+    sourceKey,
+    reason,
+    engine,
+    deviceId,
+    hostName,
+    room,
+    librusHash,
+    studentName,
+    appealMessage,
+    isAppeal,
+    status: "pending",
+    createdAtUtc: nowIso
+  };
+
+  if (env.ZSA_KV) {
+    const appeals = await readJsonList(env, "security_appeals");
+    appeals.unshift(record);
+    await env.ZSA_KV.put("security_appeals", JSON.stringify(appeals.slice(0, SECURITY_APPEALS_MAX_ITEMS)));
+
+    const isBlockedDownload = forceAppeal
+      ? body?.isBlockedDownload === true
+      : body?.isBlockedDownload !== false;
+    if (isBlockedDownload) {
+      const alerts = await readJsonList(env, "teacher_alerts");
+      alerts.unshift({
+        id: `alert_${Date.now()}_${randomHex(4)}`,
+        deviceId,
+        hostName,
+        room,
+        studentName,
+        violationType: "BLOCKED_DOWNLOAD",
+        targetName: fileName,
+        fileName,
+        sha256,
+        sourceUrl,
+        reason,
+        appealId: record.id,
+        timestamp: nowIso,
+        receivedAtUtc: nowIso,
+        allowed: false
+      });
+      await env.ZSA_KV.put("teacher_alerts", JSON.stringify(alerts.slice(0, 100)));
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    id: record.id,
+    sourceKey,
+    status: "pending"
+  });
+}
+
+async function handleAdminAppealsGet(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  const [appeals, whitelist] = await Promise.all([
+    readJsonList(env, "security_appeals"),
+    readJsonList(env, "file_whitelist:index")
+  ]);
+
+  return jsonResponse({
+    ok: true,
+    appeals,
+    whitelist
+  });
+}
+
+async function handleAdminAppealsDecide(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const appealId = sanitizeCleanText(body?.appealId, 80);
+  const decision = String(body?.decision || "").trim().toLowerCase();
+  const note = sanitizeCleanText(body?.note, 300);
+
+  if (!appealId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole appealId." }, 400);
+  }
+  if (decision !== "approve" && decision !== "reject") {
+    return jsonResponse({ ok: false, error: "Pole decision musi mieć wartość 'approve' lub 'reject'." }, 400);
+  }
+
+  const appeals = await readJsonList(env, "security_appeals");
+  const appeal = appeals.find((a) => a && a.id === appealId);
+  if (!appeal) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono apelacji o podanym ID." }, 404);
+  }
+
+  const nowIso = new Date().toISOString();
+  appeal.status = decision === "approve" ? "approved" : "rejected";
+  appeal.decidedAtUtc = nowIso;
+  appeal.note = note;
+
+  if (decision === "approve" && env.ZSA_KV) {
+    const sourceOrigin = appeal.sourceOrigin || normalizeSourceOrigin(appeal.sourceUrl || appeal.fileName);
+    const sourceKey = appeal.sourceKey || (sourceOrigin ? await sha256Hex(sourceOrigin) : await sha256Hex(appeal.fileName || appealId));
+    appeal.sourceOrigin = sourceOrigin;
+    appeal.sourceKey = sourceKey;
+
+    const wlRec = {
+      sourceKey,
+      sourceOrigin,
+      sha256: String(appeal.sha256 || "").toLowerCase(),
+      fileName: appeal.fileName || "",
+      approvedAtUtc: nowIso,
+      note,
+      approved: true
+    };
+    await env.ZSA_KV.put(`file_whitelist:${sourceKey}`, JSON.stringify(wlRec));
+
+    const index = await readJsonList(env, "file_whitelist:index");
+    const filtered = index.filter((item) => item && item.sourceKey !== sourceKey);
+    filtered.unshift(wlRec);
+    await env.ZSA_KV.put("file_whitelist:index", JSON.stringify(filtered.slice(0, 500)));
+  }
+
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put("security_appeals", JSON.stringify(appeals));
+  }
+
+  if (appeal.deviceId) {
+    const cmdId = `dldec_${Date.now()}_${randomHex(4)}`;
+    await enqueueCommand(env, appeal.deviceId, {
+      id: cmdId,
+      commandType: "download_decision",
+      targetDeviceId: appeal.deviceId,
+      payload: {
+        decision: decision === "approve" ? "allow" : "deny",
+        fileName: appeal.fileName || "",
+        sha256: appeal.sha256 || "",
+        sourceUrl: appeal.sourceUrl || "",
+        sourceOrigin: appeal.sourceOrigin || "",
+        note,
+        appealId: appeal.id,
+        decidedAtUtc: nowIso
+      },
+      issuedAtUtc: nowIso
+    });
+  }
+
+  return jsonResponse({
+    ok: true,
+    appeal,
+    decision
+  });
+}
+
+async function handleAdminWhitelistDelete(request, url, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let sourceKey = String(url.searchParams.get("sourceKey") || "").trim();
+  if (!sourceKey) {
+    try {
+      const body = await request.json();
+      sourceKey = String(body?.sourceKey || "").trim();
+    } catch {
+      sourceKey = "";
+    }
+  }
+  if (!sourceKey) {
+    return jsonResponse({ ok: false, error: "Wymagane pole sourceKey." }, 400);
+  }
+
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.delete(`file_whitelist:${sourceKey}`);
+    const index = await readJsonList(env, "file_whitelist:index");
+    const next = index.filter((item) => item && item.sourceKey !== sourceKey);
+    await env.ZSA_KV.put("file_whitelist:index", JSON.stringify(next));
+  }
+
+  return jsonResponse({ ok: true, deleted: sourceKey });
+}
+
+async function handleAdminZcordReportsGet(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const reports = await readJsonList(env, "zcord_reports");
+  return jsonResponse({
+    ok: true,
+    count: reports.length,
+    reports
+  });
+}
+
 function renderTeacherDashboardHtml() {
   return `<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel nauczyciela</title>
+  <title>Panel nauczyciela — ZSA OS 9.3</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #141c33;
-      --card-border: #243154;
-      --text: #e6ecff;
-      --muted: #93a4cc;
-      --accent: #3b82f6;
-      --ok: #10b981;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      color-scheme: light;
+      --paper: #F5F2E8;
+      --sheet: #FCFAF3;
+      --ink: #222421;
+      --muted: #595C55;
+      --rule: #C8C8BC;
+      --cobalt: #2648C7;
+      --tint: #E6EAF7;
+      --ok: #166045;
+      --ok-bg: #E5F1EC;
+      --warn: #855008;
+      --warn-bg: #F6EFE2;
+      --danger: #9F3541;
+      --danger-bg: #F8E8EA;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; border-radius: 0 !important; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 60%);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
       min-height: 100vh;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
     header {
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-      margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--card-border);
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--rule);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 12px var(--ok); }
-    h1 { font-size: 1.25rem; margin: 0; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .indeks-symbol { width: 34px; height: 24px; flex: none; display: inline-block; }
+    .indeks-symbol svg { display: block; width: 100%; height: 100%; }
+    h1 {
+      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+      font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; color: var(--ink);
+    }
+    h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: var(--ink); }
     .sub { color: var(--muted); font-size: 0.85rem; }
     .card {
-      background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
-      padding: 18px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      background: var(--sheet); border: 1px solid var(--rule); padding: 18px; margin-bottom: 16px;
     }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    label.field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field { display: flex; flex-direction: column; min-width: 180px; }
     input, select, button {
-      font: inherit; border-radius: 10px; border: 1px solid var(--card-border);
-      padding: 10px 14px; color: var(--text); background: #0d1428;
+      font: inherit; padding: 9px 12px; border: 1px solid var(--rule);
+      background: var(--sheet); color: var(--ink);
     }
-    input { min-width: 210px; }
+    input, select { border-color: #878A80; }
     button {
-      cursor: pointer; font-weight: 600; border: none; background: var(--accent);
-      transition: transform .08s ease, opacity .15s ease;
+      cursor: pointer; font-weight: 600; background: var(--cobalt); color: #fff; border-color: var(--cobalt);
     }
     button:hover { opacity: 0.92; }
-    button:active { transform: scale(0.98); }
-    .btn-ok { background: var(--ok); color: #041b13; }
-    .btn-ghost { background: transparent; border: 1px solid var(--card-border); color: var(--muted); }
-    .btn-warn { background: var(--warn); color: #1f1402; }
-    .status-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600;
-      padding: 4px 10px; border-radius: 999px; background: rgba(59,130,246,0.16); color: #93c5fd;
+    button:disabled { opacity: 0.5; cursor: default; }
+    .btn-ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 16px;
     }
-    .pill-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; }
-    .pill-danger { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent;
+      padding: 10px 16px; font-weight: 600;
+    }
+    .tab-btn.active { color: var(--cobalt); border-bottom-color: var(--cobalt); background: var(--tint); }
+    .badge {
+      display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 2px 8px;
+      border: 1px solid var(--rule); background: var(--tint); color: var(--cobalt);
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: #B4D4C7; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: #DFC9A4; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: #DFB6BC; }
+    .badge-muted { background: var(--paper); color: var(--muted); border-color: var(--rule); }
     .alert-item {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 14px; border-radius: 12px; background: #0f172d; border: 1px solid #1f2c4d; margin-bottom: 10px;
+      padding: 14px; background: var(--paper); border: 1px solid var(--rule); margin-bottom: 10px;
     }
-    .alert-item.allowed { opacity: 0.68; border-color: rgba(16,185,129,0.35); }
-    .alert-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
-    .alert-meta { color: var(--muted); font-size: 0.85rem; }
-    .err { color: #fca5a5; margin-top: 8px; font-size: 0.9rem; }
-    .empty { text-align: center; color: var(--muted); padding: 36px 12px; }
+    .alert-item.resolved { opacity: 0.65; }
+    .alert-title { font-weight: 600; font-size: 0.96rem; margin-bottom: 3px; }
+    .alert-meta { color: var(--muted); font-size: 0.82rem; word-break: break-word; }
+    .pc-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
+    }
+    .pc-card {
+      background: var(--paper); border: 1px solid var(--rule); padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: var(--paper); }
+    .err { color: var(--danger); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
+    .ok-msg { color: var(--ok); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
+    .empty { text-align: center; color: var(--muted); padding: 32px 12px; border: 1px dashed var(--rule); }
     .hidden { display: none !important; }
-
-    ${pageStyle}
+    @media (max-width: 640px) {
+      .wrap { padding: 16px 12px 40px; }
+      .field { min-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -1947,80 +2620,114 @@ function renderTeacherDashboardHtml() {
       <div class="brand">
         <span class="indeks-symbol">${bookmark}</span>
         <div>
-          <h1 id="t-title">Panel nauczyciela</h1>
-          <div class="sub" id="t-sub">ZSA OS · Stanowiska klasy</div>
+          <h1>Panel nauczyciela</h1>
+          <div class="sub">ZSA OS 9.3 · Nadzór sali lekcyjnej i historia stanowisk</div>
         </div>
       </div>
       <div class="row">
+        <div id="headerRoomBox" class="row hidden">
+          <label for="headerRoomSelect" class="sub" style="font-weight:600;">Sala:</label>
+          <select id="headerRoomSelect"></select>
+        </div>
         <button class="btn-ghost hidden" id="logoutBtn" type="button">Wyloguj</button>
       </div>
     </header>
 
     <section id="loginCard" class="card">
-      <h2 id="t-login-h" style="margin-top:0;font-size:1.05rem;">Logowanie nauczyciela</h2>
-      <p class="sub" id="t-login-desc">Wpisz 6-cyfrowy PIN nauczyciela lub jednorazowy kod Admin TOTP (Google Authenticator).</p>
-      <div class="row">
-        <select id="authMode">
-          <option value="pin">PIN nauczyciela (6 cyfr)</option>
-          <option value="totp">Admin TOTP (Authenticator)</option>
-        </select>
-        <input id="secretInput" type="password" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+      <h2>Logowanie do pracowni</h2>
+      <p class="sub" style="margin-top:0;">Wybierz salę i wpisz 6-cyfrowy PIN nauczyciela lub jednorazowy kod Admin TOTP (Google Authenticator).</p>
+      <div class="row" style="align-items:flex-end;">
+        <div class="field">
+          <label class="field-label" for="loginRoomSelect">Wybierz salę / gabinet</label>
+          <select id="loginRoomSelect">
+            <option value="ALL">Wszystkie sale</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="authMode">Metoda logowania</label>
+          <select id="authMode">
+            <option value="pin">PIN nauczyciela (6 cyfr)</option>
+            <option value="totp">Admin TOTP (Authenticator)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="secretInput">Kod dostępu</label>
+          <input id="secretInput" type="password" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+        </div>
         <button id="loginBtn" type="button">Zaloguj</button>
       </div>
       <div id="loginErr" class="err"></div>
     </section>
 
     <section id="dashCard" class="hidden">
-      <div class="card">
-        <div class="status-bar">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="alerts" type="button">Alerty i Prośby (Live)</button>
+        <button class="tab-btn" data-tab="devices" type="button">Stanowiska w Sali</button>
+        <button class="tab-btn" data-tab="history" type="button">Historia Stanowiska</button>
+      </div>
+
+      <div id="dashErr" class="err" style="margin-bottom:10px;"></div>
+      <div id="dashOk" class="ok-msg" style="margin-bottom:10px;"></div>
+
+      <!-- TAB 1: ALERTY I PROŚBY -->
+      <div id="tab-alerts" class="card">
+        <div class="between" style="margin-bottom:14px;">
           <div class="row">
-            <span class="pill pill-ok" id="liveBadge">LIVE • odświeżanie co 5s</span>
-            <span class="pill" id="countBadge">0 alertów</span>
+            <span class="badge badge-ok">LIVE · co 5s</span>
+            <span class="badge" id="alertsCountBadge">0 alertów</span>
           </div>
           <div class="row">
-            <button class="btn-warn" id="allowAllBtn" type="button">Zezwól całej klasie (15 min)</button>
-            <button class="btn-ghost" id="refreshBtn" type="button">Odśwież teraz</button>
+            <button class="btn-warn btn-sm" id="allowAllBtn" type="button">Zezwól całej klasie (15 min)</button>
+            <button class="btn-ghost btn-sm" id="refreshAlertsBtn" type="button">Odśwież</button>
           </div>
         </div>
-        <div id="dashErr" class="err"></div>
         <div id="alertsList"></div>
+      </div>
+
+      <!-- TAB 2: STANOWISKA W SALI -->
+      <div id="tab-devices" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <span class="badge" id="devicesCountBadge">0 stanowisk</span>
+            <span class="sub" id="devicesRoomLabel">Filtr: Wszystkie sale</span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshDevicesBtn" type="button">Odśwież stanowiska</button>
+        </div>
+        <div id="devicesGrid" class="pc-grid"></div>
+      </div>
+
+      <!-- TAB 3: HISTORIA STANOWISKA -->
+      <div id="tab-history" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <label for="historyDeviceSelect" class="sub" style="font-weight:600;">Stanowisko:</label>
+            <select id="historyDeviceSelect" style="min-width:260px;">
+              <option value="">-- Wybierz komputer --</option>
+            </select>
+            <button class="btn-ghost btn-sm" id="loadHistoryBtn" type="button">Pobierz historię</button>
+          </div>
+          <span class="badge badge-muted" id="historyCountBadge">0 wpisów</span>
+        </div>
+        <div id="historyContainer">
+          <div class="empty">Wybierz stanowisko z listy powyżej, aby zobaczyć historię kart, wyszukiwań, aplikacji i pobrań.</div>
+        </div>
       </div>
     </section>
   </div>
 
   <script>
-    const TEXT = {
-      title: "Panel nauczyciela",
-      sub: "ZSA OS · Stanowiska klasy",
-      loginH: "Logowanie nauczyciela",
-      loginDesc: "Wpisz 6-cyfrowy PIN nauczyciela lub kod Admin TOTP (Google Authenticator).",
-      loginBtn: "Zaloguj",
-      logout: "Wyloguj",
-      live: "LIVE • odświeżanie co 5s",
-      allow15: "Wszystko OK — zezwól 15 min",
-      allowAll: "Zezwól całej klasie (15 min)",
-      refresh: "Odśwież teraz",
-      empty: "Brak naruszeń w klasie — wszystko w porządku.",
-      allowedBadge: "Zezwolono",
-      alertsCount: (n) => n + " alertów"
-    };
-
-    let authType = null; // "pin" | "totp"
-    let authValue = null; // pin string or bearer token
+    let authType = null;
+    let authValue = null;
+    let selectedRoom = "ALL";
+    let activeTab = "alerts";
+    let roomsList = [];
+    let lastDevices = [];
     let timer = null;
 
     const $ = (id) => document.getElementById(id);
 
-    function applyLang() {
-      $("t-title").textContent = TEXT.title;
-      $("t-sub").textContent = TEXT.sub;
-      $("t-login-h").textContent = TEXT.loginH;
-      $("t-login-desc").textContent = TEXT.loginDesc;
-      $("loginBtn").textContent = TEXT.loginBtn;
-      $("logoutBtn").textContent = TEXT.logout;
-      $("liveBadge").textContent = TEXT.live;
-      $("allowAllBtn").textContent = TEXT.allowAll;
-      $("refreshBtn").textContent = TEXT.refresh;
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
     function authHeaders() {
@@ -2030,14 +2737,50 @@ function renderTeacherDashboardHtml() {
       return h;
     }
 
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    function showToast(msg, isErr) {
+      $("dashErr").textContent = isErr ? msg : "";
+      $("dashOk").textContent = isErr ? "" : msg;
+      if (!isErr && msg) {
+        setTimeout(() => { if ($("dashOk").textContent === msg) $("dashOk").textContent = ""; }, 4000);
+      }
+    }
+
+    async function loadRooms() {
+      try {
+        const res = await fetch("/api/teacher/rooms");
+        const data = await res.json();
+        roomsList = Array.isArray(data.rooms) ? data.rooms : [];
+      } catch {
+        roomsList = ["Sala 603", "Sala 308", "Sala 606", "Pracownia 204"];
+      }
+      const optionsHtml = '<option value="ALL">Wszystkie sale</option>' +
+        roomsList.map((r) => '<option value="' + esc(r) + '">' + esc(r) + '</option>').join("");
+      $("loginRoomSelect").innerHTML = optionsHtml;
+      $("headerRoomSelect").innerHTML = optionsHtml;
+      $("loginRoomSelect").value = selectedRoom;
+      $("headerRoomSelect").value = selectedRoom;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+      });
+      $("tab-alerts").classList.toggle("hidden", tab !== "alerts");
+      $("tab-devices").classList.toggle("hidden", tab !== "devices");
+      $("tab-history").classList.toggle("hidden", tab !== "history");
+      if (tab === "alerts") loadAlerts();
+      if (tab === "devices") loadDevices();
+      if (tab === "history") {
+        if (lastDevices.length === 0) loadDevices().then(() => {});
+      }
     }
 
     async function doLogin() {
       $("loginErr").textContent = "";
       const mode = $("authMode").value;
       const val = $("secretInput").value.trim();
+      selectedRoom = $("loginRoomSelect").value || "ALL";
       if (!val) { $("loginErr").textContent = "Wpisz 6-cyfrowy kod."; return; }
 
       try {
@@ -2047,9 +2790,7 @@ function renderTeacherDashboardHtml() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ code: val })
           });
-          const text = await res.text();
-          let data = {};
-          try { data = text ? JSON.parse(text) : {}; } catch {}
+          const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) {
             $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
             return;
@@ -2060,24 +2801,27 @@ function renderTeacherDashboardHtml() {
           authType = "pin";
           authValue = val;
           const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-          const text = await res.text();
-          let data = {};
-          try { data = text ? JSON.parse(text) : {}; } catch {}
+          const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) {
             authType = null; authValue = null;
             $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
             return;
           }
         }
+        $("headerRoomSelect").value = selectedRoom;
         $("loginCard").classList.add("hidden");
         $("dashCard").classList.remove("hidden");
         $("logoutBtn").classList.remove("hidden");
+        $("headerRoomBox").classList.remove("hidden");
         $("secretInput").value = "";
-        $("dashErr").textContent = "";
-        await loadAlerts();
+        showToast("", false);
+        await Promise.all([loadAlerts(), loadDevices()]);
         if (timer) clearInterval(timer);
-        timer = setInterval(loadAlerts, 5000);
-      } catch (e) {
+        timer = setInterval(() => {
+          if (activeTab === "alerts") loadAlerts();
+          else if (activeTab === "devices") loadDevices();
+        }, 5000);
+      } catch {
         $("loginErr").textContent = "Błąd połączenia z serwerem.";
       }
     }
@@ -2086,57 +2830,199 @@ function renderTeacherDashboardHtml() {
       if (!authType) return;
       try {
         const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-        const text = await res.text();
-        let data = {};
-        try { data = text ? JSON.parse(text) : {}; } catch {}
+        const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
           doLogout();
           $("loginErr").textContent = data.error || "Sesja wygasła — zaloguj się ponownie.";
           return;
         }
         if (!res.ok || !data.ok) {
-          $("dashErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
+          showToast(data.error || ("Błąd serwera (HTTP " + res.status + ")."), true);
           return;
         }
-        $("dashErr").textContent = "";
-        const list = data.alerts || [];
-        $("countBadge").textContent = TEXT.alertsCount(list.length);
+        let list = Array.isArray(data.alerts) ? data.alerts : [];
+        if (selectedRoom && selectedRoom !== "ALL") {
+          const rf = selectedRoom.toLowerCase();
+          list = list.filter((a) => !a.room || String(a.room).toLowerCase() === rf);
+        }
+        $("alertsCountBadge").textContent = list.length + " alertów";
         const container = $("alertsList");
         if (list.length === 0) {
-          container.innerHTML = '<div class="empty">' + esc(TEXT.empty) + "</div>";
+          container.innerHTML = '<div class="empty">Brak aktywnych alertów i próśb w wybranej sali.</div>';
           return;
         }
         container.innerHTML = list.map((a) => {
-          const timeStr = new Date(a.timestamp || a.receivedAtUtc).toLocaleTimeString("pl-PL");
-          const badge = a.allowed
-            ? '<span class="pill pill-ok">' + esc(TEXT.allowedBadge) + "</span>"
-            : '<span class="pill pill-danger">' + esc(a.violationType) + "</span>";
-          return '<div class="alert-item ' + (a.allowed ? "allowed" : "") + '">' +
+          const tStr = new Date(a.timestamp || a.receivedAtUtc).toLocaleTimeString("pl-PL");
+          const vType = String(a.violationType || "");
+          const isDownload = vType === "BLOCKED_DOWNLOAD";
+          const isGuardianUnlock = vType === "GUARDIAN_UNLOCK_REQUEST";
+
+          let badgeHtml = '<span class="badge badge-danger">' + esc(vType || "ALERT") + '</span>';
+          if (a.downloadDecision === "allow") badgeHtml = '<span class="badge badge-ok">Pobranie dozwolone</span>';
+          else if (a.downloadDecision === "deny") badgeHtml = '<span class="badge badge-muted">Pobranie odrzucone</span>';
+          else if (a.allowed) badgeHtml = '<span class="badge badge-ok">Zezwolono</span>';
+          else if (isGuardianUnlock) badgeHtml = '<span class="badge badge-warn">PROŚBA O ODBLOKOWANIE</span>';
+          else if (isDownload) badgeHtml = '<span class="badge badge-danger">ZABLOKOWANE POBRANIE</span>';
+
+          const roomBadge = a.room ? '<span class="badge badge-muted">' + esc(a.room) + '</span> ' : '';
+          let actionsHtml = '';
+          if (isDownload) {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" onclick="decideDownload(' + esc(JSON.stringify(a.deviceId || "")) + ',' + esc(JSON.stringify(a.fileName || a.targetName || "")) + ',' + esc(JSON.stringify(a.sha256 || "")) + ',\\'allow\\')">Zezwól</button>' +
+              '<button class="btn-danger btn-sm" type="button" onclick="decideDownload(' + esc(JSON.stringify(a.deviceId || "")) + ',' + esc(JSON.stringify(a.fileName || a.targetName || "")) + ',' + esc(JSON.stringify(a.sha256 || "")) + ',\\'deny\\')">Odrzuć</button>';
+          } else if (isGuardianUnlock) {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 40)">Zezwól na 40 min</button>';
+          } else {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 15)">Zezwól 15 min</button>' +
+              '<button class="btn-ghost btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 40)">40 min</button>';
+          }
+
+          const extraInfo = isDownload
+            ? ('Plik: <strong>' + esc(a.fileName || a.targetName) + '</strong>' + (a.reason ? ' · ' + esc(a.reason) : '') + (a.sha256 ? '<br><span class="mono">SHA-256: ' + esc(a.sha256.slice(0, 24)) + '...</span>' : ''))
+            : esc(a.targetName || a.reason || vType);
+
+          return '<div class="alert-item ' + ((a.allowed || a.downloadDecision) ? "resolved" : "") + '">' +
             '<div>' +
-              '<div class="alert-title">' + esc(a.studentName) + ' <span class="sub">(' + esc(a.hostName || a.deviceId) + ')</span> ' + badge + '</div>' +
-              '<div class="alert-meta">' + esc(a.targetName || a.violationType) + ' • ' + esc(timeStr) + ' • ID: ' + esc(a.deviceId) + '</div>' +
+              '<div class="alert-title">' + roomBadge + esc(a.studentName || "Nieznany uczeń") + ' <span class="sub">(' + esc(a.hostName || a.deviceId) + ')</span> ' + badgeHtml + '</div>' +
+              '<div class="alert-meta">' + extraInfo + ' · ' + esc(tStr) + ' · ID: <span class="mono">' + esc(a.deviceId) + '</span></div>' +
             '</div>' +
-            '<div class="row">' +
-              '<button class="btn-ok" type="button" onclick="allowDevice(\\'' + esc(a.deviceId) + '\\', 15)">' + esc(TEXT.allow15) + '</button>' +
-            '</div>' +
+            '<div class="row">' + actionsHtml + '</div>' +
           '</div>';
         }).join("");
       } catch {
-        // retry on next interval
+        // retry next tick
+      }
+    }
+
+    async function loadDevices() {
+      if (!authType) return;
+      try {
+        const q = selectedRoom && selectedRoom !== "ALL" ? ("?room=" + encodeURIComponent(selectedRoom)) : "";
+        const res = await fetch("/api/teacher/devices" + q, { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { doLogout(); return; }
+        if (!res.ok || !data.ok) return;
+        const devs = Array.isArray(data.devices) ? data.devices : [];
+        lastDevices = devs;
+        $("devicesCountBadge").textContent = devs.length + " stanowisk";
+        $("devicesRoomLabel").textContent = "Filtr: " + (selectedRoom === "ALL" ? "Wszystkie sale" : selectedRoom);
+
+        // Update history dropdown
+        const sel = $("historyDeviceSelect");
+        const prevVal = sel.value;
+        sel.innerHTML = '<option value="">-- Wybierz komputer --</option>' +
+          devs.map((d) => '<option value="' + esc(d.deviceId) + '">' + esc((d.hostName || d.deviceId) + " — " + (d.studentName || "brak ucznia") + (d.room ? " [" + d.room + "]" : "")) + '</option>').join("");
+        if (prevVal && devs.some((d) => d.deviceId === prevVal)) sel.value = prevVal;
+
+        const grid = $("devicesGrid");
+        if (devs.length === 0) {
+          grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">Brak aktywnych stanowisk w tej sali.</div>';
+          return;
+        }
+        grid.innerHTML = devs.map((d) => {
+          const onlineBadge = d.online
+            ? '<span class="badge badge-ok">ONLINE</span>'
+            : '<span class="badge badge-muted">OFFLINE</span>';
+          const guardBadge = d.guardianEnabled === false
+            ? '<span class="badge badge-warn">Guardian: WYŁ.</span>'
+            : '<span class="badge">Guardian: AKTYWNY</span>';
+          const roomBadge = d.room ? '<span class="badge badge-muted">' + esc(d.room) + '</span>' : '';
+          return '<div class="pc-card">' +
+            '<div>' +
+              '<div class="between" style="margin-bottom:6px;">' +
+                '<strong>' + esc(d.hostName || d.deviceId) + '</strong>' +
+                '<div class="row" style="gap:4px;">' + onlineBadge + guardBadge + '</div>' +
+              '</div>' +
+              '<div class="sub" style="margin-bottom:4px;">Uczeń: <strong>' + esc(d.studentName || "Brak") + '</strong> ' + roomBadge + '</div>' +
+              '<div class="alert-meta">Okno: ' + esc(d.activeWindow || d.activeApp || "—") + '</div>' +
+              '<div class="alert-meta mono" style="margin-top:4px;">v' + esc(d.version || "?") + ' · ' + esc(d.deviceId) + '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(d.deviceId)) + ', 40)">Zezwól 40 min</button>' +
+              '<button class="btn-ghost btn-sm" type="button" onclick="openHistoryFor(' + esc(JSON.stringify(d.deviceId)) + ')">Historia</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      } catch {}
+    }
+
+    async function loadHistory(deviceId) {
+      if (!authType || !deviceId) return;
+      const box = $("historyContainer");
+      box.innerHTML = '<div class="empty">Ładowanie historii stanowiska...</div>';
+      try {
+        const res = await fetch("/api/teacher/history?deviceId=" + encodeURIComponent(deviceId), { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          box.innerHTML = '<div class="err">' + esc(data.error || "Nie udało się pobrać historii.") + '</div>';
+          return;
+        }
+        const entries = Array.isArray(data.entries) ? data.entries.slice().reverse() : [];
+        $("historyCountBadge").textContent = entries.length + " wpisów";
+        if (entries.length === 0) {
+          box.innerHTML = '<div class="empty">Brak zarejestrowanej historii aktywności dla tego stanowiska.</div>';
+          return;
+        }
+        box.innerHTML = '<table><thead><tr><th>Czas</th><th>Typ</th><th>Tytuł / Aplikacja</th><th>Szczegóły</th></tr></thead><tbody>' +
+          entries.map((e) => {
+            const ts = e.timestamp ? new Date(e.timestamp).toLocaleTimeString("pl-PL") : "—";
+            return '<tr>' +
+              '<td class="mono" style="white-space:nowrap;">' + esc(ts) + '</td>' +
+              '<td><span class="badge badge-muted">' + esc(e.kind || "event") + '</span></td>' +
+              '<td><strong>' + esc(e.title || "—") + '</strong></td>' +
+              '<td class="sub">' + esc(e.detail || "") + '</td>' +
+            '</tr>';
+          }).join("") +
+          '</tbody></table>';
+      } catch {
+        box.innerHTML = '<div class="err">Błąd połączenia podczas pobierania historii.</div>';
       }
     }
 
     window.allowDevice = async function(deviceId, minutes) {
       try {
-        await fetch("/api/teacher/allow", {
+        const res = await fetch("/api/teacher/allow", {
           method: "POST",
           headers: authHeaders(),
           body: JSON.stringify({ targetDeviceId: deviceId, durationMinutes: minutes })
         });
-        await loadAlerts();
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showToast("Wysłano zezwolenie (" + minutes + " min) dla " + deviceId + ".", false);
+          await loadAlerts();
+        } else {
+          showToast(data.error || "Błąd wysyłania zezwolenia.", true);
+        }
       } catch {
-        // ignore
+        showToast("Błąd połączenia.", true);
       }
+    };
+
+    window.decideDownload = async function(deviceId, fileName, sha256, decision) {
+      try {
+        const res = await fetch("/api/teacher/download-decision", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ deviceId, fileName, sha256, decision })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showToast((decision === "allow" ? "Zezwolono na pobranie: " : "Odrzucono pobranie: ") + fileName, false);
+          await loadAlerts();
+        } else {
+          showToast(data.error || "Błąd zapisu decyzji.", true);
+        }
+      } catch {
+        showToast("Błąd połączenia.", true);
+      }
+    };
+
+    window.openHistoryFor = function(deviceId) {
+      switchTab("history");
+      $("historyDeviceSelect").value = deviceId;
+      loadHistory(deviceId);
     };
 
     async function doLogout() {
@@ -2145,18 +3031,594 @@ function renderTeacherDashboardHtml() {
         try { await fetch("/api/admin/logout", { method: "POST", headers: authHeaders() }); } catch {}
       }
       authType = null; authValue = null;
-      $("dashErr").textContent = "";
       $("dashCard").classList.add("hidden");
       $("logoutBtn").classList.add("hidden");
+      $("headerRoomBox").classList.add("hidden");
       $("loginCard").classList.remove("hidden");
     }
 
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+    });
+    $("headerRoomSelect").addEventListener("change", () => {
+      selectedRoom = $("headerRoomSelect").value || "ALL";
+      loadAlerts();
+      loadDevices();
+    });
     $("loginBtn").addEventListener("click", doLogin);
     $("secretInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
     $("logoutBtn").addEventListener("click", doLogout);
-    $("refreshBtn").addEventListener("click", loadAlerts);
+    $("refreshAlertsBtn").addEventListener("click", loadAlerts);
+    $("refreshDevicesBtn").addEventListener("click", loadDevices);
     $("allowAllBtn").addEventListener("click", () => window.allowDevice("ALL", 15));
-    applyLang();
+    $("loadHistoryBtn").addEventListener("click", () => loadHistory($("historyDeviceSelect").value));
+    $("historyDeviceSelect").addEventListener("change", () => {
+      if ($("historyDeviceSelect").value) loadHistory($("historyDeviceSelect").value);
+    });
+
+    loadRooms();
+  </script>
+</body>
+</html>`;
+}
+
+function renderAdminPortalHtml() {
+  return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Panel administratora — ZSA OS 9.3</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #F5F2E8;
+      --sheet: #FCFAF3;
+      --ink: #222421;
+      --muted: #595C55;
+      --rule: #C8C8BC;
+      --cobalt: #2648C7;
+      --tint: #E6EAF7;
+      --ok: #166045;
+      --ok-bg: #E5F1EC;
+      --warn: #855008;
+      --warn-bg: #F6EFE2;
+      --danger: #9F3541;
+      --danger-bg: #F8E8EA;
+    }
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--rule);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .indeks-symbol { width: 34px; height: 24px; flex: none; display: inline-block; }
+    .indeks-symbol svg { display: block; width: 100%; height: 100%; }
+    h1 {
+      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+      font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; color: var(--ink);
+    }
+    h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+    h3 { margin: 16px 0 8px; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+    .sub { color: var(--muted); font-size: 0.84rem; }
+    .card {
+      background: var(--sheet); border: 1px solid var(--rule); padding: 18px; margin-bottom: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    input, select, button {
+      font: inherit; padding: 9px 12px; border: 1px solid var(--rule);
+      background: var(--sheet); color: var(--ink);
+    }
+    input, select { border-color: #878A80; }
+    button {
+      cursor: pointer; font-weight: 600; background: var(--cobalt); color: #fff; border-color: var(--cobalt);
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .btn-ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent;
+      padding: 10px 14px; font-weight: 600;
+    }
+    .tab-btn.active { color: var(--cobalt); border-bottom-color: var(--cobalt); background: var(--tint); }
+    .badge {
+      display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 2px 8px;
+      border: 1px solid var(--rule); background: var(--tint); color: var(--cobalt);
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: #B4D4C7; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: #DFC9A4; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: #DFB6BC; }
+    .badge-muted { background: var(--paper); color: var(--muted); border-color: var(--rule); }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.78rem; word-break: break-all; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
+    .appeal-box {
+      background: var(--paper); border: 1px solid var(--rule); padding: 14px; margin-bottom: 12px;
+    }
+    .room-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
+      background: var(--paper); border: 1px solid var(--rule);
+    }
+    .err { color: var(--danger); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
+    .ok-msg { color: var(--ok); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
+    .empty { text-align: center; color: var(--muted); padding: 30px 12px; border: 1px dashed var(--rule); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="indeks-symbol">${bookmark}</span>
+        <div>
+          <h1>Panel administratora</h1>
+          <div class="sub">ZSA OS 9.3 · Apelacje SHA-256, Biała Lista, Sale, Flota OTA i Zgłoszenia</div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="sessionTimer" class="badge hidden">Sesja: 15:00</span>
+        <button class="btn-ghost hidden" id="logoutBtn" type="button">Wyloguj</button>
+      </div>
+    </header>
+
+    <section id="loginCard" class="card" style="max-width:540px;">
+      <h2>Logowanie 2FA (Google Authenticator)</h2>
+      <p class="sub" style="margin-top:0;">Wpisz 6-cyfrowy kod TOTP administratora. Sesja wygasa automatycznie po 15 minutach.</p>
+      <div class="row">
+        <input id="totpInput" type="password" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" style="font-size:1.25rem;letter-spacing:0.2em;width:180px;" />
+        <button id="loginBtn" type="button">Zaloguj</button>
+      </div>
+      <div id="loginErr" class="err"></div>
+    </section>
+
+    <section id="portalCard" class="hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="appeals" type="button">Apelacje i Zablokowane Pliki</button>
+        <button class="tab-btn" data-tab="whitelist" type="button">Biała Lista SHA-256</button>
+        <button class="tab-btn" data-tab="rooms" type="button">Sale i Klasy</button>
+        <button class="tab-btn" data-tab="fleet" type="button">Flota Komputerów &amp; OTA</button>
+        <button class="tab-btn" data-tab="reports" type="button">Zgłoszenia (Bloklista &amp; ZCord)</button>
+      </div>
+
+      <div id="adminErr" class="err" style="margin-bottom:10px;"></div>
+      <div id="adminOk" class="ok-msg" style="margin-bottom:10px;"></div>
+
+      <!-- TAB 1: APELACJE -->
+      <div id="tab-appeals" class="card">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <h2 style="margin:0;">Apelacje i Zablokowane Pliki</h2>
+            <span class="badge" id="appealsCount">0</span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshAppealsBtn" type="button">Odśwież</button>
+        </div>
+        <div id="appealsList"></div>
+      </div>
+
+      <!-- TAB 2: BIAŁA LISTA SHA-256 -->
+      <div id="tab-whitelist" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <h2 style="margin:0;">Biała Lista SHA-256 (Ochrona Anti-Tamper)</h2>
+            <span class="badge" id="whitelistCount">0</span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshWhitelistBtn" type="button">Odśwież</button>
+        </div>
+        <div class="table-wrap" id="whitelistTable"></div>
+      </div>
+
+      <!-- TAB 3: SALE I KLASY -->
+      <div id="tab-rooms" class="card hidden">
+        <h2>Sale i Klasy (Panel Nauczyciela)</h2>
+        <p class="sub" style="margin-top:0;">Dodaj lub usuń pracownie dostępne na liście wyboru w Panelu Nauczyciela.</p>
+        <div class="row" style="margin-bottom:16px;">
+          <input id="newRoomInput" type="text" maxlength="32" placeholder="np. Sala 205" style="min-width:220px;" />
+          <button id="addRoomBtn" type="button">Dodaj salę</button>
+        </div>
+        <div id="roomsContainer" class="row"></div>
+      </div>
+
+      <!-- TAB 4: FLOTA & OTA -->
+      <div id="tab-fleet" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <h2 style="margin:0;">Flota Komputerów &amp; OTA</h2>
+            <span class="badge" id="fleetCount">0</span>
+          </div>
+          <div class="row">
+            <button class="btn-warn btn-sm" id="otaAllBtn" type="button">Wymuś aktualizację OTA (ALL)</button>
+            <button class="btn-ghost btn-sm" id="refreshFleetBtn" type="button">Odśwież flotę</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:14px;padding:12px;background:var(--paper);border:1px solid var(--rule);">
+          <select id="cmdTargetSelect" style="min-width:190px;"><option value="ALL">Wszystkie PC (ALL)</option></select>
+          <select id="cmdTypeSelect">
+            <option value="admin_message">Wiadomość (admin_message)</option>
+            <option value="admin_ota_update">Wymuś OTA (admin_ota_update)</option>
+            <option value="admin_open">Otwórz URL (admin_open)</option>
+          </select>
+          <input id="cmdTextInput" type="text" placeholder="Treść wiadomości lub adres URL..." style="flex:1;min-width:200px;" />
+          <button class="btn-sm" id="sendCmdBtn" type="button">Wyślij komendę</button>
+        </div>
+        <div class="table-wrap" id="fleetTable"></div>
+      </div>
+
+      <!-- TAB 5: ZGŁOSZENIA -->
+      <div id="tab-reports" class="card hidden">
+        <div class="between" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Zgłoszenia (Bloklista &amp; ZCord)</h2>
+          <button class="btn-ghost btn-sm" id="refreshReportsBtn" type="button">Odśwież</button>
+        </div>
+        <h3>Zgłoszenia bloklisty (<span id="blockReportsCount">0</span>)</h3>
+        <div class="table-wrap" id="blockReportsTable"></div>
+        <h3>Zgłoszenia ZCord (<span id="zcordReportsCount">0</span>)</h3>
+        <div class="table-wrap" id="zcordReportsTable"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let adminToken = null;
+    let expiresAtMs = 0;
+    let countdownTimer = null;
+    let activeTab = "appeals";
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function authHeaders() {
+      return { "Content-Type": "application/json", "Authorization": "Bearer " + adminToken };
+    }
+
+    function notify(msg, isErr) {
+      $("adminErr").textContent = isErr ? msg : "";
+      $("adminOk").textContent = isErr ? "" : msg;
+      if (!isErr && msg) {
+        setTimeout(() => { if ($("adminOk").textContent === msg) $("adminOk").textContent = ""; }, 4000);
+      }
+    }
+
+    function updateCountdown() {
+      if (!adminToken || !expiresAtMs) return;
+      const leftSec = Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000));
+      const mm = String(Math.floor(leftSec / 60)).padStart(2, "0");
+      const ss = String(leftSec % 60).padStart(2, "0");
+      $("sessionTimer").textContent = "Sesja: " + mm + ":" + ss;
+      if (leftSec <= 0) {
+        doLogout("Sesja 15-minutowa wygasła. Zaloguj się ponownie.");
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+      });
+      ["appeals", "whitelist", "rooms", "fleet", "reports"].forEach((t) => {
+        $("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "appeals" || tab === "whitelist") loadAppealsAndWhitelist();
+      if (tab === "rooms") loadRooms();
+      if (tab === "fleet") loadFleet();
+      if (tab === "reports") loadReports();
+    }
+
+    async function doLogin() {
+      $("loginErr").textContent = "";
+      const code = $("totpInput").value.trim();
+      if (!/^\\d{6}$/.test(code)) {
+        $("loginErr").textContent = "Wpisz 6-cyfrowy kod z Google Authenticator.";
+        return;
+      }
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          $("loginErr").textContent = data.error || ("Błąd logowania (HTTP " + res.status + ").");
+          return;
+        }
+        adminToken = data.token;
+        expiresAtMs = Date.parse(data.expiresAtUtc || "") || (Date.now() + 900000);
+        $("totpInput").value = "";
+        $("loginCard").classList.add("hidden");
+        $("portalCard").classList.remove("hidden");
+        $("logoutBtn").classList.remove("hidden");
+        $("sessionTimer").classList.remove("hidden");
+        updateCountdown();
+        if (countdownTimer) clearInterval(countdownTimer);
+        countdownTimer = setInterval(updateCountdown, 1000);
+        await Promise.all([loadAppealsAndWhitelist(), loadRooms(), loadFleet()]);
+      } catch {
+        $("loginErr").textContent = "Błąd połączenia z serwerem.";
+      }
+    }
+
+    async function doLogout(reasonMsg) {
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      if (adminToken) {
+        try { await fetch("/api/admin/logout", { method: "POST", headers: authHeaders() }); } catch {}
+      }
+      adminToken = null;
+      expiresAtMs = 0;
+      $("portalCard").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      $("sessionTimer").classList.add("hidden");
+      $("loginCard").classList.remove("hidden");
+      if (reasonMsg) $("loginErr").textContent = reasonMsg;
+    }
+
+    async function apiFetch(url, opts) {
+      const res = await fetch(url, Object.assign({ headers: authHeaders() }, opts || {}));
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        doLogout(data.error || "Sesja wygasła — zaloguj się ponownie.");
+        return null;
+      }
+      return { res, data };
+    }
+
+    async function loadAppealsAndWhitelist() {
+      const out = await apiFetch("/api/admin/appeals");
+      if (!out) return;
+      const { res, data } = out;
+      if (!res.ok || !data.ok) { notify(data.error || "Błąd ładowania apelacji.", true); return; }
+
+      const appeals = Array.isArray(data.appeals) ? data.appeals : [];
+      const whitelist = Array.isArray(data.whitelist) ? data.whitelist : [];
+      $("appealsCount").textContent = String(appeals.length);
+      $("whitelistCount").textContent = String(whitelist.length);
+
+      // Render Appeals
+      if (appeals.length === 0) {
+        $("appealsList").innerHTML = '<div class="empty">Brak apelacji i zablokowanych plików.</div>';
+      } else {
+        $("appealsList").innerHTML = appeals.map((a) => {
+          const dt = a.createdAtUtc ? new Date(a.createdAtUtc).toLocaleString("pl-PL") : "—";
+          let stBadge = '<span class="badge badge-warn">OCZEKUJE</span>';
+          if (a.status === "approved") stBadge = '<span class="badge badge-ok">ZATWIERDZONO</span>';
+          else if (a.status === "rejected") stBadge = '<span class="badge badge-danger">ODRZUCONO</span>';
+          const noteId = "note_" + esc(a.id);
+          return '<div class="appeal-box">' +
+            '<div class="between" style="margin-bottom:8px;">' +
+              '<div><strong>' + esc(a.fileName) + '</strong> ' + stBadge + (a.isAppeal ? ' <span class="badge">APELACJA UCZNIA</span>' : '') + '</div>' +
+              '<span class="sub">' + esc(dt) + '</span>' +
+            '</div>' +
+            '<div class="sub" style="margin-bottom:6px;">PC: <strong>' + esc(a.hostName || a.deviceId || "—") + '</strong> · Sala: <strong>' + esc(a.room || "—") + '</strong> · Konto/Nick: <strong>' + esc(a.studentName || "—") + '</strong> (' + esc(a.librusHash ? a.librusHash.slice(0, 12) : "—") + ')</div>' +
+            '<div class="mono" style="margin-bottom:4px;">SHA-256: ' + esc(a.sha256 || "brak") + '</div>' +
+            '<div class="mono" style="margin-bottom:6px;">Źródło: ' + esc(a.sourceOrigin || a.sourceUrl || "—") + '</div>' +
+            '<div style="margin-bottom:6px;">Powód blokady: <strong>' + esc(a.reason || "—") + '</strong> <span class="sub">(' + esc(a.engine || "guard") + ')</span></div>' +
+            (a.appealMessage ? '<div style="padding:8px 10px;background:var(--sheet);border:1px solid var(--rule);margin-bottom:8px;"><strong>Treść apelacji:</strong> ' + esc(a.appealMessage) + '</div>' : '') +
+            '<div class="row">' +
+              '<input id="' + noteId + '" type="text" placeholder="Notatka administratora (opcjonalnie)..." value="' + esc(a.note || "") + '" style="flex:1;min-width:200px;" />' +
+              '<button class="btn-ok btn-sm" type="button" onclick="decideAppeal(' + esc(JSON.stringify(a.id)) + ',\\'approve\\')">Zatwierdź (SHA-256)</button>' +
+              '<button class="btn-danger btn-sm" type="button" onclick="decideAppeal(' + esc(JSON.stringify(a.id)) + ',\\'reject\\')">Odrzuć</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      // Render Whitelist
+      if (whitelist.length === 0) {
+        $("whitelistTable").innerHTML = '<div class="empty">Biała lista SHA-256 jest pusta.</div>';
+      } else {
+        $("whitelistTable").innerHTML = '<table><thead><tr><th>Plik</th><th>Źródło (Origin + Path)</th><th>SHA-256</th><th>Status</th><th>Zatwierdzono</th><th>Akcja</th></tr></thead><tbody>' +
+          whitelist.map((w) => {
+            const dt = w.approvedAtUtc ? new Date(w.approvedAtUtc).toLocaleString("pl-PL") : "—";
+            const statusHtml = w.tamperDetectedAtUtc
+              ? '<span class="badge badge-danger">WYKRYTO ZMIANĘ HASH</span><div class="sub">Nowy: ' + esc((w.lastChangedSha256 || "").slice(0, 16)) + '...</div>'
+              : '<span class="badge badge-ok">ZAUFANY</span>';
+            return '<tr>' +
+              '<td><strong>' + esc(w.fileName || "—") + '</strong>' + (w.note ? '<div class="sub">' + esc(w.note) + '</div>' : '') + '</td>' +
+              '<td class="mono">' + esc(w.sourceOrigin || "—") + '</td>' +
+              '<td class="mono">' + esc(w.sha256 || "—") + '</td>' +
+              '<td>' + statusHtml + '</td>' +
+              '<td class="sub" style="white-space:nowrap;">' + esc(dt) + '</td>' +
+              '<td><button class="btn-danger btn-sm" type="button" onclick="revokeWhitelist(' + esc(JSON.stringify(w.sourceKey)) + ')">Unieważnij</button></td>' +
+            '</tr>';
+          }).join("") +
+          '</tbody></table>';
+      }
+    }
+
+    window.decideAppeal = async function(appealId, decision) {
+      const noteEl = document.getElementById("note_" + appealId);
+      const note = noteEl ? noteEl.value.trim() : "";
+      const out = await apiFetch("/api/admin/appeals/decide", {
+        method: "POST",
+        body: JSON.stringify({ appealId, decision, note })
+      });
+      if (!out) return;
+      if (out.res.ok && out.data.ok) {
+        notify(decision === "approve" ? "Zatwierdzono plik i dodano SHA-256 do białej listy." : "Odrzucono apelację.", false);
+        await loadAppealsAndWhitelist();
+      } else {
+        notify(out.data.error || "Błąd zapisu decyzji.", true);
+      }
+    };
+
+    window.revokeWhitelist = async function(sourceKey) {
+      const out = await apiFetch("/api/admin/whitelist", {
+        method: "DELETE",
+        body: JSON.stringify({ sourceKey })
+      });
+      if (!out) return;
+      if (out.res.ok && out.data.ok) {
+        notify("Usunięto wpis z białej listy SHA-256.", false);
+        await loadAppealsAndWhitelist();
+      } else {
+        notify(out.data.error || "Błąd usuwania z białej listy.", true);
+      }
+    };
+
+    async function loadRooms() {
+      try {
+        const res = await fetch("/api/teacher/rooms");
+        const data = await res.json();
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        if (rooms.length === 0) {
+          $("roomsContainer").innerHTML = '<div class="empty" style="width:100%;">Brak zdefiniowanych sal.</div>';
+          return;
+        }
+        $("roomsContainer").innerHTML = rooms.map((r) =>
+          '<div class="room-chip"><strong>' + esc(r) + '</strong>' +
+          '<button class="btn-danger btn-sm" type="button" onclick="deleteRoom(' + esc(JSON.stringify(r)) + ')">Usuń</button></div>'
+        ).join("");
+      } catch {}
+    }
+
+    async function addRoom() {
+      const name = $("newRoomInput").value.trim();
+      if (name.length < 2) { notify("Nazwa sali musi mieć co najmniej 2 znaki.", true); return; }
+      const out = await apiFetch("/api/admin/rooms", { method: "POST", body: JSON.stringify({ name }) });
+      if (!out) return;
+      if (out.res.ok && out.data.ok) {
+        $("newRoomInput").value = "";
+        notify("Dodano salę: " + name, false);
+        await loadRooms();
+      } else {
+        notify(out.data.error || "Nie udało się dodać sali.", true);
+      }
+    }
+
+    window.deleteRoom = async function(name) {
+      const out = await apiFetch("/api/admin/rooms", { method: "DELETE", body: JSON.stringify({ name }) });
+      if (!out) return;
+      if (out.res.ok && out.data.ok) {
+        notify("Usunięto salę: " + name, false);
+        await loadRooms();
+      } else {
+        notify(out.data.error || "Nie udało się usunąć sali.", true);
+      }
+    };
+
+    async function loadFleet() {
+      const out = await apiFetch("/api/admin/devices");
+      if (!out) return;
+      if (!out.res.ok || !out.data.ok) { notify(out.data.error || "Błąd ładowania floty.", true); return; }
+      const devs = Array.isArray(out.data.devices) ? out.data.devices : [];
+      $("fleetCount").textContent = String(devs.length);
+
+      const sel = $("cmdTargetSelect");
+      const prev = sel.value;
+      sel.innerHTML = '<option value="ALL">Wszystkie PC (ALL)</option>' +
+        devs.map((d) => '<option value="' + esc(d.deviceId) + '">' + esc((d.hostName || d.deviceId) + (d.room ? " [" + d.room + "]" : "")) + '</option>').join("");
+      if (prev) sel.value = prev;
+
+      if (devs.length === 0) {
+        $("fleetTable").innerHTML = '<div class="empty">Brak aktywnych komputerów we flocie.</div>';
+        return;
+      }
+      $("fleetTable").innerHTML = '<table><thead><tr><th>Stanowisko</th><th>Sala</th><th>Uczeń</th><th>Wersja</th><th>Status</th><th>Ostatni sygnał</th><th>Akcje</th></tr></thead><tbody>' +
+        devs.map((d) => {
+          const st = d.online ? '<span class="badge badge-ok">ONLINE</span>' : '<span class="badge badge-muted">OFFLINE</span>';
+          const last = d.lastSeenUtc ? new Date(d.lastSeenUtc).toLocaleTimeString("pl-PL") : "—";
+          return '<tr>' +
+            '<td><strong>' + esc(d.hostName || d.deviceId) + '</strong><div class="mono sub">' + esc(d.deviceId) + '</div></td>' +
+            '<td>' + esc(d.room || "—") + '</td>' +
+            '<td>' + esc(d.studentName || "—") + '<div class="sub">' + esc(d.activeWindow || d.activeApp || "") + '</div></td>' +
+            '<td class="mono">' + esc(d.version || "?") + '</td>' +
+            '<td>' + st + '</td>' +
+            '<td class="mono">' + esc(last) + '</td>' +
+            '<td><button class="btn-warn btn-sm" type="button" onclick="sendAdminCommand(' + esc(JSON.stringify(d.deviceId)) + ',\\'admin_ota_update\\',{})">Wymuś aktualizację OTA</button></td>' +
+          '</tr>';
+        }).join("") +
+        '</tbody></table>';
+    }
+
+    window.sendAdminCommand = async function(targetDeviceId, commandType, payload) {
+      const out = await apiFetch("/api/admin/command", {
+        method: "POST",
+        body: JSON.stringify({ targetDeviceId, commandType, payload: payload || {} })
+      });
+      if (!out) return;
+      if (out.res.ok && out.data.ok) {
+        notify("Wysłano komendę " + commandType + " do " + targetDeviceId + ".", false);
+      } else {
+        notify(out.data.error || "Błąd wysyłania komendy.", true);
+      }
+    };
+
+    async function loadReports() {
+      const [brOut, zcOut] = await Promise.all([
+        apiFetch("/api/admin/block-reports"),
+        apiFetch("/api/admin/zcord-reports")
+      ]);
+      if (brOut && brOut.res.ok && brOut.data.ok) {
+        const list = Array.isArray(brOut.data.reports) ? brOut.data.reports : [];
+        $("blockReportsCount").textContent = String(list.length);
+        $("blockReportsTable").innerHTML = list.length === 0
+          ? '<div class="empty">Brak zgłoszeń bloklisty.</div>'
+          : '<table><thead><tr><th>Data</th><th>Kategoria</th><th>Domena / URL</th><th>Opis</th><th>Urządzenie</th></tr></thead><tbody>' +
+            list.map((r) => '<tr><td class="mono">' + esc(r.createdAtUtc ? new Date(r.createdAtUtc).toLocaleString("pl-PL") : "—") + '</td>' +
+              '<td><span class="badge">' + esc(r.category || "OTHER") + '</span></td>' +
+              '<td class="mono">' + esc(r.domain || r.url || "—") + '</td>' +
+              '<td>' + esc(r.note || r.reason || "—") + '</td>' +
+              '<td class="mono sub">' + esc(r.deviceId || r.ip || "—") + '</td></tr>').join("") +
+            '</tbody></table>';
+      }
+      if (zcOut && zcOut.res.ok && zcOut.data.ok) {
+        const list = Array.isArray(zcOut.data.reports) ? zcOut.data.reports : [];
+        $("zcordReportsCount").textContent = String(list.length);
+        $("zcordReportsTable").innerHTML = list.length === 0
+          ? '<div class="empty">Brak zgłoszeń ZCord.</div>'
+          : '<table><thead><tr><th>Data</th><th>Kanał</th><th>Zgłaszający</th><th>Powód</th><th>ID wiadomości</th></tr></thead><tbody>' +
+            list.map((r) => '<tr><td class="mono">' + esc(r.createdAtUtc ? new Date(r.createdAtUtc).toLocaleString("pl-PL") : "—") + '</td>' +
+              '<td class="mono">' + esc(r.channelId || "—") + '</td>' +
+              '<td>' + esc(r.reporterNick || "—") + '</td>' +
+              '<td>' + esc(r.reason || "—") + '</td>' +
+              '<td class="mono sub">' + esc(r.messageId || "—") + '</td></tr>').join("") +
+            '</tbody></table>';
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+    });
+    $("loginBtn").addEventListener("click", doLogin);
+    $("totpInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+    $("logoutBtn").addEventListener("click", () => doLogout());
+    $("refreshAppealsBtn").addEventListener("click", loadAppealsAndWhitelist);
+    $("refreshWhitelistBtn").addEventListener("click", loadAppealsAndWhitelist);
+    $("addRoomBtn").addEventListener("click", addRoom);
+    $("newRoomInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addRoom(); });
+    $("refreshFleetBtn").addEventListener("click", loadFleet);
+    $("otaAllBtn").addEventListener("click", () => window.sendAdminCommand("ALL", "admin_ota_update", {}));
+    $("sendCmdBtn").addEventListener("click", () => {
+      const target = $("cmdTargetSelect").value || "ALL";
+      const type = $("cmdTypeSelect").value;
+      const text = $("cmdTextInput").value.trim();
+      const payload = type === "admin_open" ? { url: text } : (type === "admin_message" ? { message: text, title: "Administrator ZSA" } : {});
+      window.sendAdminCommand(target, type, payload);
+      $("cmdTextInput").value = "";
+    });
+    $("refreshReportsBtn").addEventListener("click", loadReports);
   </script>
 </body>
 </html>`;
@@ -3298,7 +4760,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.2.0</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.3.0</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -6255,15 +7717,67 @@ async function routeRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  // Health, Teacher Web Dashboard & ZET Web UI
+  // Health, Admin Portal, Teacher Web Dashboard, ZET Web UI & ISP Info
   if (request.method === "GET" && path === "/health") {
-    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.2.0" });
+    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.3.0" });
+  }
+  if (request.method === "GET" && path === "/admin") {
+    return htmlResponse(renderAdminPortalHtml());
   }
   if (request.method === "GET" && path === "/teacher") {
     return htmlResponse(renderTeacherDashboardHtml());
   }
   if (request.method === "GET" && path === "/send") {
     return htmlResponse(renderZsendPageHtml());
+  }
+  if (request.method === "GET" && path === "/api/net/info") {
+    return handleNetInfo(request);
+  }
+
+  // 10. Download Security Whitelist (SHA-256 Anti-Tamper) & Student Appeals
+  if (request.method === "GET" && path === "/api/security/file-check") {
+    return await handleSecurityFileCheck(url, env);
+  }
+  if (request.method === "POST" && path === "/api/security/blocked-file") {
+    return await handleSecurityAppealOrBlocked(request, env, false);
+  }
+  if (request.method === "POST" && path === "/api/security/appeal") {
+    return await handleSecurityAppealOrBlocked(request, env, true);
+  }
+  if (request.method === "GET" && path === "/api/admin/appeals") {
+    return await handleAdminAppealsGet(request, env);
+  }
+  if (request.method === "POST" && path === "/api/admin/appeals/decide") {
+    return await handleAdminAppealsDecide(request, env);
+  }
+  if (request.method === "DELETE" && path === "/api/admin/whitelist") {
+    return await handleAdminWhitelistDelete(request, url, env);
+  }
+  if (request.method === "GET" && path === "/api/admin/zcord-reports") {
+    return await handleAdminZcordReportsGet(request, env);
+  }
+
+  // 11. Classrooms / Labs, PC Activity History & Teacher Download Decision
+  if (request.method === "GET" && path === "/api/teacher/rooms") {
+    return await handleTeacherRoomsGet(env);
+  }
+  if (request.method === "POST" && path === "/api/admin/rooms") {
+    return await handleAdminRoomsPost(request, env);
+  }
+  if (request.method === "DELETE" && path === "/api/admin/rooms") {
+    return await handleAdminRoomsDelete(request, url, env);
+  }
+  if (request.method === "POST" && path === "/api/fleet/history") {
+    return await handleFleetHistoryPost(request, env);
+  }
+  if (request.method === "GET" && path === "/api/teacher/history") {
+    return await handleTeacherHistoryGet(request, url, env);
+  }
+  if (request.method === "GET" && path === "/api/teacher/devices") {
+    return await handleTeacherDevicesGet(request, url, env);
+  }
+  if (request.method === "POST" && path === "/api/teacher/download-decision") {
+    return await handleTeacherDownloadDecision(request, env);
   }
 
   // 9. ZCord Real-Time Messenger API

@@ -4,10 +4,10 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Przeglądarka ZSA Net"
-        Width="1240"
-        Height="800"
-        MinWidth="540"
-        MinHeight="350"
+        Width="1260"
+        Height="820"
+        MinWidth="600"
+        MinHeight="380"
         WindowStyle="None"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
@@ -21,8 +21,6 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
-
-
         <Style x:Key="ToolbarNavBtn" TargetType="Button">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="28" />
@@ -83,7 +81,41 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
-                                <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksBlue}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DrawerActionBtn" TargetType="Button">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Background" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksAccentText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="10.8" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -99,47 +131,78 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Title Bar -->
+            <!-- Row 0: Title Bar + Architectural 0px Tabs -->
             <Border Grid.Row="0" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,10,0">
+                        <Viewbox Width="15" Height="15" Margin="0,0,7,0">
                             <Canvas Width="24" Height="24">
                                 <Path Data="{StaticResource IconGlobe}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             </Canvas>
                         </Viewbox>
-                        <TextBlock Text="Przeglądarka ZSA Net"
+                        <TextBlock Text="ZSA Net"
                                    Foreground="{DynamicResource IndeksInk}"
                                    FontFamily="Segoe UI"
                                    FontSize="12.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                         <Border x:Name="TierBadge"
-                                Margin="10,0,0,0"
-                                Padding="8,2"
+                                Margin="8,0,0,0"
+                                Padding="7,2"
                                 CornerRadius="0"
-                                Background="#26E6EAF7"
+                                Background="{DynamicResource IndeksTint}"
                                 BorderBrush="{DynamicResource IndeksBlue}"
                                 BorderThickness="1"
                                 VerticalAlignment="Center">
                             <TextBlock x:Name="TierBadgeText"
-                                       Text="PLAN FREE • OCHRONA GUARDIAN"
+                                       Text="OCHRONA GUARDIAN"
                                        Foreground="{DynamicResource IndeksBlue}"
                                        FontFamily="Segoe UI"
-                                       FontSize="10"
+                                       FontSize="9.5"
+                                       FontWeight="Bold" />
+                        </Border>
+                        <Border x:Name="IncognitoBadge"
+                                Visibility="Collapsed"
+                                Margin="6,0,0,0"
+                                Padding="7,2"
+                                CornerRadius="0"
+                                Background="{DynamicResource IndeksInk}"
+                                BorderBrush="{DynamicResource IndeksInk}"
+                                BorderThickness="1"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="INCOGNITO"
+                                       Foreground="{DynamicResource IndeksPaper}"
+                                       FontFamily="Segoe UI"
+                                       FontSize="9.5"
                                        FontWeight="Bold" />
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <!-- Architectural 0px Browser Tabs -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,8,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel x:Name="TabStripPanel" Orientation="Horizontal" />
+                        <Button x:Name="BtnNewTab"
+                                Width="28"
+                                Height="28"
+                                Margin="4,0,0,0"
+                                ToolTip="Nowa karta"
+                                Click="NewTabButton_Click"
+                                Style="{StaticResource ToolbarNavBtn}">
+                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Margin="0,-2,0,0" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button Style="{StaticResource IndeksMinimizeKey}" Click="MinimizeButton_Click"/>
                         <Button Style="{StaticResource IndeksMaximizeKey}" Click="MaximizeButton_Click"/>
                         <Button Style="{StaticResource IndeksCloseKey}" Click="CloseButton_Click"/>
@@ -147,39 +210,40 @@
                 </Grid>
             </Border>
 
-            <!-- Navigation & Address Toolbar -->
+            <!-- Row 1: Navigation, HTTPS/Guard Address Bar & Downloads Drawer Toggle -->
             <Border Grid.Row="1" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="0,0,0,1" Padding="10,6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnBack" Style="{StaticResource ToolbarNavBtn}" ToolTip="Wstecz" Click="BackButton_Click">
-                            <Viewbox Width="14" Height="14">
+                            <Viewbox Width="13" Height="13">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="{StaticResource IconArrowLeft}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
                         <Button x:Name="BtnForward" Style="{StaticResource ToolbarNavBtn}" ToolTip="Dalej" Click="ForwardButton_Click">
-                            <Viewbox Width="14" Height="14">
+                            <Viewbox Width="13" Height="13">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="{StaticResource IconArrowRight}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
                         <Button x:Name="BtnReload" Style="{StaticResource ToolbarNavBtn}" ToolTip="Odśwież" Click="ReloadButton_Click">
-                            <Viewbox Width="14" Height="14">
+                            <Viewbox Width="13" Height="13">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="{StaticResource IconRefresh}" Stroke="{DynamicResource IndeksInk}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
                         <Button x:Name="BtnHome" Style="{StaticResource ToolbarNavBtn}" ToolTip="Strona startowa ZSA Net" Click="HomeButton_Click">
-                            <Viewbox Width="14" Height="14">
+                            <Viewbox Width="13" Height="13">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="{StaticResource IconHome}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                 </Canvas>
@@ -187,28 +251,67 @@
                         </Button>
                     </StackPanel>
 
-                    <Border Grid.Column="1" Margin="6,0" CornerRadius="0" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1">
-                        <TextBox x:Name="AddressBox"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Foreground="{DynamicResource IndeksInk}"
-                                 CaretBrush="#FA771D"
-                                 FontFamily="Segoe UI"
-                                 FontSize="12.5"
-                                 Padding="10,4"
-                                 VerticalContentAlignment="Center"
-                                 KeyDown="AddressBox_KeyDown" />
+                    <!-- Address Bar with HTTPS Lock + Guard Shield Indicator -->
+                    <Border Grid.Column="1" Margin="6,0" CornerRadius="0" Background="{DynamicResource IndeksSheet}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- HTTPS Indicator -->
+                            <Border x:Name="HttpsIndicatorBadge"
+                                    Grid.Column="0"
+                                    Background="{DynamicResource IndeksPaper}"
+                                    BorderBrush="{DynamicResource IndeksRule}"
+                                    BorderThickness="0,0,1,0"
+                                    Padding="8,0"
+                                    ToolTip="Połączenie szyfrowane HTTPS">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path x:Name="HttpsLockIcon" Data="{StaticResource IconLock}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0" />
+                                    <TextBlock x:Name="TxtHttpsStatus" Text="HTTPS" Foreground="{DynamicResource IndeksBlue}" FontSize="9.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBox x:Name="AddressBox"
+                                     Grid.Column="1"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="{DynamicResource IndeksInk}"
+                                     CaretBrush="{DynamicResource IndeksBlue}"
+                                     FontFamily="Segoe UI"
+                                     FontSize="12.2"
+                                     Padding="8,4"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="AddressBox_KeyDown" />
+
+                            <!-- ZSA Guard Shield Indicator -->
+                            <Border x:Name="GuardShieldPill"
+                                    Grid.Column="2"
+                                    Background="{DynamicResource IndeksTint}"
+                                    BorderBrush="{DynamicResource IndeksRule}"
+                                    BorderThickness="1,0,0,0"
+                                    Padding="8,0"
+                                    ToolTip="3-etapowa ochrona pobierania i nawigacji ZSA Guard">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconShield}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="11" Height="11" Stretch="Uniform" Margin="0,0,4,0" />
+                                    <TextBlock x:Name="TxtGuardShieldLabel" Text="GUARD" Foreground="{DynamicResource IndeksBlue}" FontSize="9.2" FontWeight="Bold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </Border>
 
                     <Button Grid.Column="2"
                             Content="Przejdź"
                             Height="28"
-                            Padding="14,0"
-                            Background="{DynamicResource IndeksTint}"
-                            Foreground="{DynamicResource IndeksInk}"
+                            Padding="13,0"
+                            Margin="0,0,6,0"
+                            Background="{DynamicResource IndeksBlue}"
+                            Foreground="{DynamicResource IndeksAccentText}"
                             BorderThickness="0"
                             FontFamily="Segoe UI"
-                            FontSize="12"
+                            FontSize="11.5"
                             FontWeight="Bold"
                             Cursor="Hand"
                             Click="GoButton_Click">
@@ -219,16 +322,50 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
+
+                    <!-- Downloads Drawer Button -->
+                    <Button x:Name="BtnToggleDownloads"
+                            Grid.Column="3"
+                            Height="28"
+                            Padding="10,0"
+                            Background="{DynamicResource IndeksSheet}"
+                            Foreground="{DynamicResource IndeksInk}"
+                            BorderBrush="{DynamicResource IndeksRule}"
+                            BorderThickness="1"
+                            Cursor="Hand"
+                            ToolTip="Pobrane pliki i skaner 3-etapowy ZSA"
+                            Click="ToggleDownloadsDrawer_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="0" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconDownload}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.8" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" />
+                            <TextBlock Text="Pobrane" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border x:Name="DownloadsCountBadge" Visibility="Collapsed" Background="{DynamicResource IndeksBlue}" Padding="5,1" Margin="6,0,0,0">
+                                <TextBlock x:Name="TxtDownloadsCount" Text="0" Foreground="{DynamicResource IndeksAccentText}" FontSize="9.5" FontWeight="Bold" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
-            <!-- Bookmarks Bar -->
+            <!-- Row 2: Bookmarks Bar -->
             <Border Grid.Row="2" Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="0,0,0,1" Padding="10,4">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="ZAKŁADKI:" Foreground="{DynamicResource IndeksMuted}" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -240,13 +377,13 @@
                 </StackPanel>
             </Border>
 
-            <!-- Persistent Free-Tier Top Ad Banner (hidden when IsPremium) -->
+            <!-- Row 3: Persistent Free-Tier Top Ad Banner (hidden when IsPremium) -->
             <Border x:Name="FreeAdBanner"
                     Grid.Row="3"
                     Background="{DynamicResource IndeksPaper}"
                     BorderBrush="{DynamicResource IndeksRule}"
                     BorderThickness="0,0,0,1"
-                    Padding="12,6">
+                    Padding="12,5">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -260,7 +397,7 @@
                         <TextBlock Text="Przeglądasz sieć w wolnym planie Free (56 kbps). Użyj kodu ZSA2026 w ZSA Market i odblokuj ZSA Premium (-40% rocznie) bez reklam!"
                                    Foreground="{DynamicResource IndeksBlue}"
                                    FontFamily="Segoe UI"
-                                   FontSize="11.5"
+                                   FontSize="11.2"
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
@@ -271,31 +408,56 @@
                             Margin="12,0,0,0"
                             Padding="12,4"
                             Background="{DynamicResource IndeksTint}"
-                            Foreground="{DynamicResource IndeksMuted}"
-                            BorderThickness="0"
+                            Foreground="{DynamicResource IndeksBlue}"
+                            BorderBrush="{DynamicResource IndeksBlue}"
+                            BorderThickness="1"
                             FontFamily="Segoe UI"
-                            FontSize="11"
+                            FontSize="10.8"
                             FontWeight="Bold"
                             Cursor="Hand"
-                            Click="UpgradeBanner_Click">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" CornerRadius="0" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                            Click="UpgradeBanner_Click" />
                 </Grid>
             </Border>
 
-            <!-- WebView2 Host + Toast Overlay -->
-            <Grid Grid.Row="4">
+            <!-- Row 4: Sleek Indeks Downloads Drawer (3-Stage Scan Badges + Appeal Form) -->
+            <Border x:Name="DownloadsDrawer"
+                    Grid.Row="4"
+                    Visibility="Collapsed"
+                    Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksBlue}"
+                    BorderThickness="0,0,0,2"
+                    Padding="12,9">
+                <StackPanel>
+                    <Grid Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconShield}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" />
+                            <TextBlock Text="POBRANE PLIKI • 3-ETAPOWA WERYFIKACJA ZSA (SHA-256 / GUARD / DEFENDER)"
+                                       Foreground="{DynamicResource IndeksInk}"
+                                       FontSize="10.5"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right"
+                                Content="Zamknij"
+                                Style="{StaticResource BookmarkBtn}"
+                                Margin="0"
+                                Click="CloseDownloadsDrawer_Click" />
+                    </Grid>
+
+                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="DownloadsListPanel">
+                            <TextBlock x:Name="TxtNoDownloads"
+                                       Text="Brak pobranych plików w tej sesji. Każde pobranie przechodzi weryfikację SHA-256, ZSA Guard oraz Windows Defender."
+                                       Foreground="{DynamicResource IndeksMuted}"
+                                       FontSize="11"
+                                       Padding="4,6" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <!-- Row 5: WebView2 Host + Toast Overlay -->
+            <Grid Grid.Row="5">
                 <wv2:WebView2 x:Name="BrowserWebView" />
 
                 <Border x:Name="ToastBanner"

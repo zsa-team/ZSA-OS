@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.2.0 — ZSA SpeedThrottle™ Loading Paywall (throttle.js)
+ * ZSA OS 9.3.0 — ZSA SpeedThrottle™ Loading Paywall (throttle.js)
  * Receives throttle_init { resourceName, resourceType, durationMs, wastedSecondsTotal }.
  * Teasingly stalling curve (0 -> 42 -> 89 -> 98 -> 99 -> 99.4 -> 100%),
  * live wasted-time counter, gold Premium CTA (throttle_open_premium),

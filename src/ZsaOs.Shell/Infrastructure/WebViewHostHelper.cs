@@ -325,14 +325,24 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.2.0 state fields are always present
+        // Ensure v4.1 & v9.3.0 state fields are always present
         node["appVersion"] = ZsaVersionInfo.AppVersion;
         node["buildNumber"] = ZsaVersionInfo.BuildNumber;
+        node["isDemoPresentation"] = ZsaEdition.IsDemoPresentation;
+        node["effectiveVersion"] = ZsaEdition.EffectiveVersion;
+        node["effectiveDisplayName"] = ZsaEdition.EffectiveDisplayName;
         node["examSkipTokens"] ??= snapshot.ExamSkipTokens;
         node["wheelCooldownRemainingSec"] ??= snapshot.WheelCooldownRemainingSec;
         node["guardianStats"] ??= JsonSerializer.SerializeToNode(snapshot.GuardianStats ?? new GuardianStats(), ZsaJsonOptions.Default);
 
-        // Explicit v9.2.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
+        if (ZsaEdition.IsDemoPresentation && node["settings"] is JsonObject demoSettings)
+        {
+            demoSettings["adsEnabled"] = false;
+            demoSettings["coinFlipRebootEnabled"] = false;
+            demoSettings["multiplayerTrollingOptIn"] = false;
+        }
+
+        // Explicit v9.3.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
         node["canAccessThemeSettings"] = snapshot.CanAccessThemeSettings;
         node["canAccessSecuritySettings"] = snapshot.CanAccessSecuritySettings;
         node["shouldSuppressAutoExams"] = snapshot.ShouldSuppressAutoExams;
