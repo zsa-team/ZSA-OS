@@ -42,6 +42,7 @@ public sealed class ShellCoordinator : IDisposable
     private readonly PeriodicExamService _periodicExam;
     private readonly SessionUpdatePrankService _updatePrank;
     private readonly WindowTrackerService _windowTracker;
+    private readonly NetworkMonitorService _networkMonitor;
     private readonly UsbShareService _usbShare;
     private readonly ShellWatchdogService _watchdog;
     private readonly DispatcherTimer _freeWasteTimer;
@@ -58,6 +59,8 @@ public sealed class ShellCoordinator : IDisposable
     private TaskbarWindow? _taskbar;
     private StartMenuWindow? _startMenu;
     private TrayFlyoutWindow? _trayFlyout;
+    private NetworkFlyoutWindow? _networkFlyout;
+    private WindowsModeControlWindow? _windowsModeControl;
     private TvWallpaperWindow? _tvWallpaper;
     private HubWindow? _hubWindow;
     private ZsaBrowserWindow? _browserWindow;
@@ -81,6 +84,8 @@ public sealed class ShellCoordinator : IDisposable
     private int _unreadNotificationsCount;
     private bool _pendingSecurityExamAfterContract;
     private bool _tvIntentionallyHidden;
+    private bool _isWindowsWallpaperMode;
+    private string _savedWallpaperModeBeforeWindows = "borderless";
     private bool _desktopRevealed;
     private bool _isShuttingDown;
     private bool _disposed;
@@ -99,7 +104,7 @@ public sealed class ShellCoordinator : IDisposable
         _adminKioskHook = new AdminChordAndKioskHookService(
             isKioskGuardActive: () =>
             {
-                if (_isShuttingDown || _disposed) return false;
+                if (_isShuttingDown || _disposed || _isWindowsWallpaperMode) return false;
                 var foreground = Win32Native.GetForegroundWindow();
                 if (foreground == IntPtr.Zero) return false;
                 Win32Native.GetWindowThreadProcessId(foreground, out var foregroundPid);
@@ -151,7 +156,7 @@ public sealed class ShellCoordinator : IDisposable
             },
             onForceContract: () => OpenContractWindow(
                 isPreviewMode: false,
-                reason: "Centrum Trollingu ZSA OS 9.1.2: wymuszony Kontrakt Lojalnościowy!",
+                reason: "Centrum Trollingu ZSA OS 9.2.0: wymuszony Kontrakt Lojalnościowy!",
                 isSecurityContract: false),
             onLaunchCoinFlip: doubleFlip => StartCoinFlipReboot(doubleFlip),
             onPushBreakingNews: news => _news.PushLiveEvent(news),
@@ -245,6 +250,9 @@ public sealed class ShellCoordinator : IDisposable
             onTriggerUpdatePrank: StartVeryImportantUpdateSequence);
 
         _windowTracker = new WindowTrackerService();
+
+        _networkMonitor = new NetworkMonitorService(getCloudHealthUrl: () => $"{GetCloudServerBaseUrl()}/health");
+        _networkMonitor.StatusChanged += snap => _taskbar?.UpdateNetworkStatus(snap);
 
         _usbShare = new UsbShareService(
             economy: _economy,
@@ -368,7 +376,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.RegisterCurrentDevice(Environment.MachineName, Environment.MachineName);
         var snapshot = _economy.GetSnapshot();
 
-        // Hide Windows taskbar cleanly and show ZsaBar 9.1.2
+        // Hide Windows taskbar cleanly and show ZsaBar 9.2.0
         _customization.HideWindowsTaskbar();
 
         RecreateTvWallpaperWindow();
@@ -392,7 +400,14 @@ public sealed class ShellCoordinator : IDisposable
             onNotificationsViewed: MarkNotificationsRead);
         _trayFlyout.UpdateState(snapshot, IsTvVisible);
 
+        _networkFlyout = new NetworkFlyoutWindow(
+            monitor: _networkMonitor,
+            onPlaySound: sound => _audio.Play(sound),
+            onRecordNotification: RecordNotification);
+        _networkFlyout.ApplyTheme(snapshot);
+
         _windowTracker.Start();
+        _networkMonitor.Start();
         _news.Start();
         _adScheduler.Start();
         _guardian.Start();
@@ -414,8 +429,8 @@ public sealed class ShellCoordinator : IDisposable
 
         RecordNotification(
             "SYSTEM",
-            "ZSA OS 9.1.2 gotowy do pracy",
-            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.1.2, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.1.2 są aktywne.");
+            "ZSA OS 9.2.0 gotowy do pracy",
+            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.2.0, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.2.0 są aktywne.");
 
         _audio.Play("startup");
 
@@ -426,7 +441,7 @@ public sealed class ShellCoordinator : IDisposable
             var changelogNews = NewsBank.CreateUpdateChangelogNews(pendingChangelog);
             _news.PushLiveEvent(changelogNews);
             RecordNotification(
-                "AKTUALIZACJA 9.1.2",
+                "AKTUALIZACJA 9.2.0",
                 $"Zakończono aktualizację {pendingChangelog.Version}",
                 $"{pendingChangelog.Title}: {string.Join(" • ", pendingChangelog.Highlights.Take(2))}");
             MascotSay($"Witaj po Bardzo Ważnej Aktualizacji {pendingChangelog.Version}! ZSA 24 TV już nadaje raport zmian!", "happy");
@@ -434,7 +449,7 @@ public sealed class ShellCoordinator : IDisposable
 
         BroadcastState();
 
-        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 9.1.2 uruchomiony (ZsaBar 9.1.2, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 9.1.2).");
+        ZsaLogger.LogInfo("Shell", "Pulpit ZSA OS 9.2.0 uruchomiony (ZsaBar 9.2.0, ZSA Net, DownloadScanner, TrollDirector, CoinFlipReboot, Guardian 9.2.0).");
 
         // Resume contract lockout if left pending
         if (snapshot.ContractLockActive)
@@ -454,10 +469,12 @@ public sealed class ShellCoordinator : IDisposable
             onToggleStartMenu: ToggleStartMenu,
             onOpenApp: OpenApp,
             onToggleTrayFlyout: ToggleTrayFlyout,
+            onToggleNetworkFlyout: ToggleNetworkFlyout,
             windowTracker: _windowTracker);
         _taskbar.UpdateState(GetCurrentSnapshot());
         _taskbar.UpdateUnreadNotifications(_unreadNotificationsCount);
         _taskbar.UpdateTvIndicator(IsTvVisible);
+        _taskbar.UpdateNetworkStatus(_networkMonitor.LatestSnapshot);
         RefreshTaskbarPlugins();
         _taskbar.Show();
         _windowTracker.RequestRefresh();
@@ -470,7 +487,9 @@ public sealed class ShellCoordinator : IDisposable
             FindInstalledStoreExecutable(GetStoreAppDirectory(ZtvStoreSpec.InstallFolderName), ZtvStoreSpec));
         bool zasInstalled = !string.IsNullOrWhiteSpace(
             FindInstalledStoreExecutable(GetStoreAppDirectory(ZasStoreSpec.InstallFolderName), ZasStoreSpec));
-        _taskbar.UpdateInstalledPlugins(ztvInstalled, zasInstalled);
+        bool zcordInstalled = !string.IsNullOrWhiteSpace(
+            FindInstalledStoreExecutable(GetStoreAppDirectory(ZcordStoreSpec.InstallFolderName), ZcordStoreSpec));
+        _taskbar.UpdateInstalledPlugins(ztvInstalled, zasInstalled, zcordInstalled);
     }
 
     private void RecreateTvWallpaperWindow()
@@ -487,6 +506,7 @@ public sealed class ShellCoordinator : IDisposable
     private bool IsModalGateActive()
     {
         return _isShuttingDown
+            || _isWindowsWallpaperMode
             || _activeExamWindow is not null
             || _activeContractWindow is not null
             || _activeAlarmWindow is not null
@@ -514,6 +534,8 @@ public sealed class ShellCoordinator : IDisposable
         _taskbar?.UpdateTvIndicator(tvVisible);
         _startMenu?.UpdateState(snapshot);
         _trayFlyout?.UpdateState(snapshot, tvVisible);
+        _networkFlyout?.ApplyTheme(snapshot);
+        _windowsModeControl?.ApplyTheme(snapshot);
         _tvWallpaper?.PushState(snapshot);
         _hubWindow?.PushState(snapshot);
         _browserWindow?.PushState(snapshot);
@@ -602,9 +624,10 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ToggleStartMenu()
     {
-        if (_startMenu is null) return;
+        if (_startMenu is null || _isWindowsWallpaperMode) return;
 
         _trayFlyout?.Hide();
+        _networkFlyout?.HideFlyout();
 
         if (_startMenu.IsVisible && !_startMenu.IsHiding)
         {
@@ -625,9 +648,10 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ToggleTrayFlyout(string mode)
     {
-        if (_trayFlyout is null) return;
+        if (_trayFlyout is null || _isWindowsWallpaperMode) return;
 
         _startMenu?.HideAnimated();
+        _networkFlyout?.HideFlyout();
 
         string normalized = (mode ?? "calendar").Trim().ToLowerInvariant();
         bool sameMode = string.Equals(_trayFlyout.ActiveMode, normalized, StringComparison.OrdinalIgnoreCase);
@@ -644,6 +668,27 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         _trayFlyout.ShowMode(normalized, GetCurrentSnapshot(), _notifications, IsTvVisible);
+    }
+
+    public void ToggleNetworkFlyout()
+    {
+        if (_networkFlyout is null || _isWindowsWallpaperMode) return;
+
+        _startMenu?.HideAnimated();
+        _trayFlyout?.Hide();
+
+        if (_networkFlyout.IsVisible)
+        {
+            _networkFlyout.HideFlyout();
+            return;
+        }
+
+        if ((DateTime.UtcNow - _networkFlyout.LastHiddenUtc).TotalMilliseconds < 220)
+        {
+            return;
+        }
+
+        _networkFlyout.ShowFlyout(GetCurrentSnapshot());
     }
 
     private void ToggleSoundEnabled()
@@ -694,7 +739,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.UpdateSettings(snapshot.Settings);
         RecordNotification(
             "GUARDIAN",
-            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.1.2 włączony" : "ZSA Guardian 9.1.2 wstrzymany",
+            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.2.0 włączony" : "ZSA Guardian 9.2.0 wstrzymany",
             snapshot.Settings.GuardianEnabled
                 ? "Ochrona przed AI, grami, instalatorami i klientami Torrent została aktywowana."
                 : "Ochrona ZSA Guardian została tymczasowo wyłączona w szybkich ustawieniach.");
@@ -703,7 +748,7 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ShowEmergencyMenu()
     {
-        // ZSA OS 9.1.2: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
+        // ZSA OS 9.2.0: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
         // Students can NEVER open an unauthenticated EmergencyMenuWindow.
         OpenAdminPanelWindow();
     }
@@ -759,6 +804,10 @@ public sealed class ShellCoordinator : IDisposable
 
             case "zas":
                 LaunchCompanion("zas");
+                break;
+
+            case "zcord":
+                LaunchCompanion("zcord");
                 break;
 
             case "exam":
@@ -1114,6 +1163,9 @@ public sealed class ShellCoordinator : IDisposable
             passed: result.Passed,
             isRedemption: result.IsRedemption);
 
+        // Immediately send the exact EconomyService-credited Coins & Points back to BootExamWindow
+        _activeExamWindow?.PushExamResultConfirmed(summary.CoinsDelta, summary.PointsDelta, result.Passed);
+
         _audio.Play(result.Passed ? "pass" : "fail");
         _news.PushLiveEvent(summary.NewsItem);
 
@@ -1324,7 +1376,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.SetPendingUpdateChangelog(changelog);
 
         string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "9.1.2"
+            ? "9.2.0"
             : changelog.Version.Trim().TrimStart('v', 'V');
 
         var options = new BsodLaunchOptions(
@@ -1347,7 +1399,7 @@ public sealed class ShellCoordinator : IDisposable
             try
             {
                 ZsaLogger.LogInfo("UpdatePrank", "Uruchamiam prawdziwy restart systemu Windows (shutdown /r /t 3).");
-                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.1.2: Bardzo wazna aktualizacja\"")
+                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.2.0: Bardzo wazna aktualizacja\"")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -1376,7 +1428,7 @@ public sealed class ShellCoordinator : IDisposable
         _news.PushLiveEvent(changelogNews);
 
         RecordNotification(
-            "AKTUALIZACJA 9.1.2",
+            "AKTUALIZACJA 9.2.0",
             $"Ukończono aktualizację {changelog.Version} ({changelog.Title})",
             string.Join(" • ", changelog.Highlights.Take(2)));
 
@@ -1655,9 +1707,9 @@ public sealed class ShellCoordinator : IDisposable
                 _news.PushLiveEvent(news);
                 RecordNotification(
                     "USB",
-                    "Udostępniono pakiet ZSA OS 9.1.2",
+                    "Udostępniono pakiet ZSA OS 9.2.0",
                     $"Utworzono pakiet instalacyjny na dysku {completedDrive} (+12 ZSA Coins).");
-                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.1.2 zapisany na {completedDrive} (+12 Coins)!", "happy");
+                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.2.0 zapisany na {completedDrive} (+12 Coins)!", "happy");
                 BroadcastState();
             },
             onPlaySound: sound => _audio.Play(sound));
@@ -1688,7 +1740,7 @@ public sealed class ShellCoordinator : IDisposable
                 _audio.Play(WebViewHostHelper.GetString(msg.Payload, "name"));
                 break;
 
-            // ==================== ZSA OS 9.1.2 BILLING, SUBSCRIPTIONS & DEVICES ====================
+            // ==================== ZSA OS 9.2.0 BILLING, SUBSCRIPTIONS & DEVICES ====================
             case "subscription_buy_stripe":
             case "open_stripe_checkout":
             {
@@ -1706,8 +1758,14 @@ public sealed class ShellCoordinator : IDisposable
                     "max_annual" or "max" => cfg.MaxAnnualUrl,
                     "ultra_monthly" => cfg.UltraMonthlyUrl,
                     "ultra_annual" or "ultra" => cfg.UltraAnnualUrl,
-                    "zsend_pro_monthly" => cfg.ZSendProMonthlyUrl,
-                    "zsend_pro_annual" or "zsend_pro" => cfg.ZSendProAnnualUrl,
+                    "zsend_pro_monthly" or "zet_pro_monthly" => cfg.ZSendProMonthlyUrl,
+                    "zsend_pro_annual" or "zsend_pro" or "zet_pro_annual" or "zet_pro" => cfg.ZSendProAnnualUrl,
+                    "zcord_plus_monthly" => cfg.ZcordPlusMonthlyUrl,
+                    "zcord_plus_annual" or "zcord_plus" => cfg.ZcordPlusAnnualUrl,
+                    "zcord_pro_monthly" => cfg.ZcordProMonthlyUrl,
+                    "zcord_pro_annual" or "zcord_pro" => cfg.ZcordProAnnualUrl,
+                    "zcord_max_monthly" => cfg.ZcordMaxMonthlyUrl,
+                    "zcord_max_annual" or "zcord_max" => cfg.ZcordMaxAnnualUrl,
                     _ => cfg.AnnualUrl
                 };
                 if (string.IsNullOrWhiteSpace(url))
@@ -1718,6 +1776,28 @@ public sealed class ShellCoordinator : IDisposable
                 OpenStripeCheckoutUrl(url, cfg.PromoCode);
                 _audio.Play("coin");
                 _hubWindow?.PushToast("Otwarto bezpieczną płatność Stripe w ZSA Net (użyj kodu ZSA2026)!", "crown");
+                break;
+            }
+
+            case "buy_subscription_coins":
+            {
+                var tierId = WebViewHostHelper.GetString(msg.Payload, "tierId");
+                if (string.IsNullOrWhiteSpace(tierId))
+                {
+                    tierId = WebViewHostHelper.GetString(msg.Payload, "planId", "premium");
+                }
+
+                var res = _economy.BuySubscriptionWithCoins(tierId);
+                _audio.Play(res.Success ? "pass" : "fail");
+                if (res.Success)
+                {
+                    SyncServicesAfterPlanChange();
+                    RecordNotification("ZSA MARKET", "Aktywowano subskrypcję za ZSA Coins", res.Message);
+                    MascotSay($"Gratulacje! {res.Message}", "happy");
+                }
+                _hubWindow?.PushSubscriptionResult(res.Success, res.Message);
+                _hubWindow?.PushToast(res.Message, res.Success ? "crown" : "alert");
+                BroadcastState();
                 break;
             }
 
@@ -1786,7 +1866,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.1.2 TROLLING CENTER ====================
+            // ==================== ZSA OS 9.2.0 TROLLING CENTER ====================
             case "troll_launch":
             {
                 var targetMode = WebViewHostHelper.GetString(msg.Payload, "targetMode", "self");
@@ -1823,7 +1903,7 @@ public sealed class ShellCoordinator : IDisposable
                 BroadcastState();
                 break;
 
-            // ==================== ZSA OS 9.1.2 EXPLORER, QUARANTINE & TASK MANAGER ====================
+            // ==================== ZSA OS 9.2.0 EXPLORER, QUARANTINE & TASK MANAGER ====================
             case "explorer_list_dir":
             {
                 var requestedPath = WebViewHostHelper.GetString(msg.Payload, "path");
@@ -2191,8 +2271,23 @@ public sealed class ShellCoordinator : IDisposable
                 var gameId = WebViewHostHelper.GetString(msg.Payload, "gameId", "runner");
                 var score = WebViewHostHelper.GetInt(msg.Payload, "score");
                 var coinsEarned = WebViewHostHelper.GetInt(msg.Payload, "coinsEarned");
-                _economy.GrantGameReward(gameId, score, coinsEarned);
-                _audio.Play("coin");
+                int awarded = _economy.GrantGameReward(gameId, score, coinsEarned);
+                if (awarded > 0)
+                {
+                    _audio.Play("coin");
+                }
+                else if (coinsEarned > 0)
+                {
+                    _hubWindow?.PushToast($"Osiągnięto dzienny limit ZSA Coins z gier ({EconomyService.MaxDailyGameCoins} Coins/dzień).", "info");
+                }
+                var latestSnap = _economy.GetSnapshot();
+                _hubWindow?.PushBridgeEvent("game_reward_confirmed", new
+                {
+                    gameId,
+                    awardedCoins = awarded,
+                    dailyGameCoinsEarned = latestSnap.DailyGameCoinsEarned,
+                    maxDailyGameCoins = latestSnap.MaxDailyGameCoins
+                });
                 BroadcastState();
                 break;
             }
@@ -2426,7 +2521,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.1.2 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
+            // ==================== ZSA OS 9.2.0 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
             case "store_get_catalog":
             {
                 PushStoreCatalog();
@@ -2486,12 +2581,82 @@ public sealed class ShellCoordinator : IDisposable
                 _ = SubmitBlockReportAsync(serviceName, category, reason);
                 break;
             }
+
+            case "terminarz_prep_zas":
+            {
+                var subject = WebViewHostHelper.GetString(msg.Payload, "subject", "INF.03").Trim();
+                var type = WebViewHostHelper.GetString(msg.Payload, "type", "Sprawdzian").Trim();
+                var topic = WebViewHostHelper.GetString(msg.Payload, "topic").Trim();
+                var dateIso = WebViewHostHelper.GetString(msg.Payload, "dateIso").Trim();
+                var room = WebViewHostHelper.GetString(msg.Payload, "room").Trim();
+                HandleTerminarzPrepWithZas(subject, type, topic, dateIso, room);
+                break;
+            }
+        }
+    }
+
+    private void HandleTerminarzPrepWithZas(string subject, string type, string topic, string dateIso, string room)
+    {
+        var zasDir = GetStoreAppDirectory(ZasStoreSpec.InstallFolderName);
+        var zasExe = FindInstalledStoreExecutable(zasDir, ZasStoreSpec);
+
+        if (string.IsNullOrWhiteSpace(zasExe) || !File.Exists(zasExe))
+        {
+            _audio.Play("fail");
+            _hubWindow?.PushBridgeEvent("terminarz_zas_missing", new
+            {
+                subject,
+                type,
+                topic,
+                dateIso,
+                room
+            });
+            return;
+        }
+
+        try
+        {
+            var zsaDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ZSA_OS");
+            Directory.CreateDirectory(zsaDataDir);
+
+            var snap = _economy.GetSnapshot();
+            var requestPath = Path.Combine(zsaDataDir, "zas_study_request.json");
+            var payload = new
+            {
+                subject,
+                type,
+                topic,
+                dateIso,
+                room,
+                className = snap.Librus?.ClassName ?? string.Empty,
+                requestedAtUtc = DateTimeOffset.UtcNow.ToString("O")
+            };
+            File.WriteAllText(requestPath, JsonSerializer.Serialize(payload, ZsaJsonOptions.Default), Encoding.UTF8);
+
+            Process.Start(new ProcessStartInfo(zasExe)
+            {
+                Arguments = "--study-prep",
+                WorkingDirectory = Path.GetDirectoryName(zasExe) ?? zasDir,
+                UseShellExecute = false
+            })?.Dispose();
+
+            _audio.Play("pass");
+            _hubWindow?.PushToast($"Uruchomiono Asystenta ZAS — przygotowanie do: {subject} ({type}).", "info");
+            ZsaLogger.LogInfo("TerminarzZas", $"Zapisano zas_study_request.json i uruchomiono ZAS.exe --study-prep ({subject} / {type}).");
+        }
+        catch (Exception ex)
+        {
+            _audio.Play("fail");
+            ZsaLogger.LogWarn("TerminarzZas", "Nie udało się uruchomić ZAS w trybie nauki.", ex);
+            _hubWindow?.PushToast($"Nie udało się uruchomić Asystenta ZAS: {ex.Message}", "alert");
         }
     }
 
     private void HandleActivateSubscriptionWithCoinsOrFree(string planId, string method)
     {
-        var normPlan = (planId ?? "annual").Trim().ToLowerInvariant();
+        var normPlan = (planId ?? "premium").Trim().ToLowerInvariant();
         if (normPlan == "free")
         {
             var freeRes = _economy.ActivateSubscription("free", "manual");
@@ -2509,37 +2674,24 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
 
-        int coinCost = normPlan switch
+        string tierId = normPlan switch
         {
-            "monthly" => 450,
-            "annual" => 1200,
-            "max_monthly" => 900,
-            "max_annual" or "max" => 2200,
-            "ultra_monthly" => 1350,
-            "ultra_annual" or "ultra" => 3200,
-            "zsend_pro_monthly" => 250,
-            "zsend_pro_annual" or "zsend_pro" => 650,
-            _ => 1200
+            "monthly" or "annual" or "premium" => "premium",
+            "max_monthly" or "max_annual" or "max" => "max",
+            "ultra_monthly" or "ultra_annual" or "ultra" => "ultra",
+            "zsend_pro_monthly" or "zsend_pro_annual" or "zsend_pro" or "zet_pro" => "zet_pro",
+            "zcord_plus_monthly" or "zcord_plus_annual" or "zcord_plus" => "zcord_plus",
+            "zcord_pro_monthly" or "zcord_pro_annual" or "zcord_pro" => "zcord_pro",
+            "zcord_max_monthly" or "zcord_max_annual" or "zcord_max" => "zcord_max",
+            _ => normPlan
         };
 
-        var snap = _economy.GetSnapshot();
-        if (snap.Coins < coinCost)
-        {
-            _audio.Play("fail");
-            _hubWindow?.PushSubscriptionResult(false, $"Za mało ZSA Coinów! Wymagane: {coinCost}, posiadasz: {snap.Coins}.");
-            return;
-        }
-
-        _economy.AddCoinsAndPoints(-coinCost, 0, $"Aktywacja pakietu {normPlan.ToUpperInvariant()} za {coinCost} ZSA Coins");
-
-        var res = normPlan.StartsWith("zsend_pro", StringComparison.OrdinalIgnoreCase)
-            ? _economy.ActivateZSendPro(normPlan, "coins")
-            : _economy.ActivateSubscription(normPlan, "coins");
+        var res = _economy.BuySubscriptionWithCoins(tierId);
         _audio.Play(res.Success ? "pass" : "fail");
         if (res.Success)
         {
             SyncServicesAfterPlanChange();
-            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.1.2", res.Message);
+            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.2.0", res.Message);
             MascotSay($"Gratulacje! {res.Message}", "happy");
         }
 
@@ -3154,8 +3306,128 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
 
-        ZsaLogger.LogInfo("Shell", "Użytkownik ZSA MAX / ULTRA przechodzi do Trybu Windows.");
-        ExitShellGracefully();
+        if (_isWindowsWallpaperMode)
+        {
+            _windowsModeControl?.Activate();
+            return;
+        }
+
+        ZsaLogger.LogInfo("Shell", "Użytkownik ZSA MAX / ULTRA przechodzi do Trybu Windows (z aktywną interaktywną tapetą WorkerW).");
+        _isWindowsWallpaperMode = true;
+
+        var snap = _economy.GetSnapshot();
+        _savedWallpaperModeBeforeWindows = string.IsNullOrWhiteSpace(snap.Settings.WallpaperMode)
+            ? "borderless"
+            : snap.Settings.WallpaperMode;
+
+        // Hide ZSA Shell UI windows
+        _startMenu?.Hide();
+        _trayFlyout?.Hide();
+        _networkFlyout?.HideFlyout();
+        _taskbar?.Hide();
+        _hubWindow?.Hide();
+        _browserWindow?.Hide();
+
+        // Pause enforcement, ads, trolls, exams, coin-flips, random events, watchdog
+        _watchdog.Stop();
+        _guardian.Stop();
+        _adScheduler.Stop();
+        _trollDirector.Stop();
+        _periodicExam.Stop();
+        _updatePrank.Stop();
+        _randomEvents.Stop();
+        _scheduleEvents.Stop();
+        _usbShare.Stop();
+        _downloadScanner.Stop();
+        _windowTracker.Stop();
+        _freeWasteTimer.Stop();
+
+        // Restore native Windows Taskbar
+        _customization.ShowWindowsTaskbar();
+
+        // Keep interactive live Indeks wallpaper running behind Windows desktop icons (WorkerW)
+        if (_tvWallpaper is null || _tvWallpaper.IsBrokenOrClosed)
+        {
+            RecreateTvWallpaperWindow();
+        }
+        _tvIntentionallyHidden = false;
+        if (_tvWallpaper is not null)
+        {
+            if (!_tvWallpaper.IsVisible)
+            {
+                _tvWallpaper.Show();
+            }
+            _tvWallpaper.SetWindowsDesktopMode(true);
+            _tvWallpaper.ApplyWallpaperMode("workerw");
+        }
+
+        // Show sleek minimal Indeks corner tab + Win32 tray icon to restore ZSA OS or disable live wallpaper
+        CloseWindowSafely(() => _windowsModeControl?.Close());
+        _windowsModeControl = new WindowsModeControlWindow(
+            onRestoreZsaShell: RestoreZsaShellFromWindowsMode,
+            onDisableWallpaperAndExit: ExitShellGracefully);
+        _windowsModeControl.ApplyTheme(snap);
+        _windowsModeControl.Show();
+
+        _audio.Play("coin");
+    }
+
+    public void RestoreZsaShellFromWindowsMode()
+    {
+        if (!_isWindowsWallpaperMode || _isShuttingDown) return;
+
+        ZsaLogger.LogInfo("Shell", "Powrót z Trybu Windows do pełnej powłoki ZSA OS 9.2.0.");
+        _isWindowsWallpaperMode = false;
+
+        CloseWindowSafely(() => _windowsModeControl?.Close());
+        _windowsModeControl = null;
+
+        // Hide Windows Taskbar cleanly again
+        _customization.HideWindowsTaskbar();
+
+        // Restore user's chosen wallpaper mode
+        if (_tvWallpaper is null || _tvWallpaper.IsBrokenOrClosed)
+        {
+            RecreateTvWallpaperWindow();
+        }
+        if (_tvWallpaper is not null)
+        {
+            _tvWallpaper.SetWindowsDesktopMode(false);
+            if (!_tvWallpaper.IsVisible)
+            {
+                _tvWallpaper.Show();
+            }
+            _tvWallpaper.ApplyWallpaperMode(_savedWallpaperModeBeforeWindows);
+        }
+
+        // Restore ZsaBar
+        if (_taskbar is null || !_taskbar.IsLoaded)
+        {
+            RecreateTaskbarWindow();
+        }
+        else
+        {
+            _taskbar.DockToBottom();
+            _taskbar.Show();
+        }
+
+        // Resume shell services
+        _windowTracker.Start();
+        _guardian.Start();
+        _adScheduler.Start();
+        _trollDirector.Start();
+        _periodicExam.Start();
+        _updatePrank.Start();
+        _randomEvents.Start();
+        _scheduleEvents.Start();
+        _usbShare.Start();
+        _downloadScanner.Start();
+        _watchdog.Start();
+        _freeWasteTimer.Start();
+
+        _audio.Play("pass");
+        RecordNotification("SYSTEM", "Powrót do ZSA OS 9.2.0", "Pełna powłoka ZsaBar 9.2.0 została przywrócona.");
+        BroadcastState();
     }
 
     public void LaunchUninstallerOrRestore()
@@ -3181,8 +3453,8 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         var confirm = MessageBox.Show(
-            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.1.2?",
-            "ZSA OS 9.1.2 — Przywróć zwykły Windows",
+            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.2.0?",
+            "ZSA OS 9.2.0 — Przywróć zwykły Windows",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -3195,7 +3467,7 @@ public sealed class ShellCoordinator : IDisposable
             _customization.RestoreWindowsFromBackup(backupDir);
             MessageBox.Show(
                 "Przywrócono standardowe ustawienia systemu Windows! Do zobaczenia na kolejnej lekcji INF.03!",
-                "ZSA OS 9.1.2 — Przywrócono Windows",
+                "ZSA OS 9.2.0 — Przywrócono Windows",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             ExitShellGracefully();
@@ -3266,6 +3538,7 @@ public sealed class ShellCoordinator : IDisposable
         _fleetVeyon.Dispose();
         _hotkey.Dispose();
         _windowTracker.Dispose();
+        _networkMonitor.Dispose();
         _usbShare.Dispose();
         _trollDirector.Dispose();
         _downloadScanner.Dispose();
@@ -3291,6 +3564,8 @@ public sealed class ShellCoordinator : IDisposable
         CloseWindowSafely(() => _browserWindow?.ForceClose());
         CloseWindowSafely(() => _librusWindow?.Close());
         CloseWindowSafely(() => _hubWindow?.ForceClose());
+        CloseWindowSafely(() => _networkFlyout?.Close());
+        CloseWindowSafely(() => _windowsModeControl?.Close());
         CloseWindowSafely(() => _trayFlyout?.Close());
         CloseWindowSafely(() => _startMenu?.Close());
         CloseWindowSafely(() => _taskbar?.ForceClose());
@@ -3391,7 +3666,7 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
-    // ==================== ZSA OS 9.1.2 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
+    // ==================== ZSA OS 9.2.0 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
 
     private sealed record StoreAppSpec(
         string CanonicalId,
@@ -3445,6 +3720,19 @@ public sealed class ShellCoordinator : IDisposable
         DevProjectDirName: "ZsaOs.Zas",
         LegacyAppSubDirs: ["zas"]);
 
+    private static readonly StoreAppSpec ZcordStoreSpec = new(
+        CanonicalId: "zcord",
+        InstallFolderName: "zcord",
+        DisplayName: "ZCord",
+        Tagline: "Szkolny komunikator ZSA z E2EE i Tablicą Klasy",
+        Description: "Bezpieczny komunikator uczniów AT MANS — kanały klasowe, E2EE AES-256-GCM, Tablica Klasy, /zas AI oraz Pomodoro.",
+        Category: "Komunikator",
+        ExactZipNames: ["ZCORD_Release.zip"],
+        ZipContainsTokens: ["ZCORD"],
+        ExeNames: ["ZCORD.exe"],
+        DevProjectDirName: "ZsaOs.Zcord",
+        LegacyAppSubDirs: ["zcord"]);
+
     private static StoreAppSpec? ResolveStoreApp(string? appId)
     {
         var normalized = (appId ?? string.Empty).Trim().ToLowerInvariant();
@@ -3453,6 +3741,7 @@ public sealed class ShellCoordinator : IDisposable
             "zet" or "zsendanywhere" => ZetStoreSpec,
             "ztv" or "tv" => ZtvStoreSpec,
             "zas" or "assistant" => ZasStoreSpec,
+            "zcord" or "chat" or "komunikator" => ZcordStoreSpec,
             _ => null
         };
     }
@@ -3538,9 +3827,16 @@ public sealed class ShellCoordinator : IDisposable
         var zasExe = FindInstalledStoreExecutable(zasDir, ZasStoreSpec);
         bool zasInstalled = !string.IsNullOrWhiteSpace(zasExe);
 
+        var zcordDir = GetStoreAppDirectory(ZcordStoreSpec.InstallFolderName);
+        var zcordExe = FindInstalledStoreExecutable(zcordDir, ZcordStoreSpec);
+        bool zcordInstalled = !string.IsNullOrWhiteSpace(zcordExe);
+        string zcordTier = string.IsNullOrWhiteSpace(snap.ZcordTier) ? "free" : snap.ZcordTier.Trim().ToLowerInvariant();
+
         var catalogPayload = new
         {
             hasPro = snap.HasZSendAnywherePro,
+            zcordTier,
+            zcordExpiresAt = snap.ZcordExpiresAt?.ToUniversalTime().ToString("O"),
             isUltra = snap.IsUltra,
             isMaxOrUltra = snap.IsMaxOrUltra,
             includesAllStoreAppsPro = snap.IncludesAllStoreAppsPro,
@@ -3596,7 +3892,33 @@ public sealed class ShellCoordinator : IDisposable
                     isUltra = snap.IsUltra,
                     includedInUltra = true,
                     freeBadge = "Bezpłatna (Offline + AI)",
-                    proBadge = "Asystent ZSA OS 9.1.2"
+                    proBadge = "Asystent ZSA OS 9.2.0"
+                },
+                new
+                {
+                    id = ZcordStoreSpec.CanonicalId,
+                    appId = ZcordStoreSpec.CanonicalId,
+                    name = ZcordStoreSpec.DisplayName,
+                    tagline = ZcordStoreSpec.Tagline,
+                    description = ZcordStoreSpec.Description,
+                    version = ZsaVersionInfo.AppVersion,
+                    category = ZcordStoreSpec.Category,
+                    installed = zcordInstalled,
+                    executablePath = zcordExe ?? string.Empty,
+                    hasPro = snap.IsUltra || zcordTier != "free",
+                    zcordTier,
+                    isUltra = snap.IsUltra,
+                    includedInUltra = true,
+                    freeBadge = "Free (kanały szkolne + #zsa-oferty)",
+                    proBadge = snap.IsUltra
+                        ? "MAX W CENIE ZSA ULTRA!"
+                        : zcordTier switch
+                        {
+                            "max" => "ZCORD MAX AKTYWNE",
+                            "pro" => "ZCORD PRO AKTYWNE",
+                            "plus" => "ZCORD PLUS AKTYWNE",
+                            _ => "Plus 7,99 / Pro 14,99 / Max 24,99 zł"
+                        }
                 }
             }
         };
@@ -4350,6 +4672,22 @@ public sealed class ShellCoordinator : IDisposable
                 }
             }
 
+            string? serverZcordTier = root.TryGetProperty("zcordTier", out var zcTierProp) && zcTierProp.ValueKind == JsonValueKind.String
+                ? zcTierProp.GetString()
+                : null;
+            DateTimeOffset? serverZcordExpiresAt = null;
+            if (root.TryGetProperty("zcordExpiresAt", out var zcExpProp))
+            {
+                if (zcExpProp.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(zcExpProp.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsedZcExp))
+                {
+                    serverZcordExpiresAt = parsedZcExp;
+                }
+                else if (zcExpProp.ValueKind == JsonValueKind.Number && zcExpProp.TryGetInt64(out var zcExpMs) && zcExpMs > 0)
+                {
+                    serverZcordExpiresAt = DateTimeOffset.FromUnixTimeMilliseconds(zcExpMs);
+                }
+            }
+
             Application.Current?.Dispatcher?.BeginInvoke(() =>
             {
                 if (!string.IsNullOrWhiteSpace(serverAvatar) && string.IsNullOrWhiteSpace(_economy.GetSnapshot().ProfileAvatarDataUrl))
@@ -4365,7 +4703,9 @@ public sealed class ShellCoordinator : IDisposable
                 _economy.ApplyCloudAccountSync(
                     nickname: serverNickname,
                     trialUsed: serverTrialUsed,
-                    trialExpiresAt: serverTrialExpiresAt);
+                    trialExpiresAt: serverTrialExpiresAt,
+                    zcordTier: serverZcordTier,
+                    zcordExpiresAt: serverZcordExpiresAt);
 
                 BroadcastState();
                 if (showToast)
@@ -4464,9 +4804,17 @@ public sealed class ShellCoordinator : IDisposable
                 return;
             }
 
-            string otpAuthUri = root.TryGetProperty("otpAuthUri", out var uProp) && uProp.ValueKind == JsonValueKind.String
-                ? uProp.GetString() ?? string.Empty
-                : string.Empty;
+            string otpAuthUri = string.Empty;
+            if (root.TryGetProperty("otpAuthUri", out var uProp) && uProp.ValueKind == JsonValueKind.String)
+            {
+                otpAuthUri = uProp.GetString() ?? string.Empty;
+            }
+            if (string.IsNullOrWhiteSpace(otpAuthUri) &&
+                root.TryGetProperty("otpauthUrl", out var uAltProp) &&
+                uAltProp.ValueKind == JsonValueKind.String)
+            {
+                otpAuthUri = uAltProp.GetString() ?? string.Empty;
+            }
             string secret = root.TryGetProperty("secret", out var sProp) && sProp.ValueKind == JsonValueKind.String
                 ? sProp.GetString() ?? string.Empty
                 : string.Empty;

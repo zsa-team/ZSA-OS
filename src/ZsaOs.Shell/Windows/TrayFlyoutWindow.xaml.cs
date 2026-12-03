@@ -181,7 +181,7 @@ public partial class TrayFlyoutWindow : Window
         // Guardian toggle
         ApplyToggleVisual(PillQuickGuardian, KnobQuickGuardian, settings.GuardianEnabled);
         TxtQuickGuardianSub.Text = settings.GuardianEnabled
-            ? "Aktywna ochrona Guardian 9.1.2 (AI, gry, strony)"
+            ? "Aktywna ochrona Guardian 9.2.0 (AI, gry, strony)"
             : "Ochrona ZSA Guardian wstrzymana";
 
         if (string.Equals(_activeMode, "calendar", StringComparison.OrdinalIgnoreCase))
@@ -249,7 +249,7 @@ public partial class TrayFlyoutWindow : Window
                 HeaderIcon.Data = (Geometry)FindResource("IconBell");
                 break;
             case "quick":
-                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.1.2";
+                TxtFlyoutTitle.Text = "Szybkie Ustawienia ZSA OS 9.2.0";
                 HeaderIcon.Data = (Geometry)FindResource("IconSliders");
                 break;
             default:

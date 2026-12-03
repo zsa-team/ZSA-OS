@@ -24,11 +24,11 @@ public sealed class V910PolishAndSecurityTests : IDisposable
     }
 
     [Fact]
-    public void VersionInfo_IsV912_Build9120()
+    public void VersionInfo_IsV920_Build9200()
     {
-        Assert.Equal("9.1.2", ZsaVersionInfo.AppVersion);
-        Assert.Equal(9120, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA OS 9.1.2", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal("9.2.0", ZsaVersionInfo.AppVersion);
+        Assert.Equal(9200, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA OS 9.2.0", ZsaVersionInfo.DisplayVersion);
     }
 
     [Fact]

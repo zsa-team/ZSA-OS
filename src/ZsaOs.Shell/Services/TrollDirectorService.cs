@@ -14,7 +14,7 @@ namespace ZsaOs.Shell.Services;
 public sealed record TrollDispatchResult(bool Success, string Message);
 
 /// <summary>
-/// Orchestrates all 12 ZSA OS 9.1.2 troll modes locally ("self") or over the network via BillingServerUrl
+/// Orchestrates all 12 ZSA OS 9.2.0 troll modes locally ("self") or over the network via BillingServerUrl
 /// (/api/troll/send and 30s /api/troll/poll when MultiplayerTrollsOptIn == true and !IsMaxOrUltra).
 /// Always respects Ctrl+Shift+Alt+W owner emergency safety on overlays &amp; ad barrages.
 /// </summary>
@@ -98,6 +98,12 @@ public sealed class TrollDirectorService : IDisposable
     {
         if (_disposed) return;
         SyncFromSettings();
+    }
+
+    public void Stop()
+    {
+        _pollTimer.Stop();
+        StopAllActiveTrolls();
     }
 
     public void SyncFromSettings()

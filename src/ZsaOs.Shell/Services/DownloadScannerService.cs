@@ -24,7 +24,7 @@ public sealed record FileScanResult(
     bool RequiresSecurityContract);
 
 /// <summary>
-/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.1.2).
+/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.2.0).
 /// Watches %USERPROFILE%\Downloads and scans files on-demand via 3 layers:
 /// 1) Local torrent / crack / keygen / risky-installer rules (pure torrent exempt only on ULTRA),
 /// 2) Windows Defender CLI (MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation, 100% free),
@@ -104,7 +104,7 @@ public sealed class DownloadScannerService : IDisposable
             _watcher.Renamed += OnFileEvent;
             _watcher.Changed += OnFileEvent;
 
-            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.1.2 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
+            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.2.0 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
         }
         catch (Exception ex)
         {

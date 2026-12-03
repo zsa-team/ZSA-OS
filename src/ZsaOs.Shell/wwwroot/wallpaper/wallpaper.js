@@ -1,7 +1,8 @@
 /**
- * ZSA OS 9.1.2 — Interactive Mouse-Reactive Architectural Indeks Wallpaper (wallpaper.js)
+ * ZSA OS 9.2.0 — Interactive Mouse-Reactive Architectural Indeks Wallpaper (wallpaper.js)
  * 60fps Canvas blueprint hairline grid with parallax, magnetic cobalt crosshairs,
  * fading geometric cursor trails, 3D leaning ZSA bookmark emblem, and live Polish clock stamp.
+ * Supports both direct pointermove and WorkerW GetCursorPos bridge events (`cursor_move`).
  */
 (function () {
   'use strict';
@@ -13,6 +14,7 @@
   const secondsEl = document.getElementById('wp-seconds');
   const dateEl = document.getElementById('wp-date');
   const stationEl = document.getElementById('wp-station');
+  const versionEl = document.querySelector('.stamp-version');
   const coordXEl = document.getElementById('wp-coord-x');
   const coordYEl = document.getElementById('wp-coord-y');
 
@@ -319,17 +321,24 @@
     requestAnimationFrame(drawFrame);
   }
 
+  function handleCursorUpdate(rawX, rawY) {
+    if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return;
+    const cx = Math.max(0, Math.min(width, rawX));
+    const cy = Math.max(0, Math.min(height, rawY));
+    mouse.active = true;
+    mouse.targetX = cx;
+    mouse.targetY = cy;
+    pushTrail(cx, cy);
+
+    if (coordXEl) coordXEl.textContent = String(Math.round(cx)).padStart(4, '0');
+    if (coordYEl) coordYEl.textContent = String(Math.round(cy)).padStart(4, '0');
+  }
+
   // Event listeners
   window.addEventListener('resize', resizeCanvas);
 
   window.addEventListener('pointermove', (e) => {
-    mouse.active = true;
-    mouse.targetX = e.clientX;
-    mouse.targetY = e.clientY;
-    pushTrail(e.clientX, e.clientY);
-
-    if (coordXEl) coordXEl.textContent = String(Math.round(e.clientX)).padStart(4, '0');
-    if (coordYEl) coordYEl.textContent = String(Math.round(e.clientY)).padStart(4, '0');
+    handleCursorUpdate(e.clientX, e.clientY);
   }, { passive: true });
 
   window.addEventListener('pointerleave', () => {
@@ -346,6 +355,24 @@
       if (payload && payload.theme) {
         const t = String(payload.theme).toLowerCase();
         activeThemeKey = (t === 'gold' || t === 'matrix') ? t : 'default';
+      }
+    });
+    window.ZsaBridge.on('cursor_move', (payload) => {
+      if (!payload || typeof payload !== 'object') return;
+      const px = Number(payload.x);
+      const py = Number(payload.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const srcW = Number(payload.width);
+      const srcH = Number(payload.height);
+      const mappedX = (Number.isFinite(srcW) && srcW > 0) ? (px / srcW) * width : px;
+      const mappedY = (Number.isFinite(srcH) && srcH > 0) ? (py / srcH) * height : py;
+      handleCursorUpdate(mappedX, mappedY);
+    });
+    window.ZsaBridge.on('windows_mode', (payload) => {
+      const isWinMode = Boolean(payload && payload.active);
+      document.body.classList.toggle('windows-desktop-mode', isWinMode);
+      if (versionEl) {
+        versionEl.textContent = isWinMode ? 'ZSA OS 9.2.0 • TRYB WINDOWS' : 'ZSA OS 9.2.0';
       }
     });
   }

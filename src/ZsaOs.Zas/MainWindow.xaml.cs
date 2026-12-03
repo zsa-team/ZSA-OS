@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using ZsaOs.Core.Models;
@@ -12,20 +14,44 @@ namespace ZsaOs.Zas;
 public partial class MainWindow : Window
 {
     private const string VirtualHostName = "zas.local";
+    private const string StudyRequestFileName = "zas_study_request.json";
 
     private readonly ZasStateReader _stateReader = new();
     private readonly SystemStatsService _statsService = new();
     private readonly ZasOfflineEngine _offlineEngine;
     private readonly ZasAiProxyClient _aiClient = new();
+    private readonly string _zsaDataDir;
+    private readonly string _studyRequestPath;
+    private readonly object _studyLock = new();
+    private readonly SemaphoreSlim _studyReadGate = new(1, 1);
+
+    private FileSystemWatcher? _studyWatcher;
+    private System.Threading.Timer? _studyDebounceTimer;
+    private StudyPrepRequest? _pendingStudyPrepRequest;
+    private string _lastConsumedSignature = string.Empty;
+    private DateTimeOffset _lastConsumedAt = DateTimeOffset.MinValue;
     private CancellationTokenSource? _activeRequestCts;
     private bool _webViewReady;
+    private bool _initStatePushed;
+    private bool _isClosing;
 
     public MainWindow()
     {
         InitializeComponent();
         _offlineEngine = new ZasOfflineEngine(_statsService);
+        _zsaDataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ZSA_OS");
+        _studyRequestPath = Path.Combine(_zsaDataDir, StudyRequestFileName);
+
         ZsaOs.Indeks.WindowMotion.Attach(this);
-        Loaded += async (_, _) => await InitWebViewAsync();
+        StartStudyRequestWatcher();
+
+        Loaded += async (_, _) =>
+        {
+            _ = CheckStartupStudyRequestAsync();
+            await InitWebViewAsync();
+        };
         Closing += OnWindowClosing;
     }
 
@@ -69,6 +95,11 @@ public partial class MainWindow : Window
                     LoadingOverlay.Visibility = Visibility.Collapsed;
                     ErrorOverlay.Visibility = Visibility.Collapsed;
                     await PushInitStateAsync();
+                    lock (_studyLock)
+                    {
+                        _initStatePushed = true;
+                    }
+                    FlushPendingStudyPrepRequest();
                 }
             };
 
@@ -118,6 +149,17 @@ public partial class MainWindow : Window
             switch (type)
             {
                 case "get_init_state":
+                    await PushInitStateAsync();
+                    if (_webViewReady)
+                    {
+                        lock (_studyLock)
+                        {
+                            _initStatePushed = true;
+                        }
+                        FlushPendingStudyPrepRequest();
+                    }
+                    break;
+
                 case "refresh_context":
                     await PushInitStateAsync();
                     break;
@@ -145,7 +187,15 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            PushToWeb("chat_reply", new ZasReply(false, $"Wystąpił błąd wewnętrzny: {ex.Message}", "system"));
+            PushToWeb("chat_reply", new
+            {
+                requestId = GetString(payload, "requestId"),
+                ok = false,
+                reply = $"Wystąpił błąd wewnętrzny: {ex.Message}",
+                source = "system",
+                notConfigured = false,
+                fallbackFromAi = false
+            });
         }
     }
 
@@ -156,7 +206,7 @@ public partial class MainWindow : Window
 
         PushToWeb("init_state", new
         {
-            version = "9.1.2",
+            version = "9.2.0",
             studentName = ctx.StudentName,
             activeClass = ctx.ActiveClass,
             stationName = ctx.StationName,
@@ -174,6 +224,9 @@ public partial class MainWindow : Window
         var message = GetString(payload, "message").Trim();
         var requestId = GetString(payload, "requestId");
         var history = GetHistory(payload);
+        var studyPrep = TryParseStudyPrepPayload(payload);
+        var studyAction = GetString(payload, "studyAction").Trim().ToLowerInvariant();
+        var studyRound = GetInt(payload, "studyRound", 1);
 
         if (string.IsNullOrWhiteSpace(message))
         {
@@ -186,6 +239,7 @@ public partial class MainWindow : Window
 
         var ctx = _stateReader.ReadContext();
         ZasReply reply;
+        bool fallbackFromAi = false;
 
         if (mode == "ai")
         {
@@ -196,6 +250,28 @@ public partial class MainWindow : Window
                 ctx.StudentName,
                 ctx.ActiveClass,
                 ct);
+
+            if (!reply.Ok && studyPrep is not null)
+            {
+                fallbackFromAi = true;
+                reply = _offlineEngine.BuildStudyPrepReply(
+                    studyPrep,
+                    ctx,
+                    string.IsNullOrWhiteSpace(studyAction) ? "followup" : studyAction,
+                    studyRound,
+                    message,
+                    aiFailureReason: reply.Reply);
+            }
+        }
+        else if (studyPrep is not null && (studyAction == "initial" || studyAction == "new_questions"))
+        {
+            reply = _offlineEngine.BuildStudyPrepReply(
+                studyPrep,
+                ctx,
+                studyAction,
+                studyRound,
+                message,
+                aiFailureReason: null);
         }
         else
         {
@@ -209,7 +285,8 @@ public partial class MainWindow : Window
             reply = reply.Reply,
             source = reply.Source,
             notConfigured = reply.NotConfigured,
-            actionExecuted = reply.ActionExecuted
+            actionExecuted = reply.ActionExecuted,
+            fallbackFromAi
         });
     }
 
@@ -302,6 +379,374 @@ public partial class MainWindow : Window
         });
     }
 
+    private void StartStudyRequestWatcher()
+    {
+        try
+        {
+            Directory.CreateDirectory(_zsaDataDir);
+
+            var watcher = new FileSystemWatcher(_zsaDataDir, "zas_study_request*")
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime | NotifyFilters.Size,
+                IncludeSubdirectories = false
+            };
+
+            watcher.Created += OnStudyRequestFileEvent;
+            watcher.Changed += OnStudyRequestFileEvent;
+            watcher.Renamed += OnStudyRequestFileRenamed;
+            watcher.EnableRaisingEvents = true;
+
+            _studyWatcher = watcher;
+        }
+        catch
+        {
+            // Non-fatal if watcher cannot be initialized
+        }
+    }
+
+    private void OnStudyRequestFileEvent(object sender, FileSystemEventArgs e)
+    {
+        if (!string.Equals(Path.GetFileName(e.FullPath), StudyRequestFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        ScheduleStudyRequestRead(250);
+    }
+
+    private void OnStudyRequestFileRenamed(object sender, RenamedEventArgs e)
+    {
+        if (!string.Equals(Path.GetFileName(e.FullPath), StudyRequestFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        ScheduleStudyRequestRead(250);
+    }
+
+    private void ScheduleStudyRequestRead(int delayMs)
+    {
+        lock (_studyLock)
+        {
+            if (_isClosing) return;
+            _studyDebounceTimer?.Dispose();
+            _studyDebounceTimer = new System.Threading.Timer(
+                _ => _ = TryConsumeStudyRequestAsync(fromCliFlag: false, initialStartupCheck: false),
+                null,
+                delayMs,
+                Timeout.Infinite);
+        }
+    }
+
+    private async Task CheckStartupStudyRequestAsync()
+    {
+        var hasCliFlag = App.StartedWithStudyPrep ||
+            Environment.GetCommandLineArgs().Any(arg =>
+                string.Equals(arg, "--study-prep", StringComparison.OrdinalIgnoreCase) ||
+                arg.StartsWith("--study-prep=", StringComparison.OrdinalIgnoreCase));
+
+        if (!hasCliFlag && !File.Exists(_studyRequestPath))
+        {
+            return;
+        }
+
+        // Small wait if Shell just spawned ZAS with --study-prep while flushing the JSON file
+        if (hasCliFlag && !File.Exists(_studyRequestPath))
+        {
+            for (int i = 0; i < 6 && !File.Exists(_studyRequestPath) && !_isClosing; i++)
+            {
+                await Task.Delay(75);
+            }
+        }
+
+        await TryConsumeStudyRequestAsync(fromCliFlag: hasCliFlag, initialStartupCheck: true);
+    }
+
+    private async Task TryConsumeStudyRequestAsync(bool fromCliFlag, bool initialStartupCheck)
+    {
+        if (_isClosing) return;
+
+        bool entered = false;
+        try
+        {
+            await _studyReadGate.WaitAsync();
+            entered = true;
+            if (_isClosing || !File.Exists(_studyRequestPath))
+            {
+                return;
+            }
+
+            // On plain startup (without --study-prep), discard very old leftover files instead of re-triggering
+            if (initialStartupCheck && !fromCliFlag)
+            {
+                try
+                {
+                    var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(_studyRequestPath);
+                    if (age > TimeSpan.FromMinutes(10))
+                    {
+                        TryDeleteFileWithRetry(_studyRequestPath);
+                        return;
+                    }
+                }
+                catch
+                {
+                    // Proceed with read attempt
+                }
+            }
+
+            string? rawJson = null;
+            for (int attempt = 0; attempt < 5 && !_isClosing; attempt++)
+            {
+                try
+                {
+                    using var stream = new FileStream(_studyRequestPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var reader = new StreamReader(stream, Encoding.UTF8);
+                    rawJson = await reader.ReadToEndAsync();
+                    break;
+                }
+                catch (IOException)
+                {
+                    await Task.Delay(60);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    await Task.Delay(60);
+                }
+            }
+
+            // Always consume/delete the request file so it cannot re-trigger on restart
+            TryDeleteFileWithRetry(_studyRequestPath);
+
+            if (string.IsNullOrWhiteSpace(rawJson))
+            {
+                return;
+            }
+
+            var req = ParseStudyPrepJson(rawJson);
+            if (req is null)
+            {
+                return;
+            }
+
+            var signature = $"{req.RequestedAtUtc}|{req.Subject}|{req.Type}|{req.Topic}|{req.DateIso}";
+            var now = DateTimeOffset.UtcNow;
+            lock (_studyLock)
+            {
+                if (string.Equals(_lastConsumedSignature, signature, StringComparison.Ordinal) &&
+                    (now - _lastConsumedAt) < TimeSpan.FromSeconds(2))
+                {
+                    return;
+                }
+
+                _lastConsumedSignature = signature;
+                _lastConsumedAt = now;
+            }
+
+            if (string.IsNullOrWhiteSpace(req.ClassName))
+            {
+                var ctx = _stateReader.ReadContext();
+                if (!string.IsNullOrWhiteSpace(ctx.ActiveClass))
+                {
+                    req = req with { ClassName = ctx.ActiveClass };
+                }
+            }
+
+            DeliverStudyPrepRequest(req);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Window closing
+        }
+        catch
+        {
+            // Ignore malformed or transient study request file errors
+        }
+        finally
+        {
+            if (entered)
+            {
+                try { _studyReadGate.Release(); } catch { }
+            }
+        }
+    }
+
+    private static StudyPrepRequest? ParseStudyPrepJson(string rawJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(rawJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var subject = GetStringIgnoreCase(root, "subject").Trim();
+            var type = GetStringIgnoreCase(root, "type").Trim();
+            var topic = GetStringIgnoreCase(root, "topic").Trim();
+            var dateIso = GetStringIgnoreCase(root, "dateIso").Trim();
+            var room = GetStringIgnoreCase(root, "room").Trim();
+            var className = GetStringIgnoreCase(root, "className").Trim();
+            var requestedAtUtc = GetStringIgnoreCase(root, "requestedAtUtc").Trim();
+
+            if (string.IsNullOrWhiteSpace(subject) && string.IsNullOrWhiteSpace(topic))
+            {
+                return null;
+            }
+
+            return new StudyPrepRequest(
+                Subject: string.IsNullOrWhiteSpace(subject) ? "Przedmiot" : subject,
+                Type: string.IsNullOrWhiteSpace(type) ? "Sprawdzian" : type,
+                Topic: topic,
+                DateIso: dateIso,
+                Room: room,
+                ClassName: className,
+                RequestedAtUtc: requestedAtUtc);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void DeliverStudyPrepRequest(StudyPrepRequest req)
+    {
+        bool canPushNow;
+        lock (_studyLock)
+        {
+            if (_isClosing) return;
+
+            if (_webViewReady && _initStatePushed)
+            {
+                canPushNow = true;
+            }
+            else
+            {
+                _pendingStudyPrepRequest = req;
+                canPushNow = false;
+            }
+        }
+
+        BringWindowToFront();
+
+        if (canPushNow)
+        {
+            PushStudyPrepToWeb(req);
+        }
+    }
+
+    private void FlushPendingStudyPrepRequest()
+    {
+        StudyPrepRequest? pending;
+        lock (_studyLock)
+        {
+            if (_isClosing || !_webViewReady || !_initStatePushed || _pendingStudyPrepRequest is null)
+            {
+                return;
+            }
+
+            pending = _pendingStudyPrepRequest;
+            _pendingStudyPrepRequest = null;
+        }
+
+        PushStudyPrepToWeb(pending);
+    }
+
+    private void PushStudyPrepToWeb(StudyPrepRequest req)
+    {
+        PushToWeb("study_prep_request", new
+        {
+            subject = req.Subject,
+            type = req.Type,
+            topic = req.Topic,
+            dateIso = req.DateIso,
+            room = req.Room,
+            className = req.ClassName,
+            requestedAtUtc = req.RequestedAtUtc
+        });
+    }
+
+    private void BringWindowToFront()
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_isClosing) return;
+            try
+            {
+                if (WindowState == WindowState.Minimized)
+                {
+                    WindowState = WindowState.Normal;
+                }
+
+                if (!IsVisible)
+                {
+                    Show();
+                }
+
+                var wasTopmost = Topmost;
+                Topmost = true;
+                Activate();
+                Topmost = wasTopmost;
+                Focus();
+            }
+            catch
+            {
+                // Ignore if window cannot be focused
+            }
+        });
+    }
+
+    private static void TryDeleteFileWithRetry(string path)
+    {
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+                return;
+            }
+            catch
+            {
+                Thread.Sleep(50);
+            }
+        }
+    }
+
+    private static StudyPrepRequest? TryParseStudyPrepPayload(JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object ||
+            !payload.TryGetProperty("studyPrep", out var sp) ||
+            sp.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var subject = GetStringIgnoreCase(sp, "subject").Trim();
+        var type = GetStringIgnoreCase(sp, "type").Trim();
+        var topic = GetStringIgnoreCase(sp, "topic").Trim();
+        var dateIso = GetStringIgnoreCase(sp, "dateIso").Trim();
+        var room = GetStringIgnoreCase(sp, "room").Trim();
+        var className = GetStringIgnoreCase(sp, "className").Trim();
+        var requestedAtUtc = GetStringIgnoreCase(sp, "requestedAtUtc").Trim();
+
+        if (string.IsNullOrWhiteSpace(subject) && string.IsNullOrWhiteSpace(topic))
+        {
+            return null;
+        }
+
+        return new StudyPrepRequest(
+            Subject: string.IsNullOrWhiteSpace(subject) ? "Przedmiot" : subject,
+            Type: string.IsNullOrWhiteSpace(type) ? "Sprawdzian" : type,
+            Topic: topic,
+            DateIso: dateIso,
+            Room: room,
+            ClassName: className,
+            RequestedAtUtc: requestedAtUtc);
+    }
+
     private static string GetString(JsonElement el, string prop)
     {
         if (el.ValueKind == JsonValueKind.Object &&
@@ -311,6 +756,42 @@ public partial class MainWindow : Window
             return v.GetString() ?? string.Empty;
         }
         return string.Empty;
+    }
+
+    private static string GetStringIgnoreCase(JsonElement el, string prop)
+    {
+        if (el.ValueKind != JsonValueKind.Object)
+        {
+            return string.Empty;
+        }
+
+        if (el.TryGetProperty(prop, out var exact) && exact.ValueKind == JsonValueKind.String)
+        {
+            return exact.GetString() ?? string.Empty;
+        }
+
+        foreach (var property in el.EnumerateObject())
+        {
+            if (string.Equals(property.Name, prop, StringComparison.OrdinalIgnoreCase) &&
+                property.Value.ValueKind == JsonValueKind.String)
+            {
+                return property.Value.GetString() ?? string.Empty;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static int GetInt(JsonElement el, string prop, int fallback)
+    {
+        if (el.ValueKind == JsonValueKind.Object &&
+            el.TryGetProperty(prop, out var v) &&
+            v.ValueKind == JsonValueKind.Number &&
+            v.TryGetInt32(out var num))
+        {
+            return num;
+        }
+        return fallback;
     }
 
     private static List<ChatHistoryEntry> GetHistory(JsonElement el)
@@ -342,6 +823,27 @@ public partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        lock (_studyLock)
+        {
+            _isClosing = true;
+            _studyDebounceTimer?.Dispose();
+            _studyDebounceTimer = null;
+        }
+
+        if (_studyWatcher is not null)
+        {
+            try
+            {
+                _studyWatcher.EnableRaisingEvents = false;
+                _studyWatcher.Dispose();
+            }
+            catch
+            {
+                // Ignore watcher cleanup errors
+            }
+            _studyWatcher = null;
+        }
+
         _activeRequestCts?.Cancel();
         _aiClient.Dispose();
     }

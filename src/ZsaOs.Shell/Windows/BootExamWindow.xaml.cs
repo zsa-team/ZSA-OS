@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using ZsaOs.Core.Content;
 using ZsaOs.Core.Models;
 using ZsaOs.Shell.Infrastructure;
@@ -32,9 +33,11 @@ public partial class BootExamWindow : Window
     private readonly Action<string>? _onOpenApp;
 
     private List<ExamQuestion>? _preselectedQuestions;
+    private DispatcherTimer? _closeFallbackTimer;
     private bool _allowClose;
     private bool _webViewReady;
     private bool _bootSplashActive;
+    private bool _closed;
     private (string Stage, string Message, int Percent)? _pendingBootOtaStatus;
 
     public bool IsBootSplashActive => _bootSplashActive;
@@ -76,6 +79,12 @@ public partial class BootExamWindow : Window
 
         Loaded += async (_, _) => await InitWebViewAsync();
         Closing += OnWindowClosing;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _closeFallbackTimer?.Stop();
+            _closeFallbackTimer = null;
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (WindowLockHelper.IsOwnerEmergencyShortcut(e))
@@ -168,8 +177,33 @@ public partial class BootExamWindow : Window
             isMax = snapshot.IsMax,
             isMaxOrUltra = snapshot.IsMaxOrUltra,
             isUltra = snapshot.IsUltra,
+            dailyExamCoinsEarned = snapshot.DailyExamCoinsEarned,
+            maxDailyExamCoins = snapshot.MaxDailyExamCoins,
             questions
         });
+    }
+
+    public void PushExamResultConfirmed(int coinsDelta, int pointsDelta, bool passed)
+    {
+        void Send()
+        {
+            if (!_webViewReady || _closed) return;
+            WebViewHostHelper.PostMessage(WebView, "exam_result_confirmed", new
+            {
+                coinsDelta,
+                pointsDelta,
+                passed
+            });
+        }
+
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(Send);
+        }
+        else
+        {
+            Send();
+        }
     }
 
     public void PushState(ZsaStateSnapshot snapshot)
@@ -269,7 +303,22 @@ public partial class BootExamWindow : Window
 
                 if (payload.Passed)
                 {
-                    ForceClose();
+                    _allowClose = true;
+                    // Allow exam.js (~550ms) to render exact confirmed coins before close_window arrives
+                    _closeFallbackTimer?.Stop();
+                    _closeFallbackTimer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(1200)
+                    };
+                    _closeFallbackTimer.Tick += (_, _) =>
+                    {
+                        _closeFallbackTimer?.Stop();
+                        if (!_closed)
+                        {
+                            ForceClose();
+                        }
+                    };
+                    _closeFallbackTimer.Start();
                 }
                 else
                 {

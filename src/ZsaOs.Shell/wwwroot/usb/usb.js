@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.2 — Friendly Opt-In USB Share Recommendation (usb.js)
+ * ZSA OS 9.2.0 — Friendly Opt-In USB Share Recommendation (usb.js)
  */
 (function () {
   'use strict';
@@ -56,7 +56,7 @@
       showView('progress');
       if (dom.progressPct) dom.progressPct.textContent = '5%';
       if (dom.progressFill) dom.progressFill.style.width = '5%';
-      if (dom.progressStatus) dom.progressStatus.textContent = `Kopiowanie ZSA_OS_9.1.2_Setup.exe na ${driveLetter}...`;
+      if (dom.progressStatus) dom.progressStatus.textContent = `Kopiowanie ZSA_OS_9.2.0_Setup.exe na ${driveLetter}...`;
 
       if (window.ZsaBridge) {
         window.ZsaBridge.send('usb_share_confirm', { driveLetter: driveLetter });
@@ -104,16 +104,16 @@
       if (dom.doneEmoji) dom.doneEmoji.innerHTML = icon(ok ? 'check-circle' : 'alert', 22);
       if (dom.doneTitle) {
         dom.doneTitle.textContent = ok
-          ? 'Gotowe! Zostałeś Ambasadorem ZSA OS 9.1.2'
+          ? 'Gotowe! Zostałeś Ambasadorem ZSA OS 9.2.0'
           : 'Nie udało się skopiować instalatora';
       }
       if (dom.doneMsg) {
         dom.doneMsg.textContent = (payload && payload.message) || (ok
-          ? 'Instalator ZSA_OS_9.1.2_Setup.exe został bezpiecznie utworzony. Otrzymujesz +30 ZSA Coins.'
+          ? 'Instalator ZSA_OS_9.2.0_Setup.exe został bezpiecznie utworzony. Otrzymujesz +30 ZSA Coins.'
           : 'Sprawdź czy pendrive jest nadal podłączony i ma wystarczającą ilość wolnego miejsca.');
       }
       if (dom.donePath) {
-        dom.donePath.textContent = (payload && payload.targetFolder) || `${driveLetter}ZSA_OS_Setup\\ZSA_OS_9.1.2_Setup.exe`;
+        dom.donePath.textContent = (payload && payload.targetFolder) || `${driveLetter}ZSA_OS_Setup\\ZSA_OS_9.2.0_Setup.exe`;
       }
 
       if (ok) {

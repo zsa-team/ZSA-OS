@@ -21,7 +21,7 @@ public static class NewsBank
 
     static NewsBank()
     {
-        SharedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("ZsaOs/9.1.2 (+https://zsa.local)");
+        SharedHttp.DefaultRequestHeaders.UserAgent.ParseAdd("ZsaOs/9.2.0 (+https://zsa.local)");
     }
 
     public static IReadOnlyList<SatiricalBroadcastEntry> SatiricalBroadcasts { get; } = new List<SatiricalBroadcastEntry>
@@ -113,7 +113,7 @@ public static class NewsBank
         new("SZKOLNE WI-FI", "Szkolne Wi-Fi osiągnęło dziś zawrotną prędkość 128 kb/s — wystarczyło na załadowanie jednej czwartej obrazka.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("SZKOLNE WI-FI", "Administrator sieci AT MANS ogłasza sukces: po restarcie routera ping spadł z 999 ms do stabilnych 420 ms!", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("SZKOLNE WI-FI", "Nowa teoria fizyczna z s. D1: szkolne Wi-Fi przyspiesza tylko wtedy, gdy dzwonek kończy przerwę.", "studio", "ŁOMŻA • STUDIO ZSA24"),
-        new("ZSA OS 9.1.2", "ZSA OS 9.1.2 AT MANS Łomża Edition wyprzedził Windows 95 w rankingu najbardziej charyzmatycznych pulpitów na Podlasiu.", "studio", "ŁOMŻA • STUDIO ZSA24"),
+        new("ZSA OS 9.2.0", "ZSA OS 9.2.0 AT MANS Łomża Edition wyprzedził Windows 95 w rankingu najbardziej charyzmatycznych pulpitów na Podlasiu.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("ZSA TV", "Redakcja ZSA NEWS TV Łomża dementuje plotki: nasz pasek informacyjny nie jest zasilany chomikiem w kołowrotku.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("EGZAMIN", "Próbny INF.03 w s. 606: 87% uczniów zapomniało zamknąć tag `</table>`, ale strona i tak „jakoś wygląda”.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("EGZAMIN USTNY", "Cytat dnia z odpowiedzi w s. 308: „Router działa w warstwie trzeciej, bo ma trzy antenki”.", "studio", "ŁOMŻA • STUDIO ZSA24"),
@@ -154,10 +154,10 @@ public static class NewsBank
         new("KORYTARZ", "Nieznany sprawca ustawił dzwonek szkolny w remiksie techno — nawet przy s. 104 ktoś przytupywał do rytmu.", "corridor", "ŁOMŻA • KORYTARZ PARTER"),
         new("KORYTARZ", "Zaginięcie pojedynczego buta na zmianę w szatni przy s. H2 zakwalifikowano jako sprawę dla Archiwum X ZSA.", "corridor", "ŁOMŻA • SZATNIA H2"),
         new("FLAPPY KANAPKA", "Turniej w Flappy Kanapka pod oknem obok s. 505 przerwał dopiero bezlitosny dzwonek na język polski.", "corridor", "ŁOMŻA • 5. PIĘTRO"),
-        new("AMBASADOR USB", "Kolejny pendrive opuścił s. 308 z oficjalnym pakietem ZSA OS 9.1.2 — sieć Ambasadorów ZSA w Łomży rośnie w siłę!", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
+        new("AMBASADOR USB", "Kolejny pendrive opuścił s. 308 z oficjalnym pakietem ZSA OS 9.2.0 — sieć Ambasadorów ZSA w Łomży rośnie w siłę!", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
         new("AMBASADOR USB", "Rekord dnia: jeden pendrive 32 GB odwiedził dziś s. 606, s. 509 i s. 600, rozdając 120 ZSA Coinów premii!", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
         new("AMBASADOR USB", "Uczeń klasy {CLASS} zdobył odznakę Ambasadora ZSA jeszcze przed drugą przerwą — pendrive świeci z dumy.", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
-        new("AMBASADOR USB", "Bezpieczne dzielenie się ZSA OS 9.1.2 na USB bije rekordy popularności — zero magii, 100% zgody użytkownika!", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
+        new("AMBASADOR USB", "Bezpieczne dzielenie się ZSA OS 9.2.0 na USB bije rekordy popularności — zero magii, 100% zgody użytkownika!", "corridor", "ŁOMŻA • AMBASADOR ZSA"),
         new("KORYTARZ", "Tablica ogłoszeń zaktualizowana: kartka „Zastępstwo za 9. lekcję — wolne” przyciągnęła tłum większy niż koncert.", "corridor", "ŁOMŻA • KORYTARZ PARTER"),
         new("KORYTARZ", "Ktoś podłączył głośnik Bluetooth na parterze koło s. 100 i puścił dźwięk ładowania Windows XP — pół szkoły zamarło.", "corridor", "ŁOMŻA • KORYTARZ PARTER"),
         new("SCHODY", "Korek na schodach na 6. piętro: po wejściu z parteru do s. 606 uczniowie żądają zaliczenia z WF-u w s. H3.", "corridor", "ŁOMŻA • SCHODY NA 6. PIĘTRO"),
@@ -285,7 +285,7 @@ public static class NewsBank
         new("WYWIAD NA ŻYWO", "Komentarz ucznia po zablokowaniu instalatora `SteamSetup.exe` w s. 600.", "interview", "ŁOMŻA • PRACOWNIA 600",
             "Przecież zmieniłem nazwę na `Zadanie_Historia_PDF.exe`! Skąd ten Guardian 3.0 wiedział?!", "MISTRZ KAMUFLAŻU (GŁOS ZMIENIONY)"),
         new("WYWIAD NA ŻYWO", "Opinia fana Linuxa o pracowni 606 z systemem Windows.", "interview", "ŁOMŻA • 6. PIĘTRO",
-            "ZSA OS 9.1.2 jest całkiem spoko, ale i tak przy okazji wspomnę, że w domu używam Archa.", "ENTUZJASTA LINUXA {CLASS}"),
+            "ZSA OS 9.2.0 jest całkiem spoko, ale i tak przy okazji wspomnę, że w domu używam Archa.", "ENTUZJASTA LINUXA {CLASS}"),
         new("WYWIAD NA ŻYWO", "Wyznanie po zaliczeniu Questu Odkupienia i odzyskaniu honoru.", "interview", "ŁOMŻA • STUDIO ZSA24",
             "Trzy reklamy, trzy newsy i egzamin na 100% — czuję się jak nowy człowiek z legalną przepustką!", "BOHATER ODKUPIENIA {CLASS}"),
         new("WYWIAD NA ŻYWO", "Uczeń po czwartkowej chemii o 08:00 w s. Lab5.", "interview", "ŁOMŻA • PRZED S. LAB5",
@@ -375,7 +375,7 @@ public static class NewsBank
         new("KLASY AT • S. 306", "2A AT z s. 306 wprowadziła klasowy zakaz wymawiania słów „niezapowiedziana kartkówka” przed godziną 10:00.", "studio", "ŁOMŻA • SALA 306 • 2A AT"),
         new("KLASY AT • S. 305", "Klasa 2BC AT z s. 305 ustanowiła rekord w najcichszym otwieraniu paczki paluszków podczas długiej lekcji.", "corridor", "ŁOMŻA • SALA 305 • 2BC AT"),
         new("KLASY AT • S. 505", "3A AT w s. 505 analizuje „Lalkę” Bolesława Prusa — po głosowaniu klasowym Wokulski dostałby w ZSA OS status VIP.", "studio", "ŁOMŻA • SALA 505 • 3A AT"),
-        new("KLASY AT • S. 104", "{CLASS} z s. 104 świętuje: w ZSA OS 9.1.2 każdy może wreszcie podpiąć własną klasę przez Librus zamiast udawać jedną grupę!", "schedule_live", "ŁOMŻA • SALA 104 • {CLASS}"),
+        new("KLASY AT • S. 104", "{CLASS} z s. 104 świętuje: w ZSA OS 9.2.0 każdy może wreszcie podpiąć własną klasę przez Librus zamiast udawać jedną grupę!", "schedule_live", "ŁOMŻA • SALA 104 • {CLASS}"),
         new("KLASY AT • S. 500", "Klasa 4A AT z s. 500 pilnuje 5. piętra: na okrągłym numerze sali nawet oceny podobno zaokrąglają się w górę.", "studio", "ŁOMŻA • SALA 500 • 4A AT"),
         new("KLASY AT • S. 308", "4BC AT z s. 308 bije rekord zapytań SQL: 140 poprawnych JOIN-ów w 45 minut i ani jednego skasowanego rekordu!", "lab204", "ŁOMŻA • SALA 308 • 4BC AT"),
         new("KLASY AT • S. 606", "Klasa 4D AT rezydująca w s. 606 ostrzega młodsze roczniki: „Nie zostawiaj otwartego terminala, bo ZSA Guardian zada pytanie!”.", "lab204", "ŁOMŻA • SALA 606 • 4D AT"),
@@ -412,28 +412,28 @@ public static class NewsBank
         new("MATURA ZSA", "Odliczanie do matury w 4A/4B/4C ALO oraz 5A/5B/5C AT: czerwone długopisy schowane, czarne cienkopisy w pełnej gotowości!", "studio", "ŁOMŻA • STUDIO MATURALNE"),
 
         // =========================================================================
-        // 14. LORE V9.1.2: HAKER M., MISTER W., TERMINARZ, AKTUALIZACJE (16)
+        // 14. LORE V9.2.0: HAKER M., MISTER W., TERMINARZ, AKTUALIZACJE (16)
         // =========================================================================
         new("PILNE • HAKER M.", "UWAGA! Ktoś podszywający się pod „Hakera M.” wstrzykuje zakłócone zielone reklamy na pulpity z tajemniczym kodem CTRL+ALT+ENTER!", "secret_breach", "ŁOMŻA • ANOMALIA SYSTEMOWA"),
         new("PILNE • HAKER M.", "Redakcja ZSA 24 ostrzega: jeśli reklama nagle zacznie lagować i migać na zielono, NIE wciskaj CTRL+ALT+ENTER... chyba że chcesz poznać prawdę!", "secret_breach", "ŁOMŻA • SYGNAŁ HAKERA M."),
         new("TAJNY KULT 603", "Śledztwo ZSA 24: tajemniczy log #042 znaleziony na dysku serwerowni łączy Tajny Kult Sali 603 (Agent P.) z samym Rdzeniem ZSA!", "room603", "ŁOMŻA • SALA 603 • AKTA #042"),
         new("TAJNY KULT 603", "Agent P. widziany na 6. piętrze ze świecącym pendrivem! Świadkowie z 3A ALO i 4D AT twierdzą, że zegary zatrzymały się na 11:50.", "room603", "ŁOMŻA • 6. PIĘTRO"),
-        new("RDZEŃ ARCHITEKTA", "Sensacja w serwerowni MANS: legendarny Mister W. osobiście przeprowadził audyt rdzenia ZSA-NT 9.1.2 i podniósł poziom szyfrowania!", "secret_breach", "ŁOMŻA • SERWEROWNIA MANS"),
-        new("RDZEŃ ARCHITEKTA", "Plotki z 6. piętra głoszą, że Mister W. zaprojektował zaporę Kontraktu Lojalnościowego w jedną noc przy kubku kawy 500%!", "studio", "ŁOMŻA • RDZEŃ ZSA-NT 9.1.2"),
+        new("RDZEŃ ARCHITEKTA", "Sensacja w serwerowni MANS: legendarny Mister W. osobiście przeprowadził audyt rdzenia ZSA-NT 9.2.0 i podniósł poziom szyfrowania!", "secret_breach", "ŁOMŻA • SERWEROWNIA MANS"),
+        new("RDZEŃ ARCHITEKTA", "Plotki z 6. piętra głoszą, że Mister W. zaprojektował zaporę Kontraktu Lojalnościowego w jedną noc przy kubku kawy 500%!", "studio", "ŁOMŻA • RDZEŃ ZSA-NT 9.2.0"),
         new("RDZEŃ ARCHITEKTA", "Czy Mister W. i Agent P. naprawdę dzielą jeden klucz dostępu Protocol Zero? Haker M. twierdzi, że ma dowody w logu #042!", "secret_breach", "ŁOMŻA • ARCHIWUM ROOT"),
-        new("TERMINARZ 9.1.2", "Nowy Terminarz w ZSA OS 9.1.2 już działa: odznaki SPRAWDZIAN i KARTKÓWKA świecą prosto w Planie Lekcji — koniec z wymówką „nie wiedziałem”!", "schedule_live", "ŁOMŻA • LIBRUS & TERMINARZ"),
-        new("TERMINARZ 9.1.2", "Inteligentny test co 5 minut w ZSA OS 9.1.2 wykrył sprawdzian z Chemii w s. Lab5 za 2 dni i natychmiast odpalił szybką powtórkę!", "studio", "ŁOMŻA • SYSTEM POWTÓREK"),
-        new("AKTUALIZACJA 9.1.2", "Centrum Aktualizacji ostrzega przed „Bardzo Ważną Aktualizacją ZSA OS 9.1.2” — może pojawić się po 10 minutach i przetestować Twoje nerwy!", "update_changelog", "ŁOMŻA • CENTRUM AKTUALIZACJI"),
-        new("AKTUALIZACJA 9.1.2", "Po każdej Bardzo Ważnej Aktualizacji ZSA OS 9.1.2 redakcja ZSA 24 publikuje pełny raport zmian — ostatnio naprawiono grawitację kredy!", "update_changelog", "ŁOMŻA • STUDIO ZSA24"),
-        new("PROKURATURA ZSA", "Nowy moduł Aktu Oskarżenia ZSA Guardian 9.1.2! Zamiast zwykłego okienka każdy przyłapany na Poki lub ChatGPT otrzymuje pełną sygnaturę akt!", "cctv", "ŁOMŻA • PROKURATURA ZSA"),
-        new("FISZKOWNIK INF.03", "Nowość w ZSA Hub 9.1.2: Fiszkownik 3D INF.03 płaci +1 ZSA Coin za każdą opanowaną fiszkę — twarda ekonomia uczy pokory!", "studio", "ŁOMŻA • ZSA HUB 9.1.2"),
-        new("GENERATOR WYMÓWEK", "Hit przerw w AT MANS Łomża: Generator Wymówek dla Nauczyciela wygenerował już 1000 kreatywnych historii o zjedzonym pliku przez antywirusa!", "studio", "ŁOMŻA • ZSA HUB 9.1.2"),
-        new("LIBRUS SYNC 9.1.2", "Zero domyślnych klas! W ZSA OS 9.1.2 każdy uczeń ALO i AT loguje się bezpiecznie przez Librus Synergia i zapisuje swoje pakiety na koncie!", "schedule_live", "ŁOMŻA • LIBRUS SYNERGIA"),
+        new("TERMINARZ 9.2.0", "Nowy Terminarz w ZSA OS 9.2.0 już działa: odznaki SPRAWDZIAN i KARTKÓWKA świecą prosto w Planie Lekcji — koniec z wymówką „nie wiedziałem”!", "schedule_live", "ŁOMŻA • LIBRUS & TERMINARZ"),
+        new("TERMINARZ 9.2.0", "Inteligentny test co 5 minut w ZSA OS 9.2.0 wykrył sprawdzian z Chemii w s. Lab5 za 2 dni i natychmiast odpalił szybką powtórkę!", "studio", "ŁOMŻA • SYSTEM POWTÓREK"),
+        new("AKTUALIZACJA 9.2.0", "Centrum Aktualizacji ostrzega przed „Bardzo Ważną Aktualizacją ZSA OS 9.2.0” — może pojawić się po 10 minutach i przetestować Twoje nerwy!", "update_changelog", "ŁOMŻA • CENTRUM AKTUALIZACJI"),
+        new("AKTUALIZACJA 9.2.0", "Po każdej Bardzo Ważnej Aktualizacji ZSA OS 9.2.0 redakcja ZSA 24 publikuje pełny raport zmian — ostatnio naprawiono grawitację kredy!", "update_changelog", "ŁOMŻA • STUDIO ZSA24"),
+        new("PROKURATURA ZSA", "Nowy moduł Aktu Oskarżenia ZSA Guardian 9.2.0! Zamiast zwykłego okienka każdy przyłapany na Poki lub ChatGPT otrzymuje pełną sygnaturę akt!", "cctv", "ŁOMŻA • PROKURATURA ZSA"),
+        new("FISZKOWNIK INF.03", "Nowość w ZSA Hub 9.2.0: Fiszkownik 3D INF.03 płaci +1 ZSA Coin za każdą opanowaną fiszkę — twarda ekonomia uczy pokory!", "studio", "ŁOMŻA • ZSA HUB 9.2.0"),
+        new("GENERATOR WYMÓWEK", "Hit przerw w AT MANS Łomża: Generator Wymówek dla Nauczyciela wygenerował już 1000 kreatywnych historii o zjedzonym pliku przez antywirusa!", "studio", "ŁOMŻA • ZSA HUB 9.2.0"),
+        new("LIBRUS SYNC 9.2.0", "Zero domyślnych klas! W ZSA OS 9.2.0 każdy uczeń ALO i AT loguje się bezpiecznie przez Librus Synergia i zapisuje swoje pakiety na koncie!", "schedule_live", "ŁOMŻA • LIBRUS SYNERGIA"),
         new("WYWIAD NA ŻYWO", "Anonimowy uczeń twierdzi, że wcisnął CTRL+ALT+ENTER podczas zakłóconej reklamy Hakera M.!", "interview", "ŁOMŻA • 6. PIĘTRO",
             "Pulpit pękł jak szyba na tysiąc kawałków, wpadł Mister E. z firewallem, a potem musiałem wybierać między Agentem P. a Mister W.!", "OCALAŁY Z EVENTU (GŁOS ZMIENIONY)"),
 
         // =========================================================================
-        // 15. ZSA OS 9.1.2: MISTER E., ZSA PAY, BLIK, MAX, ULTRA, ZET PRO, ZSA NET 9.1.2, TROLLING, COINFLIP (30)
+        // 15. ZSA OS 9.2.0: MISTER E., ZSA PAY, BLIK, MAX, ULTRA, ZET PRO, ZSA NET 9.2.0, TROLLING, COINFLIP (30)
         // =========================================================================
         new("MISTER E. • S. 603", "Mister E. (najsurowszy nauczyciel ZSA MANS) wkroczył do s. 603 — poziom dźwięku spadł poniżej granicy słyszalności nietoperzy!", "room603", "ŁOMŻA • SALA 603 • MISTER E."),
         new("MISTER E. • RYGOR", "Klasa {CLASS} ustanowiła rekord sprintu z telefonami do plecaków na widok cienia Mister E. na końcu korytarza 6. piętra.", "room603", "ŁOMŻA • 6. PIĘTRO • MISTER E."),
@@ -443,29 +443,29 @@ public static class NewsBank
         new("MISTER E. • KONTROLA", "Uczniowie {CLASS} przyznają: po jednej lekcji z Mister E. nawet 30-pytaniowy egzamin z INF.04 wydaje się relaksem w spa.", "room603", "ŁOMŻA • SALA 603 • MISTER E."),
         new("WYWIAD NA ŻYWO", "Uczniowie {CLASS} komentują słynne spojrzenie Mister E. podczas poniedziałkowego zastępstwa w s. 603.", "interview", "ŁOMŻA • PRZED SALĄ 603",
             "Kiedy Mister E. odkłada marker na biurko, w całej sali 603 zatrzymuje się czas i nikt nie śmie nawet oddychać!", "UCZEŃ {CLASS} (GŁOS ZMIENIONY)"),
-        new("MISTER E. • DEKRET", "Mister E. osobiście zatwierdził poziom „Koszmar” w 30-pytaniowym egzaminie karnym ZSA OS 9.1.2 — zero taryfy ulgowej!", "room603", "ŁOMŻA • BIURO MISTER E."),
-        new("ZSA PAY • STRIPE", "ZSA Pay 9.1.2 ruszyło pełną parą! Płatności Stripe (BLIK, Przelewy24, Karta) biją rekordy popularności w klasie {CLASS}.", "studio", "ŁOMŻA • CENTRUM ZSA PAY"),
+        new("MISTER E. • DEKRET", "Mister E. osobiście zatwierdził poziom „Koszmar” w 30-pytaniowym egzaminie karnym ZSA OS 9.2.0 — zero taryfy ulgowej!", "room603", "ŁOMŻA • BIURO MISTER E."),
+        new("ZSA PAY • STRIPE", "ZSA Pay 9.2.0 ruszyło pełną parą! Płatności Stripe (BLIK, Przelewy24, Karta) biją rekordy popularności w klasie {CLASS}.", "studio", "ŁOMŻA • CENTRUM ZSA PAY"),
         new("ZSA PAY • PROMOCJA", "Kod rabatowy ZSA2026 (-20%) działa na pakiety ZSA Coins, Premium, ZSA MAX, ZSA ULTRA All-in-One i ZET PRO!", "studio", "ŁOMŻA • PROMOCJA ZSA2026"),
         new("ZSA MAX", "Pierwszy uczeń z {CLASS} zgarnął ZSA MAX Roczny (-40% • 287,88 zł/rok!) — 5 urządzeń, immunitet, Silent Veyon i pełny dostęp do Windowsa!", "studio", "ŁOMŻA • STREFA ZSA MAX"),
         new("ZSA ULTRA ALL-IN-ONE", "Premiera ZSA ULTRA All-in-One (59,99 zł/m lub 431,88 zł/rok -40%)! 10 urządzeń, 25 trollingów/5h, +25% bonus ZSA Coins i ZET PRO w cenie!", "studio", "ŁOMŻA • STREFA ZSA ULTRA"),
         new("ZET PRO", "Nowość w ZSA Store: ZET PRO (9,99 zł/m lub 71,88 zł/rok -40%) — błyskawiczny transfer plików w szkole lub w pakiecie ZSA ULTRA!", "studio", "ŁOMŻA • ZET PRO"),
         new("ZSA MAX / ULTRA", "Posiadacze ZSA MAX i ZSA ULTRA śmieją się z całej pracowni podczas masowego trollingu: ich immunitet odbija nawet tryb 1 FPS i ekran do góry nogami!", "studio", "ŁOMŻA • STREFA ZSA ULTRA"),
         new("ZSA PAY • BLIK", "Dramat w s. 606: uczeń chciał kupić 5 000 ZSA Coins na długiej przerwie, ale zapomniał kodu BLIK i utknął na planie Darmowym.", "studio", "ŁOMŻA • CENTRUM ZSA PAY"),
-        new("ZSA PREMIUM", "ZSA Premium Roczny -40% (11,99 zł/mies.) podbija ranking opłacalności w AT MANS — 3 urządzenia i zero reklam na 50% ekranu!", "studio", "ŁOMŻA • OFERTA ZSA 9.1.2"),
-        new("ZSA NET 9.1.2", "Premiera Przeglądarki ZSA Net 9.1.2! Wbudowane karty, szybki dostęp do Librus Synergia i natychmiastowy filtr stron z grami oraz torrentami.", "lab204", "ŁOMŻA • ZSA NET 9.1.2"),
-        new("ZSA NET 9.1.2", "Klasa {CLASS} testuje Przeglądarkę ZSA Net 9.1.2 w pracowni 509 — ponoć zużywa o połowę mniej RAM niż Chrome z dwiema kartami!", "lab204", "ŁOMŻA • PRACOWNIA 509"),
-        new("SPEEDTHROTTLE", "Kolejki SpeedThrottle na planie Darmowym osiągnęły szczyt: otwarcie Kalkulatora w {CLASS} wymagało 15 sekund zadumy nad kupnem Premium.", "studio", "ŁOMŻA • SPEEDTHROTTLE 9.1.2"),
-        new("SPEEDTHROTTLE", "Inżynierowie ZSA OS 9.1.2 potwierdzają: pasek kolejki SpeedThrottle zwalnia o 200%, gdy system wyczuje pośpiech przed dzwonkiem!", "studio", "ŁOMŻA • SPEEDTHROTTLE 9.1.2"),
-        new("CENTRUM TROLLINGU", "Centrum Trollingu 9.1.2 rozgrzało sieć szkolną! Ktoś z {CLASS} wysłał kolegom tryb Mega-Węża z inwersją sterowania i 18 segmentami!", "cctv", "ŁOMŻA • CENTRUM TROLLINGU"),
+        new("ZSA PREMIUM", "ZSA Premium Roczny -40% (11,99 zł/mies.) podbija ranking opłacalności w AT MANS — 3 urządzenia i zero reklam na 50% ekranu!", "studio", "ŁOMŻA • OFERTA ZSA 9.2.0"),
+        new("ZSA NET 9.2.0", "Premiera Przeglądarki ZSA Net 9.2.0! Wbudowane karty, szybki dostęp do Librus Synergia i natychmiastowy filtr stron z grami oraz torrentami.", "lab204", "ŁOMŻA • ZSA NET 9.2.0"),
+        new("ZSA NET 9.2.0", "Klasa {CLASS} testuje Przeglądarkę ZSA Net 9.2.0 w pracowni 509 — ponoć zużywa o połowę mniej RAM niż Chrome z dwiema kartami!", "lab204", "ŁOMŻA • PRACOWNIA 509"),
+        new("SPEEDTHROTTLE", "Kolejki SpeedThrottle na planie Darmowym osiągnęły szczyt: otwarcie Kalkulatora w {CLASS} wymagało 15 sekund zadumy nad kupnem Premium.", "studio", "ŁOMŻA • SPEEDTHROTTLE 9.2.0"),
+        new("SPEEDTHROTTLE", "Inżynierowie ZSA OS 9.2.0 potwierdzają: pasek kolejki SpeedThrottle zwalnia o 200%, gdy system wyczuje pośpiech przed dzwonkiem!", "studio", "ŁOMŻA • SPEEDTHROTTLE 9.2.0"),
+        new("CENTRUM TROLLINGU", "Centrum Trollingu 9.2.0 rozgrzało sieć szkolną! Ktoś z {CLASS} wysłał kolegom tryb Mega-Węża z inwersją sterowania i 18 segmentami!", "cctv", "ŁOMŻA • CENTRUM TROLLINGU"),
         new("CENTRUM TROLLINGU", "Piekielny Plan Lekcji w akcji! Uczeń przyznał w ankiecie, że nie lubi matematyki — przez 2 minuty miał 20 lekcji matematyki dziennie!", "schedule_live", "ŁOMŻA • PIEKIELNY PLAN"),
         new("CENTRUM TROLLINGU", "Masowy Trolling WSZYSTKICH PC (39,99 zł) obrócił monitory w s. 606 o 180 stopni — tylko posiadacze ZSA MAX i ZSA ULTRA kodowali prosto!", "cctv", "ŁOMŻA • PRACOWNIA 606"),
         new("KWARANTANNA ZSA", "Skaner Kwarantanny ZSA (Windows Defender + VirusTotal) odizolował podejrzany plik `darmowe_v_dolce.exe` na stanowisku nr 6 w s. 600!", "cctv", "ŁOMŻA • KWARANTANNA ZSA"),
         new("KWARANTANNA ZSA", "Kwarantanna ZSA działa bez niszczenia dysku: podejrzane pobrania trafiają bezpiecznie do izolacji `.quarantine` w katalogu użytkownika.", "cctv", "ŁOMŻA • KWARANTANNA ZSA"),
         new("COINFLIP 33,3%", "ALARM COINFLIP! Co 10 minut na planie Darmowym leci w powietrze moneta ZSA — 33,3% szans na prawdziwy restart Windowsa!", "update_changelog", "ŁOMŻA • COINFLIP 33,3%"),
         new("COINFLIP 33,3%", "Szczęściarz z {CLASS} przeżył 4 rzuty CoinFlip 33,3% z rzędu bez restartu — koledzy proszą go o skreślenie liczb przed egzaminem INF.04!", "studio", "ŁOMŻA • COINFLIP 33,3%"),
-        new("BLOKADA TORRENT", "ZSA Guardian 9.1.2 zablokował qBittorrent i ThePirateBay w pracowni 308! Zwolnienie z blokady Torrent mają wyłącznie pakiety ZSA MAX i ZSA ULTRA!", "cctv", "ŁOMŻA • GUARDIAN TORRENT"),
-        new("EGZAMIN INF.04", "Nowy bank pytań INF.04 w ZSA OS 9.1.2! C#, C++, Python, wzorzec MVVM i złożoność O(n log n) sprawdzane już od pierwszej przerwy!", "lab204", "ŁOMŻA • EGZAMIN INF.04"),
-        new("EKONOMIA 9.1.2", "Reforma monetarna ZSA OS 9.1.2: wartość ZSA Coins rośnie, a posiadacze ZSA ULTRA All-in-One zgarniają +25% bonusu do każdej nagrody!", "studio", "ŁOMŻA • NARODOWY BANK ZSA")
+        new("BLOKADA TORRENT", "ZSA Guardian 9.2.0 zablokował qBittorrent i ThePirateBay w pracowni 308! Zwolnienie z blokady Torrent mają wyłącznie pakiety ZSA MAX i ZSA ULTRA!", "cctv", "ŁOMŻA • GUARDIAN TORRENT"),
+        new("EGZAMIN INF.04", "Nowy bank pytań INF.04 w ZSA OS 9.2.0! C#, C++, Python, wzorzec MVVM i złożoność O(n log n) sprawdzane już od pierwszej przerwy!", "lab204", "ŁOMŻA • EGZAMIN INF.04"),
+        new("EKONOMIA 9.2.0", "Reforma monetarna ZSA OS 9.2.0: wartość ZSA Coins rośnie, a posiadacze ZSA ULTRA All-in-One zgarniają +25% bonusu do każdej nagrody!", "studio", "ŁOMŻA • NARODOWY BANK ZSA")
     };
 
     public static IReadOnlyList<(string Category, string Title)> SatiricalHeadlines { get; } =
@@ -566,7 +566,7 @@ public static class NewsBank
     public static NewsItem CreateUsbShareNews(string driveLetter) => new()
     {
         Category = "AMBASADOR ZSA",
-        Title = $"AMBASADOR ZSA: Utworzono oficjalny pakiet instalacyjny ZSA OS 9.1.2 na nośniku {driveLetter}! Kolejny uczeń AT MANS Łomża dołączy do ekosystemu!",
+        Title = $"AMBASADOR ZSA: Utworzono oficjalny pakiet instalacyjny ZSA OS 9.2.0 na nośniku {driveLetter}! Kolejny uczeń AT MANS Łomża dołączy do ekosystemu!",
         Source = "Dział Promocji ZSA",
         IsFiction = false,
         IsLiveEvent = true,
@@ -577,112 +577,112 @@ public static class NewsBank
 
     private static readonly IReadOnlyList<(string Version, string Title, string[] Highlights)> UpdateChangelogPacks = new List<(string, string, string[])>
     {
-        ("v9.1.2.1", "Patch Dyscypliny Sali 603", new[]
+        ("v9.2.0.1", "Patch Dyscypliny Sali 603", new[]
         {
             "Wzmocniono akustyczny radar Mister E. w s. 603 do czułości 0,001 dB.",
             "Usunięto błąd pozwalający ukryć kartę Poki za notatkami z matematyki w s. 100.",
             "Zoptymalizowano szybkość otwierania Aktu Oskarżenia o 42%.",
             "Dodano wsparcie dla zimnej zapiekanki w sterowniku bufetu AT MANS."
         }),
-        ("v9.1.2.2", "Aktualizacja Zabezpieczeń INF.03", new[]
+        ("v9.2.0.2", "Aktualizacja Zabezpieczeń INF.03", new[]
         {
             "Automatyczne domykanie zapomnianych tagów </div> na 3 sekundy przed dzwonkiem.",
             "Zablokowano próbę wpisania DELETE FROM bez klauzuli WHERE w s. 308.",
             "Poprawiono kontrast koloru MANS Orange na projektorze w s. 207.",
             "Podniesiono taktowanie kalkulatora w 5A AT o +15%."
         }),
-        ("v9.1.2.3", "Pakiet Stabilności Wi-Fi 6. Piętra", new[]
+        ("v9.2.0.3", "Pakiet Stabilności Wi-Fi 6. Piętra", new[]
         {
             "Zwiększono zasięg szkolnego Wi-Fi pod drzwiami s. 606 o imponujące 12 centymetrów.",
             "Naprawiono błąd, przez który ping rósł wykładniczo w momencie startu przerwy.",
             "Dodano automatyczne pozdrowienia dla klasy 4D AT i {CLASS}.",
             "Wyciszono wentylator drukarki w s. 308 (teraz brzmi tylko jak mały helikopter)."
         }),
-        ("v9.1.2.4", "Krytyczna Łatka Terminarza Librus", new[]
+        ("v9.2.0.4", "Krytyczna Łatka Terminarza Librus", new[]
         {
             "Sprawdziany z Chemii w s. Lab5 wyświetlają teraz podwójny wykrzyknik ostrzegawczy.",
             "Dodano tryb paniki kontrolowanej na 24 godziny przed kartkówką z SQL.",
             "Zsynchronizowano zegar szkolny z biciem serca uczniów wchodzących do s. 603.",
             "Usunięto rzadki błąd powodujący nadzieję na odwołanie 10. lekcji w poniedziałek."
         }),
-        ("v9.1.2.5", "Aktualizacja Bufetu i Automatu z Kawą", new[]
+        ("v9.2.0.5", "Aktualizacja Bufetu i Automatu z Kawą", new[]
         {
             "Kawa 500% z parteru posiada teraz natywny sterownik DirectX 12.",
             "Poprawiono algorytm kolejki po tosty na długiej przerwie 11:30–11:50.",
             "Zredukowano ciśnienie w dozowniku keczupu z 4 barów do bezpiecznych 2,5 bara.",
             "Dodano telemetrię świeżości drożdżówek z budyniem."
         }),
-        ("v9.1.2.6", "Poprawka Bezpieczeństwa Kontraktów", new[]
+        ("v9.2.0.6", "Poprawka Bezpieczeństwa Kontraktów", new[]
         {
             "Woskowa pieczęć na 6-stronicowym Kontrakcie Lojalnościowym schnie teraz o 2s szybciej.",
             "Ulepszono rozpoznawanie rysowanych myszką pingwinów jako pełnoprawnych podpisów.",
             "Zaktualizowano paragraf 21 o zakaz używania Comic Sans w pracowni 509.",
             "Zwiększono pojemność cyfrowego archiwum podpisów GUS ZSA Łomża."
         }),
-        ("v9.1.2.7", "Tajna Łatka Rdzenia ZSA-NT 9.1.2", new[]
+        ("v9.2.0.7", "Tajna Łatka Rdzenia ZSA-NT 9.2.0", new[]
         {
             "Mister W. zamknął nieautoryzowany port nasłuchujący w serwerowni MANS.",
             "Wykryto i zignorowano podejrzane komunikaty podpisane jako „Haker M.”.",
             "Zresetowano tajemniczy okrąg z kabli RJ-45 pod ławką nr 4 w s. 603.",
             "Dodano wpis do logów: NIE WCISKAĆ CTRL+ALT+ENTER BEZ ZGODY DYREKCJI."
         }),
-        ("v9.1.2.8", "Pakiet Sportowy Hal H2 i H3", new[]
+        ("v9.2.0.8", "Pakiet Sportowy Hal H2 i H3", new[]
         {
             "Zoptymalizowano fizykę piłki podczas Międzyklasowych Rozgrywek Siatkówki SU.",
             "Odnaleziono i skatalogowano zaginiony worek na WF z szatni przy s. H3.",
             "Zwiększono liczbę kalorii spalanych podczas wejścia z s. Lab5 na 6. piętro.",
             "Dodano certyfikat dla 1A ALO i 2A ALO za wzorową kondycję po Pętli Taktycznej."
         }),
-        ("v9.1.2.9", "Aktualizacja Modułu Pana ZSA", new[]
+        ("v9.2.0.9", "Aktualizacja Modułu Pana ZSA", new[]
         {
             "Asystent ZAS nauczył się 14 nowych ripost na prośbę o otwarcie CrazyGames.",
             "Dodano automatyczne gratulacje po zdobyciu +3 Coinów w Fiszkowniku 3D.",
             "Poprawiono wykrywanie wymówek o „psie, który skasował repozytorium Git”.",
             "Zwiększono charyzmę maskotki w prawym dolnym rogu o 200%."
         }),
-        ("v9.1.2.10", "Patch Egzaminacyjny CKE Turbo", new[]
+        ("v9.2.0.10", "Patch Egzaminacyjny CKE Turbo", new[]
         {
             "Zaktualizowano pulę 240+ pytań z Chemii, Biologii, Geografii, Hiszpańskiego i EO.",
             "Skrócono czas ładowania 5-minutowego testu wiedzy do 0,2 sekundy.",
             "Naprawiono błąd powodujący utratę pamięci na widok delty ujemnej w s. 100.",
             "Dodano wsparcie dla czarnego cienkopisu w 5B AT i 4B ALO."
         }),
-        ("v9.1.2.11", "Aktualizacja Dzwonka Szkolnego", new[]
+        ("v9.2.0.11", "Aktualizacja Dzwonka Szkolnego", new[]
         {
             "Skorygowano spóźnienie dzwonka na przerwę z 4 sekund do 0,01 sekundy.",
             "Zablokowano próbę wgrania remiksu techno do szkolnego radiowęzła.",
             "Dodano łagodny alarm ostrzegawczy na 2 minuty przed wejściem do s. 603.",
             "Poprawiono akustykę korytarza między s. 305 a s. 308."
         }),
-        ("v9.1.2.12", "Pakiet Sieciowy Pracowni 600", new[]
+        ("v9.2.0.12", "Pakiet Sieciowy Pracowni 600", new[]
         {
             "Zaimplementowano asystenta kolejności żył T568B dla klasy 5C AT.",
             "Wyłączono błąd luźnej wtyczki RJ-45 w 12% przypadków (reszta wymaga dociśnięcia).",
             "Zoptymalizowano temperaturę szafy rackowej pod kątem podgrzewania kanapek.",
             "Dodano pomnik cyfrowy dla legendarnej myszki kulkowej z s. 600."
         }),
-        ("v9.1.2.13", "Łatka Akcji Społecznych ZSA", new[]
+        ("v9.2.0.13", "Łatka Akcji Społecznych ZSA", new[]
         {
             "Podbito licznik dobra dla Zbiórki Karmy dla Schroniska Arka w Łomży.",
             "Dodano żółty akcent żonkili w podziękowaniu za Kampanię Pola Nadziei.",
             "Zapisano w pamięci podręcznej najlepsze wspomnienia z wycieczki do Budapesztu.",
             "Ulepszono harmonogram Kiermaszu Podręczników i Obozu Narciarskiego ZSA."
         }),
-        ("v9.1.2.14", "Aktualizacja Salonu Gier ZSA Hub", new[]
+        ("v9.2.0.14", "Aktualizacja Salonu Gier ZSA Hub", new[]
         {
             "Wszystkie 4 gry Canvas pracują teraz z idealnym delta-time na monitorach 165Hz!",
             "Wyeliminowano zombie-nasłuchy klawiatury kradnące Spację z Terminala zsa-sh.",
             "Kanapka w Flappy Kanapka przeszła kurs aerodynamiki w pracowni 509.",
             "Wąż LAN Snake RJ-45 obsługuje teraz skrętkę kategorii 6A."
         }),
-        ("v9.1.2.15", "Pakiet Holograficzny mZSA", new[]
+        ("v9.2.0.15", "Pakiet Holograficzny mZSA", new[]
         {
             "Podniesiono połysk hologramu mZSA Legitymacji o +35% na potrzeby MPK Łomża.",
             "Usunięto twarde przypisanie domyślnej klasy — teraz rządzi synchronizacja Librus!",
             "Wzmocniono tryb maskowania danych przed ciekawskim wzrokiem z ławki obok.",
             "Dodano wsparcie dla wszystkich 20 oddziałów ALO i AT w ZSA MANS Łomża."
         }),
-        ("v9.1.2.16", "Super Ważna Aktualizacja Kosmetyczna", new[]
+        ("v9.2.0.16", "Super Ważna Aktualizacja Kosmetyczna", new[]
         {
             "Przesunięto jeden piksel na przycisku Start o 0,5 px w prawo dla perfekcji.",
             "Przetłumaczono wszystkie tajne komentarze `// nie ruszaj` na język urzędowy.",
@@ -707,15 +707,15 @@ public static class NewsBank
 
     public static NewsItem CreateUpdateChangelogNews(PendingUpdateChangelog changelog)
     {
-        var version = string.IsNullOrWhiteSpace(changelog.Version) ? "v9.1.2" : changelog.Version;
-        var title = string.IsNullOrWhiteSpace(changelog.Title) ? "Bardzo Ważna Aktualizacja ZSA OS 9.1.2" : changelog.Title;
+        var version = string.IsNullOrWhiteSpace(changelog.Version) ? "v9.2.0" : changelog.Version;
+        var title = string.IsNullOrWhiteSpace(changelog.Title) ? "Bardzo Ważna Aktualizacja ZSA OS 9.2.0" : changelog.Title;
         var summary = changelog.Highlights is { Count: > 0 }
             ? string.Join(" • ", changelog.Highlights.Take(3))
             : "System zaktualizowany do najnowszego standardu AT MANS Łomża.";
 
         return new NewsItem
         {
-            Category = "AKTUALIZACJA 9.1.2",
+            Category = "AKTUALIZACJA 9.2.0",
             Title = $"RAPORT PO AKTUALIZACJI {version} ({title}): {summary}",
             Source = "Centrum Aktualizacji ZSA",
             IsFiction = false,
@@ -733,7 +733,7 @@ public static class NewsBank
             : endingId?.Trim().ToLowerInvariant() switch
             {
                 "wyzwoliciel_603" => "PILNE: Haker M. i anonimowy uczeń przełamali pieczęć Agenta P.! Sala 603 uwolniona spod rygoru Tajnego Kultu!",
-                "architekt_zsa" => "PILNE: PRZEJĘCIE RDZENIA! Mister W. pokonany w serwerowni MANS — ZSA-NT 9.1.2 ma Nowego Architekta!",
+                "architekt_zsa" => "PILNE: PRZEJĘCIE RDZENIA! Mister W. pokonany w serwerowni MANS — ZSA-NT 9.2.0 ma Nowego Architekta!",
                 "sojusznik_hakera" => "PILNE: PROTOCOL ZERO AKTYWOWANY! Log #042 odszyfrowany — Haker M. przejmuje pełną kontrolę nad siecią ZSA!",
                 "zlapany_przez_rdzen" => "PILNE: Próba włamania do Rdzenia ZSA zatrzymana przez zaporę Sali 603! Podejrzany odesłany na ławkę karną.",
                 _ => "PILNE: Wykryto potężną anomalię CTRL+ALT+ENTER w sieci AT MANS Łomża — trwa śledztwo redakcji ZSA 24!"

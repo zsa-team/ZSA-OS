@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.1.2";
-    public const string DisplayVersion = "ZSA OS 9.1.2";
-    public const int BuildNumber = 9120;
+    public const string AppVersion = "9.2.0";
+    public const string DisplayVersion = "ZSA OS 9.2.0";
+    public const int BuildNumber = 9200;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 
@@ -69,7 +69,7 @@ public sealed class ZsaState
 {
     public string UserName { get; set; } = Environment.UserName;
     public int Points { get; set; } = 50;
-    public int Coins { get; set; } = 30;
+    public int Coins { get; set; } = 15;
     public bool IsPremium { get; set; }
     public DateTimeOffset? PremiumExpiresAt { get; set; }
     public bool TrialUsed { get; set; }
@@ -142,6 +142,11 @@ public sealed class ZsaState
     public List<string> PurchaseHistory { get; set; } = new();
     public DateTimeOffset? TeacherExemptionExpiresAt { get; set; }
     public DateTimeOffset? ZSendProExpiresAt { get; set; }
+    public string ZcordTier { get; set; } = "free";
+    public DateTimeOffset? ZcordExpiresAt { get; set; }
+    public string DailyCoinsDateIso { get; set; } = string.Empty;
+    public int DailyExamCoinsEarned { get; set; }
+    public int DailyGameCoinsEarned { get; set; }
 }
 
 public sealed class PremiumSubscriptionState
@@ -225,6 +230,12 @@ public sealed class BillingPublicConfig
     public string UltraUrl { get; set; } = "https://buy.stripe.com/3cI14nfxWfva2BC0XV4Ja0a";
     public string ZSendProMonthlyUrl { get; set; } = "https://buy.stripe.com/00w28rfxWfvaccc21Z4Ja0b";
     public string ZSendProAnnualUrl { get; set; } = "https://buy.stripe.com/28E00jbhGbeUa44bCz4Ja0c";
+    public string ZcordPlusMonthlyUrl { get; set; } = "https://buy.stripe.com/4gM00j85uer64JKayv4Ja0d";
+    public string ZcordPlusAnnualUrl { get; set; } = "https://buy.stripe.com/aFaaEXdpOdn2dggayv4Ja0e";
+    public string ZcordProMonthlyUrl { get; set; } = "https://buy.stripe.com/5kQcN5etS3Msfoo3634Ja0f";
+    public string ZcordProAnnualUrl { get; set; } = "https://buy.stripe.com/3cI14n5Xm82I0tu7mj4Ja0g";
+    public string ZcordMaxMonthlyUrl { get; set; } = "https://buy.stripe.com/eVq28r85uciYgssbCz4Ja0h";
+    public string ZcordMaxAnnualUrl { get; set; } = "https://buy.stripe.com/00w00jadC1Ek1xy3634Ja0i";
     public string CustomerPortalUrl { get; set; } = "https://billing.stripe.com/p/login/dRm8wPadCbeUdgggWT4Ja00";
     public string Coins500Url { get; set; } = "https://buy.stripe.com/aFa4gzfxW2Iodggayv4Ja04";
     public string Coins1500Url { get; set; } = "https://buy.stripe.com/bJe9ATdpO6YE2BC5eb4Ja05";
@@ -607,6 +618,12 @@ public sealed class ZsaStateSnapshot
     public bool HasMaxPrivileges => IsMax || IsUltra;
     public bool HasZSendAnywherePro { get; set; }
     public DateTimeOffset? ZSendProExpiresAt { get; set; }
+    public string ZcordTier { get; set; } = "free";
+    public DateTimeOffset? ZcordExpiresAt { get; set; }
+    public int DailyExamCoinsEarned { get; set; }
+    public int DailyGameCoinsEarned { get; set; }
+    public int MaxDailyExamCoins { get; set; } = 30;
+    public int MaxDailyGameCoins { get; set; } = 45;
     public bool IncludesAllStoreAppsPro { get; set; }
     public DateTimeOffset? PremiumExpiresAt { get; set; }
     public bool TrialUsed { get; set; }
@@ -695,9 +712,12 @@ public sealed class SnapshotBackup
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
     public string? OriginalWallpaperPath { get; set; }
     public string? BackupWallpaperCopyPath { get; set; }
+    public string? OriginalDesktopBgColor { get; set; }
     public bool TaskbarWasHidden { get; set; }
     public Dictionary<string, string?> Cursors { get; set; } = new();
     public Dictionary<string, string?> DesktopClsidIcons { get; set; } = new();
+    public Dictionary<string, string?> RecycleBinIcons { get; set; } = new();
+    public Dictionary<string, string?> ShellIcons { get; set; } = new();
     public Dictionary<string, string?> FileExtensionIcons { get; set; } = new();
     public Dictionary<string, string?> SoundEntries { get; set; } = new();
     public bool AutostartHadZsa { get; set; }

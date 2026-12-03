@@ -18,18 +18,22 @@ public partial class TvWallpaperWindow : Window
     private readonly Action<BridgeIncomingMessage> _onBridgeMessage;
     private readonly Func<ZsaStateSnapshot> _getSnapshot;
     private readonly DispatcherTimer _bottomKeepTimer;
+    private readonly DispatcherTimer _workerWCursorTimer;
 
     private WebView2 _activeWebView;
     private HwndSource? _hwndSource;
     private string _currentMode = "borderless";
     private IntPtr _attachedHostHwnd = IntPtr.Zero;
     private bool _isBorderlessActive;
+    private bool _isWindowsDesktopMode;
     private bool _ready;
     private bool _modeAppliedAfterLoad;
     private bool _isClosed;
     private bool _allowClose;
     private bool _isRecovering;
     private int _recoveryAttempts;
+    private double _lastCursorX = double.NaN;
+    private double _lastCursorY = double.NaN;
 
     public bool IsBrokenOrClosed => _isClosed || !IsLoaded;
 
@@ -58,6 +62,12 @@ public partial class TvWallpaperWindow : Window
             }
         };
 
+        _workerWCursorTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(33) // ~30fps cursor relay for WorkerW mode behind Windows icons
+        };
+        _workerWCursorTimer.Tick += (_, _) => PollCursorForWorkerW();
+
         // Keep window unobtrusive while WebView2 boots, then finalize mode AFTER WebView2 initializes
         WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
         Closing += (_, e) =>
@@ -70,6 +80,7 @@ public partial class TvWallpaperWindow : Window
         {
             _isClosed = true;
             _bottomKeepTimer.Stop();
+            _workerWCursorTimer.Stop();
             if (_hwndSource is not null)
             {
                 _hwndSource.RemoveHook(WallpaperWndProc);
@@ -135,11 +146,12 @@ public partial class TvWallpaperWindow : Window
                     _recoveryAttempts = 0;
                     var snapshot = _getSnapshot();
                     PushState(snapshot);
+                    WebViewHostHelper.PostMessage(_activeWebView, "windows_mode", new { active = _isWindowsDesktopMode });
 
                     if (!_modeAppliedAfterLoad)
                     {
                         _modeAppliedAfterLoad = true;
-                        ApplyWallpaperMode(snapshot.Settings.WallpaperMode);
+                        ApplyWallpaperMode(_isWindowsDesktopMode ? "workerw" : snapshot.Settings.WallpaperMode);
                     }
                     else if (_isBorderlessActive)
                     {
@@ -285,6 +297,7 @@ public partial class TvWallpaperWindow : Window
     private void DetachFromDesktopHost(IntPtr hwnd)
     {
         _bottomKeepTimer.Stop();
+        _workerWCursorTimer.Stop();
         _isBorderlessActive = false;
 
         if (_attachedHostHwnd != IntPtr.Zero)
@@ -370,7 +383,66 @@ public partial class TvWallpaperWindow : Window
             ZsaLogger.LogInfo("TvWallpaper", $"Podpięto ZSA 24 TV w trybie klasycznego WorkerW (0x{host.HostHwnd:X}), {pxW}x{pxH}px.");
         }
 
+        _lastCursorX = double.NaN;
+        _lastCursorY = double.NaN;
+        _workerWCursorTimer.Start();
+
         return true;
+    }
+
+    private void PollCursorForWorkerW()
+    {
+        if (_isClosed || !_ready || !IsVisible || _attachedHostHwnd == IntPtr.Zero) return;
+
+        try
+        {
+            if (!Win32Native.GetCursorPos(out var pt)) return;
+
+            var (scaleX, scaleY) = GetDpiScale();
+            double safeScaleX = scaleX > 0.1 ? scaleX : 1.0;
+            double safeScaleY = scaleY > 0.1 ? scaleY : 1.0;
+
+            double screenW = SystemParameters.PrimaryScreenWidth;
+            double screenH = SystemParameters.PrimaryScreenHeight;
+            double x = pt.X / safeScaleX;
+            double y = pt.Y / safeScaleY;
+
+            if (x < -1 || y < -1 || x > screenW + 1 || y > screenH + 1)
+            {
+                return;
+            }
+
+            if (!double.IsNaN(_lastCursorX) &&
+                Math.Abs(x - _lastCursorX) < 2.0 &&
+                Math.Abs(y - _lastCursorY) < 2.0)
+            {
+                return;
+            }
+
+            _lastCursorX = x;
+            _lastCursorY = y;
+
+            WebViewHostHelper.PostMessage(_activeWebView, "cursor_move", new
+            {
+                x = Math.Round(Math.Clamp(x, 0, screenW), 1),
+                y = Math.Round(Math.Clamp(y, 0, screenH), 1),
+                width = Math.Round(screenW, 1),
+                height = Math.Round(screenH, 1)
+            });
+        }
+        catch
+        {
+            // Ignore transient cursor polling issues
+        }
+    }
+
+    public void SetWindowsDesktopMode(bool active)
+    {
+        _isWindowsDesktopMode = active;
+        if (_ready && !_isClosed)
+        {
+            WebViewHostHelper.PostMessage(_activeWebView, "windows_mode", new { active });
+        }
     }
 
     private void ApplyBorderlessDesktopMode(IntPtr hwnd)
@@ -399,7 +471,7 @@ public partial class TvWallpaperWindow : Window
         _isBorderlessActive = true;
         SendToBottom();
         _bottomKeepTimer.Start();
-        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę ZSA OS 9.1.2 (HWND_BOTTOM, {Width:0}x{Height:0}).");
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę ZSA OS 9.2.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
     }
 
     private void ApplyFloatingWindowMode(IntPtr hwnd)

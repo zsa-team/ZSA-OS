@@ -11,7 +11,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Windows;
 
 /// <summary>
-/// ZSA OS 9.1.2 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
+/// ZSA OS 9.2.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
 /// Hosts wwwroot/admin/index.html inside WebView2.
 /// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
 /// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.

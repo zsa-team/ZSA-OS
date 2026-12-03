@@ -15,52 +15,120 @@ public sealed class WindowsCustomizationService
     private const string InstantLogonTaskName = "ZSA_OS_InstantLogon";
     private const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ZSA_OS";
     private const string CursorsKeyPath = @"Control Panel\Cursors";
+    private const string DesktopColorsKeyPath = @"Control Panel\Colors";
     private const string DesktopClsidIconsPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID";
+    private const string ShellIconsKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
     private const string OemInfoKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation";
+
+    public const string IndeksPaperBackgroundRgb = "245 242 232";
+    public const string RecycleBinClsid = "{645FF040-5081-101B-9F08-00AA002F954E}";
+    public const string RecycleBinDefaultValueKey = "(Default)";
 
     private static readonly string[] CursorValueNames = { "Arrow", "Hand", "Wait", "AppStarting", "IBeam" };
 
     // Desktop CLSID -> icon file in assets/icons/
-    private static readonly Dictionary<string, (string SubKey, string IconFile)> DesktopClsidMap = new()
-    {
-        ["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"] = ("DefaultIcon", "drive.ico"),      // Ten komputer
-        ["{645FF040-5081-101B-9F08-00AA002F954E}"] = ("DefaultIcon", "folder.ico"),     // Kosz
-        ["{59031A47-3F72-44A7-89C5-5595FE6B30EE}"] = ("DefaultIcon", "app.ico"),        // Pliki użytkownika
-        ["{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"] = ("DefaultIcon", "browser.ico")     // Sieć
-    };
+    public static readonly IReadOnlyDictionary<string, (string SubKey, string IconFile)> DesktopClsidMap =
+        new Dictionary<string, (string SubKey, string IconFile)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"] = ("DefaultIcon", "drive.ico"),       // Ten komputer
+            ["{59031A47-3F72-44A7-89C5-5595FE6B30EE}"] = ("DefaultIcon", "user_folder.ico"), // Pliki użytkownika
+            ["{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"] = ("DefaultIcon", "network.ico")      // Sieć
+        };
 
-    // File extension -> icon file in assets/icons/ (all 19 ZSA icons utilized!)
-    private static readonly Dictionary<string, string> ExtensionIconMap = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".txt"] = "document.ico",
-        [".md"] = "document.ico",
-        [".pdf"] = "pdf.ico",
-        [".doc"] = "word.ico",
-        [".docx"] = "word.ico",
-        [".xls"] = "excel.ico",
-        [".xlsx"] = "excel.ico",
-        [".ppt"] = "presentation.ico",
-        [".pptx"] = "presentation.ico",
-        [".zip"] = "archive.ico",
-        [".rar"] = "archive.ico",
-        [".7z"] = "archive.ico",
-        [".jpg"] = "image.ico",
-        [".png"] = "image.ico",
-        [".mp3"] = "music.ico",
-        [".wav"] = "music.ico",
-        [".mp4"] = "video.ico",
-        [".mkv"] = "video.ico",
-        [".cs"] = "coding.ico",
-        [".py"] = "coding.ico",
-        [".php"] = "coding.ico",
-        [".html"] = "browser.ico",
-        [".js"] = "coding.ico",
-        [".sql"] = "coding.ico",
-        [".ps1"] = "terminal.ico",
-        [".bat"] = "terminal.ico",
-        [".ini"] = "settings.ico",
-        [".json"] = "file.ico"
-    };
+    // Recycle Bin ({645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon) values -> icon file
+    public static readonly IReadOnlyDictionary<string, string> RecycleBinIconMap =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [RecycleBinDefaultValueKey] = "recycle_empty.ico",
+            ["empty"] = "recycle_empty.ico",
+            ["full"] = "recycle_full.ico"
+        };
+
+    // Explorer Shell Icons (HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons)
+    public static readonly IReadOnlyDictionary<string, string> ShellIconMap =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["3"] = "folder_empty.ico", // Closed / empty folder
+            ["4"] = "folder_full.ico",  // Open / full folder
+            ["0"] = "file.ico"          // Unknown file
+        };
+
+    // File extension -> icon file in assets/icons/
+    public static readonly IReadOnlyDictionary<string, string> ExtensionIconMap =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".txt"] = "document.ico",
+            [".md"] = "document.ico",
+            [".log"] = "document.ico",
+            [".rtf"] = "document.ico",
+            [".csv"] = "document.ico",
+            [".pdf"] = "pdf.ico",
+            [".doc"] = "word.ico",
+            [".docx"] = "word.ico",
+            [".xls"] = "excel.ico",
+            [".xlsx"] = "excel.ico",
+            [".ppt"] = "presentation.ico",
+            [".pptx"] = "presentation.ico",
+            [".zip"] = "archive.ico",
+            [".rar"] = "archive.ico",
+            [".7z"] = "archive.ico",
+            [".jpg"] = "image.ico",
+            [".png"] = "image.ico",
+            [".webp"] = "image.ico",
+            [".gif"] = "image.ico",
+            [".bmp"] = "image.ico",
+            [".svg"] = "image.ico",
+            [".ico"] = "image.ico",
+            [".mp3"] = "music.ico",
+            [".wav"] = "music.ico",
+            [".flac"] = "music.ico",
+            [".ogg"] = "music.ico",
+            [".m4a"] = "music.ico",
+            [".mp4"] = "video.ico",
+            [".mkv"] = "video.ico",
+            [".webm"] = "video.ico",
+            [".mov"] = "video.ico",
+            [".avi"] = "video.ico",
+            [".cs"] = "coding.ico",
+            [".py"] = "coding.ico",
+            [".php"] = "coding.ico",
+            [".js"] = "coding.ico",
+            [".sql"] = "coding.ico",
+            [".css"] = "coding.ico",
+            [".ts"] = "coding.ico",
+            [".tsx"] = "coding.ico",
+            [".jsx"] = "coding.ico",
+            [".xml"] = "coding.ico",
+            [".yaml"] = "coding.ico",
+            [".yml"] = "coding.ico",
+            [".cpp"] = "coding.ico",
+            [".h"] = "coding.ico",
+            [".java"] = "coding.ico",
+            [".kt"] = "coding.ico",
+            [".html"] = "browser.ico",
+            [".htm"] = "browser.ico",
+            [".url"] = "browser.ico",
+            [".ps1"] = "terminal.ico",
+            [".bat"] = "terminal.ico",
+            [".cmd"] = "terminal.ico",
+            [".sh"] = "terminal.ico",
+            [".ini"] = "settings.ico",
+            [".cfg"] = "settings.ico",
+            [".conf"] = "settings.ico",
+            [".reg"] = "settings.ico",
+            [".json"] = "file.ico",
+            [".dll"] = "dll.ico",
+            [".sys"] = "dll.ico",
+            [".ocx"] = "dll.ico",
+            [".drv"] = "dll.ico"
+        };
+
+    // ProgID -> icon file in HKCU\Software\Classes\<progId>\DefaultIcon
+    public static readonly IReadOnlyDictionary<string, string> ProgIdIconMap =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["dllfile"] = "dll.ico"
+        };
 
     private static readonly Dictionary<string, string> SoundEventMap = new()
     {
@@ -98,6 +166,12 @@ public sealed class WindowsCustomizationService
             }
         }
 
+        // Desktop solid background color (Control Panel\Colors\Background)
+        using (var colorsKey = Registry.CurrentUser.OpenSubKey(DesktopColorsKeyPath))
+        {
+            snapshot.OriginalDesktopBgColor = colorsKey?.GetValue("Background")?.ToString();
+        }
+
         // Taskbar visibility
         var taskbar = Win32Native.FindWindow("Shell_TrayWnd", null);
         snapshot.TaskbarWasHidden = taskbar != IntPtr.Zero && !Win32Native.IsWindowVisible(taskbar);
@@ -119,12 +193,36 @@ public sealed class WindowsCustomizationService
             snapshot.DesktopClsidIcons[clsid] = key?.GetValue(null)?.ToString();
         }
 
-        // HKCU File Extension Icon overrides
+        // HKCU Recycle Bin Icons ((Default), empty, full)
+        using (var rbKey = Registry.CurrentUser.OpenSubKey($@"{DesktopClsidIconsPath}\{RecycleBinClsid}\DefaultIcon"))
+        {
+            snapshot.RecycleBinIcons[RecycleBinDefaultValueKey] = rbKey?.GetValue(null)?.ToString();
+            snapshot.RecycleBinIcons["empty"] = rbKey?.GetValue("empty")?.ToString();
+            snapshot.RecycleBinIcons["full"] = rbKey?.GetValue("full")?.ToString();
+        }
+
+        // HKCU Explorer Shell Icons ("3", "4", "0")
+        using (var shellIconsKey = Registry.CurrentUser.OpenSubKey(ShellIconsKeyPath))
+        {
+            foreach (var iconIndex in ShellIconMap.Keys)
+            {
+                snapshot.ShellIcons[iconIndex] = shellIconsKey?.GetValue(iconIndex)?.ToString();
+            }
+        }
+
+        // HKCU File Extension & ProgID Icon overrides
         foreach (var ext in ExtensionIconMap.Keys)
         {
             var path = $@"Software\Classes\{ext}\DefaultIcon";
             using var key = Registry.CurrentUser.OpenSubKey(path);
             snapshot.FileExtensionIcons[ext] = key?.GetValue(null)?.ToString();
+        }
+
+        foreach (var progId in ProgIdIconMap.Keys)
+        {
+            var path = $@"Software\Classes\{progId}\DefaultIcon";
+            using var key = Registry.CurrentUser.OpenSubKey(path);
+            snapshot.FileExtensionIcons[progId] = key?.GetValue(null)?.ToString();
         }
 
         // HKCU Sound entries
@@ -175,17 +273,23 @@ public sealed class WindowsCustomizationService
 
         var assetsDir = Path.Combine(installDir, "assets");
 
-        // 1. Wallpaper
+        // 1. Seamless Indeks Paper Desktop Base (NO old static JPEG wallpaper — interactive WorkerW renders live on top)
         if (options.ApplyWallpaper)
         {
-            var wp = Path.Combine(assetsDir, "wallpapers", "zsa_wallpaper_static.jpg");
-            Win32Native.SetWallpaper(wp);
+            using (var colorsKey = Registry.CurrentUser.CreateSubKey(DesktopColorsKeyPath))
+            {
+                colorsKey?.SetValue("Background", IndeksPaperBackgroundRgb);
+            }
+
+            Win32Native.SetDesktopBackgroundColor(IndeksPaperBackgroundRgb);
+            Win32Native.SetWallpaper(string.Empty);
         }
 
-        // 2. Icons (19 ZSA .ico files via HKCU CLSIDs & HKCU Software\Classes)
+        // 2. Complete Indeks Windows Icons (Desktop CLSIDs, Recycle Bin Empty/Full, Shell Icons, Extensions & dllfile)
         if (options.ApplyIcons)
         {
             var iconsDir = Path.Combine(assetsDir, "icons");
+
             foreach (var (clsid, (subKey, iconFile)) in DesktopClsidMap)
             {
                 var fullIcon = Path.Combine(iconsDir, iconFile);
@@ -194,11 +298,51 @@ public sealed class WindowsCustomizationService
                 key?.SetValue(null, fullIcon);
             }
 
+            var emptyRecycleIcon = Path.Combine(iconsDir, RecycleBinIconMap["empty"]);
+            var fullRecycleIcon = Path.Combine(iconsDir, RecycleBinIconMap["full"]);
+            if (File.Exists(emptyRecycleIcon) || File.Exists(fullRecycleIcon))
+            {
+                using var rbKey = Registry.CurrentUser.CreateSubKey($@"{DesktopClsidIconsPath}\{RecycleBinClsid}\DefaultIcon");
+                if (rbKey is not null)
+                {
+                    if (File.Exists(emptyRecycleIcon))
+                    {
+                        rbKey.SetValue(null, emptyRecycleIcon);
+                        rbKey.SetValue("empty", emptyRecycleIcon);
+                    }
+                    if (File.Exists(fullRecycleIcon))
+                    {
+                        rbKey.SetValue("full", fullRecycleIcon);
+                    }
+                }
+            }
+
+            using (var shellIconsKey = Registry.CurrentUser.CreateSubKey(ShellIconsKeyPath))
+            {
+                if (shellIconsKey is not null)
+                {
+                    foreach (var (iconIndex, iconFile) in ShellIconMap)
+                    {
+                        var fullIcon = Path.Combine(iconsDir, iconFile);
+                        if (!File.Exists(fullIcon)) continue;
+                        shellIconsKey.SetValue(iconIndex, fullIcon);
+                    }
+                }
+            }
+
             foreach (var (ext, iconFile) in ExtensionIconMap)
             {
                 var fullIcon = Path.Combine(iconsDir, iconFile);
                 if (!File.Exists(fullIcon)) continue;
                 using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}\DefaultIcon");
+                key?.SetValue(null, fullIcon);
+            }
+
+            foreach (var (progId, iconFile) in ProgIdIconMap)
+            {
+                var fullIcon = Path.Combine(iconsDir, iconFile);
+                if (!File.Exists(fullIcon)) continue;
+                using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{progId}\DefaultIcon");
                 key?.SetValue(null, fullIcon);
             }
         }
@@ -266,6 +410,14 @@ public sealed class WindowsCustomizationService
 
         if (snapshot is not null)
         {
+            // Restore original desktop solid background color
+            if (snapshot.OriginalDesktopBgColor is not null)
+            {
+                using var colorsKey = Registry.CurrentUser.CreateSubKey(DesktopColorsKeyPath);
+                colorsKey?.SetValue("Background", snapshot.OriginalDesktopBgColor);
+                Win32Native.SetDesktopBackgroundColor(snapshot.OriginalDesktopBgColor);
+            }
+
             // Restore wallpaper
             var wpToRestore = !string.IsNullOrWhiteSpace(snapshot.OriginalWallpaperPath) && File.Exists(snapshot.OriginalWallpaperPath)
                 ? snapshot.OriginalWallpaperPath
@@ -274,6 +426,10 @@ public sealed class WindowsCustomizationService
             if (!string.IsNullOrWhiteSpace(wpToRestore) && File.Exists(wpToRestore))
             {
                 Win32Native.SetWallpaper(wpToRestore);
+            }
+            else if (string.IsNullOrWhiteSpace(snapshot.OriginalWallpaperPath))
+            {
+                Win32Native.SetWallpaper(string.Empty);
             }
 
             // Restore cursors
@@ -307,7 +463,70 @@ public sealed class WindowsCustomizationService
                 }
             }
 
-            // Restore file extension icons
+            // Restore Recycle Bin icons ((Default), empty, full)
+            if (snapshot.RecycleBinIcons is { Count: > 0 })
+            {
+                bool allNull = snapshot.RecycleBinIcons.Values.All(v => v is null);
+                if (allNull)
+                {
+                    Registry.CurrentUser.DeleteSubKeyTree($@"{DesktopClsidIconsPath}\{RecycleBinClsid}", throwOnMissingSubKey: false);
+                }
+                else
+                {
+                    using var rbKey = Registry.CurrentUser.CreateSubKey($@"{DesktopClsidIconsPath}\{RecycleBinClsid}\DefaultIcon");
+                    if (rbKey is not null)
+                    {
+                        foreach (var (valueName, val) in snapshot.RecycleBinIcons)
+                        {
+                            if (string.IsNullOrEmpty(valueName) ||
+                                string.Equals(valueName, RecycleBinDefaultValueKey, StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (val is null)
+                                {
+                                    rbKey.DeleteValue(string.Empty, throwOnMissingValue: false);
+                                }
+                                else
+                                {
+                                    rbKey.SetValue(null, val);
+                                }
+                            }
+                            else
+                            {
+                                RestoreOrDelete(rbKey, valueName, val);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Restore Explorer Shell Icons
+            if (snapshot.ShellIcons is { Count: > 0 })
+            {
+                bool anyNonNull = snapshot.ShellIcons.Values.Any(v => v is not null);
+                using (var shellIconsKey = anyNonNull
+                    ? Registry.CurrentUser.CreateSubKey(ShellIconsKeyPath)
+                    : Registry.CurrentUser.OpenSubKey(ShellIconsKeyPath, writable: true))
+                {
+                    if (shellIconsKey is not null)
+                    {
+                        foreach (var (iconIndex, val) in snapshot.ShellIcons)
+                        {
+                            RestoreOrDelete(shellIconsKey, iconIndex, val);
+                        }
+                    }
+                }
+
+                // Clean up empty Shell Icons key so Windows falls back to stock Explorer icons
+                using (var checkKey = Registry.CurrentUser.OpenSubKey(ShellIconsKeyPath))
+                {
+                    if (checkKey is not null && checkKey.ValueCount == 0 && checkKey.SubKeyCount == 0)
+                    {
+                        Registry.CurrentUser.DeleteSubKey(ShellIconsKeyPath, throwOnMissingSubKey: false);
+                    }
+                }
+            }
+
+            // Restore file extension & ProgID icons (including dllfile)
             foreach (var (ext, val) in snapshot.FileExtensionIcons)
             {
                 var subPath = $@"Software\Classes\{ext}\DefaultIcon";
@@ -425,16 +644,7 @@ public sealed class WindowsCustomizationService
         var assetsDir = Path.Combine(installDir, "assets");
         bool isGold = string.Equals(theme, "gold", StringComparison.OrdinalIgnoreCase);
 
-        var wallpaperPath = Path.Combine(
-            assetsDir,
-            "wallpapers",
-            isGold ? "zsa_wallpaper_vip.jpg" : "zsa_wallpaper_static.jpg");
-
-        if (File.Exists(wallpaperPath))
-        {
-            Win32Native.SetWallpaper(wallpaperPath);
-        }
-
+        // ZSA OS 9.2.0: Never re-apply legacy static JPEG wallpapers; interactive WorkerW renders live on top.
         ApplyCursorSet(assetsDir, isGold);
         Win32Native.RefreshCursors();
     }

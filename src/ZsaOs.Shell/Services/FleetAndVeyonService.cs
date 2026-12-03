@@ -15,7 +15,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.1.2 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// ZSA OS 9.2.0 Fleet Heartbeat + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
 /// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands.
 /// - Reports violations silently to /api/teacher/alert (+ optional TeacherWebhookUrl + veyon_alerts.log) with ZERO student popup,
 ///   and stays 100% silent on ZSA ULTRA.
@@ -397,7 +397,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.1.2] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.2.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
                     hostName = stationDisplayName,
                     stationDisplayName,
@@ -562,7 +562,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.1.2";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.2.0";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -594,7 +594,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.1.2";
+            return "ZSA OS 9.2.0";
         }
     }
 

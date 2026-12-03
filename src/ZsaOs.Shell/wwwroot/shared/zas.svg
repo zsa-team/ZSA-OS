@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" fill="#2648C7" role="img" aria-label="ZAS">
+  <polygon id="zas-left" points="4,45 27,3 35,3 16,45"/>
+  <polygon id="zas-right" points="37,3 60,45 48,45 33,16"/>
+  <polygon id="zas-spark" points="26,30 41,30 37,38 22,38"/>
+</svg>

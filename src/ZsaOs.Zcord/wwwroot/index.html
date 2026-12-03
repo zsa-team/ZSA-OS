@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZCord — Komunikator szkolny ZSA OS</title>
+  <link rel="stylesheet" href="shared/indeks.css" />
+  <link rel="stylesheet" href="app.css" />
+  <link rel="icon" type="image/svg+xml" href="shared/zcord.svg" />
+</head>
+<body>
+  <div class="zcord-shell" id="zcordShell">
+    <!-- ==================== LEFT RAIL: KORYTARZE & PROFILE ==================== -->
+    <aside class="rail-left" aria-label="Nawigacja kanałów ZCord">
+      <div class="rail-brand">
+        <div class="brand-lockup">
+          <svg class="zcord-logo" viewBox="0 0 64 48" width="28" height="21" fill="#2648C7" role="img" aria-label="ZCord">
+            <polygon class="zc-top" points="2,2 53,2 45,10 10,10 10,23 2,31" />
+            <polygon class="zc-bot" points="62,9 62,37 28,37 12,47 12,37 20,29 54,29 54,17" />
+            <polygon class="zc-sig" points="36,14 48,14 28,25 16,25" />
+          </svg>
+          <div class="brand-copy">
+            <strong class="brand-name">ZCord</strong>
+            <span class="brand-ver">v9.2.0</span>
+          </div>
+        </div>
+        <span class="conn-indicator" id="connIndicator" title="Status połączenia z serwerem ZCord">
+          <span class="conn-sq"></span>
+          <span id="connLabel">Łączenie</span>
+        </span>
+      </div>
+
+      <!-- ZCord Plan Pill -->
+      <button type="button" class="plan-pill" id="btnOpenPlans" title="Porównaj plany ZCord Free, Plus, Pro, Max i ZSA ULTRA">
+        <div class="plan-pill-top">
+          <span class="plan-pill-label">Twój plan</span>
+          <span class="tier-badge tier-free" id="railTierBadge">FREE</span>
+        </div>
+        <div class="plan-pill-sub" id="railPlanSub">Ulepsz do Plus, Pro, Max lub ULTRA →</div>
+      </button>
+
+      <!-- Channel Quick Actions -->
+      <div class="rail-actions">
+        <button type="button" class="btn-rail-act" id="btnCreateChannel" title="Utwórz własny kanał">
+          <span class="act-glyph">+</span>
+          <span>Utwórz kanał</span>
+        </button>
+        <button type="button" class="btn-rail-act" id="btnJoinChannel" title="Dołącz do pokoju kodem zaproszenia">
+          <span class="act-glyph">#</span>
+          <span>Dołącz kodem</span>
+        </button>
+      </div>
+
+      <!-- Channels Scrollable List -->
+      <nav class="channel-nav" id="channelList" aria-label="Lista kanałów"></nav>
+
+      <!-- Bottom Student Profile Card -->
+      <footer class="profile-card">
+        <div class="profile-avatar tier-frame-free" id="profileAvatarBox" aria-hidden="true">
+          <span id="profileInitials">U</span>
+        </div>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <strong class="profile-nick" id="profileNick">Uczeń ZSA</strong>
+            <span class="tier-mini tier-free" id="profileTierMini">FREE</span>
+          </div>
+          <div class="profile-meta" id="profileMeta">Sprawdzanie Librus...</div>
+        </div>
+        <div class="profile-tools">
+          <button type="button" class="icon-btn" id="btnToggleSound" title="Dźwięki powiadomień: Włączone" aria-label="Przełącz dźwięki">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3 8h4l5-4v12l-5-4H3z" />
+              <path id="soundWavePath" d="M15 7a4 4 0 0 1 0 6" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnReconnect" title="Odśwież sesję i kanały" aria-label="Odśwież połączenie">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M16 10a6 6 0 1 1-1.7-4.2" />
+              <path d="M16 4v4h-4" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- ==================== CENTER FEED: HEADER + STREAM + COMPOSER ==================== -->
+    <main class="feed-main">
+      <!-- Channel Header -->
+      <header class="channel-header">
+        <div class="ch-head-left">
+          <span class="ch-prefix" id="activeChannelPrefix">#</span>
+          <div class="ch-head-titles">
+            <div class="ch-title-row">
+              <h1 class="ch-name" id="activeChannelName">ogólny</h1>
+              <button type="button" class="hdr-pill pill-e2ee hidden" id="btnE2eeBadge" title="Zarządzaj kluczem szyfrowania pokoju AES-256-GCM">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="3" y="7" width="10" height="7" />
+                  <path d="M5 7V5a3 3 0 0 1 6 0v2" />
+                </svg>
+                <span id="e2eeBadgeText">E2EE AES-256</span>
+              </button>
+              <button type="button" class="hdr-pill pill-pomo hidden" id="btnPomodoroBadge" title="Otwórz Pokój Nauki Pomodoro">
+                <span class="pomo-dot"></span>
+                <span id="pomoBadgeText">POMODORO 25:00</span>
+              </button>
+            </div>
+            <p class="ch-topic" id="activeChannelTopic">Główny korytarz szkolny ZSA OS AT MANS Łomża</p>
+          </div>
+        </div>
+
+        <div class="ch-head-actions">
+          <button type="button" class="hdr-btn hidden" id="btnCopyInvite" title="Skopiuj kod zaproszenia do tego kanału">
+            <span class="hdr-btn-label">Kod:</span>
+            <code id="hdrInviteCode">—</code>
+          </button>
+          <button type="button" class="hdr-btn" id="btnExportMd" title="Eksportuj wiadomości i notatki kanału do Markdown (.md) — Pro/Max/ULTRA">
+            Eksport .md
+          </button>
+          <button type="button" class="hdr-btn hdr-btn-active" id="btnToggleDrawer" title="Pokaż lub ukryj Tablicę Klasy, Pomodoro i Członków">
+            <span>Tablica Klasy</span>
+            <span class="hdr-count" id="drawerPinCount">0</span>
+          </button>
+          <button type="button" class="hdr-btn hdr-btn-danger hidden" id="btnDeleteChannel" title="Usuń lub opuść kanał">
+            Opuść
+          </button>
+        </div>
+      </header>
+
+      <!-- Auth / Offline Notice Banner -->
+      <section class="notice-bar notice-warn hidden" id="authBanner" role="status">
+        <div class="notice-text">
+          <strong id="authBannerTitle">Wymagane połączenie z kontem Librus</strong>
+          <span id="authBannerDetail">Połącz konto Librus w ZSA OS, aby uwierzytelnić sesję ZCord.</span>
+        </div>
+        <div class="notice-actions">
+          <button type="button" class="btn-secondary btn-sm" id="btnAuthRetry">Połącz ponownie</button>
+          <button type="button" class="btn-primary btn-sm" id="btnAuthPlans">Plany ZCord</button>
+        </div>
+      </section>
+
+      <!-- Subtle Free-Tier Strip (Auto-hidden on Plus/Pro/Max/ULTRA) -->
+      <section class="free-strip hidden" id="freePromoStrip" aria-label="Informacja o planie ZCord Free">
+        <div class="free-strip-copy">
+          <span class="eyebrow-tag">ZCORD FREE</span>
+          <span>Kanał <strong>#zsa-oferty</strong> jest przypięty na planie Free · limit 500 znaków i slowmode 3s. Z kodem <code>ZSA2026</code> odblokujesz <strong>ZCord Plus</strong> już od 7,99 zł/m.</span>
+        </div>
+        <div class="free-strip-actions">
+          <button type="button" class="btn-link-sm" id="btnJumpOffers">Zobacz #zsa-oferty</button>
+          <button type="button" class="btn-primary btn-xs" id="btnFreeUpgrade">Ulepsz plan</button>
+        </div>
+      </section>
+
+      <!-- E2EE Passphrase Unlock Bar -->
+      <section class="e2ee-bar hidden" id="e2eeUnlockBar" aria-label="Szyfrowanie End-to-End AES-256-GCM">
+        <div class="e2ee-bar-left">
+          <span class="e2ee-lock-tag" id="e2eeBarTag">E2EE · AES-256-GCM</span>
+          <div class="e2ee-bar-copy">
+            <strong id="e2eeBarTitle">Pokój zaszyfrowany End-to-End</strong>
+            <span id="e2eeBarHint">Wpisz hasło pokoju, aby wyprowadzić klucz lokalnie (PBKDF2-SHA256, 150 000 iteracji). Serwer nigdy nie widzi treści wiadomości.</span>
+          </div>
+        </div>
+        <form class="e2ee-form" id="e2eeForm">
+          <input type="password" id="txtE2eePass" class="input-field input-sm" placeholder="Hasło pokoju E2EE..." autocomplete="off" />
+          <button type="submit" class="btn-primary btn-sm" id="btnUnlockE2ee">Odblokuj</button>
+          <button type="button" class="btn-secondary btn-sm hidden" id="btnLockE2ee">Zablokuj</button>
+        </form>
+      </section>
+
+      <!-- Message Feed Stream -->
+      <section class="message-stream-wrap">
+        <div class="message-stream" id="messageStream" aria-live="polite">
+          <div class="message-list" id="messageList"></div>
+
+          <!-- ZAS AI Thinking Indicator -->
+          <div class="zas-ai-working hidden" id="zasAiWorking">
+            <div class="zas-ai-head">
+              <span class="tier-mini tier-max">ZAS AI</span>
+              <strong>Asystent ZAS analizuje zapytanie...</strong>
+            </div>
+            <div class="hairline-loader"><div class="hairline-loader-bar"></div></div>
+          </div>
+        </div>
+
+        <button type="button" class="jump-bottom-btn hidden" id="btnJumpBottom">
+          Nowe wiadomości ↓
+        </button>
+      </section>
+
+      <!-- Read-Only Bar (for mandatory #zsa-oferty) -->
+      <div class="readonly-bar hidden" id="readOnlyBar">
+        <div class="readonly-copy">
+          <span class="eyebrow-tag tag-ad">OFERTY ZSA</span>
+          <span>Kanał <strong>#zsa-oferty</strong> jest tylko do odczytu i obowiązkowy w planie ZCord Free.</span>
+        </div>
+        <button type="button" class="btn-primary btn-sm" id="btnReadOnlyUpgrade">Ukryj reklamy — ZCord Plus (7,99 zł/m)</button>
+      </div>
+
+      <!-- Rich Message Composer -->
+      <footer class="composer-shell" id="composerShell">
+        <!-- Reply Target Strip -->
+        <div class="reply-strip hidden" id="replyBar">
+          <div class="reply-strip-copy">
+            <span class="reply-strip-label">Odpowiadasz na:</span>
+            <strong id="replyTargetAuthor">—</strong>
+            <span class="reply-strip-snippet" id="replyTargetSnippet">—</span>
+          </div>
+          <button type="button" class="icon-btn" id="btnCancelReply" title="Anuluj odpowiedź" aria-label="Anuluj odpowiedź">×</button>
+        </div>
+
+        <!-- Composer Toolbar -->
+        <div class="composer-toolbar">
+          <div class="composer-tools-left">
+            <div class="code-menu-wrap">
+              <button type="button" class="tool-btn" id="btnInsertCode" title="Wstaw blok kodu z podświetlaniem składni">
+                <code>&lt;/&gt;</code>
+                <span>Kod</span>
+              </button>
+              <div class="code-lang-popover hidden" id="codeLangPopover" role="menu">
+                <button type="button" class="lang-opt" data-lang="sql">SQL</button>
+                <button type="button" class="lang-opt" data-lang="php">PHP</button>
+                <button type="button" class="lang-opt" data-lang="cs">C#</button>
+                <button type="button" class="lang-opt" data-lang="js">JavaScript</button>
+                <button type="button" class="lang-opt" data-lang="html">HTML</button>
+                <button type="button" class="lang-opt" data-lang="css">CSS</button>
+                <button type="button" class="lang-opt" data-lang="py">Python</button>
+              </div>
+            </div>
+
+            <button type="button" class="tool-btn" id="btnOpenPollModal" title="Utwórz ankietę lub quiz w czacie (ZCord Plus+)">
+              <span>Ankieta</span>
+              <span class="tool-gate" id="pollGateBadge">PLUS+</span>
+            </button>
+
+            <button type="button" class="tool-btn" id="btnInsertZas" title="Zapytaj asystenta AI /zas bezpośrednio w czacie (ZCord Max / ULTRA)">
+              <code>/zas</code>
+              <span>AI</span>
+              <span class="tool-gate" id="zasGateBadge">MAX+</span>
+            </button>
+          </div>
+
+          <div class="composer-tools-right">
+            <span class="composer-badge badge-e2ee-live hidden" id="composerE2eeTag">E2EE AKTYWNE</span>
+            <span class="composer-meta-mono hidden" id="slowmodeLabel">Slowmode: 3s</span>
+            <span class="composer-meta-mono" id="charCounter">0 / 500</span>
+          </div>
+        </div>
+
+        <form class="composer-form" id="composerForm">
+          <textarea
+            id="txtMessage"
+            class="composer-input"
+            rows="1"
+            placeholder="Napisz wiadomość na #ogólny... (Enter wyślij · Shift+Enter nowa linia · ```sql kod · /zas pytanie AI)"
+            aria-label="Treść wiadomości"></textarea>
+          <button type="submit" class="btn-primary btn-stamp composer-send" id="btnSendMsg">Wyślij</button>
+        </form>
+      </footer>
+    </main>
+
+    <!-- ==================== RIGHT DRAWER: TABLICA KLASY · POMODORO · CZŁONKOWIE ==================== -->
+    <aside class="drawer-right" id="rightDrawer" aria-label="Panel boczny pokoju">
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="drawer-tab active" role="tab" data-drawer="pins" aria-selected="true">Tablica</button>
+        <button type="button" class="drawer-tab" role="tab" data-drawer="pomodoro" aria-selected="false">Pomodoro</button>
+        <button type="button" class="drawer-tab" role="tab" data-drawer="members" aria-selected="false">Członkowie</button>
+      </div>
+
+      <!-- TAB 1: TABLICA KLASY -->
+      <section class="drawer-panel active" id="drawerTabPins" role="tabpanel">
+        <div class="drawer-head">
+          <h2>Tablica Klasy</h2>
+          <p class="drawer-sub">Przypięte wzory, terminy sprawdzianów i ściągawki dla całego kanału.</p>
+        </div>
+
+        <div class="pins-list" id="pinsList"></div>
+
+        <!-- Pro/Max/ULTRA Pin Form -->
+        <form class="pin-form hidden" id="pinForm">
+          <div class="pin-form-title">Dodaj przypiętą notatkę</div>
+          <input type="text" id="txtPinTitle" class="input-field input-sm" maxlength="80" placeholder="Tytuł (np. SQL JOIN — kartkówka piątek)" required />
+          <textarea id="txtPinBody" class="input-field input-sm" rows="3" maxlength="600" placeholder="Wzór, link do materiałów lub zakres materiału..." required></textarea>
+          <button type="submit" class="btn-primary btn-sm btn-full">Przypnij na Tablicy</button>
+        </form>
+
+        <!-- Upgrade Gate for Free/Plus -->
+        <div class="drawer-gate hidden" id="pinsUpgradeGate">
+          <div class="gate-eyebrow">ZCORD PRO · MAX · ULTRA</div>
+          <strong>Przypinanie na Tablicy Klasy</strong>
+          <p>Odblokuj przypinanie notatek, wzorów i eksport Markdown w planie ZCord Pro (14,99 zł/m).</p>
+          <button type="button" class="btn-primary btn-sm btn-full" data-open-plans="pro">Zobacz ZCord Pro</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: POKÓJ NAUKI POMODORO -->
+      <section class="drawer-panel" id="drawerTabPomodoro" role="tabpanel">
+        <div class="drawer-head">
+          <h2>Pokój Nauki Pomodoro</h2>
+          <p class="drawer-sub">Zsynchronizowany zegar skupienia 25/5 dla wszystkich obecnych na kanale.</p>
+        </div>
+
+        <div class="pomo-card">
+          <div class="pomo-phase-row">
+            <span class="pomo-phase-tag" id="pomoPhase">GOTOWY DO SESJI</span>
+            <span class="pomo-sync-tag" id="pomoSyncTag">SYNC 3s</span>
+          </div>
+          <div class="pomo-clock" id="pomoClock">25:00</div>
+          <div class="pomo-progress-track">
+            <div class="pomo-progress-fill" id="pomoProgressFill" style="width:0%"></div>
+          </div>
+          <div class="pomo-meta" id="pomoMeta">Brak aktywnej sesji w tym pokoju.</div>
+        </div>
+
+        <!-- Max/ULTRA Controls -->
+        <div class="pomo-controls hidden" id="pomoControls">
+          <div class="pomo-btn-grid">
+            <button type="button" class="btn-primary btn-sm" data-pomo-action="start" data-pomo-min="25">Start 25 min</button>
+            <button type="button" class="btn-secondary btn-sm" data-pomo-action="start" data-pomo-min="5">Przerwa 5 min</button>
+            <button type="button" class="btn-secondary btn-sm" data-pomo-action="start" data-pomo-min="50">Sprint 50 min</button>
+            <button type="button" class="btn-secondary btn-sm" data-pomo-action="pause" data-pomo-min="0">Pauza</button>
+          </div>
+          <button type="button" class="btn-secondary btn-sm btn-full" data-pomo-action="reset" data-pomo-min="25">Resetuj zegar</button>
+        </div>
+
+        <!-- Upgrade Gate for Free/Plus/Pro -->
+        <div class="drawer-gate hidden" id="pomoUpgradeGate">
+          <div class="gate-eyebrow">ZCORD MAX · ZSA ULTRA</div>
+          <strong>Prowadź sesje Pomodoro</strong>
+          <p>Uruchamiaj wspólne bloki nauki 25/5 oraz korzystaj z asystenta <code>/zas</code> AI w czacie z ZCord Max lub ZSA ULTRA.</p>
+          <button type="button" class="btn-primary btn-sm btn-full" data-open-plans="max">Zobacz ZCord Max</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: CZŁONKOWIE & INFO -->
+      <section class="drawer-panel" id="drawerTabMembers" role="tabpanel">
+        <div class="drawer-head">
+          <h2>Pokój i uczestnicy</h2>
+          <p class="drawer-sub">Szczegóły bezpieczeństwa oraz aktywni uczniowie w tym kanale.</p>
+        </div>
+
+        <div class="room-info-card" id="roomInfoCard"></div>
+
+        <div class="members-section-title">Aktywni w pokoju</div>
+        <ul class="members-list" id="membersList"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL 1: SUBSKRYPCJE ZCORD (5 TIERS) ==================== -->
+  <div class="modal-backdrop hidden" id="modalPlans" role="dialog" aria-modal="true" aria-labelledby="modalPlansTitle">
+    <div class="modal-box modal-xl">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow">ZSA OS 9.2.0 · BEZPIECZNE PŁATNOŚCI STRIPE</div>
+          <h2 id="modalPlansTitle">Subskrypcje ZCord</h2>
+        </div>
+        <div class="modal-head-right">
+          <div class="billing-toggle" role="group" aria-label="Okres rozliczeniowy">
+            <button type="button" class="bill-btn active" id="btnCycleMonthly" data-cycle="monthly">Miesięcznie</button>
+            <button type="button" class="bill-btn" id="btnCycleAnnual" data-cycle="annual">
+              <span>Rocznie</span>
+              <span class="save-tag">-40%</span>
+            </button>
+          </div>
+          <button type="button" class="modal-close" data-close-modal="modalPlans" aria-label="Zamknij">×</button>
+        </div>
+      </header>
+
+      <div class="modal-body">
+        <div class="promo-strip">
+          <div class="promo-strip-left">
+            <span class="eyebrow-tag">KOD RABATOWY</span>
+            <span>Użyj kodu <strong class="mono-strong" id="promoCodeLabel">ZSA2026</strong> w oknie płatności Stripe, aby aktywować zniżkę szkolną. Płatność otwiera się bezpośrednio wewnątrz ZCord.</span>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" id="btnCopyPromo">Kopiuj ZSA2026</button>
+        </div>
+
+        <div class="plans-grid" id="plansGrid"></div>
+
+        <div class="plans-footer-bar">
+          <div class="plans-status-note" id="plansStatusNote">Aktywny plan: ZCord Free</div>
+          <div class="plans-footer-actions">
+            <button type="button" class="btn-secondary btn-sm" id="btnRefreshTier">Odśwież status subskrypcji</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnManagePortal">Zarządzaj płatnościami (Stripe)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: UTWÓRZ KANAŁ ==================== -->
+  <div class="modal-backdrop hidden" id="modalCreateChannel" role="dialog" aria-modal="true" aria-labelledby="modalCreateTitle">
+    <div class="modal-box modal-md">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow">NOWY POKÓJ ZCORD</div>
+          <h2 id="modalCreateTitle">Utwórz kanał</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modalCreateChannel" aria-label="Zamknij">×</button>
+      </header>
+      <form class="modal-body form-stack" id="createChannelForm">
+        <div class="field-group">
+          <label for="txtNewChName">Nazwa kanału</label>
+          <input type="text" id="txtNewChName" class="input-field" maxlength="32" placeholder="np. projekt-inf04-4tp" required />
+          <div class="field-hint">Podgląd identyfikatora: <code id="newChSlugPreview">#nowy-kanal</code></div>
+        </div>
+
+        <div class="field-group">
+          <label for="txtNewChTopic">Temat / opis pokoju</label>
+          <input type="text" id="txtNewChTopic" class="input-field" maxlength="120" placeholder="np. Przygotowania do egzaminu praktycznego INF.04" />
+        </div>
+
+        <div class="check-card">
+          <label class="check-row">
+            <input type="checkbox" id="chkNewChPrivate" />
+            <div>
+              <strong>Kanał prywatny (na kod zaproszenia)</strong>
+              <span>Dostępny wyłącznie dla uczniów z wygenerowanym kodem <code>ZCORD-XXXXXX</code>.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="check-card" id="e2eeCreateCard">
+          <label class="check-row">
+            <input type="checkbox" id="chkNewChEncrypted" />
+            <div>
+              <div class="label-with-tag">
+                <strong>Szyfrowanie End-to-End (AES-256-GCM)</strong>
+                <span class="tier-mini tier-pro">PRO+</span>
+              </div>
+              <span>Wiadomości szyfrowane lokalnie przed wysłaniem. Serwer nie ma dostępu do treści.</span>
+            </div>
+          </label>
+          <div class="nested-field hidden" id="newChPassWrap">
+            <label for="txtNewChPass">Lokalne hasło szyfrowania pokoju (nigdy nie wysyłane na serwer)</label>
+            <input type="password" id="txtNewChPass" class="input-field input-sm" placeholder="Ustaw wspólne hasło pokoju..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="field-group" id="customInviteWrap">
+          <div class="label-with-tag">
+            <label for="txtNewChCustomCode">Własny kod zaproszenia (opcjonalnie)</label>
+            <span class="tier-mini tier-max">MAX+</span>
+          </div>
+          <input type="text" id="txtNewChCustomCode" class="input-field" maxlength="20" placeholder="np. KLASA4TP-2026" />
+        </div>
+
+        <div class="form-error hidden" id="createChError"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalCreateChannel">Anuluj</button>
+          <button type="submit" class="btn-primary btn-stamp" id="btnSubmitCreateCh">Utwórz kanał</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: DOŁĄCZ KODEM ==================== -->
+  <div class="modal-backdrop hidden" id="modalJoinChannel" role="dialog" aria-modal="true" aria-labelledby="modalJoinTitle">
+    <div class="modal-box modal-sm">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow">PRYWATNY POKÓJ</div>
+          <h2 id="modalJoinTitle">Dołącz kodem zaproszenia</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modalJoinChannel" aria-label="Zamknij">×</button>
+      </header>
+      <form class="modal-body form-stack" id="joinChannelForm">
+        <div class="field-group">
+          <label for="txtJoinCode">Kod zaproszenia</label>
+          <input type="text" id="txtJoinCode" class="input-field mono-input" maxlength="24" placeholder="ZCORD-XXXXXX" required />
+          <div class="field-hint">Poproś twórcę pokoju o kod zaproszenia z paska górnego kanału.</div>
+        </div>
+        <div class="form-error hidden" id="joinChError"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalJoinChannel">Anuluj</button>
+          <button type="submit" class="btn-primary btn-stamp" id="btnSubmitJoinCh">Dołącz do pokoju</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ANKIETA / QUIZ ==================== -->
+  <div class="modal-backdrop hidden" id="modalPoll" role="dialog" aria-modal="true" aria-labelledby="modalPollTitle">
+    <div class="modal-box modal-md">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow">GŁOSOWANIE NA ŻYWO · PLUS+</div>
+          <h2 id="modalPollTitle">Nowa ankieta / quiz w czacie</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modalPoll" aria-label="Zamknij">×</button>
+      </header>
+      <form class="modal-body form-stack" id="pollForm">
+        <div class="field-group">
+          <label for="txtPollQuestion">Pytanie</label>
+          <input type="text" id="txtPollQuestion" class="input-field" maxlength="160" placeholder="np. Który silnik baz danych wybieramy do projektu INF.03?" required />
+        </div>
+        <div class="field-group">
+          <label>Opcje odpowiedzi (2–5)</label>
+          <div class="poll-opts-inputs" id="pollOptsInputs">
+            <input type="text" class="input-field poll-opt-input" maxlength="80" placeholder="Opcja 1" required />
+            <input type="text" class="input-field poll-opt-input" maxlength="80" placeholder="Opcja 2" required />
+            <input type="text" class="input-field poll-opt-input" maxlength="80" placeholder="Opcja 3 (opcjonalna)" />
+          </div>
+          <button type="button" class="btn-secondary btn-xs" id="btnAddPollOpt">+ Dodaj opcję</button>
+        </div>
+        <div class="form-error hidden" id="pollError"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalPoll">Anuluj</button>
+          <button type="submit" class="btn-primary btn-stamp" id="btnSubmitPoll">Opublikuj ankietę</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: ZGŁOŚ WIADOMOŚĆ ==================== -->
+  <div class="modal-backdrop hidden" id="modalReport" role="dialog" aria-modal="true" aria-labelledby="modalReportTitle">
+    <div class="modal-box modal-sm">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow">BEZPIECZEŃSTWO SZKOLNE</div>
+          <h2 id="modalReportTitle">Zgłoś wiadomość</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modalReport" aria-label="Zamknij">×</button>
+      </header>
+      <form class="modal-body form-stack" id="reportForm">
+        <div class="report-preview" id="reportPreview">—</div>
+        <div class="field-group">
+          <label for="selReportReason">Powód zgłoszenia</label>
+          <select id="selReportReason" class="input-field">
+            <option value="Spam lub flood">Spam lub flood</option>
+            <option value="Obraźliwe lub wulgarne treści">Obraźliwe lub wulgarne treści</option>
+            <option value="Podejrzany link / phishing">Podejrzany link / phishing</option>
+            <option value="Udostępnianie danych osobowych">Udostępnianie danych osobowych</option>
+            <option value="Inne naruszenie regulaminu">Inne naruszenie regulaminu</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="txtReportNote">Dodatkowy komentarz (opcjonalnie)</label>
+          <textarea id="txtReportNote" class="input-field" rows="2" maxlength="200" placeholder="Krótki opis dla moderatora..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalReport">Anuluj</button>
+          <button type="submit" class="btn-danger-solid" id="btnSubmitReport">Wyślij zgłoszenie</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: UPGRADE PROMPT ==================== -->
+  <div class="modal-backdrop hidden" id="modalUpgradeNotice" role="dialog" aria-modal="true" aria-labelledby="modalUpgradeTitle">
+    <div class="modal-box modal-sm">
+      <header class="modal-head">
+        <div>
+          <div class="modal-eyebrow" id="upgradeEyebrow">WYMAGANY WYŻSZY PLAN</div>
+          <h2 id="modalUpgradeTitle">Odblokuj funkcję w ZCord</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modalUpgradeNotice" aria-label="Zamknij">×</button>
+      </header>
+      <div class="modal-body form-stack">
+        <p class="upgrade-desc" id="upgradeDesc">—</p>
+        <div class="upgrade-highlight" id="upgradeHighlight">—</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalUpgradeNotice">Może później</button>
+          <button type="button" class="btn-primary btn-stamp" id="btnUpgradeGoPlans">Zobacz plany ZCord</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

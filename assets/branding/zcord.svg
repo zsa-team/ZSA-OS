@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" fill="#2648C7" role="img" aria-label="ZCord">
+  <polygon id="frame-upper" points="2,2 53,2 45,10 10,10 10,23 2,31"/>
+  <polygon id="frame-tail" points="62,9 62,37 28,37 12,47 12,37 20,29 54,29 54,17"/>
+  <polygon id="z-signal" points="36,14 48,14 28,25 16,25"/>
+</svg>

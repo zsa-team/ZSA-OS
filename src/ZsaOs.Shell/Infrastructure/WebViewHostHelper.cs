@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using ZsaOs.Core.Models;
+using ZsaOs.Core.Services;
 using ZsaOs.Core.Windows;
 
 namespace ZsaOs.Shell.Infrastructure;
@@ -324,14 +325,14 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.1.2 state fields are always present
+        // Ensure v4.1 & v9.2.0 state fields are always present
         node["appVersion"] = ZsaVersionInfo.AppVersion;
         node["buildNumber"] = ZsaVersionInfo.BuildNumber;
         node["examSkipTokens"] ??= snapshot.ExamSkipTokens;
         node["wheelCooldownRemainingSec"] ??= snapshot.WheelCooldownRemainingSec;
         node["guardianStats"] ??= JsonSerializer.SerializeToNode(snapshot.GuardianStats ?? new GuardianStats(), ZsaJsonOptions.Default);
 
-        // Explicit v9.1.2 Subscription Gating, Exam Suppression, Station Identity, Admin RAM Session & Teacher Exemption fields
+        // Explicit v9.2.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
         node["canAccessThemeSettings"] = snapshot.CanAccessThemeSettings;
         node["canAccessSecuritySettings"] = snapshot.CanAccessSecuritySettings;
         node["shouldSuppressAutoExams"] = snapshot.ShouldSuppressAutoExams;
@@ -340,6 +341,22 @@ public static class WebViewHostHelper
         node["hasMaxPrivileges"] = snapshot.HasMaxPrivileges;
         node["hasZSendAnywherePro"] = snapshot.HasZSendAnywherePro;
         node["zSendProExpiresAt"] = snapshot.ZSendProExpiresAt?.ToUniversalTime().ToString("O");
+        node["zcordTier"] = string.IsNullOrWhiteSpace(snapshot.ZcordTier) ? "free" : snapshot.ZcordTier;
+        node["zcordExpiresAt"] = snapshot.ZcordExpiresAt?.ToUniversalTime().ToString("O");
+        node["dailyExamCoinsEarned"] = snapshot.DailyExamCoinsEarned;
+        node["dailyGameCoinsEarned"] = snapshot.DailyGameCoinsEarned;
+        node["maxDailyExamCoins"] = snapshot.MaxDailyExamCoins;
+        node["maxDailyGameCoins"] = snapshot.MaxDailyGameCoins;
+        node["coinPrices"] = JsonSerializer.SerializeToNode(new
+        {
+            premium = EconomyService.PremiumCoinPrice,
+            max = EconomyService.MaxCoinPrice,
+            ultra = EconomyService.UltraCoinPrice,
+            zet_pro = EconomyService.ZetProCoinPrice,
+            zcord_plus = EconomyService.ZcordPlusCoinPrice,
+            zcord_pro = EconomyService.ZcordProCoinPrice,
+            zcord_max = EconomyService.ZcordMaxCoinPrice
+        }, ZsaJsonOptions.Default);
         node["includesAllStoreAppsPro"] = snapshot.IncludesAllStoreAppsPro;
         node["roomNumber"] = snapshot.RoomNumber ?? string.Empty;
         node["computerNumberOrName"] = snapshot.ComputerNumberOrName ?? string.Empty;
@@ -360,6 +377,12 @@ public static class WebViewHostHelper
             billingObj["ultraAnnualUrl"] = snapshot.BillingConfig.UltraAnnualUrl ?? string.Empty;
             billingObj["zSendProMonthlyUrl"] = snapshot.BillingConfig.ZSendProMonthlyUrl ?? string.Empty;
             billingObj["zSendProAnnualUrl"] = snapshot.BillingConfig.ZSendProAnnualUrl ?? string.Empty;
+            billingObj["zcordPlusMonthlyUrl"] = snapshot.BillingConfig.ZcordPlusMonthlyUrl ?? string.Empty;
+            billingObj["zcordPlusAnnualUrl"] = snapshot.BillingConfig.ZcordPlusAnnualUrl ?? string.Empty;
+            billingObj["zcordProMonthlyUrl"] = snapshot.BillingConfig.ZcordProMonthlyUrl ?? string.Empty;
+            billingObj["zcordProAnnualUrl"] = snapshot.BillingConfig.ZcordProAnnualUrl ?? string.Empty;
+            billingObj["zcordMaxMonthlyUrl"] = snapshot.BillingConfig.ZcordMaxMonthlyUrl ?? string.Empty;
+            billingObj["zcordMaxAnnualUrl"] = snapshot.BillingConfig.ZcordMaxAnnualUrl ?? string.Empty;
         }
 
         if (node["catalog"] is JsonObject catalog)

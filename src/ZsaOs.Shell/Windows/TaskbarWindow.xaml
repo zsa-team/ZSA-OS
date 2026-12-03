@@ -407,7 +407,7 @@
                 <Grid x:Name="PluginsHost" VerticalAlignment="Center" Visibility="Collapsed">
                     <Button x:Name="BtnPlugins"
                             AutomationProperties.Name="Wtyczki"
-                            ToolTip="Wtyczki ZSA (ZTV, ZAS)"
+                            ToolTip="Wtyczki ZSA (ZTV, ZAS, ZCord)"
                             Style="{StaticResource TrayButton}"
                             Padding="10,0"
                             Click="OnPluginsButtonClick">
@@ -533,10 +533,10 @@
                                                     <Path Grid.Column="0"
                                                           Data="{StaticResource ZasMark}"
                                                           Fill="{DynamicResource IndeksBlue}"
-                                                          Width="20"
-                                                          Height="18"
+                                                          Width="22"
+                                                          Height="17"
                                                           Stretch="Uniform"
-                                                          Margin="1,0,11,0"
+                                                          Margin="0,0,10,0"
                                                           VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBlock Text="ZAS"
@@ -566,10 +566,162 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
+
+                                <Button x:Name="BtnPluginZcord"
+                                        Tag="zcord"
+                                        Click="OnPluginItemClick"
+                                        Cursor="Hand"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        HorizontalContentAlignment="Stretch"
+                                        Visibility="Collapsed">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd"
+                                                    Background="{DynamicResource IndeksPaper}"
+                                                    BorderBrush="{DynamicResource IndeksRule}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="0"
+                                                    Padding="10,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Path Grid.Column="0"
+                                                          Data="{StaticResource ZcordMark}"
+                                                          Fill="{DynamicResource IndeksBlue}"
+                                                          Width="22"
+                                                          Height="17"
+                                                          Stretch="Uniform"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="ZCord"
+                                                                   FontSize="12.5"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource IndeksInk}" />
+                                                        <TextBlock Text="Komunikator szkolny"
+                                                                   FontSize="10.5"
+                                                                   Foreground="{DynamicResource IndeksMuted}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="Otwórz ›"
+                                                               FontSize="10.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource IndeksBlue}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="6,0,0,0" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksSheet}" />
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                             </StackPanel>
                         </Border>
                     </Popup>
                 </Grid>
+
+                <!-- Live Custom Indeks Network Indicator (Ethernet / Wi-Fi / VPN / Connecting / Limited / Offline) -->
+                <Button x:Name="BtnNetwork"
+                        Width="36"
+                        Padding="0"
+                        ToolTip="Sprawdzanie połączenia z siecią..."
+                        Style="{StaticResource TrayButton}"
+                        Click="OnNetworkClick">
+                    <Grid Width="20" Height="18" SnapsToDevicePixels="True">
+                        <!-- Ethernet: sharp dual-node cable icon + cobalt packet pulse dot -->
+                        <Canvas x:Name="NetEthernetLayer" Width="18" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Rectangle Width="6" Height="4.5" Canvas.Left="1" Canvas.Top="1.5"
+                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                       StrokeThickness="1.4" Fill="Transparent" />
+                            <Rectangle Width="6" Height="4.5" Canvas.Left="11" Canvas.Top="10"
+                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                       StrokeThickness="1.4" Fill="Transparent" />
+                            <Path Data="M 7,3.75 L 14,3.75 L 14,10 M 4,6 L 4,12.25 L 11,12.25"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.35"
+                                  StrokeLineJoin="Miter" />
+                            <Rectangle x:Name="EthPulseDot"
+                                       Width="3.2"
+                                       Height="3.2"
+                                       Canvas.Left="7.4"
+                                       Canvas.Top="2.2"
+                                       Fill="{DynamicResource IndeksBlue}" />
+                        </Canvas>
+
+                        <!-- Wi-Fi: 4-tier angular signal bars + wave traffic pulse -->
+                        <Canvas x:Name="NetWifiLayer" Width="18" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Rectangle x:Name="WifiBar1" Width="2.8" Height="4" Canvas.Left="1" Canvas.Top="11" Fill="{DynamicResource IndeksInk}" />
+                            <Rectangle x:Name="WifiBar2" Width="2.8" Height="7" Canvas.Left="5.4" Canvas.Top="8" Fill="{DynamicResource IndeksInk}" />
+                            <Rectangle x:Name="WifiBar3" Width="2.8" Height="10" Canvas.Left="9.8" Canvas.Top="5" Fill="{DynamicResource IndeksInk}" />
+                            <Rectangle x:Name="WifiBar4" Width="2.8" Height="13" Canvas.Left="14.2" Canvas.Top="2" Fill="{DynamicResource IndeksInk}" />
+                            <Rectangle x:Name="WifiWaveDot" Width="2.8" Height="2" Canvas.Left="14.2" Canvas.Top="0" Fill="{DynamicResource IndeksBlue}" Opacity="0" />
+                        </Canvas>
+
+                        <!-- Connecting: sequential scanning bar sweep -->
+                        <Canvas x:Name="NetConnectingLayer" Width="18" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Visible">
+                            <Rectangle x:Name="ConnBar1" Width="2.8" Height="4" Canvas.Left="1" Canvas.Top="11" Fill="{DynamicResource IndeksBlue}" Opacity="0.25" />
+                            <Rectangle x:Name="ConnBar2" Width="2.8" Height="7" Canvas.Left="5.4" Canvas.Top="8" Fill="{DynamicResource IndeksBlue}" Opacity="0.25" />
+                            <Rectangle x:Name="ConnBar3" Width="2.8" Height="10" Canvas.Left="9.8" Canvas.Top="5" Fill="{DynamicResource IndeksBlue}" Opacity="0.25" />
+                            <Rectangle x:Name="ConnBar4" Width="2.8" Height="13" Canvas.Left="14.2" Canvas.Top="2" Fill="{DynamicResource IndeksBlue}" Opacity="0.25" />
+                        </Canvas>
+
+                        <!-- Offline: muted slashed signal glyph -->
+                        <Canvas x:Name="NetOfflineLayer" Width="18" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Rectangle Width="2.8" Height="4" Canvas.Left="1" Canvas.Top="11" Fill="{DynamicResource IndeksMuted}" Opacity="0.3" />
+                            <Rectangle Width="2.8" Height="7" Canvas.Left="5.4" Canvas.Top="8" Fill="{DynamicResource IndeksMuted}" Opacity="0.3" />
+                            <Rectangle Width="2.8" Height="10" Canvas.Left="9.8" Canvas.Top="5" Fill="{DynamicResource IndeksMuted}" Opacity="0.3" />
+                            <Rectangle Width="2.8" Height="13" Canvas.Left="14.2" Canvas.Top="2" Fill="{DynamicResource IndeksMuted}" Opacity="0.3" />
+                            <Line X1="1.5" Y1="14.5" X2="16.5" Y2="1.5" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.75" />
+                        </Canvas>
+
+                        <!-- VPN micro badge -->
+                        <Border x:Name="NetVpnBadge"
+                                Width="8"
+                                Height="8"
+                                Background="{DynamicResource IndeksBlue}"
+                                CornerRadius="0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Margin="-1,-1,0,0"
+                                Visibility="Collapsed">
+                            <TextBlock Text="V"
+                                       Foreground="White"
+                                       FontSize="6.5"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Margin="0,-1,0,0" />
+                        </Border>
+
+                        <!-- Limited amber pulsing '!' badge -->
+                        <Border x:Name="NetLimitedBadge"
+                                Width="9"
+                                Height="9"
+                                Background="#D97706"
+                                CornerRadius="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Bottom"
+                                Margin="0,0,-1,-1"
+                                Visibility="Collapsed">
+                            <TextBlock Text="!"
+                                       Foreground="White"
+                                       FontSize="7.5"
+                                       FontWeight="ExtraBold"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Margin="0,-1,0,0" />
+                        </Border>
+                    </Grid>
+                </Button>
 
                 <Button x:Name="BtnQuickControls"
                         Width="34"

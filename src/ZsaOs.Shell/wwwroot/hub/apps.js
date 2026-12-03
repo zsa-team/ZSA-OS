@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.2 — Built-in Apps Controller (apps.js)
+ * ZSA OS 9.2.0 — Built-in Apps Controller (apps.js)
  * 1. Kalkulator ZSA (INF.03 + Free-tier division upsell gag)
  * 2. ZSA CodePad (Notatnik INF.03 + ZSA Linter + Free export badge + localStorage auto-save)
  * 3. Koło Fortuny ZSA (HTML5 Canvas prize wheel synced with wheel_spin / wheel_result)
@@ -955,7 +955,7 @@ mysqli_close($conn);
         ctx.fillText('ZSA', cx, cy - 5);
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 9px "Segoe UI", sans-serif';
-        ctx.fillText('9.1.2', cx, cy + 9);
+        ctx.fillText('9.2.0', cx, cy + 9);
         ctx.restore();
       }
     },
@@ -1772,6 +1772,18 @@ mysqli_close($conn);
           this.updateLiveStatus();
         });
         this.dayList.addEventListener('click', event => {
+          const prepBtn = event.target.closest('.indeks-zas-prep-chip');
+          if (prepBtn) {
+            event.stopPropagation();
+            this.triggerZasStudyPrep({
+              subject: prepBtn.getAttribute('data-subject') || 'INF.03',
+              type: prepBtn.getAttribute('data-type') || 'Sprawdzian',
+              topic: prepBtn.getAttribute('data-topic') || '',
+              dateIso: prepBtn.getAttribute('data-date') || '',
+              room: prepBtn.getAttribute('data-room') || ''
+            });
+            return;
+          }
           const row = event.target.closest('[data-slot]');
           if (!row) return;
           const cell = this.tbodyEl.querySelector('[data-day="' + row.dataset.day + '"][data-slot="' + row.dataset.slot + '"]');
@@ -2317,7 +2329,21 @@ mysqli_close($conn);
           room.textContent = (entry.room || '—').replace(/^s\.\s*/i, '');
           row.append(time, subject, room);
           const events = this.getMatchingTerminarzForCell(day, entry.subject);
-          if (events.length) subject.append(' · ' + events[0].type);
+          if (events.length) {
+            const ev = events[0];
+            subject.append(' · ' + ev.type);
+            const prepChip = document.createElement('span');
+            prepChip.className = 'indeks-zas-prep-chip';
+            prepChip.setAttribute('role', 'button');
+            prepChip.setAttribute('tabindex', '0');
+            prepChip.setAttribute('data-subject', ev.subject || entry.subject || 'INF.03');
+            prepChip.setAttribute('data-type', ev.type || 'Sprawdzian');
+            prepChip.setAttribute('data-topic', ev.topic || '');
+            prepChip.setAttribute('data-date', ev.dateIso || '');
+            prepChip.setAttribute('data-room', ev.room || entry.room || '');
+            prepChip.textContent = 'Przygotuj z ZAS';
+            subject.append(' ', prepChip);
+          }
           this.dayList.append(row);
         }
       },
@@ -2418,7 +2444,12 @@ mysqli_close($conn);
                   ${matchedEvents.slice(0, 2).map(ev => `
                     <div class="tt-term-row" title="${escapeHtml(`${ev.dateIso || ''} • ${ev.type}: ${ev.topic}`)}">
                       <span class="tt-term-pill ${this.getTerminarzBadgeClass(ev.type)}">${escapeHtml((ev.type || 'TEST').toUpperCase())}</span>
-                      <button type="button" class="tt-practice-btn" data-subject="${escapeHtml(ev.subject)}" data-reason="${escapeHtml(`${ev.type}: ${ev.topic}`)}">Poćwicz</button>
+                      <button type="button" class="tt-practice-btn tt-zas-prep-btn"
+                              data-subject="${escapeHtml(ev.subject || entry.subject || 'INF.03')}"
+                              data-type="${escapeHtml(ev.type || 'Sprawdzian')}"
+                              data-topic="${escapeHtml(ev.topic || '')}"
+                              data-date="${escapeHtml(ev.dateIso || '')}"
+                              data-room="${escapeHtml(ev.room || entry.room || '')}">Przygotuj z ZAS</button>
                     </div>
                   `).join('')}
                 </div>`
@@ -2451,9 +2482,13 @@ mysqli_close($conn);
         this.tbodyEl.querySelectorAll('.tt-practice-btn').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();
-            const subject = btn.getAttribute('data-subject') || 'INF.03';
-            const reason = btn.getAttribute('data-reason') || 'Powtórka z Terminarza';
-            this.triggerPracticeExam(subject, reason);
+            this.triggerZasStudyPrep({
+              subject: btn.getAttribute('data-subject') || 'INF.03',
+              type: btn.getAttribute('data-type') || 'Sprawdzian',
+              topic: btn.getAttribute('data-topic') || '',
+              dateIso: btn.getAttribute('data-date') || '',
+              room: btn.getAttribute('data-room') || ''
+            });
           };
         });
 
@@ -2467,6 +2502,23 @@ mysqli_close($conn);
             this.renderRoomLore(day, slot);
           };
         });
+      },
+
+      triggerZasStudyPrep(item) {
+        const payload = {
+          subject: (item && item.subject) || 'INF.03',
+          type: (item && item.type) || 'Sprawdzian',
+          topic: (item && item.topic) || '',
+          dateIso: (item && item.dateIso) || '',
+          room: (item && item.room) || ''
+        };
+        if (global.ZsaBridge) {
+          global.ZsaBridge.send('terminarz_prep_zas', payload);
+          global.ZsaBridge.playSound('pass');
+        }
+        if (this._ctx) {
+          this._ctx.showToast(`Uruchamiam Asystenta ZAS: ${payload.type} (${payload.subject})...`, 'sparkles');
+        }
       },
 
       triggerPracticeExam(subject, reason) {
@@ -2555,10 +2607,13 @@ mysqli_close($conn);
                   <span>Zaliczono</span>
                 </label>
                 ${!item.isDone ? `
-                  <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm term-practice-btn"
+                  <button type="button" class="zsa-btn zsa-btn-primary zsa-btn-sm term-practice-btn term-zas-prep-btn"
                           data-subject="${escapeHtml(item.subject || 'INF.03')}"
-                          data-reason="${escapeHtml(`${item.type}: ${item.topic}`)}">
-                    ${icon('graduation', 13)} Poćwicz przed sprawdzianem
+                          data-type="${escapeHtml(item.type || 'Sprawdzian')}"
+                          data-topic="${escapeHtml(item.topic || '')}"
+                          data-date="${escapeHtml(item.dateIso || '')}"
+                          data-room="${escapeHtml(item.room || '')}">
+                    ${icon('sparkles', 13)} Przygotuj z ZAS
                   </button>
                 ` : ''}
                 <button type="button" class="btn-icon term-delete-btn" data-id="${escapeHtml(item.id)}" title="Usuń wpis">
@@ -2584,7 +2639,13 @@ mysqli_close($conn);
 
         this.termListEl.querySelectorAll('.term-practice-btn').forEach(btn => {
           btn.onclick = () => {
-            this.triggerPracticeExam(btn.getAttribute('data-subject'), btn.getAttribute('data-reason'));
+            this.triggerZasStudyPrep({
+              subject: btn.getAttribute('data-subject') || 'INF.03',
+              type: btn.getAttribute('data-type') || 'Sprawdzian',
+              topic: btn.getAttribute('data-topic') || '',
+              dateIso: btn.getAttribute('data-date') || '',
+              room: btn.getAttribute('data-room') || ''
+            });
           };
         });
 
@@ -2724,7 +2785,7 @@ mysqli_close($conn);
         3: [
           'Zostałem zatrzymany na VI piętrze pod s. 603 — Mister E. kazał mi wyrecytować specyfikację HTML5 przed wejściem na {subject} w {room}!',
           'Agent P. przejął mój pendrive z zadaniem z {subject} w ramach tajnego rytuału kabli Cat 6A na korytarzu przed {room}.',
-          'ZSA OS 9.1.2 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
+          'ZSA OS 9.2.0 wyświetlił mi „Bardzo Ważną Aktualizację” z niebieskim ekranem BSOD dokładnie gdy eksportowałem pracę z {subject}!',
           'Haker M. włamał się w moje reklamy systemowe i przekierował moje notatki z {subject} prosto do zablokowanego sektora sali 603.',
           'Mój komputer uruchomił 5-minutowy losowy test z INF.03 i nie pozwolił mi wyjść z domu na {subject} w {room}, dopóki nie zdałem na 100%!',
           'Podczas robienia zadania z {subject} kliknąłem w ZSA Empire Clicker i serwerownia w piwnicy MANS przegrzała mój zasilacz.',
@@ -2736,7 +2797,7 @@ mysqli_close($conn);
           'Mister W. wysłał dyplomatyczną depeszę do ZSA 24 TV, która zasłoniła mi cały pulpit podczas pisania pracy z {subject}.',
           'Moja kanapka ze sklepiku wpadła w tryb Flappy Kanapka między stosami podręczników INF.03 i zablokowała wejście do {room} na {subject}.',
           'Terminal zsa-sh włączył tryb Matrix po komendzie „hack oceny” i od tamtej pory moje zadanie z {subject} wyświetla się wyłącznie w kodzie binarnym.',
-          'ZSA Brain Core v9.1.2 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
+          'ZSA Brain Core v9.2.0 @ 4.20 GHz przeprowadził obowiązkową defragmentację moich notatek z {subject} i zarchiwizował je w chmurze MANS.',
           'System wykrył podejrzany brak entuzjazmu przed sprawdzianem z {subject} i przekierował mnie na Kwest Rehabilitacji przed dotarciem do {room}.'
         ]
       },
@@ -3083,13 +3144,13 @@ mysqli_close($conn);
             if (!global.ZsaBridge.isWebView || !global.ZsaBridge.isWebView()) {
               const st = this._ctx ? this._ctx.getState() : null;
               if (st) {
-                st.coins += 3;
+                st.coins += 1;
                 st.flashcardsMasteredCount = (st.flashcardsMasteredCount || 0) + 1;
                 if (this._ctx.onLocalStateMutated) this._ctx.onLocalStateMutated();
               }
             }
           }
-          if (this._ctx) this._ctx.showToast(`Opanowano fiszkę (${card.cat})! +3 ZSA Coins.`, 'coin');
+          if (this._ctx) this._ctx.showToast(`Opanowano fiszkę (${card.cat})! +1 ZSA Coin.`, 'coin');
         } else {
           if (this._ctx) this._ctx.showToast('Ta fiszka jest już zaliczona — przechodzę do następnej.', 'check');
         }
@@ -3123,7 +3184,7 @@ mysqli_close($conn);
         if (this.btnMaster) {
           this.btnMaster.innerHTML = isMastered
             ? `${icon('check', 14)} <span>Opanowano (Następna)</span>`
-            : `${icon('check-circle', 14)} <span>Umiem (+3 Coins)</span>`;
+            : `${icon('check-circle', 14)} <span>Umiem (+1 Coin)</span>`;
         }
       }
     },
@@ -3138,7 +3199,7 @@ mysqli_close($conn);
 
         if (main === 'haker') {
           printLine('gold', '[SYGNAŁ SZYFROWANY // HAKER M. // KANAŁ 603-X]');
-          printLine('system', '  "System ZSA OS 9.1.2 ukrywa rdzeń kontroli na VI piętrze."');
+          printLine('system', '  "System ZSA OS 9.2.0 ukrywa rdzeń kontroli na VI piętrze."');
           printLine('system', '  "Gdy zobaczysz zakłóconą zieloną reklamę z moim podpisem — lub kiedy będziesz gotów:"');
           printLine('warning', '  >>> WCIŚNIJ: CTRL + ALT + ENTER (lub wpisz w terminalu: event) <<<');
           if (global.ZsaBridge) global.ZsaBridge.playSound('news_bumper');
@@ -3164,7 +3225,7 @@ mysqli_close($conn);
 
         if (main === 'wymowka') {
           const text = ZsaApps.wymowki.generateRandomText('Pracownia INF.03', 's. 606', 3);
-          printLine('gold', '[GENERATOR WYMÓWEK ZSA 9.1.2]:');
+          printLine('gold', '[GENERATOR WYMÓWEK ZSA 9.2.0]:');
           printLine('system', `  "${text}"`);
           if (global.ZsaBridge) global.ZsaBridge.send('excuse_generated', { excuseText: text, broadcastToTv: false });
           return true;
@@ -3174,10 +3235,10 @@ mysqli_close($conn);
           const delay = (state.settings && state.settings.sessionUpdateDelayMinutes) || 10;
           const real = Boolean(state.settings && state.settings.realWindowsRebootOnUpdate);
           if (parts[1] === 'now' || parts[1] === 'demo' || parts[1] === 'start') {
-            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 9.1.2 (15s -> BSOD)...');
+            printLine('warning', '[ZSA UPDATE] Uruchamianie Bardzo Ważnej Aktualizacji ZSA OS 9.2.0 (15s -> BSOD)...');
             if (global.ZsaBridge) global.ZsaBridge.send('trigger_update_prank', {});
           } else {
-            printLine('system', '=== ZSA UPDATE ENGINE v9.1.2 ===');
+            printLine('system', '=== ZSA UPDATE ENGINE v9.2.0 ===');
             printLine('system', `  Harmonogram aktualizacji sesji: ${state.settings && state.settings.sessionUpdatePrankEnabled !== false ? `AKTYWNY (po ${delay} min)` : 'WYŁĄCZONY'}`);
             printLine('system', `  Tryb restartu: ${real ? 'PRAWDZIWY RESTART WINDOWS' : 'BEZPIECZNA SYMULACJA UEFI'}`);
             printLine('system', '  Wpisz "update now", aby przetestować procedurę aktualizacji natychmiast.');
@@ -3197,7 +3258,7 @@ mysqli_close($conn);
         if (main === 'event') {
           const se = state.secretEvent || {};
           const unlocked = Array.isArray(se.unlockedEndings) ? se.unlockedEndings.length : 0;
-          printLine('gold', `[TAJNY EVENT ZSA 9.1.2] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
+          printLine('gold', `[TAJNY EVENT ZSA 9.2.0] Odblokowane zakończenia: ${unlocked} / 4 | Próby: ${se.totalRuns || 0}`);
           printLine('warning', '[OVERRIDING SHELL] Wysyłam sygnał przełamania CTRL+ALT+ENTER...');
           if (global.ZsaBridge) {
             global.ZsaBridge.send('trigger_secret_event', {});

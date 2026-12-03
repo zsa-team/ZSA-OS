@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 9.1.2 • Ekran Błędu i Aktualizacji</title>
+  <title>ZSA OS 9.2.0 • Ekran Błędu i Aktualizacji</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <style>
     * {
@@ -310,7 +310,7 @@
     <div class="bsod-emoticon" id="bsod-emoticon">:( ZSA</div>
 
     <div class="bsod-heading" id="bsod-heading">
-      Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 9.1.2).
+      Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 9.2.0).
     </div>
 
     <div class="bsod-progress tabular-nums" id="bsod-progress-wrap">
@@ -351,14 +351,14 @@
 
       <div class="bsod-details">
         <div id="bsod-info-line1">Aby dowiedzieć się więcej o tym problemie, odwiedź szkolny bufet lub panel: <strong>https://zsa.local/hub</strong></div>
-        <div id="bsod-info-line2">Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 9.1.2.</div>
+        <div id="bsod-info-line2">Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 9.2.0.</div>
         <div style="margin-top: 6px;">Kod zatrzymania: <strong id="bsod-stop-code">ZSA_CRITICAL_BRAK_KAWY_I_NAUKI</strong></div>
         <div>Co uległo awarii: <strong id="bsod-fault-module">inf03_wiedza_praktyczna.sys</strong></div>
       </div>
     </div>
 
     <button type="button" class="btn-dismiss-bsod" id="btn-dismiss-bsod">
-      <span>Wróć do pulpitu ZSA OS 9.1.2</span>
+      <span>Wróć do pulpitu ZSA OS 9.2.0</span>
       <span class="key-badge">ESC</span>
     </button>
   </section>
@@ -405,7 +405,7 @@
 
     <div class="boot-spinner" aria-hidden="true"></div>
 
-    <h1 class="update-title" id="update-config-title">Konfigurowanie bardzo ważnej aktualizacji ZSA OS 9.1.2</h1>
+    <h1 class="update-title" id="update-config-title">Konfigurowanie bardzo ważnej aktualizacji ZSA OS 9.2.0</h1>
     <div class="update-percent-row tabular-nums"><span id="update-percent">0</span>% ukończono</div>
     <p class="update-sub" id="update-config-sub">
       Nie wyłączaj komputera. To potrwa tylko chwilę...
@@ -470,12 +470,12 @@
         dom.stageBsod.classList.add('mode-orange');
         if (dom.emoticon) dom.emoticon.textContent = ':( ZSA';
         if (dom.heading) {
-          dom.heading.textContent = 'Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 9.1.2).';
+          dom.heading.textContent = 'Twój komputer napotkał problem i wymaga natychmiastowej nauki do egzaminu INF.03 oraz uzupełnienia zapasów kawy (ZSA OS 9.2.0).';
         }
         if (dom.progressLabel) dom.progressLabel.textContent = 'Zbieramy informacje o braku zaangażowania';
         if (dom.qrCenterCircle) dom.qrCenterCircle.setAttribute('fill', '#F97316');
         if (dom.infoLine1) dom.infoLine1.innerHTML = 'Aby dowiedzieć się więcej o tym problemie, odwiedź szkolny bufet lub panel: <strong>https://zsa.local/hub</strong>';
-        if (dom.infoLine2) dom.infoLine2.textContent = 'Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 9.1.2.';
+        if (dom.infoLine2) dom.infoLine2.textContent = 'Zeskanuj kod QR, aby przejść do rejestru incydentów ZSA OS 9.2.0.';
         if (dom.stopCode) dom.stopCode.textContent = (opts && opts.stopCode) || 'ZSA_CRITICAL_BRAK_KAWY_I_NAUKI';
         if (dom.faultModule) dom.faultModule.textContent = (opts && opts.faultModule) || 'inf03_wiedza_praktyczna.sys';
         if (dom.btnDismiss) dom.btnDismiss.classList.remove('hidden');
@@ -520,11 +520,11 @@
         dom.stageBsod.classList.add('mode-blue');
         if (dom.emoticon) dom.emoticon.textContent = ':(';
         if (dom.heading) {
-          dom.heading.textContent = 'Twój komputer napotkał problem podczas Bardzo Ważnej Aktualizacji ZSA OS 9.1.2 i wymaga ponownego uruchomienia.';
+          dom.heading.textContent = 'Twój komputer napotkał problem podczas Bardzo Ważnej Aktualizacji ZSA OS 9.2.0 i wymaga ponownego uruchomienia.';
         }
         if (dom.progressLabel) dom.progressLabel.textContent = 'Zbieramy tylko niektóre informacje o błędach, a następnie ponownie uruchomimy komputer';
         if (dom.qrCenterCircle) dom.qrCenterCircle.setAttribute('fill', '#0078D7');
-        if (dom.infoLine1) dom.infoLine1.innerHTML = 'Więcej informacji o tym problemie i możliwych poprawkach znajdziesz w panelu <strong>ZSA OS 9.1.2</strong>.';
+        if (dom.infoLine1) dom.infoLine1.innerHTML = 'Więcej informacji o tym problemie i możliwych poprawkach znajdziesz w panelu <strong>ZSA OS 9.2.0</strong>.';
         if (dom.infoLine2) dom.infoLine2.textContent = 'Jeśli skontaktujesz się z pomocą techniczną sali 603, podaj następujące informacje:';
         if (dom.stopCode) dom.stopCode.textContent = stopCode;
         if (dom.faultModule) dom.faultModule.textContent = faultModule;

@@ -57,6 +57,12 @@ public sealed class AdSchedulerService : IDisposable
         _timer.Start();
     }
 
+    public void Stop()
+    {
+        _timer.Stop();
+        CloseAllAds(force: true);
+    }
+
     public void SyncIntervalFromSettings()
     {
         var snapshot = _economy.GetSnapshot();

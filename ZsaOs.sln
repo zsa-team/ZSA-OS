@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZsaOs.Zas", "src\ZsaOs.Zas\
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Indeks", "Indeks", "{DC718229-201D-FC60-B07D-17902CE2F156}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZsaOs.Zcord", "src\ZsaOs.Zcord\ZsaOs.Zcord.csproj", "{7426C4FD-DFA2-4AE8-AE18-662B72668293}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -143,6 +145,18 @@ Global
 		{908F53A1-7EEB-47A3-BF6F-5CACC2D3E04B}.Release|x64.Build.0 = Release|Any CPU
 		{908F53A1-7EEB-47A3-BF6F-5CACC2D3E04B}.Release|x86.ActiveCfg = Release|Any CPU
 		{908F53A1-7EEB-47A3-BF6F-5CACC2D3E04B}.Release|x86.Build.0 = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|x64.Build.0 = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Debug|x86.Build.0 = Debug|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|x64.ActiveCfg = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|x64.Build.0 = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|x86.ActiveCfg = Release|Any CPU
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -150,5 +164,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{908F53A1-7EEB-47A3-BF6F-5CACC2D3E04B} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{DC718229-201D-FC60-B07D-17902CE2F156} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{7426C4FD-DFA2-4AE8-AE18-662B72668293} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

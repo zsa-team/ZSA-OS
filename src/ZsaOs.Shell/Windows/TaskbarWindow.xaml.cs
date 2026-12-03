@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using ZsaOs.Core.Models;
 using ZsaOs.Shell.Infrastructure;
@@ -16,24 +18,31 @@ public partial class TaskbarWindow : Window
     private readonly Action _onToggleStartMenu;
     private readonly Action<string> _onOpenApp;
     private readonly Action<string> _onToggleTrayFlyout;
+    private readonly Action _onToggleNetworkFlyout;
     private readonly WindowTrackerService _windowTracker;
     private readonly DispatcherTimer _clockTimer;
+    private readonly DispatcherTimer _netAnimTimer;
 
     private int _aiPassRemainingSec;
     private int _gamesPassRemainingSec;
     private bool _isPremium;
     private bool _allowClose;
+    private NetworkStatusSnapshot? _latestNetwork;
+    private int _netAnimStep;
+    private bool _limitedPulseRunning;
 
     public TaskbarWindow(
         Action onToggleStartMenu,
         Action<string> onOpenApp,
         Action<string> onToggleTrayFlyout,
+        Action onToggleNetworkFlyout,
         WindowTrackerService windowTracker)
     {
         InitializeComponent();
         _onToggleStartMenu = onToggleStartMenu;
         _onOpenApp = onOpenApp;
         _onToggleTrayFlyout = onToggleTrayFlyout;
+        _onToggleNetworkFlyout = onToggleNetworkFlyout;
         _windowTracker = windowTracker;
         ZsaOs.Indeks.WindowMotion.TaskbarButton = TaskbarAnchor;
 
@@ -52,10 +61,18 @@ public partial class TaskbarWindow : Window
         _clockTimer.Tick += (_, _) => OnSecondTick();
         _clockTimer.Start();
 
+        _netAnimTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(180)
+        };
+        _netAnimTimer.Tick += (_, _) => OnNetworkAnimTick();
+        _netAnimTimer.Start();
+
         Closed += (_, _) =>
         {
             ZsaOs.Indeks.WindowMotion.TaskbarButton = null;
             _clockTimer.Stop();
+            _netAnimTimer.Stop();
             _windowTracker.WindowsChanged -= OnTrackedWindowsChanged;
         };
     }
@@ -102,24 +119,188 @@ public partial class TaskbarWindow : Window
         _ = isVisible;
     }
 
-    public void UpdateInstalledPlugins(bool ztvInstalled, bool zasInstalled)
+    public void UpdateInstalledPlugins(bool ztvInstalled, bool zasInstalled, bool zcordInstalled = false)
     {
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => UpdateInstalledPlugins(ztvInstalled, zasInstalled));
+            Dispatcher.BeginInvoke(() => UpdateInstalledPlugins(ztvInstalled, zasInstalled, zcordInstalled));
             return;
         }
 
         BtnPluginZtv.Visibility = ztvInstalled ? Visibility.Visible : Visibility.Collapsed;
         BtnPluginZas.Visibility = zasInstalled ? Visibility.Visible : Visibility.Collapsed;
-        BtnPluginZtv.Margin = (ztvInstalled && zasInstalled) ? new Thickness(0, 0, 0, 4) : new Thickness(0);
+        BtnPluginZcord.Visibility = zcordInstalled ? Visibility.Visible : Visibility.Collapsed;
 
-        bool anyInstalled = ztvInstalled || zasInstalled;
+        BtnPluginZtv.Margin = (ztvInstalled && (zasInstalled || zcordInstalled)) ? new Thickness(0, 0, 0, 4) : new Thickness(0);
+        BtnPluginZas.Margin = (zasInstalled && zcordInstalled) ? new Thickness(0, 0, 0, 4) : new Thickness(0);
+        BtnPluginZcord.Margin = new Thickness(0);
+
+        bool anyInstalled = ztvInstalled || zasInstalled || zcordInstalled;
         PluginsHost.Visibility = anyInstalled ? Visibility.Visible : Visibility.Collapsed;
         BtnPlugins.Visibility = anyInstalled ? Visibility.Visible : Visibility.Collapsed;
         if (!anyInstalled)
         {
             PluginsPopup.IsOpen = false;
+        }
+    }
+
+    public void UpdateNetworkStatus(NetworkStatusSnapshot snapshot)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => UpdateNetworkStatus(snapshot));
+            return;
+        }
+
+        _latestNetwork = snapshot;
+        BtnNetwork.ToolTip = NetworkMonitorService.BuildTooltip(snapshot);
+        RenderNetworkIndicator(snapshot);
+    }
+
+    private void RenderNetworkIndicator(NetworkStatusSnapshot snap)
+    {
+        string state = snap.State;
+        bool isWifiLike = state == "WiFi" ||
+                          (state is "Limited" or "Vpn" && string.Equals(snap.ConnectionType, "Wi-Fi", StringComparison.OrdinalIgnoreCase));
+        bool isEthernetLike = state == "Ethernet" ||
+                              (state is "Limited" or "Vpn" && !isWifiLike);
+
+        NetEthernetLayer.Visibility = isEthernetLike ? Visibility.Visible : Visibility.Collapsed;
+        NetWifiLayer.Visibility = isWifiLike ? Visibility.Visible : Visibility.Collapsed;
+        NetConnectingLayer.Visibility = state == "Connecting" ? Visibility.Visible : Visibility.Collapsed;
+        NetOfflineLayer.Visibility = state == "Offline" ? Visibility.Visible : Visibility.Collapsed;
+
+        NetVpnBadge.Visibility = state == "Vpn" ? Visibility.Visible : Visibility.Collapsed;
+        bool isLimited = state == "Limited";
+        NetLimitedBadge.Visibility = isLimited ? Visibility.Visible : Visibility.Collapsed;
+
+        if (isLimited && !_limitedPulseRunning)
+        {
+            _limitedPulseRunning = true;
+            var pulse = new DoubleAnimation(1.0, 0.3, TimeSpan.FromMilliseconds(680))
+            {
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            NetLimitedBadge.BeginAnimation(OpacityProperty, pulse);
+        }
+        else if (!isLimited && _limitedPulseRunning)
+        {
+            _limitedPulseRunning = false;
+            NetLimitedBadge.BeginAnimation(OpacityProperty, null);
+            NetLimitedBadge.Opacity = 1.0;
+        }
+
+        if (isWifiLike)
+        {
+            ApplyWifiSignalBars(snap.SignalPercent, trafficActive: snap.DownloadKbps + snap.UploadKbps >= 1.5, waveStep: _netAnimStep);
+        }
+
+        if (state == "Offline")
+        {
+            _netAnimTimer.Stop();
+        }
+        else if (!_netAnimTimer.IsEnabled)
+        {
+            _netAnimTimer.Start();
+        }
+    }
+
+    private void OnNetworkAnimTick()
+    {
+        _netAnimStep = (_netAnimStep + 1) % 24;
+        var snap = _latestNetwork;
+        string state = snap?.State ?? "Connecting";
+
+        if (state == "Connecting")
+        {
+            int activeBar = _netAnimStep % 4;
+            Rectangle[] bars = [ConnBar1, ConnBar2, ConnBar3, ConnBar4];
+            for (int i = 0; i < bars.Length; i++)
+            {
+                int dist = (activeBar - i + 4) % 4;
+                bars[i].Opacity = dist == 0 ? 1.0 : (dist == 1 ? 0.55 : 0.2);
+            }
+            return;
+        }
+
+        if (snap is null || state == "Offline") return;
+
+        bool hasTraffic = (snap.DownloadKbps + snap.UploadKbps) >= 1.5;
+
+        if (NetEthernetLayer.Visibility == Visibility.Visible)
+        {
+            // Packet pulse dot sweeps briskly along conduit when traffic flows, or pulses gently at idle
+            if (hasTraffic)
+            {
+                (double x, double y)[] track =
+                [
+                    (7.4, 2.2), (10.6, 2.2), (12.4, 5.2),
+                    (7.4, 10.7), (4.2, 10.7), (2.4, 7.6)
+                ];
+                var pt = track[_netAnimStep % track.Length];
+                Canvas.SetLeft(EthPulseDot, pt.x);
+                Canvas.SetTop(EthPulseDot, pt.y);
+                EthPulseDot.Opacity = 1.0;
+            }
+            else
+            {
+                Canvas.SetLeft(EthPulseDot, 7.4);
+                Canvas.SetTop(EthPulseDot, 2.2);
+                double phase = (_netAnimStep % 12) / 12.0;
+                EthPulseDot.Opacity = 0.35 + 0.55 * (0.5 - 0.5 * Math.Cos(phase * Math.PI * 2));
+            }
+        }
+        else if (NetWifiLayer.Visibility == Visibility.Visible)
+        {
+            ApplyWifiSignalBars(snap.SignalPercent, hasTraffic, _netAnimStep);
+        }
+    }
+
+    private void ApplyWifiSignalBars(int signalPercent, bool trafficActive, int waveStep)
+    {
+        int litBars = signalPercent >= 75 ? 4
+            : signalPercent >= 50 ? 3
+            : signalPercent >= 25 ? 2
+            : signalPercent > 0 ? 1 : 0;
+
+        var inkBrush = (TryFindResource("IndeksInk") as Brush) ?? Brushes.Black;
+        var blueBrush = (TryFindResource("IndeksBlue") as Brush) ?? Brushes.RoyalBlue;
+        var mutedBrush = (TryFindResource("IndeksMuted") as Brush) ?? Brushes.Gray;
+
+        Rectangle[] bars = [WifiBar1, WifiBar2, WifiBar3, WifiBar4];
+        int waveIdx = litBars > 0 ? waveStep % litBars : -1;
+
+        for (int i = 0; i < bars.Length; i++)
+        {
+            bool isLit = i < litBars;
+            if (!isLit)
+            {
+                bars[i].Fill = mutedBrush;
+                bars[i].Opacity = 0.24;
+            }
+            else if (trafficActive && i == waveIdx)
+            {
+                bars[i].Fill = blueBrush;
+                bars[i].Opacity = 1.0;
+            }
+            else
+            {
+                bars[i].Fill = inkBrush;
+                bars[i].Opacity = 0.92;
+            }
+        }
+
+        if (trafficActive && litBars > 0)
+        {
+            var targetBar = bars[litBars - 1];
+            Canvas.SetLeft(WifiWaveDot, Canvas.GetLeft(targetBar));
+            Canvas.SetTop(WifiWaveDot, Math.Max(0, Canvas.GetTop(targetBar) - 2.6));
+            WifiWaveDot.Opacity = (waveStep % 2 == 0) ? 0.95 : 0.35;
+        }
+        else
+        {
+            WifiWaveDot.Opacity = 0;
         }
     }
 
@@ -148,6 +329,10 @@ public partial class TaskbarWindow : Window
         ZsaOs.Indeks.IndeksPalette.Apply(this, snapshot.ActiveTheme, snapshot.IsPremium);
         Resources["TabActiveAccentBrush"] = FindResource("IndeksBlue");
         SyncTabFadeBrushes();
+        if (_latestNetwork is not null)
+        {
+            RenderNetworkIndicator(_latestNetwork);
+        }
 
         RefreshPassBadge();
     }
@@ -244,6 +429,8 @@ public partial class TaskbarWindow : Window
             _onOpenApp(app);
         }
     }
+
+    private void OnNetworkClick(object sender, RoutedEventArgs e) => _onToggleNetworkFlyout();
 
     private void OnQuickControlsClick(object sender, RoutedEventArgs e) => _onToggleTrayFlyout("quick");
 

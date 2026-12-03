@@ -65,7 +65,7 @@ public sealed class EconomyServiceTests : IDisposable
         _economy.RecordAdSkipped("ad_01", 15);
         var after = _economy.GetSnapshot();
 
-        Assert.Equal(before.Coins + 3, after.Coins);
+        Assert.Equal(before.Coins + 1, after.Coins);
         Assert.Equal(before.Points + 5, after.Points);
     }
 
@@ -94,15 +94,16 @@ public sealed class EconomyServiceTests : IDisposable
         Assert.NotNull(snap.PremiumExpiresAt);
         Assert.Contains("vip_member", snap.Achievements);
 
-        // Give enough coins for permanent Premium
-        _economy.AddCoinsAndPoints(500, 0);
+        // Give enough coins for 30-day ZSA Premium (2400 coins in ZSA OS 9.2.0)
+        _economy.AddCoinsAndPoints(EconomyService.PremiumCoinPrice, 0);
         var perm = _economy.BuyPremium(isTrial: false);
         Assert.True(perm.Success);
 
         var snapPerm = _economy.GetSnapshot();
         Assert.True(snapPerm.IsPremium);
         Assert.False(snapPerm.IsTrialActive);
-        Assert.Null(snapPerm.PremiumExpiresAt);
+        Assert.NotNull(snapPerm.PremiumExpiresAt);
+        Assert.InRange((snapPerm.PremiumExpiresAt!.Value - DateTimeOffset.Now).TotalDays, 29, 31);
         Assert.True(_economy.SetTheme("gold"));
         Assert.Equal("gold", _economy.GetSnapshot().ActiveTheme);
     }

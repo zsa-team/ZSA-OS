@@ -10,4 +10,12 @@
     <Geometry x:Key="ZtvFrameOut">M 63,14 L 63,45 L 15,45 L 24,36 L 53,36 L 53,24 Z</Geometry>
     <Geometry x:Key="ZtvSignal">M 25,14 L 44,24 L 25,34 Z</Geometry>
     <Geometry x:Key="ZtvMark">M 1,3 L 49,3 L 40,12 L 11,12 L 11,24 L 1,34 Z M 63,14 L 63,45 L 15,45 L 24,36 L 53,36 L 53,24 Z M 25,14 L 44,24 L 25,34 Z</Geometry>
+    <Geometry x:Key="ZasZasLeft">M 4,45 L 27,3 L 35,3 L 16,45 Z</Geometry>
+    <Geometry x:Key="ZasZasRight">M 37,3 L 60,45 L 48,45 L 33,16 Z</Geometry>
+    <Geometry x:Key="ZasZasSpark">M 26,30 L 41,30 L 37,38 L 22,38 Z</Geometry>
+    <Geometry x:Key="ZasMark">M 4,45 L 27,3 L 35,3 L 16,45 Z M 37,3 L 60,45 L 48,45 L 33,16 Z M 26,30 L 41,30 L 37,38 L 22,38 Z</Geometry>
+    <Geometry x:Key="ZcordFrameUpper">M 2,2 L 53,2 L 45,10 L 10,10 L 10,23 L 2,31 Z</Geometry>
+    <Geometry x:Key="ZcordFrameTail">M 62,9 L 62,37 L 28,37 L 12,47 L 12,37 L 20,29 L 54,29 L 54,17 Z</Geometry>
+    <Geometry x:Key="ZcordZSignal">M 36,14 L 48,14 L 28,25 L 16,25 Z</Geometry>
+    <Geometry x:Key="ZcordMark">M 2,2 L 53,2 L 45,10 L 10,10 L 10,23 L 2,31 Z M 62,9 L 62,37 L 28,37 L 12,47 L 12,37 L 20,29 L 54,29 L 54,17 Z M 36,14 L 48,14 L 28,25 L 16,25 Z</Geometry>
 </ResourceDictionary>

@@ -9,8 +9,8 @@
     <RootNamespace>ZsaOs.Zet</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\icons\zet.ico</ApplicationIcon>
-    <Version>9.1.2</Version>
-    <Product>ZET — ZSA OS 9.1.2</Product>
+    <Version>9.2.0</Version>
+    <Product>ZET — ZSA OS 9.2.0</Product>
     <Company>ZSA OS AT MANS Łomża</Company>
   </PropertyGroup>
   <ItemGroup>

@@ -32,7 +32,7 @@ function Write-Archive([string]$Directory, [string]$Name) {
 try {
     Publish-Project 'ZsaOs.Shell' $payload $false
     Publish-Project 'ZsaOs.Uninstaller' $payload $false
-    foreach ($product in @('Zet','Ztv','Zas')) {
+    foreach ($product in @('Zet','Ztv','Zas','Zcord')) {
         $appDir = Join-Path $stage ('store-apps/' + $product.ToLowerInvariant())
         Publish-Project "ZsaOs.$product" $appDir $true
         Write-Archive $appDir ($product.ToUpperInvariant() + '_Release.zip')

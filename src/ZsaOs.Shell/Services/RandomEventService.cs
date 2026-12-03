@@ -37,6 +37,8 @@ public sealed class RandomEventService : IDisposable
 
     public void Start() => _timer.Start();
 
+    public void Stop() => _timer.Stop();
+
     public void TriggerRandomEventNow()
     {
         if (_disposed) return;

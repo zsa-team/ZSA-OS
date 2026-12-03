@@ -40,6 +40,11 @@ public sealed class PeriodicExamService : IDisposable
         SyncFromSettings();
     }
 
+    public void Stop()
+    {
+        _timer.Stop();
+    }
+
     public void SyncFromSettings()
     {
         if (_disposed) return;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -8,7 +9,17 @@ namespace ZsaOs.Core.Services;
 
 public sealed class EconomyService
 {
-    public const int PremiumPermanentPrice = 450;
+    public const int PremiumPermanentPrice = 2400;
+    public const int PremiumCoinPrice = 2400;
+    public const int MaxCoinPrice = 4800;
+    public const int UltraCoinPrice = 7500;
+    public const int ZetProCoinPrice = 1200;
+    public const int ZcordPlusCoinPrice = 950;
+    public const int ZcordProCoinPrice = 1800;
+    public const int ZcordMaxCoinPrice = 3000;
+    public const int MaxDailyExamCoins = 30;
+    public const int MaxDailyGameCoins = 45;
+    public const int MaxSingleGameRunCoins = 15;
     public const int RedemptionPassMinutes = 60;
     public const int RedemptionBonusPoints = 40;
     public const int WheelCooldownMinutes = 10;
@@ -47,6 +58,7 @@ public sealed class EconomyService
             RefreshExpirations();
             var (rankTitle, rankLevel, nextRankPoints) = CalculateRank(_state.Points);
             var now = DateTimeOffset.Now;
+            EnsureDailyCoinTrackingCurrent(now);
 
             int aiRemaining = _state.AiPassExpiresAt.HasValue && _state.AiPassExpiresAt > now
                 ? (int)Math.Ceiling((_state.AiPassExpiresAt.Value - now).TotalSeconds)
@@ -73,6 +85,7 @@ public sealed class EconomyService
             bool isMax = adminActive || IsMaxInternal() || isUltra;
             bool isPremium = adminActive || _state.IsPremium;
             bool hasZSendPro = isUltra || (_state.ZSendProExpiresAt.HasValue && _state.ZSendProExpiresAt > now);
+            string effectiveZcordTier = isUltra ? "max" : GetStoredActiveZcordTierInternal(now);
             bool includesAllStoreAppsPro = isUltra || _state.Subscription.IncludesAllStoreAppsPro;
             var stationDisplayName = string.IsNullOrWhiteSpace(_state.Settings.StationDisplayName)
                 ? StationIdentityHelper.FormatStationName(_state.Settings.RoomNumber, _state.Settings.ComputerNumberOrName)
@@ -98,6 +111,12 @@ public sealed class EconomyService
                 IsUltra = isUltra,
                 HasZSendAnywherePro = hasZSendPro,
                 ZSendProExpiresAt = _state.ZSendProExpiresAt,
+                ZcordTier = effectiveZcordTier,
+                ZcordExpiresAt = _state.ZcordExpiresAt,
+                DailyExamCoinsEarned = _state.DailyExamCoinsEarned,
+                DailyGameCoinsEarned = _state.DailyGameCoinsEarned,
+                MaxDailyExamCoins = MaxDailyExamCoins,
+                MaxDailyGameCoins = MaxDailyGameCoins,
                 IncludesAllStoreAppsPro = includesAllStoreAppsPro,
                 PremiumExpiresAt = _state.PremiumExpiresAt,
                 TrialUsed = _state.TrialUsed,
@@ -405,6 +424,68 @@ public sealed class EconomyService
         }
     }
 
+    public string GetEffectiveZcordTier()
+    {
+        lock (_sync)
+        {
+            RefreshExpirations();
+            var now = DateTimeOffset.Now;
+            if (IsAdminSessionActiveInternal(now) || IsUltraInternal())
+            {
+                return "max";
+            }
+            return GetStoredActiveZcordTierInternal(now);
+        }
+    }
+
+    public PurchaseResult ActivateZcordTier(
+        string tierOrPlanId = "zcord_plus_monthly",
+        string activatedVia = "stripe",
+        int? days = null,
+        DateTimeOffset? explicitExpiresAt = null)
+    {
+        lock (_sync)
+        {
+            RefreshExpirations();
+            var now = DateTimeOffset.Now;
+            var norm = (tierOrPlanId ?? "zcord_plus_monthly").Trim().ToLowerInvariant();
+            string tier = norm switch
+            {
+                "max" or "zcord_max" or "zcord_max_monthly" or "zcord_max_annual" => "max",
+                "pro" or "zcord_pro" or "zcord_pro_monthly" or "zcord_pro_annual" => "pro",
+                "plus" or "zcord_plus" or "zcord_plus_monthly" or "zcord_plus_annual" => "plus",
+                _ => "free"
+            };
+
+            if (tier == "free")
+            {
+                return new PurchaseResult(false, $"Nieznany pakiet ZCord: {tierOrPlanId}.", _state.Coins);
+            }
+
+            bool isAnnual = norm.EndsWith("_annual", StringComparison.Ordinal);
+            int defaultDays = isAnnual ? 365 : 30;
+            var exp = explicitExpiresAt ?? now.AddDays(days is > 0 ? days.Value : defaultDays);
+            _state.ZcordTier = tier;
+            _state.ZcordExpiresAt = exp;
+
+            string label = tier switch
+            {
+                "max" => isAnnual ? "ZCord Max Roczny" : "ZCord Max",
+                "pro" => isAnnual ? "ZCord Pro Roczny" : "ZCord Pro",
+                _ => isAnnual ? "ZCord Plus Roczny" : "ZCord Plus"
+            };
+            int bonusPts = tier switch { "max" => 60, "pro" => 40, _ => 25 };
+            var via = string.IsNullOrWhiteSpace(activatedVia) ? "stripe" : activatedVia.Trim().ToLowerInvariant();
+            RecordPurchaseHistoryInternal($"Pakiet {label} (metoda: {via})");
+            AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", bonusPts);
+            _state.Points += bonusPts;
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.2.0!"));
+            EvaluateAchievementsInternal();
+            SaveStateInternal();
+            return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
+        }
+    }
+
     public void SetStationIdentity(string? roomNumber, string? computerNumberOrName)
     {
         lock (_sync)
@@ -441,7 +522,7 @@ public sealed class EconomyService
             RecordPurchaseHistoryInternal($"Dodatek {label} (metoda: {via})");
             AddRemark("pochwala", $"Aktywowano {label} do {exp:yyyy-MM-dd}!", 25);
             _state.Points += 25;
-            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.1.2!"));
+            PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {label} w ZSA OS 9.2.0!"));
             EvaluateAchievementsInternal();
             SaveStateInternal();
             return new PurchaseResult(true, $"Aktywowano {label}!", _state.Coins);
@@ -513,6 +594,27 @@ public sealed class EconomyService
                         : grant.ExpiresAtUtc.ToLocalTime();
                     _state.ZSendProExpiresAt = exp;
                     summary = $"Grant Admina: ZET PRO do {exp:yyyy-MM-dd HH:mm}{reasonSuffix}";
+                    break;
+                }
+                case "zcord_plus":
+                case "zcord_plus_monthly":
+                case "zcord_plus_annual":
+                case "zcord_pro":
+                case "zcord_pro_monthly":
+                case "zcord_pro_annual":
+                case "zcord_max":
+                case "zcord_max_monthly":
+                case "zcord_max_annual":
+                {
+                    var exp = grant.DurationMinutes > 0
+                        ? now.AddMinutes(grant.DurationMinutes)
+                        : grant.ExpiresAtUtc.ToLocalTime();
+                    string zcordTier = grantType.StartsWith("zcord_max", StringComparison.Ordinal) ? "max"
+                        : grantType.StartsWith("zcord_pro", StringComparison.Ordinal) ? "pro"
+                        : "plus";
+                    _state.ZcordTier = zcordTier;
+                    _state.ZcordExpiresAt = exp;
+                    summary = $"Grant Admina: ZCord {zcordTier.ToUpperInvariant()} do {exp:yyyy-MM-dd HH:mm}{reasonSuffix}";
                     break;
                 }
                 case "coins":
@@ -649,6 +751,8 @@ public sealed class EconomyService
             _state.IsTrialActive = false;
             _state.TrialExpiredPromptPending = false;
             _state.ZSendProExpiresAt = null;
+            _state.ZcordTier = "free";
+            _state.ZcordExpiresAt = null;
             _state.Subscription = LicenseService.BuildSubscriptionState(
                 "free",
                 "none",
@@ -710,7 +814,9 @@ public sealed class EconomyService
     public void ApplyCloudAccountSync(
         string? nickname = null,
         bool? trialUsed = null,
-        DateTimeOffset? trialExpiresAt = null)
+        DateTimeOffset? trialExpiresAt = null,
+        string? zcordTier = null,
+        DateTimeOffset? zcordExpiresAt = null)
     {
         lock (_sync)
         {
@@ -756,6 +862,34 @@ public sealed class EconomyService
                     preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree,
                     now: now);
                 changed = true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(zcordTier))
+            {
+                var incomingTier = NormalizeZcordTier(zcordTier);
+                int incomingRank = GetZcordTierRank(incomingTier);
+                bool incomingValid = incomingRank > 0 && (!zcordExpiresAt.HasValue || zcordExpiresAt.Value > now);
+                var currentTier = GetStoredActiveZcordTierInternal(now);
+                int currentRank = GetZcordTierRank(currentTier);
+
+                if (incomingValid)
+                {
+                    if (incomingRank > currentRank ||
+                        (incomingRank == currentRank && zcordExpiresAt.HasValue &&
+                         (!_state.ZcordExpiresAt.HasValue || zcordExpiresAt.Value > _state.ZcordExpiresAt.Value)))
+                    {
+                        _state.ZcordTier = incomingTier;
+                        _state.ZcordExpiresAt = zcordExpiresAt;
+                        changed = true;
+                    }
+                }
+                else if (incomingRank == 0 && currentRank == 0 &&
+                         (!string.Equals(_state.ZcordTier, "free", StringComparison.OrdinalIgnoreCase) || _state.ZcordExpiresAt.HasValue))
+                {
+                    _state.ZcordTier = "free";
+                    _state.ZcordExpiresAt = null;
+                    changed = true;
+                }
             }
 
             if (changed)
@@ -830,6 +964,9 @@ public sealed class EconomyService
     {
         lock (_sync)
         {
+            RefreshExpirations();
+            EnsureDailyCoinTrackingCurrent(DateTimeOffset.Now);
+
             int pointsDelta;
             int coinsDelta;
             NewsItem news;
@@ -838,11 +975,22 @@ public sealed class EconomyService
             {
                 _state.ExamsPassedCount++;
                 pointsDelta = 25 + score * 5;
-                coinsDelta = ApplyUltraCoinBonus(10);
+                int baseCoins = (total > 0 && score >= total)
+                    ? 8
+                    : (total > 0 && (double)score / total >= 0.8)
+                        ? 5
+                        : 3;
+                int desiredCoins = ApplyUltraCoinBonus(baseCoins);
+                int remainingDaily = Math.Max(0, MaxDailyExamCoins - _state.DailyExamCoinsEarned);
+                coinsDelta = Math.Min(desiredCoins, remainingDaily);
+                _state.DailyExamCoinsEarned += coinsDelta;
                 _state.Points += pointsDelta;
                 _state.Coins += coinsDelta;
 
-                AddRemark("pochwala", $"Zdany egzamin ({subject}): {score}/{total} (+{coinsDelta} Coinów) — brawo!", pointsDelta);
+                var coinRemarkSuffix = coinsDelta > 0
+                    ? $"(+{coinsDelta} Coinów) — brawo!"
+                    : $"(dzienny limit {MaxDailyExamCoins} Coinów z egzaminów osiągnięty)";
+                AddRemark("pochwala", $"Zdany egzamin ({subject}): {score}/{total} {coinRemarkSuffix}", pointsDelta);
                 news = NewsBank.CreateLiveEventNews("EGZAMIN ZSA", $"SUKCES: Uczeń {_state.UserName} zdał egzamin z przedmiotu {subject} ({score}/{total}) i zdobył +{pointsDelta} pkt!");
 
                 if (isRedemption || _state.RedemptionQuest.Active)
@@ -882,7 +1030,7 @@ public sealed class EconomyService
         lock (_sync)
         {
             _state.AdsWatchedTotal++;
-            int adCoins = ApplyUltraCoinBonus(3);
+            int adCoins = ApplyUltraCoinBonus(1);
             _state.Coins += adCoins;
             _state.Points += 5;
 
@@ -921,7 +1069,7 @@ public sealed class EconomyService
         lock (_sync)
         {
             _state.NewsViewedTotal++;
-            _state.Coins += ApplyUltraCoinBonus(3);
+            _state.Coins += ApplyUltraCoinBonus(1);
             _state.Points += 3;
 
             if (_state.RedemptionQuest.Active || _state.RedemptionQuest.NewsViewed < _state.RedemptionQuest.NewsRequired)
@@ -943,11 +1091,11 @@ public sealed class EconomyService
     {
         lock (_sync)
         {
-            int coins = ApplyUltraCoinBonus(isMajor ? 8 : 5);
+            int coins = ApplyUltraCoinBonus(isMajor ? 4 : 2);
             int points = isMajor ? 8 : 5;
             _state.Coins += coins;
             _state.Points += points;
-            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.1.2" : title.Trim();
+            var label = string.IsNullOrWhiteSpace(title) ? "Wydarzenie losowe ZSA OS 9.2.0" : title.Trim();
             AddRemark("pochwala", $"{label} (+{coins} Coinów)", points);
             EvaluateAchievementsInternal();
             SaveStateInternal();
@@ -1059,7 +1207,7 @@ public sealed class EconomyService
             _state.GuardianStats.UsbSharesCreated++;
 
             UnlockAchievementInternal("ambasador_usb");
-            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.1.2 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
+            AddRemark("pochwala", $"Ambasador ZSA: utworzono pakiet instalacyjny ZSA OS 9.2.0 na nośniku {normalizedDrive} (+{usbCoins} Coinów, +20 pkt)", 20);
             var news = NewsBank.CreateUsbShareNews(normalizedDrive);
             PushNews(news);
 
@@ -1311,37 +1459,173 @@ public sealed class EconomyService
                 return new PurchaseResult(true, "Aktywowano jednorazowy 10-minutowy okres próbny ZSA Premium!", _state.Coins);
             }
 
-            if (_state.IsPremium && _state.PremiumExpiresAt is null)
-            {
-                return new PurchaseResult(false, "Posiadasz już dożywotni status ZSA Premium VIP!", _state.Coins);
-            }
-
-            if (_state.Coins < PremiumPermanentPrice)
-            {
-                return new PurchaseResult(false, $"Za mało ZSA Coinów! Wymagane: {PremiumPermanentPrice}, posiadasz: {_state.Coins}.", _state.Coins);
-            }
-
-            _state.Coins -= PremiumPermanentPrice;
-            _state.IsPremium = true;
-            _state.PremiumExpiresAt = null;
-            _state.IsTrialActive = false;
-            _state.TrialExpiredPromptPending = false;
-            _state.Subscription = LicenseService.BuildSubscriptionState(
-                planId: "monthly",
-                activatedVia: "coins",
-                licenseKeyMasked: "COINS-VIP",
-                explicitExpiresAt: null,
-                preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree);
-            _state.Subscription.ExpiresAt = null;
-            _state.Points += 50;
-            RecordPurchaseHistoryInternal("ZSA Premium VIP (dożywotnio za 450 Coinów)");
-            AddRemark("pochwala", "Zakupiono ZSA Premium VIP! Reklamy wyłączone, wszystkie gry odblokowane!", 50);
-            PushNews(NewsBank.CreateLiveEventNews("ZSA MARKET", $"VIP ALERT: {_state.UserName} dołączył do elity ZSA Premium Gold!"));
-
-            EvaluateAchievementsInternal();
-            SaveStateInternal();
-            return new PurchaseResult(true, "Gratulacje! ZSA Premium VIP został aktywowany na stałe!", _state.Coins);
+            return BuySubscriptionWithCoinsInternal("premium");
         }
+    }
+
+    public PurchaseResult BuySubscriptionWithCoins(string tierId)
+    {
+        lock (_sync)
+        {
+            RefreshExpirations();
+            return BuySubscriptionWithCoinsInternal(tierId);
+        }
+    }
+
+    private PurchaseResult BuySubscriptionWithCoinsInternal(string tierId)
+    {
+        var norm = (tierId ?? string.Empty).Trim().ToLowerInvariant();
+        string canonical = norm switch
+        {
+            "premium" or "monthly" => "premium",
+            "max" or "max_monthly" => "max",
+            "ultra" or "ultra_monthly" => "ultra",
+            "zet_pro" or "zsend_pro" or "zsend_pro_monthly" => "zet_pro",
+            "zcord_plus" or "zcord_plus_monthly" => "zcord_plus",
+            "zcord_pro" or "zcord_pro_monthly" => "zcord_pro",
+            "zcord_max" or "zcord_max_monthly" => "zcord_max",
+            _ => string.Empty
+        };
+
+        if (string.IsNullOrEmpty(canonical))
+        {
+            return new PurchaseResult(false, $"Nieznany pakiet subskrypcji za ZSA Coiny: {tierId}.", _state.Coins);
+        }
+
+        int price = canonical switch
+        {
+            "premium" => PremiumCoinPrice,
+            "max" => MaxCoinPrice,
+            "ultra" => UltraCoinPrice,
+            "zet_pro" => ZetProCoinPrice,
+            "zcord_plus" => ZcordPlusCoinPrice,
+            "zcord_pro" => ZcordProCoinPrice,
+            "zcord_max" => ZcordMaxCoinPrice,
+            _ => 0
+        };
+
+        if (_state.Coins < price)
+        {
+            return new PurchaseResult(false, $"Za mało ZSA Coinów! Wymagane: {price}, posiadasz: {_state.Coins}.", _state.Coins);
+        }
+
+        var now = DateTimeOffset.Now;
+        _state.Coins -= price;
+
+        string label;
+        int bonusPoints;
+        DateTimeOffset exp;
+
+        switch (canonical)
+        {
+            case "premium":
+            {
+                bool extendSame = _state.IsPremium && !_state.IsTrialActive &&
+                                  string.Equals(_state.Subscription.PlanId, "monthly", StringComparison.OrdinalIgnoreCase) &&
+                                  _state.PremiumExpiresAt.HasValue && _state.PremiumExpiresAt.Value > now;
+                exp = extendSame ? _state.PremiumExpiresAt!.Value.AddDays(30) : now.AddDays(30);
+                _state.IsPremium = true;
+                _state.PremiumExpiresAt = exp;
+                _state.IsTrialActive = false;
+                _state.TrialExpiredPromptPending = false;
+                _state.Subscription = LicenseService.BuildSubscriptionState(
+                    planId: "monthly",
+                    activatedVia: "coins",
+                    licenseKeyMasked: "COINS-PREM-30D",
+                    explicitExpiresAt: exp,
+                    preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree,
+                    now: now);
+                label = "ZSA Premium (30 dni)";
+                bonusPoints = 50;
+                break;
+            }
+            case "max":
+            {
+                bool extendSame = IsMaxInternal() && !IsUltraInternal() &&
+                                  _state.PremiumExpiresAt.HasValue && _state.PremiumExpiresAt.Value > now;
+                exp = extendSame ? _state.PremiumExpiresAt!.Value.AddDays(30) : now.AddDays(30);
+                _state.IsPremium = true;
+                _state.PremiumExpiresAt = exp;
+                _state.IsTrialActive = false;
+                _state.TrialExpiredPromptPending = false;
+                _state.Subscription = LicenseService.BuildSubscriptionState(
+                    planId: "max_monthly",
+                    activatedVia: "coins",
+                    licenseKeyMasked: "COINS-MAX-30D",
+                    explicitExpiresAt: exp,
+                    preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree,
+                    now: now);
+                label = "ZSA MAX (30 dni)";
+                bonusPoints = 100;
+                break;
+            }
+            case "ultra":
+            {
+                bool extendSame = IsUltraInternal() &&
+                                  _state.PremiumExpiresAt.HasValue && _state.PremiumExpiresAt.Value > now;
+                exp = extendSame ? _state.PremiumExpiresAt!.Value.AddDays(30) : now.AddDays(30);
+                _state.IsPremium = true;
+                _state.PremiumExpiresAt = exp;
+                _state.IsTrialActive = false;
+                _state.TrialExpiredPromptPending = false;
+                _state.Subscription = LicenseService.BuildSubscriptionState(
+                    planId: "ultra_monthly",
+                    activatedVia: "coins",
+                    licenseKeyMasked: "COINS-ULTRA-30D",
+                    explicitExpiresAt: exp,
+                    preservedSecondsWasted: _state.Subscription.TotalSecondsWastedOnFree,
+                    now: now);
+                label = "ZSA ULTRA All-in-One (30 dni)";
+                bonusPoints = 150;
+                break;
+            }
+            case "zet_pro":
+            {
+                var baseTime = _state.ZSendProExpiresAt.HasValue && _state.ZSendProExpiresAt.Value > now
+                    ? _state.ZSendProExpiresAt.Value
+                    : now;
+                exp = baseTime.AddDays(30);
+                _state.ZSendProExpiresAt = exp;
+                label = "ZET PRO (30 dni)";
+                bonusPoints = 25;
+                break;
+            }
+            case "zcord_plus":
+            case "zcord_pro":
+            case "zcord_max":
+            {
+                string targetTier = canonical switch
+                {
+                    "zcord_max" => "max",
+                    "zcord_pro" => "pro",
+                    _ => "plus"
+                };
+                bool extendSame = string.Equals(GetStoredActiveZcordTierInternal(now), targetTier, StringComparison.OrdinalIgnoreCase) &&
+                                  _state.ZcordExpiresAt.HasValue && _state.ZcordExpiresAt.Value > now;
+                exp = extendSame ? _state.ZcordExpiresAt!.Value.AddDays(30) : now.AddDays(30);
+                _state.ZcordTier = targetTier;
+                _state.ZcordExpiresAt = exp;
+                label = targetTier switch
+                {
+                    "max" => "ZCord Max (30 dni)",
+                    "pro" => "ZCord Pro (30 dni)",
+                    _ => "ZCord Plus (30 dni)"
+                };
+                bonusPoints = targetTier switch { "max" => 60, "pro" => 40, _ => 25 };
+                break;
+            }
+            default:
+                return new PurchaseResult(false, $"Nieznany pakiet subskrypcji za ZSA Coiny: {tierId}.", _state.Coins);
+        }
+
+        _state.Points += bonusPoints;
+        RecordPurchaseHistoryInternal($"{label} za {price} ZSA Coins (ważny do {exp:yyyy-MM-dd})");
+        AddRemark("pochwala", $"Zakupiono {label} za {price} ZSA Coins!", bonusPoints);
+        PushNews(NewsBank.CreateLiveEventNews("ZSA MARKET", $"ZAKUP ZA COINY: {_state.UserName} aktywował {label} za {price} ZSA Coins w ZSA OS 9.2.0!"));
+
+        EvaluateAchievementsInternal();
+        SaveStateInternal();
+        return new PurchaseResult(true, $"Aktywowano {label} do {exp:yyyy-MM-dd}!", _state.Coins);
     }
 
     public PurchaseResult ActivateSubscription(
@@ -1355,6 +1639,12 @@ public sealed class EconomyService
         if (normPlanCheck is "zsend_pro" or "zsend_pro_monthly" or "zsend_pro_annual")
         {
             return ActivateZSendPro(normPlanCheck, activatedVia, days, explicitExpiresAt);
+        }
+        if (normPlanCheck is "zcord_plus" or "zcord_plus_monthly" or "zcord_plus_annual"
+            or "zcord_pro" or "zcord_pro_monthly" or "zcord_pro_annual"
+            or "zcord_max" or "zcord_max_monthly" or "zcord_max_annual")
+        {
+            return ActivateZcordTier(normPlanCheck, activatedVia, days, explicitExpiresAt);
         }
 
         lock (_sync)
@@ -1401,7 +1691,7 @@ public sealed class EconomyService
                 };
                 RecordPurchaseHistoryInternal($"Subskrypcja {planLabel} (metoda: {newSub.ActivatedVia})");
                 AddRemark("pochwala", $"Aktywowano pakiet {planLabel} (metoda: {newSub.ActivatedVia})!", bonusPts);
-                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.1.2!"));
+                PushNews(NewsBank.CreateLiveEventNews("ZSA PAY", $"NOWY PAKIET: {_state.UserName} aktywował {planLabel} w ZSA OS 9.2.0!"));
             }
             else
             {
@@ -1687,10 +1977,10 @@ public sealed class EconomyService
         {
             _state.SecurityBypassAttempts++;
             _state.Points -= 30;
-            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.2!", -30);
+            AddRemark("uwaga", $"ALARM BEZPIECZEŃSTWA #{_state.SecurityBypassAttempts}: wykryto próbę obejścia zabezpieczeń ZSA OS 9.2.0!", -30);
             PushNews(NewsBank.CreateLiveEventNews(
                 "ALARM BEZPIECZEŃSTWA",
-                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.1.2 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
+                $"KRYTYCZNE: Wykryto próbę obejścia zabezpieczeń ZSA OS 9.2.0 (#{_state.SecurityBypassAttempts})! Wymagany Specjalny Kontrakt Bezpieczeństwa!",
                 "cctv",
                 "ŁOMŻA • OCHRONA RDZENIA ZSA"));
             SaveStateInternal();
@@ -1837,21 +2127,31 @@ public sealed class EconomyService
         }
     }
 
-    public void GrantGameReward(string gameId, int score, int coinsEarned)
+    public int GrantGameReward(string gameId, int score, int coinsEarned)
     {
         lock (_sync)
         {
-            int rawClamped = Math.Clamp(coinsEarned, 0, 250);
-            int scaledCoins = rawClamped <= 0 ? 0 : Math.Max(1, (int)Math.Round(rawClamped * 0.6));
-            scaledCoins = ApplyUltraCoinBonus(scaledCoins);
+            RefreshExpirations();
+            EnsureDailyCoinTrackingCurrent(DateTimeOffset.Now);
+
+            int rawClamped = Math.Clamp(coinsEarned, 0, MaxSingleGameRunCoins);
+            int boostedCoins = rawClamped <= 0 ? 0 : Math.Min(MaxSingleGameRunCoins, ApplyUltraCoinBonus(rawClamped));
+            int remainingDaily = Math.Max(0, MaxDailyGameCoins - _state.DailyGameCoinsEarned);
+            int awardedCoins = Math.Min(boostedCoins, remainingDaily);
+
+            _state.DailyGameCoinsEarned += awardedCoins;
             _state.GamesPlayedTotal++;
-            _state.Coins += scaledCoins;
+            _state.Coins += awardedCoins;
             int pts = Math.Clamp(score / 100, 1, 20);
             _state.Points += pts;
 
-            AddRemark("pochwala", $"Wynik w grze {gameId}: {score} pkt (+{scaledCoins} Coinów)", pts);
+            var coinSuffix = awardedCoins > 0
+                ? $"(+{awardedCoins} Coinów)"
+                : (coinsEarned > 0 ? $"(dzienny limit {MaxDailyGameCoins} Coinów z gier osiągnięty)" : "(+0 Coinów)");
+            AddRemark("pochwala", $"Wynik w grze {gameId}: {score} pkt {coinSuffix}", pts);
             EvaluateAchievementsInternal();
             SaveStateInternal();
+            return awardedCoins;
         }
     }
 
@@ -1968,6 +2268,11 @@ public sealed class EconomyService
                     _state.IsTrialActive = savedProfile.IsTrialActive;
                     _state.TrialExpiredPromptPending = savedProfile.TrialExpiredPromptPending;
                     _state.ZSendProExpiresAt = savedProfile.ZSendProExpiresAt;
+                    _state.ZcordTier = NormalizeZcordTier(savedProfile.ZcordTier);
+                    _state.ZcordExpiresAt = savedProfile.ZcordExpiresAt;
+                    _state.DailyCoinsDateIso = savedProfile.DailyCoinsDateIso ?? string.Empty;
+                    _state.DailyExamCoinsEarned = Math.Max(0, savedProfile.DailyExamCoinsEarned);
+                    _state.DailyGameCoinsEarned = Math.Max(0, savedProfile.DailyGameCoinsEarned);
                     _state.BoundDevices = savedProfile.BoundDevices.ToList();
                     _state.TrollUsageTimestamps = savedProfile.TrollUsageTimestamps.ToList();
                     _state.BonusTrollOneCredits = savedProfile.BonusTrollOneCredits;
@@ -2085,7 +2390,7 @@ public sealed class EconomyService
             AddRemark("pochwala", $"Połączono plan lekcji i Terminarz ({classLabel} • {modeLabel}).", 0);
             PushNews(NewsBank.CreateLiveEventNews(
                 "LIBRUS SYNERGIA",
-                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.1.2 ({syncedItems.Count} wpisów w Terminarzu)!",
+                $"SYNCHRONIZACJA: Klasa {classLabel} została podpięta w ZSA OS 9.2.0 ({syncedItems.Count} wpisów w Terminarzu)!",
                 sceneHint: "schedule_live",
                 locationTag: "ŁOMŻA • LIBRUS SYNERGIA"));
 
@@ -2494,6 +2799,12 @@ public sealed class EconomyService
             _state.ZSendProExpiresAt = null;
         }
 
+        if (_state.ZcordExpiresAt.HasValue && _state.ZcordExpiresAt <= now)
+        {
+            _state.ZcordTier = "free";
+            _state.ZcordExpiresAt = null;
+        }
+
         if (_adminSessionExpiresAt.HasValue && _adminSessionExpiresAt <= now)
         {
             _adminSessionExpiresAt = null;
@@ -2501,6 +2812,39 @@ public sealed class EconomyService
 
         var weekAgo = now.AddDays(-7);
         _state.TrollUsageTimestamps.RemoveAll(ts => ts < weekAgo);
+    }
+
+    private void EnsureDailyCoinTrackingCurrent(DateTimeOffset now)
+    {
+        var todayIso = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (!string.Equals(_state.DailyCoinsDateIso, todayIso, StringComparison.Ordinal))
+        {
+            _state.DailyCoinsDateIso = todayIso;
+            _state.DailyExamCoinsEarned = 0;
+            _state.DailyGameCoinsEarned = 0;
+        }
+    }
+
+    private static string NormalizeZcordTier(string? tier)
+    {
+        var norm = (tier ?? "free").Trim().ToLowerInvariant();
+        return norm is "plus" or "pro" or "max" ? norm : "free";
+    }
+
+    private static int GetZcordTierRank(string tier) => tier switch
+    {
+        "max" => 3,
+        "pro" => 2,
+        "plus" => 1,
+        _ => 0
+    };
+
+    private string GetStoredActiveZcordTierInternal(DateTimeOffset now)
+    {
+        var norm = NormalizeZcordTier(_state.ZcordTier);
+        if (norm == "free") return "free";
+        if (_state.ZcordExpiresAt.HasValue && _state.ZcordExpiresAt.Value <= now) return "free";
+        return norm;
     }
 
     private bool IsAdminSessionActiveInternal(DateTimeOffset now)

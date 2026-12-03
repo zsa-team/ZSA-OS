@@ -53,6 +53,8 @@ public static class Win32Native
     public const int SHCNE_ASSOCCHANGED = 0x08000000;
     public const uint SHCNF_IDLIST = 0x0000;
 
+    public const int COLOR_DESKTOP = 1;
+
     public const int GWL_STYLE = -16;
     public const int GWL_EXSTYLE = -20;
     public const uint WS_EX_TRANSPARENT = 0x00000020;
@@ -147,6 +149,9 @@ public static class Win32Native
     [DllImport("user32.dll")]
     public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SetSysColors(int cElements, int[] lpaElements, uint[] lpaRgbValues);
+
     [DllImport("shell32.dll")]
     public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
@@ -238,11 +243,43 @@ public static class Win32Native
 
     public static bool SetWallpaper(string imagePath)
     {
-        if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+        if (imagePath is null)
         {
             return false;
         }
-        return SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, imagePath, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+
+        var trimmed = imagePath.Trim();
+        if (trimmed.Length == 0)
+        {
+            return SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, string.Empty, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+        }
+
+        if (!File.Exists(trimmed))
+        {
+            return false;
+        }
+
+        return SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, trimmed, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+    }
+
+    public static bool SetDesktopBackgroundColor(string? rgbSpaceSeparated)
+    {
+        if (string.IsNullOrWhiteSpace(rgbSpaceSeparated))
+        {
+            return false;
+        }
+
+        var parts = rgbSpaceSeparated.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 3 ||
+            !byte.TryParse(parts[0], out byte r) ||
+            !byte.TryParse(parts[1], out byte g) ||
+            !byte.TryParse(parts[2], out byte b))
+        {
+            return false;
+        }
+
+        uint colorRef = (uint)(r | (g << 8) | (b << 16));
+        return SetSysColors(1, new[] { COLOR_DESKTOP }, new[] { colorRef });
     }
 
     public static void RefreshCursors()

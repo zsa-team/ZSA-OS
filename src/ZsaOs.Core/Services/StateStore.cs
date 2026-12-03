@@ -242,6 +242,11 @@ public sealed class StateStore
         state.ProfileAvatarDataUrl ??= string.Empty;
         state.AppliedGrantIds ??= new List<string>();
         state.PurchaseHistory ??= new List<string>();
+        var normZcord = (state.ZcordTier ?? "free").Trim().ToLowerInvariant();
+        state.ZcordTier = normZcord is "plus" or "pro" or "max" ? normZcord : "free";
+        state.DailyCoinsDateIso ??= string.Empty;
+        if (state.DailyExamCoinsEarned < 0) state.DailyExamCoinsEarned = 0;
+        if (state.DailyGameCoinsEarned < 0) state.DailyGameCoinsEarned = 0;
 
         NormalizeSubscriptionDefaults(state);
 

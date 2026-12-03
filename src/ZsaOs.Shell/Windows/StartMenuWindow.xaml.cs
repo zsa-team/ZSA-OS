@@ -17,7 +17,7 @@ public sealed record StartMenuTileItem(
     Geometry? IconGeometry = null,
     bool IsWindowsApp = false)
 {
-    public bool HasProductMark => Id is "zet" or "ztv";
+    public bool HasProductMark => Id is "zet" or "ztv" or "zas" or "zcord";
 }
 
 public partial class StartMenuWindow : Window
@@ -29,7 +29,7 @@ public partial class StartMenuWindow : Window
         new("taskmgr", "ZSA Menedżer Zadań", "CPU, RAM i Guardian Monitor", "menedzer menedżer zadan zadań procesy cpu ram wydajność", "IconActivity"),
         new("trolling", "Centrum Trollingu", "12 trybów + 20 memów ZSA", "trolling troll memy 1fps waz wąż plan lekcji", "IconFlame"),
         new("market", "ZSA Market", "Premium -40%, MAX, ULTRA, Coins", "market sklep merch vip max ultra coins zakupy stripe", "IconMarket"),
-        new("store", "ZSA Store", "Sklep aplikacji GitHub (ZSendAnywhere)", "store sklep aplikacje github zsendanywhere zet pobierz", "IconMarket"),
+        new("store", "ZSA Store", "Sklep aplikacji (ZET, ZTV, ZAS, ZCord)", "store sklep aplikacje github zsendanywhere zet ztv zas zcord pobierz", "IconMarket"),
         new("games", "Gry ZSA", "5 legalnych gier HTML5", "gry games runner flappy snake clicker bugblaster", "IconGames"),
         new("legitymacja", "mZSA Legitymacja", "Cyfrowa legitymacja 3D", "mzsa legitymacja karta uczen hologram", "IconIdCard"),
         new("plan", "Plan lekcji", "Twój plan zajęć • AT MANS", "plan lekcji dzwonki 603 mister e librus", "IconCalendar"),
@@ -38,16 +38,17 @@ public partial class StartMenuWindow : Window
         new("dziennik", "Dziennik", "Ranga, Uwagi, Zakończenia", "dziennik punkty ranga uwagi kontrakty odznaki event", "IconJournal"),
         new("quest", "Kwest Odblokowania", "Przepustka 60 min AI/Gry", "kwest quest przepustka ai odblokowanie", "IconUnlock"),
         new("wymowki", "Generator Wymówek", "48+ wymówek na każdą lekcję", "wymowki wymówki generator nauczyciel tv chaos", "IconMessage"),
-        new("fiszki", "Fiszkownik INF.03", "40 fiszek 3D (+3 Coins)", "fiszki fiszkownik nauka html css js php sql sieci", "IconBook"),
+        new("fiszki", "Fiszkownik INF.03", "40 fiszek 3D (+1 Coin)", "fiszki fiszkownik nauka html css js php sql sieci", "IconBook"),
         new("kalkulator", "Kalkulator ZSA", "Matematyka z humorem INF.03", "kalkulator liczenie matematyka calc", "IconCalculator"),
         new("codepad", "ZSA CodePad", "Notatnik INF.03 + Linter", "codepad kod html css sql php notatnik edytor linter", "IconCode"),
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.1.2, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.2.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
-        new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "IconBot"),
+        new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "ZasMark"),
+        new("zcord", "ZCord", "Szkolny komunikator E2EE", "zcord komunikator chat czat discord wiadomosci", "ZcordMark"),
         new("exam", "Egzamin INF.03", "Szybki test kwalifikacyjny", "egzamin inf03 inf.03 test quiz kartkowka", "IconGraduation")
     };
 

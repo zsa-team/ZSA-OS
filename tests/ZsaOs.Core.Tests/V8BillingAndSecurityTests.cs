@@ -265,7 +265,7 @@ public sealed class V8BillingAndSecurityTests : IDisposable
     public void EconomyService_V8_HarderEconomy_DeviceLimits_TrollQuotas_AndUltraImmunity()
     {
         var initial = _economy.GetSnapshot();
-        Assert.Equal(30, initial.Coins);
+        Assert.Equal(15, initial.Coins);
         Assert.True(initial.Settings.RealWindowsRebootOnUpdate);
         Assert.Equal("ZSA2026", initial.BillingConfig.PromoCode);
         Assert.Equal("https://buy.stripe.com/eVq28rgC00Aggss7mj4Ja02", initial.BillingConfig.MaxMonthlyUrl);
@@ -274,19 +274,20 @@ public sealed class V8BillingAndSecurityTests : IDisposable
         Assert.NotEqual(initial.BillingConfig.MonthlyUrl, initial.BillingConfig.ZSendProMonthlyUrl);
         Assert.False(initial.IsUltra);
 
-        // Harder rewards
+        // Harder rebalanced rewards (ZSA OS 9.2.0)
         var exam = _economy.RecordExamResult("INF.04", 3, 3, passed: true);
-        Assert.Equal(10, exam.CoinsDelta);
+        Assert.Equal(8, exam.CoinsDelta);
 
         int beforeGame = _economy.GetSnapshot().Coins;
-        _economy.GrantGameReward("runner", 500, 100);
-        Assert.Equal(beforeGame + 60, _economy.GetSnapshot().Coins); // scaled down 40%
+        int awardedGame = _economy.GrantGameReward("runner", 500, 100);
+        Assert.Equal(15, awardedGame);
+        Assert.Equal(beforeGame + 15, _economy.GetSnapshot().Coins); // clamped to 0..15 per run
 
         int beforeEvent = _economy.GetSnapshot().Coins;
         _economy.RecordRandomEventReward(isMajor: false);
-        Assert.Equal(beforeEvent + 5, _economy.GetSnapshot().Coins);
+        Assert.Equal(beforeEvent + 2, _economy.GetSnapshot().Coins);
         _economy.RecordRandomEventReward(isMajor: true);
-        Assert.Equal(beforeEvent + 13, _economy.GetSnapshot().Coins);
+        Assert.Equal(beforeEvent + 6, _economy.GetSnapshot().Coins);
 
         // Free tier: MaxDevices = 1, TrollQuota = 0/0
         Assert.True(_economy.RegisterCurrentDevice("pc-1", "Sala 606 #1").Success);

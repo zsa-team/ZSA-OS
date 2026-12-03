@@ -67,6 +67,22 @@
       <button type="button" class="quick-btn" data-action="schedule">Plan lekcji</button>
     </nav>
 
+    <!-- INDEKS STUDY PREP HEADER BANNER (TERMINARZ) -->
+    <section class="study-banner hidden" id="studyPrepBanner" aria-label="Tryb przygotowania do sprawdzianu">
+      <div class="study-banner-main">
+        <div class="study-banner-top">
+          <span class="study-kicker">PRZYGOTOWANIE DO:</span>
+          <strong class="study-headline" id="studyBannerHeadline">SPRAWDZIAN • PRZEDMIOT • DATA</strong>
+          <span class="study-meta-chip hidden" id="studyBannerMeta"></span>
+        </div>
+        <p class="study-topic hidden" id="studyBannerTopic"></p>
+      </div>
+      <div class="study-banner-actions">
+        <button type="button" class="btn-primary btn-sm btn-stamp" id="btnStudyNewQuestions">Nowa seria pytań</button>
+        <button type="button" class="btn-ghost btn-sm" id="btnStudyExit">Zamknij tryb nauki</button>
+      </div>
+    </section>
+
     <!-- CHAT FEED -->
     <main class="chat-workspace" id="chatWorkspace" aria-live="polite">
       <div class="chat-column" id="chatMessages"></div>

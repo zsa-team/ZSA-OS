@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.1.2 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.2.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
  * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
@@ -123,7 +123,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.1.2 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.2.0 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -141,6 +141,10 @@
     skipSplash: false,
     isPremium: false,
     isMaxOrUltra: false,
+    isUltra: false,
+    dailyExamCoinsEarned: null,
+    maxDailyExamCoins: 30,
+    examResultSubmitted: false,
     examReason: '',
     subject: 'INF.03',
     title: 'Egzamin wstępny',
@@ -239,21 +243,38 @@
 
   function detectPremiumFlag(payload) {
     if (!payload || typeof payload !== 'object') return null;
-    if (payload.isMaxOrUltra === true || payload.isUltra === true || payload.isMax === true) {
+    if (typeof payload.dailyExamCoinsEarned === 'number') {
+      state.dailyExamCoinsEarned = payload.dailyExamCoinsEarned;
+    }
+    if (typeof payload.maxDailyExamCoins === 'number' && payload.maxDailyExamCoins > 0) {
+      state.maxDailyExamCoins = payload.maxDailyExamCoins;
+    }
+    const tier = String(payload.planTier || payload.tier || payload.subscriptionTier || payload.planId || (payload.subscription && payload.subscription.planId) || '').toLowerCase();
+    if (payload.isUltra === true || tier.includes('ultra')) {
+      state.isUltra = true;
+      state.isMaxOrUltra = true;
+      return true;
+    }
+    if (payload.isUltra === false) {
+      state.isUltra = false;
+    }
+    if (payload.isMaxOrUltra === true || payload.isMax === true) {
       state.isMaxOrUltra = true;
       return true;
     }
     if (typeof payload.isPremium === 'boolean') return payload.isPremium;
-    const tier = String(payload.planTier || payload.tier || payload.subscriptionTier || payload.planId || '').toLowerCase();
-    if (tier.includes('ultra') || tier.includes('max')) {
+    if (tier.includes('max')) {
       state.isMaxOrUltra = true;
+      state.isUltra = false;
       return true;
     }
     if (tier.includes('monthly') || tier.includes('annual') || tier.includes('premium') || tier === 'vip') {
+      state.isUltra = false;
       return true;
     }
     if (tier === 'free') {
       state.isMaxOrUltra = false;
+      state.isUltra = false;
       return false;
     }
     return null;
@@ -286,12 +307,12 @@
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 9.1.2 (AT MANS Łomża)...',
+    '[OK] Uruchamianie jądra ZSA-NT 9.2.0 (AT MANS Łomża)...',
     '[OK] Montowanie systemu plików BufetFS...',
     '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v9.1.2...',
+    '[OK] Aktywacja zapory ZSA Guardian v9.2.0...',
     '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.1.2...',
+    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.2.0...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
@@ -409,7 +430,7 @@
     if (stage === 'up_to_date') {
       if (bootOtaLastStage !== 'up_to_date') {
         bootOtaLastStage = 'up_to_date';
-        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.1.2)', false);
+        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.2.0)', false);
       }
     } else if (stage === 'offline' || stage === 'error') {
       if (bootOtaLastStage !== stage) {
@@ -1088,15 +1109,52 @@
   // RESULT SCREEN & CONFETTI
   // ==========================================================================
 
+  function computeExamRewardPreview(score, total, passed) {
+    if (!passed) {
+      return { coinsDelta: 0, pointsDelta: -15, passed: false };
+    }
+    const ratio = total > 0 ? (score / total) : 0;
+    const baseCoins = (total > 0 && score >= total)
+      ? 8
+      : (total > 0 && ratio >= 0.8 ? 5 : 3);
+    const desiredCoins = state.isUltra
+      ? Math.floor(baseCoins * 1.25 + 0.5)
+      : baseCoins;
+    let coinsDelta = desiredCoins;
+    if (typeof state.dailyExamCoinsEarned === 'number' && state.maxDailyExamCoins > 0) {
+      const remaining = Math.max(0, state.maxDailyExamCoins - state.dailyExamCoinsEarned);
+      coinsDelta = Math.min(desiredCoins, remaining);
+    }
+    const pointsDelta = 25 + score * 5;
+    return { coinsDelta, pointsDelta, passed: true };
+  }
+
+  function renderRewardPill(passed, coinsDelta, pointsDelta) {
+    if (!dom.rewardText) return;
+    if (passed) {
+      if (dom.rewardPill) dom.rewardPill.className = 'reward-pill';
+      const coinPart = coinsDelta > 0
+        ? `+${coinsDelta} ZSA Coins`
+        : `+0 ZSA Coins (limit dzienny ${state.maxDailyExamCoins || 30} Coins)`;
+      const ptsPart = pointsDelta >= 0 ? `+${pointsDelta}` : String(pointsDelta);
+      dom.rewardText.textContent = `${coinPart} • ${ptsPart} PKT W DZIENNIKU`;
+    } else {
+      if (dom.rewardPill) dom.rewardPill.className = 'reward-pill penalty';
+      dom.rewardText.textContent = `${pointsDelta} PKT W DZIENNIKU`;
+    }
+  }
+
   function showResultScreen() {
     dom.questionView.classList.add('hidden');
     dom.resultView.classList.remove('hidden');
     dom.examProgressFill.style.width = '100%';
+    state.examResultSubmitted = false;
 
     const total = state.questions.length;
     const ratio = total > 0 ? (state.score / total) : 0;
     const percent = Math.round(ratio * 100);
     const passed = ratio >= state.passThreshold;
+    const preview = computeExamRewardPreview(state.score, total, passed);
 
     dom.resultScoreLarge.textContent = `${percent}%`;
     dom.resultStats.textContent = `Poprawnych odpowiedzi: ${state.score} z ${total} (Wymagano min. ${Math.round(state.passThreshold * 100)}%)`;
@@ -1108,13 +1166,16 @@
       dom.resultBadgeIcon.classList.remove('failed');
       dom.resultBadgeIcon.innerHTML = icon('award', 36);
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
-      dom.rewardPill.className = 'reward-pill';
-      dom.rewardText.textContent = '+50 ZSA Coins • +30 PKT W DZIENNIKU';
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.1.2.';
+      renderRewardPill(true, preview.coinsDelta, preview.pointsDelta);
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.2.0.';
       dom.btnResultAction.className = 'btn-primary-action';
+      dom.btnResultAction.disabled = false;
       dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;
 
       dom.btnResultAction.onclick = () => {
+        if (state.examResultSubmitted) return;
+        state.examResultSubmitted = true;
+        dom.btnResultAction.disabled = true;
         window.ZsaBridge.send('exam_completed', {
           subject: state.subject,
           score: state.score,
@@ -1123,7 +1184,9 @@
           isBootGate: state.isBootGate,
           isRedemption: state.isRedemption
         });
-        window.ZsaBridge.send('close_window', {});
+        setTimeout(() => {
+          window.ZsaBridge.send('close_window', {});
+        }, 550);
       };
     } else {
       window.ZsaBridge.playSound('fail');
@@ -1131,13 +1194,15 @@
       dom.resultBadgeIcon.classList.add('failed');
       dom.resultBadgeIcon.innerHTML = icon('x-circle', 36);
       dom.resultHeading.textContent = 'EGZAMIN NIEZDANY';
-      dom.rewardPill.className = 'reward-pill penalty';
-      dom.rewardText.textContent = '-15 PKT W DZIENNIKU';
+      renderRewardPill(false, 0, preview.pointsDelta);
       dom.resultMessage.textContent = 'Zbyt mała liczba poprawnych odpowiedzi. Powtórz materiał i spróbuj ponownie.';
       dom.btnResultAction.className = 'btn-primary-action retry';
+      dom.btnResultAction.disabled = false;
       dom.btnResultAction.innerHTML = `${icon('refresh', 17)} <span>SPRÓBUJ PONOWNIE</span>`;
 
       dom.btnResultAction.onclick = () => {
+        if (state.examResultSubmitted) return;
+        state.examResultSubmitted = true;
         window.ZsaBridge.send('exam_completed', {
           subject: state.subject,
           score: state.score,
@@ -1228,6 +1293,17 @@
 
   window.ZsaBridge.on('exam_skip_granted', () => {
     applySkipQuestion();
+  });
+
+  window.ZsaBridge.on('exam_result_confirmed', (payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    const passed = Boolean(payload.passed);
+    const coinsDelta = Number(payload.coinsDelta || 0);
+    const pointsDelta = Number(payload.pointsDelta || 0);
+    if (typeof state.dailyExamCoinsEarned === 'number' && coinsDelta > 0) {
+      state.dailyExamCoinsEarned += coinsDelta;
+    }
+    renderRewardPill(passed, coinsDelta, pointsDelta);
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1372,6 +1448,7 @@
     if (dom.btnGuardianConfess) {
       dom.btnGuardianConfess.addEventListener('click', () => closeGuardianInterrogation(true));
     }
+    window.ZsaBridge.send('get_state', {});
     runBootSequence();
   });
 })();

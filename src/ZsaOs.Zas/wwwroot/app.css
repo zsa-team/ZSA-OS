@@ -273,6 +273,96 @@ textarea:focus-visible {
   transform: translateY(1px);
 }
 
+/* ==================== STUDY PREP HEADER BANNER (INDEKS) ==================== */
+.study-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 11px clamp(14px, 2.5vw, 28px);
+  background: var(--tint);
+  border-bottom: 1px solid var(--tint-border);
+  border-left: 4px solid var(--blue);
+  animation: zas-diagonal-reveal 200ms var(--ease) both;
+}
+
+.study-banner-main {
+  min-width: 0;
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.study-banner-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.study-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  background: var(--blue);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.study-headline {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.study-meta-chip {
+  padding: 1px 7px;
+  border: 1px solid var(--tint-border);
+  background: var(--sheet);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.study-topic {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.study-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+
+.study-banner-actions .btn-ghost {
+  background: var(--sheet);
+  border-color: var(--rule-strong);
+}
+
+.study-banner-actions .btn-primary:disabled {
+  background: var(--chrome);
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
 /* ==================== CHAT FEED ==================== */
 .chat-workspace {
   flex: 1;
@@ -394,13 +484,64 @@ textarea:focus-visible {
   color: var(--ink);
 }
 
-.msg-body ul {
+.msg-body ul,
+.msg-body ol {
   margin: 6px 0 8px;
-  padding-left: 18px;
+  padding-left: 20px;
+}
+
+.msg-body ol {
+  font-variant-numeric: tabular-nums;
 }
 
 .msg-body li {
   margin: 3px 0;
+}
+
+.msg-body h4.msg-heading {
+  margin: 12px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+}
+
+.msg-body h4.msg-heading:first-child {
+  margin-top: 0;
+}
+
+.msg-body pre.msg-code {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--blue);
+  background: var(--paper);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.msg-body pre.msg-code code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.msg-body hr.msg-rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 10px 0;
+}
+
+.msg-tag.tag-study {
+  border-color: var(--tint-border);
+  background: var(--tint);
+  color: var(--blue);
 }
 
 .msg-actions {

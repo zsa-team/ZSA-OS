@@ -1,0 +1,425 @@
+<Window x:Class="ZsaOs.Shell.Windows.NetworkFlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sieć i Internet — ZSA OS 9.2.0"
+        Width="392"
+        SizeToContent="Height"
+        MaxHeight="700"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize">
+    <Window.Resources>
+        <Style x:Key="NetActionButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource IndeksSheet}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksInk}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksRule}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.2" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksTint}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksBlue}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource IndeksBlue}" />
+                                <Setter Property="Foreground" Value="{DynamicResource IndeksAccentText}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NetSmallButton" TargetType="Button" BasedOn="{StaticResource NetActionButton}">
+            <Setter Property="Height" Value="25" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="10.5" />
+        </Style>
+
+        <Style x:Key="NetPrimarySmallButton" TargetType="Button" BasedOn="{StaticResource NetSmallButton}">
+            <Setter Property="Background" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndeksAccentText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndeksBlue}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="FlyoutRoot"
+            Background="{DynamicResource IndeksPaper}"
+            BorderBrush="{DynamicResource IndeksRule}"
+            BorderThickness="1"
+            CornerRadius="0"
+            Padding="14"
+            RenderTransformOrigin="0.5,1">
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="FlyoutSlideTransform" Y="0" />
+        </Border.RenderTransform>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.62" Color="#000000" />
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{StaticResource IconActivity}"
+                          Stroke="{DynamicResource IndeksBlue}"
+                          StrokeThickness="1.75"
+                          Width="16"
+                          Height="16"
+                          Stretch="Uniform"
+                          Margin="0,0,8,0"
+                          VerticalAlignment="Center" />
+                    <TextBlock Text="Sieć i Internet"
+                               Foreground="{DynamicResource IndeksInk}"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Border x:Name="StatusPillBorder"
+                        Grid.Column="1"
+                        Background="{DynamicResource IndeksTint}"
+                        BorderBrush="{DynamicResource IndeksBlue}"
+                        BorderThickness="1"
+                        CornerRadius="0"
+                        Padding="7,2"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtStatusBadge"
+                               Text="ONLINE"
+                               Foreground="{DynamicResource IndeksBlue}"
+                               FontSize="9.8"
+                               FontWeight="Bold" />
+                </Border>
+
+                <Button x:Name="BtnRefresh"
+                        Grid.Column="2"
+                        Style="{StaticResource NetSmallButton}"
+                        ToolTip="Odśwież połączenie i listę sieci Wi-Fi"
+                        Click="OnRefreshClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconRefresh}"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.6"
+                              Width="11"
+                              Height="11"
+                              Stretch="Uniform"
+                              Margin="0,0,5,0" />
+                        <TextBlock Text="Odśwież" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Border Height="1" Background="{DynamicResource IndeksRule}" Margin="0,0,0,10" Opacity="0.65" />
+
+            <!-- Active Connection Card -->
+            <Border Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksRule}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="ActiveAccentBar" Grid.Column="0" Background="{DynamicResource IndeksBlue}" />
+
+                    <StackPanel Grid.Column="1" Margin="11,10,11,10">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="TxtActiveTitle"
+                                           Text="Sprawdzanie połączenia..."
+                                           Foreground="{DynamicResource IndeksInk}"
+                                           FontSize="13"
+                                           FontWeight="Bold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="TxtActiveSubtitle"
+                                           Text="Interfejs sieciowy"
+                                           Foreground="{DynamicResource IndeksMuted}"
+                                           FontSize="10.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,1,0,0" />
+                            </StackPanel>
+
+                            <Button x:Name="BtnDisconnectActive"
+                                    Grid.Column="1"
+                                    Style="{StaticResource NetSmallButton}"
+                                    Content="Rozłącz"
+                                    VerticalAlignment="Center"
+                                    Margin="8,0,0,0"
+                                    Visibility="Collapsed"
+                                    Click="OnDisconnectWifiClick" />
+                        </Grid>
+
+                        <!-- 4-Column Live Telemetry Strip -->
+                        <UniformGrid Columns="4">
+                            <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,5" Margin="0,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="SYGNAŁ" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtMetricSignal" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,5" Margin="0,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="PING" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtMetricPing" Text="—" Foreground="{DynamicResource IndeksBlue}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,5" Margin="0,0,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="ŁĄCZE" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtMetricLink" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{DynamicResource IndeksPaper}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="6,5">
+                                <StackPanel>
+                                    <TextBlock Text="TRYB" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                                    <TextBlock x:Name="TxtMetricBand" Text="—" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Live Download / Upload Sparkline Graph -->
+            <Border Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksRule}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="10,8"
+                    Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="RUCH NA ŻYWO"
+                                       Foreground="{DynamicResource IndeksMuted}"
+                                       FontSize="9.5"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtGraphScale"
+                                       Text="• skala 64 KB/s"
+                                       Foreground="{DynamicResource IndeksMuted}"
+                                       FontSize="9.2"
+                                       Margin="6,0,0,0"
+                                       Typography.NumeralAlignment="Tabular"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtLiveDown"
+                                       Text="↓ 0 KB/s"
+                                       Foreground="{DynamicResource IndeksBlue}"
+                                       FontSize="10.8"
+                                       FontWeight="Bold"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Margin="0,0,10,0" />
+                            <TextBlock x:Name="TxtLiveUp"
+                                       Text="↑ 0 KB/s"
+                                       Foreground="{DynamicResource IndeksInk}"
+                                       FontSize="10.8"
+                                       FontWeight="SemiBold"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="{DynamicResource IndeksPaper}"
+                            BorderBrush="{DynamicResource IndeksRule}"
+                            BorderThickness="1"
+                            Height="66"
+                            ClipToBounds="True">
+                        <Canvas x:Name="SparklineCanvas" Height="64" ClipToBounds="True">
+                            <Line x:Name="GridLineTop" X1="0" Y1="16" X2="340" Y2="16" Stroke="{DynamicResource IndeksRule}" StrokeThickness="1" Opacity="0.4" />
+                            <Line x:Name="GridLineMid" X1="0" Y1="32" X2="340" Y2="32" Stroke="{DynamicResource IndeksRule}" StrokeThickness="1" Opacity="0.4" />
+                            <Line x:Name="GridLineBot" X1="0" Y1="48" X2="340" Y2="48" Stroke="{DynamicResource IndeksRule}" StrokeThickness="1" Opacity="0.4" />
+                            <Polygon x:Name="DownAreaPolygon" Fill="{DynamicResource IndeksBlue}" Opacity="0.13" />
+                            <Polyline x:Name="UpPolyline" Stroke="{DynamicResource IndeksMuted}" StrokeThickness="1.35" StrokeDashArray="3,2" />
+                            <Polyline x:Name="DownPolyline" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.85" />
+                        </Canvas>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- IPv4 / Gateway / DNS Strip -->
+            <Border Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksRule}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="9,7"
+                    Margin="0,0,0,10">
+                <UniformGrid Columns="3">
+                    <StackPanel Margin="0,0,6,0" Cursor="Hand" ToolTip="Kliknij, aby skopiować adres IPv4" MouseLeftButtonUp="OnCopyIpv4Click">
+                        <TextBlock Text="ADRES IPv4" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtIpv4" Text="—" Foreground="{DynamicResource IndeksInk}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <TextBlock Text="BRAMA" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtGateway" Text="—" Foreground="{DynamicResource IndeksInk}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="SERWER DNS" Foreground="{DynamicResource IndeksMuted}" FontSize="8.8" FontWeight="Bold" />
+                        <TextBlock x:Name="TxtDns" Text="—" Foreground="{DynamicResource IndeksInk}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <!-- Nearby Wi-Fi Networks -->
+            <Grid Margin="1,0,1,5">
+                <TextBlock Text="DOSTĘPNE SIECI WI-FI" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtWifiCount" Text="0 sieci" Foreground="{DynamicResource IndeksMuted}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksRule}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="5"
+                    Margin="0,0,0,10">
+                <ScrollViewer MaxHeight="162" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="WifiListPanel" />
+                </ScrollViewer>
+            </Border>
+
+            <!-- Action Buttons: Diagnostics & Flush DNS -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BtnDiagnostics"
+                        Grid.Column="0"
+                        Style="{StaticResource NetActionButton}"
+                        Click="OnDiagnosticsClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconShield}"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.6"
+                              Width="13"
+                              Height="13"
+                              Stretch="Uniform"
+                              Margin="0,0,6,0" />
+                        <TextBlock Text="Diagnostyka sieci" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="BtnFlushDns"
+                        Grid.Column="2"
+                        Style="{StaticResource NetActionButton}"
+                        Click="OnFlushDnsClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconZap}"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.6"
+                              Width="13"
+                              Height="13"
+                              Stretch="Uniform"
+                              Margin="0,0,6,0" />
+                        <TextBlock Text="Wyczyść DNS" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Inline Action / Diagnostics Feedback Drawer -->
+            <Border x:Name="FeedbackDrawer"
+                    Background="{DynamicResource IndeksSheet}"
+                    BorderBrush="{DynamicResource IndeksBlue}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="10,8"
+                    Margin="0,10,0,0"
+                    Visibility="Collapsed">
+                <StackPanel>
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock x:Name="TxtFeedbackSummary"
+                                   Text="Diagnostyka"
+                                   Foreground="{DynamicResource IndeksInk}"
+                                   FontSize="11"
+                                   FontWeight="Bold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,22,0" />
+                        <Button HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Width="18"
+                                Height="18"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Cursor="Hand"
+                                ToolTip="Zamknij komunikat"
+                                Click="OnDismissFeedbackClick">
+                            <Path Data="{StaticResource IconClose}"
+                                  Stroke="{DynamicResource IndeksMuted}"
+                                  StrokeThickness="1.6"
+                                  Width="10"
+                                  Height="10"
+                                  Stretch="Uniform" />
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="TxtFeedbackDetails"
+                               Text=""
+                               Foreground="{DynamicResource IndeksMuted}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

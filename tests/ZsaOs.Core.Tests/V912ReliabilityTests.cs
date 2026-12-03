@@ -12,12 +12,12 @@ public sealed class V912ReliabilityTests
     private const string SampleSha256Lower = "640e2ac1c1fc98ca60eafa7439d09814e54b045998088ff0020d96fab0e4660b";
 
     [Fact]
-    public void VersionInfo_And_OtaUserAgent_AreV912_Build9120()
+    public void VersionInfo_And_OtaUserAgent_AreV920_Build9200()
     {
-        Assert.Equal("9.1.2", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.1.2", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9120, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.1.2", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.2.0", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.2.0", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9200, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.2.0", OtaUpdateService.UpdaterUserAgent);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class V912ReliabilityTests
         Assert.Single(recordedRequests);
         Assert.Contains("?t=", recordedRequests[0].Uri.Query);
         Assert.True(recordedRequests[0].NoCache);
-        Assert.Contains("ZSA-OS-Updater/9.1.2", recordedRequests[0].UserAgent);
+        Assert.Contains(OtaUpdateService.UpdaterUserAgent, recordedRequests[0].UserAgent);
 
         Assert.True(info.UpdateAvailable);
         Assert.Equal("9.1.1", info.CurrentVersion);

@@ -242,7 +242,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 @media(max-width:650px){ .indeks-store-card-top { flex-wrap:wrap; } }
 
 /* ============================================================================
-   ZSA OS 9.1.2 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
+   ZSA OS 9.2.0 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
    ============================================================================ */
 
 /* 1. PROFIL: STRICT 0PX CORNERS EVERYWHERE (CARDS, INFO ROWS, SQUARE AVATARS) */
@@ -830,7 +830,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
-   ZSA OS 9.1.2 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
+   ZSA OS 9.2.0 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
    ============================================================================ */
 
 /* 1. STORE REVIEWS: SQUARE AVATARS, MY REVIEW BOX, ANONYMOUS TOGGLE */
@@ -1122,4 +1122,391 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 .profil-trial-status.is-active {
   color: #2648C7;
   font-weight: 700;
+}
+
+/* ============================================================================
+ * 5. ZSA OS 9.2.0 — COINS SHOP REDESIGN, ZCORD MARKET & SUBSCRIPTIONS MOTION
+ * ============================================================================ */
+
+@keyframes indeksSheenSweep {
+  0% { transform: translateX(-135%) skewX(-22deg); opacity: 0; }
+  20% { opacity: 0.45; }
+  80% { opacity: 0.45; }
+  100% { transform: translateX(235%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes indeksPricePop {
+  0% { transform: translateY(4px); opacity: 0.55; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.indeks-sheen-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.indeks-sheen-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(252, 250, 243, 0.55), transparent);
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.indeks-sheen-card:hover::after {
+  animation: indeksSheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tier-price-row .tier-price.price-updated,
+.zsend-addon-price.price-updated {
+  animation: indeksPricePop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subscription cards elevation & dual CTA stack */
+.market-tiers-grid .tier-card {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 0 !important;
+}
+
+.market-tiers-grid .tier-card:hover {
+  transform: translateY(-3px);
+  border-color: #2648C7 !important;
+  box-shadow: 4px 4px 0 rgba(38, 72, 199, 0.14);
+}
+
+.tier-dual-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tier-dual-actions .tier-cta-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 0 !important;
+}
+
+.tier-coins-btn {
+  background: #F5F2E8 !important;
+  border: 1px solid #C8C8BC !important;
+  color: #222421 !important;
+  font-weight: 600;
+}
+
+.tier-coins-btn:hover {
+  background: #E6EAF7 !important;
+  border-color: #2648C7 !important;
+  color: #2648C7 !important;
+}
+
+/* ZCord Subscriptions Showcase Block */
+.zcord-market-section {
+  margin-top: 22px;
+  padding: 20px;
+  background: #FCFAF3;
+  border: 1px solid #C8C8BC;
+  border-top: 3px solid #2648C7;
+  border-radius: 0;
+}
+
+.zcord-market-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #C8C8BC;
+  margin-bottom: 16px;
+}
+
+.zcord-market-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1 1 420px;
+}
+
+.zcord-market-logo {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #E6EAF7;
+  border: 1px solid #2648C7;
+  color: #2648C7;
+}
+
+.zcord-market-title {
+  margin: 6px 0 4px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #222421;
+}
+
+.zcord-market-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #595C55;
+}
+
+.zcord-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: var(--zsa-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #F5F2E8;
+  border: 1px solid #C8C8BC;
+  color: #222421;
+  letter-spacing: 0.04em;
+}
+
+.zcord-status-pill.is-paid {
+  background: #E6EAF7;
+  border-color: #2648C7;
+  color: #2648C7;
+}
+
+.zcord-tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 960px) {
+  .zcord-tiers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.zcord-tier-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  background: #F5F2E8;
+  border: 1px solid #C8C8BC;
+  border-radius: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zcord-tier-card:hover {
+  transform: translateY(-3px);
+  border-color: #2648C7;
+  box-shadow: 4px 4px 0 rgba(38, 72, 199, 0.14);
+}
+
+.zcord-tier-card.is-zcord-max {
+  background: #FCFAF3;
+  border: 1.5px solid #2648C7;
+}
+
+.zcord-tier-name {
+  margin: 4px 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #222421;
+}
+
+.zcord-price {
+  font-size: 24px !important;
+  color: #2648C7 !important;
+}
+
+.zcord-features {
+  margin: 12px 0 14px;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.2px;
+  color: #222421;
+}
+
+.zcord-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.4;
+}
+
+.zcord-features li i,
+.zcord-features li svg {
+  color: #2648C7;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Redesigned Architectural Coins Shop */
+.coins-shop-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  margin-bottom: 14px;
+}
+
+.coins-shop-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: #595C55;
+}
+
+.coins-rate-note {
+  padding: 4px 10px;
+  background: #E6EAF7;
+  border: 1px solid #2648C7;
+  color: #2648C7;
+  font-family: var(--zsa-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.indeks-coins-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .indeks-coins-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.indeks-coin-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px !important;
+  background: #FCFAF3 !important;
+  border: 1px solid #C8C8BC !important;
+  border-radius: 0 !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.indeks-coin-card:hover {
+  transform: translateY(-4px);
+  border-color: #2648C7 !important;
+  box-shadow: 5px 5px 0 rgba(38, 72, 199, 0.16);
+}
+
+.indeks-coin-card.coin-tier-stack {
+  border-top: 3px solid #2648C7 !important;
+}
+
+.indeks-coin-card.coin-tier-vault {
+  border: 1.5px solid #222421 !important;
+  border-top: 3px solid #D4AF37 !important;
+  background: #F5F2E8 !important;
+}
+
+.coin-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.coin-rate-pill {
+  padding: 2px 7px;
+  font-family: var(--zsa-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: #F5F2E8;
+  border: 1px solid #C8C8BC;
+  color: #595C55;
+}
+
+.coin-rate-pill.is-highlight {
+  background: #E6EAF7;
+  border-color: #2648C7;
+  color: #2648C7;
+}
+
+.coin-rate-pill.is-best {
+  background: #222421;
+  border-color: #222421;
+  color: #F5F2E8;
+}
+
+.coin-emblem-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+  margin-bottom: 10px;
+  perspective: 420px;
+}
+
+.coin-emblem-svg {
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  will-change: transform;
+}
+
+.indeks-coin-card:hover .coin-emblem-svg {
+  transform: translateY(-3px) rotateY(14deg) rotateX(6deg) scale(1.04);
+  filter: drop-shadow(0 6px 10px rgba(34, 36, 33, 0.16));
+}
+
+.coin-pack-body {
+  flex: 1;
+}
+
+.coin-pack-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.coin-pack-unit {
+  font-size: 11.5px;
+  color: #595C55;
+}
+
+.coin-pack-actions {
+  margin-top: 14px;
+}
+
+.coin-pack-actions .zsa-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 0 !important;
+}
+
+/* ZAS Required Modal (Terminarz -> ZAS Prep) */
+#zsa-zas-required-modal .zsa-modal-card {
+  border-radius: 0 !important;
+  border: 1.5px solid #2648C7 !important;
+  background: #FCFAF3 !important;
+  box-shadow: 6px 6px 0 rgba(34, 36, 33, 0.18);
+}
+
+#zsa-zas-required-modal .zas-req-logo {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #E6EAF7;
+  border: 1px solid #2648C7;
+  color: #2648C7;
+  margin-bottom: 10px;
 }

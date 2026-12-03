@@ -1,0 +1,114 @@
+<Window x:Class="ZsaOs.Zcord.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="ZCord — ZSA OS"
+        Width="1260"
+        Height="800"
+        MinWidth="720"
+        MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{DynamicResource IndeksPaper}">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42"
+                      CornerRadius="0"
+                      GlassFrameThickness="0"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Indeks Architectural Titlebar -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource IndeksPaper}"
+                    BorderBrush="{DynamicResource IndeksRule}"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,0,8,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{DynamicResource ZcordMark}"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource IndeksBlue}"
+                              Width="25"
+                              Height="18"
+                              Margin="0,0,9,0" />
+                        <TextBlock Text="ZCord"
+                                   Foreground="{DynamicResource IndeksInk}"
+                                   FontWeight="Bold"
+                                   FontSize="14"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="· Komunikator szkolny ZSA OS"
+                                   Foreground="{DynamicResource IndeksMuted}"
+                                   FontSize="12"
+                                   Margin="8,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IndeksMinimizeKey}" Click="MinimizeButton_Click" />
+                        <Button Style="{StaticResource IndeksMaximizeKey}" Click="MaximizeButton_Click" />
+                        <Button Style="{StaticResource IndeksCloseKey}" Click="CloseButton_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- WebView2 Host -->
+            <Grid Grid.Row="1" Background="{DynamicResource IndeksPaper}">
+                <wv2:WebView2 x:Name="WebView" DefaultBackgroundColor="#F5F2E8" />
+
+                <!-- Loading Overlay -->
+                <Border x:Name="LoadingOverlay" Background="{DynamicResource IndeksPaper}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="ZCord"
+                                   Foreground="{DynamicResource IndeksBlue}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TxtLoadingStatus"
+                                   Text="Uruchamianie bezpiecznego komunikatora ZSA OS..."
+                                   Foreground="{DynamicResource IndeksMuted}"
+                                   FontSize="13"
+                                   Margin="0,8,0,0"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Error Overlay -->
+                <Border x:Name="ErrorOverlay"
+                        Background="{DynamicResource IndeksPaper}"
+                        Visibility="Collapsed"
+                        Padding="32">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+                        <TextBlock Text="Nie można uruchomić WebView2"
+                                   Foreground="{DynamicResource IndeksBlue}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TxtErrorDetails"
+                                   Text=""
+                                   Foreground="{DynamicResource IndeksInk}"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

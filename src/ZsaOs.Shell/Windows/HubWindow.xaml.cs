@@ -217,11 +217,13 @@ public partial class HubWindow : Window
     public void PushProfile2FaSetupResult(bool success, string? otpAuthUri, string? secret, List<string>? recoveryCodes, string message)
     {
         if (!_ready) return;
+        var resolvedUri = otpAuthUri ?? string.Empty;
         Dispatcher.BeginInvoke(() =>
             WebViewHostHelper.PostMessage(WebView, "profile_2fa_setup_result", new
             {
                 success,
-                otpAuthUri = otpAuthUri ?? string.Empty,
+                otpAuthUri = resolvedUri,
+                otpauthUrl = resolvedUri,
                 secret = secret ?? string.Empty,
                 recoveryCodes = recoveryCodes ?? new List<string>(),
                 message
@@ -282,6 +284,13 @@ public partial class HubWindow : Window
         if (!_ready) return;
         Dispatcher.BeginInvoke(() =>
             WebViewHostHelper.PostMessage(WebView, "toast", new { message, icon }));
+    }
+
+    public void PushBridgeEvent(string type, object? payload = null)
+    {
+        if (!_ready || string.IsNullOrWhiteSpace(type)) return;
+        Dispatcher.BeginInvoke(() =>
+            WebViewHostHelper.PostMessage(WebView, type, payload ?? new { }));
     }
 
     private static string NormalizeTab(string? tab)

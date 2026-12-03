@@ -1,33 +1,33 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.1.2 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports & ZAS AI Proxy Worker
+ * ZSA OS 9.2.0 — Billing, Fleet Admin, Silent Teacher Dashboard, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
  *
  * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
- *   POST /webhook/stripe        — Weryfikacja podpisu Stripe HMAC-SHA256 + wystawienie klucza ZSA8-... / kredytów
+ *   POST /webhook/stripe        — Weryfikacja podpisu Stripe HMAC-SHA256 + wystawienie klucza ZSA8-... / kredytów / ZCord
  *   GET  /api/license/verify    — Weryfikacja podpisu ECDSA P-256 klucza ZSA8-... + status w magazynie
  *   POST /api/troll/send        — Wysyłka trollingu z weryfikacją limitów, opt-in i immunitetu ULTRA
  *   GET  /api/troll/poll        — Pobieranie kolejki trollingów dla podłączonego PC (opt-in, bez ULTRA)
  *
- * Endpointy v9 / v9.0.1 / v9.1.0 / v9.1.1 / v9.1.2:
+ * Endpointy v9 / v9.0.1 / v9.1.0 / v9.1.1 / v9.1.2 / v9.2.0:
  *   POST /api/admin/login       — RFC 6238 TOTP (6 cyfr, 30s, ±1 krok, anti-replay, rate-limit) -> 15-min HMAC token
  *   POST /api/admin/logout      — Unieważnienie tokena admina w ZSA_KV (revoked_token:<jti>, TTL 900s)
  *   POST /api/fleet/heartbeat   — Heartbeat PC ucznia + odbiór oczekujących komend (KV write throttled 10 min / zmiana stanu)
  *   GET  /api/admin/devices     — Lista aktywnych urządzeń floty (fleet:*)
  *   POST /api/admin/command     — Kolejkowanie komend administracyjnych dla urządzenia lub ALL
- *   POST /api/admin/grant       — Podpisane ECDSA P-256 (IEEE P1363) nadanie pakietu/monet/przepustki/ZSend PRO
+ *   POST /api/admin/grant       — Podpisane ECDSA P-256 (IEEE P1363) nadanie pakietu/monet/przepustki/ZSend PRO/ZCord
  *   POST /api/teacher/alert     — Cichy alert nauczyciela (ZERO popupu u ucznia; ULTRA ignorowane)
  *   GET  /api/teacher/alerts    — Lista alertów dla panelu nauczyciela (Admin Token lub X-Teacher-Pin)
  *   POST /api/teacher/allow     — Zezwolenie nauczyciela (teacher_allow) dla PC (Admin Token lub X-Teacher-Pin)
  *   GET  /teacher               — Responsywny ciemny panel WWW dla nauczyciela (100% PL, bez instalacji)
- *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), nickname, limity urządzeń, 2FA, granty, ZSend PRO
+ *   POST /api/account/sync      — Chmurowa baza konta (account:<librusHash>), nickname, limity urządzeń, 2FA, granty, ZSend PRO, ZCord
  *   POST /api/account/trial     — Jednorazowy okres próbny 10 min (weryfikowany serwerowo w ZSA_KV)
  *   POST /api/account/avatar    — Zapis awatara konta (max 90 KB)
  *   POST /api/account/unlink-device — Odpięcie urządzenia od konta
- *   POST /api/account/2fa/setup     — Konfiguracja TOTP ucznia + 4 kody zapasowe SHA-256
+ *   POST /api/account/2fa/setup     — Konfiguracja TOTP ucznia + 4 kody zapasowe SHA-256 (otpauthUrl + otpAuthUri)
  *   POST /api/account/2fa/confirm   — Potwierdzenie i aktywacja 2FA ucznia
  *   POST /api/account/2fa/verify    — Weryfikacja kodu TOTP lub kodu zapasowego
  *   POST /api/account/2fa/disable   — Wyłączenie 2FA ucznia
@@ -35,12 +35,16 @@ import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
  *   GET  /api/zsend/info            — ZET: metadane pliku po 6-cyfrowym kodzie
  *   GET  /api/zsend/download        — ZET: pobranie pliku (binarnie lub ?format=json)
  *   GET  /send                      — ZET: mobilny panel WWW (100% PL, QR, AES-256 WebCrypto)
- *   GET  /api/store/reviews         — ZSA Store: pobranie opinii i średniej oceny (appId: zet|ztv|zas)
+ *   GET  /api/store/reviews         — ZSA Store: pobranie opinii i średniej oceny (appId: zet|ztv|zas|zcord)
  *   POST /api/store/reviews         — ZSA Store: dodanie/aktualizacja opinii (wymagany librusHash)
  *   DELETE /api/store/reviews       — ZSA Store: usunięcie własnej opinii (wymagany librusHash)
  *   POST /api/reports/block         — Zgłoszenie serwisu do bloklisty (kolejka 200 zgłoszeń w ZSA_KV)
  *   GET  /api/admin/block-reports   — Pobranie kolejki zgłoszeń bloklisty (wymagany Admin Bearer token)
  *   POST /api/ai/chat               — Poufne proxy AI dla asystenta ZAS (Groq lub Gemini, sekret ZSA_AI_API_KEY)
+ *   POST /api/zcord/auth            — ZCord: autoryzacja HMAC-SHA256 Bearer (1h) + autorytatywny tier z D1
+ *   GET/POST/DELETE /api/zcord/channels (+ /join) — ZCord: kanały szkolne, obowiązkowy #zsa-oferty (Free), pokoje prywatne/E2EE
+ *   GET/POST/DELETE /api/zcord/messages           — ZCord: wiadomości, slowmode, antyspam, ankiety, E2EE
+ *   POST /api/zcord/polls/vote, /reactions, /pins, /pomodoro, /report — ZCord: funkcje interaktywne i moderacja
  *
  * Bezpieczeństwo: ZERO zakodowanych sekretów w kodzie źródłowym!
  * Sekrety wstrzykiwane wyłącznie przez `wrangler secret put`:
@@ -85,12 +89,36 @@ const ALLOWED_GRANT_TYPES = new Set([
   "ultra_annual",
   "zsend_pro_monthly",
   "zsend_pro_annual",
+  "zcord_plus_monthly",
+  "zcord_plus_annual",
+  "zcord_pro_monthly",
+  "zcord_pro_annual",
+  "zcord_max_monthly",
+  "zcord_max_annual",
   "troll_one",
   "troll_all",
   "coins",
   "ai_pass",
   "games_pass"
 ]);
+
+const ZCORD_PLAN_MAP = {
+  zcord_plus_monthly: { planId: "zcord_plus_monthly", tier: "plus", days: 30, priceId: "price_1UiNjwGhuJPbNTP9j33EudjO" },
+  zcord_plus_annual: { planId: "zcord_plus_annual", tier: "plus", days: 365, priceId: "price_1UiNjyGhuJPbNTP9pX2uoBBn" },
+  zcord_pro_monthly: { planId: "zcord_pro_monthly", tier: "pro", days: 30, priceId: "price_1UiNjzGhuJPbNTP9ck2NJO2t" },
+  zcord_pro_annual: { planId: "zcord_pro_annual", tier: "pro", days: 365, priceId: "price_1UiNk0GhuJPbNTP9mGp0EuzZ" },
+  zcord_max_monthly: { planId: "zcord_max_monthly", tier: "max", days: 30, priceId: "price_1UiNk1GhuJPbNTP9CjiRebfV" },
+  zcord_max_annual: { planId: "zcord_max_annual", tier: "max", days: 365, priceId: "price_1UiNk2GhuJPbNTP92n1IeVTF" }
+};
+
+const STRIPE_ZCORD_PRICE_MAP = Object.freeze({
+  price_1UiNjwGhuJPbNTP9j33EudjO: ZCORD_PLAN_MAP.zcord_plus_monthly,
+  price_1UiNjyGhuJPbNTP9pX2uoBBn: ZCORD_PLAN_MAP.zcord_plus_annual,
+  price_1UiNjzGhuJPbNTP9ck2NJO2t: ZCORD_PLAN_MAP.zcord_pro_monthly,
+  price_1UiNk0GhuJPbNTP9mGp0EuzZ: ZCORD_PLAN_MAP.zcord_pro_annual,
+  price_1UiNk1GhuJPbNTP9CjiRebfV: ZCORD_PLAN_MAP.zcord_max_monthly,
+  price_1UiNk2GhuJPbNTP92n1IeVTF: ZCORD_PLAN_MAP.zcord_max_annual
+});
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const ADMIN_TOKEN_TTL_SECONDS = 900; // strict 15 minutes
@@ -102,7 +130,7 @@ const ZSEND_FREE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ZSEND_PRO_MAX_BYTES = 24 * 1024 * 1024; // 24 MB (KV value limit = 25 MiB)
 const ZSEND_FREE_TTL_SECONDS = 600; // 10 minutes
 const ZSEND_PRO_TTL_SECONDS = 86400; // 24 hours
-const ALLOWED_STORE_APP_IDS = new Set(["zet", "ztv", "zas"]);
+const ALLOWED_STORE_APP_IDS = new Set(["zet", "ztv", "zas", "zcord"]);
 const STORE_REVIEWS_MAX_ITEMS = 100;
 const ALLOWED_BLOCK_REPORT_CATEGORIES = new Set(["AI", "GAME", "TORRENT", "BYPASS", "OTHER"]);
 const BLOCK_REPORTS_MAX_ITEMS = 200;
@@ -1112,6 +1140,48 @@ function formatExpiryYyyyMmDd(daysFromNow) {
 // Cloud Account Storage (account:<librusHash>, backwards-compatible with acct:)
 // ============================================================================
 
+function normalizeZcordTier(raw) {
+  const t = String(raw || "free").trim().toLowerCase();
+  if (t === "plus" || t === "pro" || t === "max") return t;
+  return "free";
+}
+
+function isActiveUltraPlan(acct, nowMs = Date.now()) {
+  if (!acct) return false;
+  const planId = String(acct.planId || "free").trim().toLowerCase();
+  if (!["ultra", "ultra_monthly", "ultra_annual"].includes(planId)) return false;
+  if (acct.subscriptionExpiresAtUtc) {
+    const exp = Date.parse(acct.subscriptionExpiresAtUtc);
+    if (Number.isFinite(exp) && exp <= nowMs) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function computeEffectiveZcordTier(acct, nowMs = Date.now()) {
+  if (isActiveUltraPlan(acct, nowMs)) {
+    return {
+      tier: "max",
+      isUltra: true,
+      expiresAt: acct?.subscriptionExpiresAtUtc || null,
+      source: "ultra"
+    };
+  }
+  const rawTier = normalizeZcordTier(acct?.zcordTier);
+  const expIso = acct?.zcordExpiresAt || acct?.zcordExpiresAtUtc || null;
+  if (rawTier !== "free") {
+    if (expIso) {
+      const expMs = Date.parse(expIso);
+      if (Number.isFinite(expMs) && expMs <= nowMs) {
+        return { tier: "free", isUltra: false, expiresAt: null, source: "expired" };
+      }
+    }
+    return { tier: rawTier, isUltra: false, expiresAt: expIso, source: "zcord" };
+  }
+  return { tier: "free", isUltra: false, expiresAt: null, source: "free" };
+}
+
 async function getCloudAccount(env, librusHash) {
   let raw = env.ZSA_KV ? await env.ZSA_KV.get(`account:${librusHash}`) : null;
   if (!raw && env.ZSA_KV) {
@@ -1132,6 +1202,9 @@ async function getCloudAccount(env, librusHash) {
         zsendPro: Boolean(parsed.zsendPro),
         zsendProPlan: parsed.zsendProPlan || null,
         zsendProExpiresAtUtc: parsed.zsendProExpiresAtUtc || null,
+        zcordTier: normalizeZcordTier(parsed.zcordTier),
+        zcordPlan: parsed.zcordPlan || null,
+        zcordExpiresAt: parsed.zcordExpiresAt || parsed.zcordExpiresAtUtc || null,
         trialUsed: Boolean(parsed.trialUsed),
         trialStartedAt: parsed.trialStartedAt || null,
         trialExpiresAt: parsed.trialExpiresAt || null,
@@ -1168,6 +1241,9 @@ async function getCloudAccount(env, librusHash) {
     zsendPro: false,
     zsendProPlan: null,
     zsendProExpiresAtUtc: null,
+    zcordTier: "free",
+    zcordPlan: null,
+    zcordExpiresAt: null,
     trialUsed: false,
     trialStartedAt: null,
     trialExpiresAt: null,
@@ -1423,7 +1499,7 @@ async function handleFleetHeartbeat(request, env) {
     isUltra: Boolean(body.isUltra),
     points: Number(body.points || 0),
     strikes: Number(body.strikes || 0),
-    version: String(body.version || "9.1.2").trim(),
+    version: String(body.version || "9.2.0").trim(),
     librusHash: String(body.librusHash || "").trim(),
     lastSeenUtc: nowIso
   };
@@ -1574,6 +1650,8 @@ async function handleAdminGrant(request, env) {
   let expMs;
   if (durationMinutes > 0) {
     expMs = nowMs + durationMinutes * 60_000;
+  } else if (ZCORD_PLAN_MAP[grantType]) {
+    expMs = nowMs + ZCORD_PLAN_MAP[grantType].days * 86400_000;
   } else if (["monthly", "max_monthly", "ultra_monthly", "zsend_pro_monthly"].includes(grantType)) {
     expMs = nowMs + 30 * 86400_000;
   } else if (["annual", "max", "max_annual", "ultra", "ultra_annual", "zsend_pro_annual"].includes(grantType)) {
@@ -1627,6 +1705,10 @@ async function handleAdminGrant(request, env) {
       acct.zsendPro = true;
       acct.zsendProPlan = grantType;
       acct.zsendProExpiresAtUtc = expiresAtUtc;
+    } else if (ZCORD_PLAN_MAP[grantType]) {
+      acct.zcordTier = ZCORD_PLAN_MAP[grantType].tier;
+      acct.zcordPlan = grantType;
+      acct.zcordExpiresAt = expiresAtUtc;
     } else if (grantType === "coins" && amount > 0) {
       acct.bonusCoins = (acct.bonusCoins || 0) + amount;
     } else if (grantType === "troll_one" && amount > 0) {
@@ -2201,6 +2283,8 @@ async function handleAccountSync(request, env) {
     ? (acct.subscriptionExpiresAtUtc || null)
     : (standaloneZsendProActive ? (acct.zsendProExpiresAtUtc || null) : null);
 
+  const effectiveZcord = computeEffectiveZcordTier(acct);
+
   return jsonResponse({
     ok: true,
     account: {
@@ -2212,6 +2296,8 @@ async function handleAccountSync(request, env) {
       zsendPro: hasZsendPro,
       zsendProPlan: effectiveZsendProPlan,
       zsendProExpiresAtUtc: effectiveZsendProExpires,
+      zcordTier: effectiveZcord.tier,
+      zcordExpiresAt: effectiveZcord.expiresAt,
       trialUsed: Boolean(acct.trialUsed),
       trialExpiresAt: acct.trialExpiresAt || null,
       coins: acct.coins,
@@ -2220,6 +2306,8 @@ async function handleAccountSync(request, env) {
       updatedAtUtc: acct.updatedAtUtc
     },
     nickname: acct.nickname || "",
+    zcordTier: effectiveZcord.tier,
+    zcordExpiresAt: effectiveZcord.expiresAt,
     trialUsed: Boolean(acct.trialUsed),
     trialExpiresAt: acct.trialExpiresAt || null,
     twoFactorEnabled,
@@ -2233,6 +2321,8 @@ async function handleAccountSync(request, env) {
       zsendPro: hasZsendPro,
       zsendProPlan: effectiveZsendProPlan,
       zsendProExpiresAtUtc: effectiveZsendProExpires,
+      zcordTier: effectiveZcord.tier,
+      zcordExpiresAt: effectiveZcord.expiresAt,
       expiresAtUtc: acct.subscriptionExpiresAtUtc || null
     },
     serverGrants: acct.serverGrants || [],
@@ -2407,6 +2497,7 @@ async function handleAccount2faSetup(request, env) {
     ok: true,
     secret,
     otpauthUrl,
+    otpAuthUri: otpauthUrl,
     recoveryCodes
   });
 }
@@ -2612,6 +2703,45 @@ async function handleAccount2faDisable(request, env) {
 // Existing v8 Handlers (Stripe Webhook, License Verify, Troll Send/Poll)
 // ============================================================================
 
+function extractStripePriceIds(obj, meta) {
+  const ids = [];
+  if (meta && typeof meta === "object") {
+    if (meta.priceId) ids.push(String(meta.priceId).trim());
+    if (meta.price_id) ids.push(String(meta.price_id).trim());
+  }
+  const addItems = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const item of arr) {
+      if (!item || typeof item !== "object") continue;
+      if (item.price?.id) ids.push(String(item.price.id).trim());
+      if (typeof item.price === "string") ids.push(item.price.trim());
+      if (item.pricing?.price_details?.price) ids.push(String(item.pricing.price_details.price).trim());
+      if (item.plan?.id) ids.push(String(item.plan.id).trim());
+    }
+  };
+  if (obj && typeof obj === "object") {
+    addItems(obj.line_items?.data);
+    addItems(obj.lines?.data);
+    addItems(obj.items?.data);
+    if (obj.plan?.id) ids.push(String(obj.plan.id).trim());
+  }
+  return ids;
+}
+
+function resolveZcordPlanFromStripe(meta, obj) {
+  const metaPlan = String(meta?.planId || meta?.plan || "").trim().toLowerCase();
+  if (metaPlan && ZCORD_PLAN_MAP[metaPlan]) {
+    return ZCORD_PLAN_MAP[metaPlan];
+  }
+  const priceIds = extractStripePriceIds(obj, meta);
+  for (const pid of priceIds) {
+    if (STRIPE_ZCORD_PRICE_MAP[pid]) {
+      return STRIPE_ZCORD_PRICE_MAP[pid];
+    }
+  }
+  return null;
+}
+
 async function handleStripeWebhook(request, env) {
   const rawBody = await request.text();
   const sigHeader = request.headers.get("Stripe-Signature") || "";
@@ -2659,7 +2789,25 @@ async function handleStripeWebhook(request, env) {
       return jsonResponse({ ok: true, grantedTrollCredit: targetMode });
     }
 
-    const rawPlan = String(meta.plan || "").toLowerCase();
+    const zcordPlan = resolveZcordPlanFromStripe(meta, obj);
+    if (zcordPlan) {
+      const zcordExpiresAt = new Date(Date.now() + zcordPlan.days * 86400_000).toISOString();
+      if (accountHash) {
+        const acct = await getCloudAccount(env, accountHash);
+        acct.zcordTier = zcordPlan.tier;
+        acct.zcordPlan = zcordPlan.planId;
+        acct.zcordExpiresAt = zcordExpiresAt;
+        await saveCloudAccount(env, accountHash, acct);
+      }
+      return jsonResponse({
+        ok: true,
+        planId: zcordPlan.planId,
+        zcordTier: zcordPlan.tier,
+        zcordExpiresAt
+      });
+    }
+
+    const rawPlan = String(meta.planId || meta.plan || "").trim().toLowerCase();
     if (rawPlan === "zsend_pro_monthly" || rawPlan === "zsend_pro_annual") {
       const days = rawPlan === "zsend_pro_annual" ? 365 : 30;
       const expiresAtUtc = new Date(Date.now() + days * 86400_000).toISOString();
@@ -2717,6 +2865,14 @@ async function handleStripeWebhook(request, env) {
 
   if (eventType === "customer.subscription.deleted" && accountHash) {
     const acct = await getCloudAccount(env, accountHash);
+    const deletedZcord = resolveZcordPlanFromStripe(meta, obj);
+    if (deletedZcord) {
+      acct.zcordTier = "free";
+      acct.zcordPlan = null;
+      acct.zcordExpiresAt = null;
+      await saveCloudAccount(env, accountHash, acct);
+      return jsonResponse({ ok: true, zcordDowngraded: true });
+    }
     if (acct.planId !== "ultra") {
       acct.planId = "free";
       acct.subscriptionExpiresAtUtc = null;
@@ -3142,7 +3298,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.1.2</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.2.0</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -3775,7 +3931,7 @@ async function handleStoreReviewsGet(url, env) {
   const appId = String(url.searchParams.get("appId") || "").trim().toLowerCase();
   if (!ALLOWED_STORE_APP_IDS.has(appId)) {
     return jsonResponse(
-      { ok: false, error: "Nieprawidłowy parametr appId (dozwolone: zet, ztv, zas)." },
+      { ok: false, error: "Nieprawidłowy parametr appId (dozwolone: zet, ztv, zas, zcord)." },
       400
     );
   }
@@ -3806,7 +3962,7 @@ async function handleStoreReviewsPost(request, env) {
   const appId = String(body?.appId || "").trim().toLowerCase();
   if (!ALLOWED_STORE_APP_IDS.has(appId)) {
     return jsonResponse(
-      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas)." },
+      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas, zcord)." },
       400
     );
   }
@@ -3920,7 +4076,7 @@ async function handleStoreReviewsDelete(request, env) {
   const appId = String(body?.appId || url.searchParams.get("appId") || "").trim().toLowerCase();
   if (!ALLOWED_STORE_APP_IDS.has(appId)) {
     return jsonResponse(
-      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas)." },
+      { ok: false, error: "Nieprawidłowe appId (dozwolone: zet, ztv, zas, zcord)." },
       400
     );
   }
@@ -4204,6 +4360,1894 @@ async function handleAiChat(request, env) {
 }
 
 // ============================================================================
+// 9. ZCord Real-Time Messenger Backend API (Maximum Security, D1-Backed)
+// ============================================================================
+
+const ZCORD_TOKEN_TTL_SECONDS = 3600; // 1 hour
+const ZCORD_MAX_MESSAGES_PER_CHANNEL = 120;
+const ZCORD_MAX_PINS_PER_CHANNEL = 12;
+const ZCORD_MAX_REPORTS = 200;
+const ZCORD_MAX_CUSTOM_CHANNELS = 500;
+const ZCORD_DUPLICATE_WINDOW_MS = 10_000;
+const ZCORD_IP_FLOOD_WINDOW_MS = 15_000;
+const ZCORD_IP_FLOOD_MAX_MESSAGES = 25;
+const ZCORD_AUTH_IP_WINDOW_MS = 60_000;
+const ZCORD_AUTH_IP_MAX_ATTEMPTS = 30;
+
+const ZCORD_TIER_LIMITS = Object.freeze({
+  free: Object.freeze({
+    maxOwnedChannels: 1,
+    maxMsgLen: 500,
+    slowmodeMs: 3000,
+    maxChannelMembers: 15,
+    canPoll: false,
+    canReact: false,
+    canE2ee: false,
+    canPins: false,
+    canPomodoro: false,
+    canCustomInvite: false,
+    mandatoryAdChannel: true
+  }),
+  plus: Object.freeze({
+    maxOwnedChannels: 5,
+    maxMsgLen: 2000,
+    slowmodeMs: 600,
+    maxChannelMembers: 200,
+    canPoll: true,
+    canReact: true,
+    canE2ee: false,
+    canPins: false,
+    canPomodoro: false,
+    canCustomInvite: false,
+    mandatoryAdChannel: false
+  }),
+  pro: Object.freeze({
+    maxOwnedChannels: 20,
+    maxMsgLen: 4000,
+    slowmodeMs: 600,
+    maxChannelMembers: 200,
+    canPoll: true,
+    canReact: true,
+    canE2ee: true,
+    canPins: true,
+    canPomodoro: false,
+    canCustomInvite: false,
+    mandatoryAdChannel: false
+  }),
+  max: Object.freeze({
+    maxOwnedChannels: 100,
+    maxMsgLen: 8000,
+    slowmodeMs: 600,
+    maxChannelMembers: 200,
+    canPoll: true,
+    canReact: true,
+    canE2ee: true,
+    canPins: true,
+    canPomodoro: true,
+    canCustomInvite: true,
+    mandatoryAdChannel: false
+  })
+});
+
+const ALLOWED_ZCORD_REACTIONS = new Set([
+  "👍", "👎", "❤️", "🔥", "😂", "🎉", "🚀", "💯", "👏", "🤔",
+  "👀", "⚡", "✅", "⭐", "💻", "📚", "🧠", "🙏", "😎", "😮", "😢",
+  "+1", "ok", "check", "star", "heart", "fire", "code", "idea", "pin", "gg", "lol", "wow", "thanks"
+]);
+
+const ZCORD_AD_CHANNEL = Object.freeze({
+  id: "zsa-oferty",
+  name: "zsa-oferty",
+  displayName: "#zsa-oferty",
+  topic: "Oficjalne oferty ZSA OS, ZCord Plus/Pro/Max i kod rabatowy ZSA2026 (ukryj w ZCord Plus+)",
+  category: "OFERTY ZSA",
+  isOfficial: true,
+  isPrivate: false,
+  isEncrypted: false,
+  readOnly: true,
+  mandatory: true,
+  lockedAdChannel: true,
+  inviteCode: null,
+  ownerHash: "system",
+  ownerNick: "ZSA Market",
+  ownerTier: "max",
+  memberCount: 0,
+  maxMembers: 0,
+  createdAtUtc: "2026-01-01T00:00:00.000Z"
+});
+
+const ZCORD_OFFICIAL_CHANNELS = Object.freeze([
+  Object.freeze({
+    id: "ogolny",
+    name: "ogolny",
+    displayName: "#ogólny",
+    topic: "Główny korytarz ZSA — rozmowy szkolne, ogłoszenia i aktualności",
+    category: "KORYTARZE SZKOLNE",
+    isOfficial: true,
+    isPrivate: false,
+    isEncrypted: false,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode: null,
+    ownerHash: "system",
+    ownerNick: "ZSA OS",
+    ownerTier: "max",
+    memberCount: 0,
+    maxMembers: 0,
+    createdAtUtc: "2026-01-01T00:00:00.000Z"
+  }),
+  Object.freeze({
+    id: "inf03-pomoc",
+    name: "inf03-pomoc",
+    displayName: "#inf03-pomoc",
+    topic: "Egzamin INF.03 — HTML, CSS, JavaScript, PHP, SQL i bazy danych",
+    category: "KORYTARZE SZKOLNE",
+    isOfficial: true,
+    isPrivate: false,
+    isEncrypted: false,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode: null,
+    ownerHash: "system",
+    ownerNick: "ZSA OS",
+    ownerTier: "max",
+    memberCount: 0,
+    maxMembers: 0,
+    createdAtUtc: "2026-01-01T00:00:00.000Z"
+  }),
+  Object.freeze({
+    id: "inf04-projekty",
+    name: "inf04-projekty",
+    displayName: "#inf04-projekty",
+    topic: "Egzamin INF.04 — C#, Python, aplikacje desktopowe, mobilne i testy",
+    category: "KORYTARZE SZKOLNE",
+    isOfficial: true,
+    isPrivate: false,
+    isEncrypted: false,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode: null,
+    ownerHash: "system",
+    ownerNick: "ZSA OS",
+    ownerTier: "max",
+    memberCount: 0,
+    maxMembers: 0,
+    createdAtUtc: "2026-01-01T00:00:00.000Z"
+  }),
+  Object.freeze({
+    id: "notatki-i-bazy",
+    name: "notatki-i-bazy",
+    displayName: "#notatki-i-bazy",
+    topic: "Wspólne notatki z lekcji, arkusze CKE, diagramy ER i kwerendy SQL",
+    category: "KORYTARZE SZKOLNE",
+    isOfficial: true,
+    isPrivate: false,
+    isEncrypted: false,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode: null,
+    ownerHash: "system",
+    ownerNick: "ZSA OS",
+    ownerTier: "max",
+    memberCount: 0,
+    maxMembers: 0,
+    createdAtUtc: "2026-01-01T00:00:00.000Z"
+  }),
+  Object.freeze({
+    id: "memy-szkolne",
+    name: "memy-szkolne",
+    displayName: "#memy-szkolne",
+    topic: "Kulturalny humor technikum informatycznego — bez spamu i floodu",
+    category: "KORYTARZE SZKOLNE",
+    isOfficial: true,
+    isPrivate: false,
+    isEncrypted: false,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode: null,
+    ownerHash: "system",
+    ownerNick: "ZSA OS",
+    ownerTier: "max",
+    memberCount: 0,
+    maxMembers: 0,
+    createdAtUtc: "2026-01-01T00:00:00.000Z"
+  })
+]);
+
+const ZCORD_OFFICIAL_CHANNEL_MAP = new Map(ZCORD_OFFICIAL_CHANNELS.map((c) => [c.id, c]));
+const ZCORD_RESERVED_CHANNEL_IDS = new Set([ZCORD_AD_CHANNEL.id, ...ZCORD_OFFICIAL_CHANNEL_MAP.keys()]);
+
+const ZCORD_PROMO_MESSAGES = Object.freeze([
+  Object.freeze({
+    id: "promo_zcord_plus",
+    channelId: "zsa-oferty",
+    authorNick: "ZSA Market",
+    authorName: "ZSA Market",
+    authorTier: "plus",
+    authorIsUltra: false,
+    authorAvatar: "",
+    isMine: false,
+    canDelete: false,
+    isPromoCard: true,
+    promoBadge: "ZCORD PLUS",
+    promoPlan: "zcord_plus_monthly",
+    promoAnnualPlan: "zcord_plus_annual",
+    promoPrice: "7,99 zł/m · 57,48 zł/rok (-40%)",
+    promoCtaLabel: "Odblokuj ZCord Plus",
+    promoCode: "ZSA2026",
+    content:
+      "ZCord Plus — ZERO reklam i ukrycie kanału #zsa-oferty! Otrzymujesz brak slowmode (0s), do 5 własnych kanałów (200 osób), wiadomości do 2 000 znaków, reakcje, ankiety w czacie oraz odznakę PLUS. Już od 7,99 zł/m lub 57,48 zł/rok (-40%).",
+    e2ee: false,
+    poll: null,
+    reactions: {},
+    createdAtUtc: "2026-01-01T00:00:01.000Z",
+    updatedAtUtc: "2026-01-01T00:00:01.000Z",
+    createdAtMs: 1767225601000
+  }),
+  Object.freeze({
+    id: "promo_zcord_pro",
+    channelId: "zsa-oferty",
+    authorNick: "ZSA Market",
+    authorName: "ZSA Market",
+    authorTier: "pro",
+    authorIsUltra: false,
+    authorAvatar: "",
+    isMine: false,
+    canDelete: false,
+    isPromoCard: true,
+    promoBadge: "ZCORD PRO",
+    promoPlan: "zcord_pro_monthly",
+    promoAnnualPlan: "zcord_pro_annual",
+    promoPrice: "14,99 zł/m · 107,88 zł/rok (-40%)",
+    promoCtaLabel: "Przejdź na ZCord Pro",
+    promoCode: "ZSA2026",
+    content:
+      "ZCord Pro — prywatne pokoje szyfrowane E2EE (AES-256-GCM po stronie klienta), Tablica Klasy (przypięte notatki i wzory), eksport notatek do Markdown, 20 własnych kanałów i 4 000 znaków na wiadomość. 14,99 zł/m lub 107,88 zł/rok (-40%).",
+    e2ee: false,
+    poll: null,
+    reactions: {},
+    createdAtUtc: "2026-01-01T00:00:02.000Z",
+    updatedAtUtc: "2026-01-01T00:00:02.000Z",
+    createdAtMs: 1767225602000
+  }),
+  Object.freeze({
+    id: "promo_zcord_max",
+    channelId: "zsa-oferty",
+    authorNick: "ZSA Market",
+    authorName: "ZSA Market",
+    authorTier: "max",
+    authorIsUltra: false,
+    authorAvatar: "",
+    isMine: false,
+    canDelete: false,
+    isPromoCard: true,
+    promoBadge: "ZCORD MAX",
+    promoPlan: "zcord_max_monthly",
+    promoAnnualPlan: "zcord_max_annual",
+    promoPrice: "24,99 zł/m · 179,88 zł/rok (-40%)",
+    promoCtaLabel: "Wybierz ZCord Max",
+    promoCode: "ZSA2026",
+    content:
+      "ZCord Max — wbudowany asystent AI /zas bezpośrednio w czacie, zsynchronizowany Pokój Nauki Pomodoro (25/5), własne kody zaproszeń, 100 kanałów, 8 000 znaków oraz herb MAX. 24,99 zł/m lub 179,88 zł/rok (-40%).",
+    e2ee: false,
+    poll: null,
+    reactions: {},
+    createdAtUtc: "2026-01-01T00:00:03.000Z",
+    updatedAtUtc: "2026-01-01T00:00:03.000Z",
+    createdAtMs: 1767225603000
+  }),
+  Object.freeze({
+    id: "promo_zsa_ultra",
+    channelId: "zsa-oferty",
+    authorNick: "ZSA Market",
+    authorName: "ZSA Market",
+    authorTier: "max",
+    authorIsUltra: true,
+    authorAvatar: "",
+    isMine: false,
+    canDelete: false,
+    isPromoCard: true,
+    promoBadge: "ZSA ULTRA ALL-IN-ONE",
+    promoPlan: "ultra_monthly",
+    promoAnnualPlan: "ultra_annual",
+    promoPrice: "59,99 zł/m · 431,88 zł/rok",
+    promoCtaLabel: "Aktywuj ZSA ULTRA",
+    promoCode: "ZSA2026",
+    content:
+      "ZSA ULTRA All-in-One — jeden pakiet odblokowuje WSZYSTKO: ZCord Max + ZET Premium (24 MB / 24h) + ZSA OS ULTRA (10 urządzeń, immunitet, pełny pakiet funkcji bez reklam). 59,99 zł/m lub 431,88 zł/rok.",
+    e2ee: false,
+    poll: null,
+    reactions: {},
+    createdAtUtc: "2026-01-01T00:00:04.000Z",
+    updatedAtUtc: "2026-01-01T00:00:04.000Z",
+    createdAtMs: 1767225604000
+  }),
+  Object.freeze({
+    id: "promo_zet_and_code",
+    channelId: "zsa-oferty",
+    authorNick: "ZSA Market",
+    authorName: "ZSA Market",
+    authorTier: "pro",
+    authorIsUltra: false,
+    authorAvatar: "",
+    isMine: false,
+    canDelete: false,
+    isPromoCard: true,
+    promoBadge: "ZET PREMIUM + KOD ZSA2026",
+    promoPlan: "zsend_pro_monthly",
+    promoAnnualPlan: "zsend_pro_annual",
+    promoPrice: "Kod rabatowy: ZSA2026",
+    promoCtaLabel: "Użyj kodu ZSA2026",
+    promoCode: "ZSA2026",
+    content:
+      "ZET Premium — błyskawiczny transfer plików PC <-> telefon do 24 MB, 24h ważności i szyfrowanie AES-256. Pamiętaj: wpisz kod promocyjny ZSA2026 podczas płatności Stripe w ZSA Market lub ZCord!",
+    e2ee: false,
+    poll: null,
+    reactions: {},
+    createdAtUtc: "2026-01-01T00:00:05.000Z",
+    updatedAtUtc: "2026-01-01T00:00:05.000Z",
+    createdAtMs: 1767225605000
+  })
+]);
+
+function getZcordUserRateMem() {
+  if (!(globalThis.__zcordUserRateMem instanceof Map)) {
+    globalThis.__zcordUserRateMem = new Map();
+  }
+  return globalThis.__zcordUserRateMem;
+}
+
+function getZcordIpFloodMem() {
+  if (!(globalThis.__zcordIpFloodMem instanceof Map)) {
+    globalThis.__zcordIpFloodMem = new Map();
+  }
+  return globalThis.__zcordIpFloodMem;
+}
+
+function getZcordAuthIpMem() {
+  if (!(globalThis.__zcordAuthIpMem instanceof Map)) {
+    globalThis.__zcordAuthIpMem = new Map();
+  }
+  return globalThis.__zcordAuthIpMem;
+}
+
+function getZcordAvatarMem() {
+  if (!(globalThis.__zcordAvatarMem instanceof Map)) {
+    globalThis.__zcordAvatarMem = new Map();
+  }
+  return globalThis.__zcordAvatarMem;
+}
+
+function checkZcordSlidingWindow(map, key, windowMs, maxCount, nowMs = Date.now()) {
+  let entry = map.get(key);
+  const cutoff = nowMs - windowMs;
+  const stamps = entry && Array.isArray(entry.timestamps)
+    ? entry.timestamps.filter((t) => t > cutoff)
+    : [];
+  if (stamps.length >= maxCount) {
+    const retryAfterSec = Math.max(1, Math.ceil((stamps[0] + windowMs - nowMs) / 1000));
+    map.set(key, { timestamps: stamps, expiresAtMs: nowMs + windowMs });
+    return { allowed: false, retryAfterSec };
+  }
+  stamps.push(nowMs);
+  map.set(key, { timestamps: stamps, expiresAtMs: nowMs + windowMs });
+  pruneExpiryMap(map, nowMs, 2000);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function hasDangerousUriScheme(text) {
+  const s = String(text || "");
+  if (/(?:^|[\s"'(<\[])(?:j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t|v\s*b\s*s\s*c\s*r\s*i\s*p\s*t)\s*:/i.test(s)) {
+    return true;
+  }
+  if (/data\s*:\s*text\s*\/\s*html/i.test(s)) {
+    return true;
+  }
+  return false;
+}
+
+function sanitizeZcordText(raw, maxLen) {
+  return String(raw || "")
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeZcordChannelName(raw) {
+  const cleaned = String(raw || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\x00-\x1f\x7f<>`"'\\/#]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .trim()
+    .slice(0, 32);
+  if (cleaned.length < 2) return null;
+  return cleaned;
+}
+
+function generateZcordInviteCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let suffix = "";
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += alphabet[bytes[i] % alphabet.length];
+  }
+  return `ZCORD-${suffix}`;
+}
+
+async function getZcordTokenSigningKey(env) {
+  const totpSecret = String(env.ZSA_ADMIN_TOTP_SECRET || "");
+  const stripeSecret = String(env.STRIPE_WEBHOOK_SECRET || "");
+  if (!totpSecret && !stripeSecret) {
+    throw new Error("Brak skonfigurowanych sekretów podpisujących ZCord na serwerze.");
+  }
+  const combined = `${totpSecret}${stripeSecret}zcord-v920`;
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(combined),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function signZcordToken(env, { librusHash, nick, tier, isUltra, deviceId }) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expSec = nowSec + ZCORD_TOKEN_TTL_SECONDS;
+  const headerB64 = toBase64Url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "ZCORD" })));
+  const payloadObj = {
+    typ: "ZCORD",
+    sub: librusHash,
+    nick,
+    tier,
+    isUltra: Boolean(isUltra),
+    dev: deviceId,
+    iat: nowSec,
+    exp: expSec
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payloadObj)));
+  const signingInput = `${headerB64}.${payloadB64}`;
+  const key = await getZcordTokenSigningKey(env);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput));
+  const sigB64 = toBase64Url(new Uint8Array(mac));
+  return {
+    token: `${signingInput}.${sigB64}`,
+    expiresAtUtc: new Date(expSec * 1000).toISOString()
+  };
+}
+
+async function verifyZcordToken(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) {
+    return { ok: false, status: 401, error: "Wymagany nagłówek Authorization: Bearer <token> (ZCord)." };
+  }
+  const token = auth.slice(7).trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return { ok: false, status: 401, error: "Nieprawidłowy format tokena ZCord." };
+  }
+
+  let key;
+  try {
+    key = await getZcordTokenSigningKey(env);
+  } catch {
+    return { ok: false, status: 500, error: "Brak konfiguracji sekretów ZCord na serwerze." };
+  }
+
+  const signingInput = `${parts[0]}.${parts[1]}`;
+  const expectedMac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput));
+  const expectedSigB64 = toBase64Url(new Uint8Array(expectedMac));
+  if (!timingSafeEqualStr(parts[2], expectedSigB64)) {
+    return { ok: false, status: 401, error: "Nieprawidłowy podpis tokena ZCord." };
+  }
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1])));
+  } catch {
+    return { ok: false, status: 401, error: "Uszkodzony token ZCord." };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const sub = normalizeLibrusHash(payload?.sub);
+  const tier = normalizeZcordTier(payload?.tier);
+  if (
+    !header ||
+    header.typ !== "ZCORD" ||
+    !payload ||
+    payload.typ !== "ZCORD" ||
+    !sub ||
+    !payload.nick ||
+    !payload.dev ||
+    !ZCORD_TIER_LIMITS[tier] ||
+    typeof payload.exp !== "number" ||
+    typeof payload.iat !== "number" ||
+    payload.exp <= nowSec ||
+    payload.exp - payload.iat > ZCORD_TOKEN_TTL_SECONDS + 5
+  ) {
+    return { ok: false, status: 401, error: "Sesja ZCord wygasła lub jest nieprawidłowa. Zaloguj się ponownie." };
+  }
+
+  return {
+    ok: true,
+    session: {
+      sub,
+      nick: String(payload.nick),
+      tier,
+      isUltra: Boolean(payload.isUltra),
+      dev: String(payload.dev),
+      exp: payload.exp
+    }
+  };
+}
+
+async function readZcordChannelIndex(env) {
+  if (!env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get("zcord_channels:index");
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string" && x) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveZcordChannelIndex(env, ids) {
+  if (!env.ZSA_KV) return;
+  const unique = Array.from(new Set(ids.filter((x) => typeof x === "string" && x))).slice(-ZCORD_MAX_CUSTOM_CHANNELS);
+  await env.ZSA_KV.put("zcord_channels:index", JSON.stringify(unique));
+}
+
+async function getZcordCustomChannel(env, channelId) {
+  if (!env.ZSA_KV || !channelId) return null;
+  const raw = await env.ZSA_KV.get(`zcord_ch:${channelId}`);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.id) return null;
+    parsed.members = Array.isArray(parsed.members) ? parsed.members : [];
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function saveZcordCustomChannel(env, channel) {
+  if (!env.ZSA_KV || !channel?.id) return;
+  await env.ZSA_KV.put(`zcord_ch:${channel.id}`, JSON.stringify(channel));
+}
+
+function formatZcordChannelForViewer(ch, viewerHash) {
+  const isOfficial = Boolean(ch.isOfficial);
+  const members = Array.isArray(ch.members) ? ch.members : [];
+  const isOwner = Boolean(!isOfficial && viewerHash && ch.ownerHash === viewerHash);
+  const isMember = Boolean(isOfficial || isOwner || (viewerHash && members.includes(viewerHash)));
+  const canSeeInvite = Boolean(!isOfficial && (isOwner || isMember || !ch.isPrivate));
+  return {
+    id: ch.id,
+    name: ch.name,
+    displayName: ch.displayName || `#${ch.name}`,
+    topic: ch.topic || "",
+    category: ch.category || (ch.isPrivate ? "KANAŁY PRYWATNE" : "KANAŁY SPOŁECZNOŚCI"),
+    isOfficial,
+    isPrivate: Boolean(ch.isPrivate),
+    isEncrypted: Boolean(ch.isEncrypted),
+    readOnly: Boolean(ch.readOnly),
+    mandatory: Boolean(ch.mandatory),
+    lockedAdChannel: Boolean(ch.lockedAdChannel),
+    inviteCode: canSeeInvite ? (ch.inviteCode || null) : null,
+    ownerNick: ch.ownerNick || "ZSA OS",
+    isOwner,
+    isMember,
+    memberCount: isOfficial ? 0 : members.length,
+    maxMembers: Number(ch.maxMembers || 0),
+    createdAtUtc: ch.createdAtUtc
+  };
+}
+
+async function resolveZcordChannelAccess(env, channelId, session) {
+  const cid = String(channelId || "").trim();
+  if (!cid || cid.length > 64) {
+    return { ok: false, status: 400, error: "Wymagany prawidłowy parametr channelId." };
+  }
+  if (cid === ZCORD_AD_CHANNEL.id) {
+    return { ok: true, channel: ZCORD_AD_CHANNEL, isAdChannel: true };
+  }
+  if (ZCORD_OFFICIAL_CHANNEL_MAP.has(cid)) {
+    return { ok: true, channel: ZCORD_OFFICIAL_CHANNEL_MAP.get(cid), isAdChannel: false };
+  }
+  const ch = await getZcordCustomChannel(env, cid);
+  if (!ch) {
+    return { ok: false, status: 404, error: "Nie znaleziono kanału ZCord." };
+  }
+  const isOwner = ch.ownerHash === session.sub;
+  const isMember = isOwner || (Array.isArray(ch.members) && ch.members.includes(session.sub));
+  if (ch.isPrivate && !isMember) {
+    return { ok: false, status: 403, error: "Brak dostępu do tego prywatnego kanału. Dołącz kodem zaproszenia." };
+  }
+  return { ok: true, channel: ch, isAdChannel: false };
+}
+
+async function readZcordMessages(env, channelId) {
+  if (!env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get(`zcord_msgs:${channelId}`);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(-ZCORD_MAX_MESSAGES_PER_CHANNEL) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveZcordMessages(env, channelId, messages) {
+  if (!env.ZSA_KV) return;
+  await env.ZSA_KV.put(`zcord_msgs:${channelId}`, JSON.stringify(messages.slice(-ZCORD_MAX_MESSAGES_PER_CHANNEL)));
+}
+
+async function readZcordPins(env, channelId) {
+  if (!env.ZSA_KV) return [];
+  const raw = await env.ZSA_KV.get(`zcord_pins:${channelId}`);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, ZCORD_MAX_PINS_PER_CHANNEL) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveZcordPins(env, channelId, pins) {
+  if (!env.ZSA_KV) return;
+  await env.ZSA_KV.put(`zcord_pins:${channelId}`, JSON.stringify(pins.slice(0, ZCORD_MAX_PINS_PER_CHANNEL)));
+}
+
+async function readZcordPomodoro(env, channelId) {
+  if (!env.ZSA_KV) return null;
+  const raw = await env.ZSA_KV.get(`zcord_pomo:${channelId}`);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatZcordPomodoro(pomo, nowMs = Date.now()) {
+  if (!pomo) return null;
+  const minutes = Number(pomo.minutes || 25);
+  const durationSec = Number(pomo.durationSec || minutes * 60);
+  let state = String(pomo.state || "idle");
+  let remainingSec = Number(pomo.remainingSec ?? durationSec);
+  let endsAtUtc = null;
+
+  if (state === "running" && Number.isFinite(Number(pomo.endsAtMs))) {
+    const diffMs = Number(pomo.endsAtMs) - nowMs;
+    if (diffMs <= 0) {
+      state = "idle";
+      remainingSec = 0;
+    } else {
+      remainingSec = Math.ceil(diffMs / 1000);
+      endsAtUtc = new Date(Number(pomo.endsAtMs)).toISOString();
+    }
+  }
+
+  return {
+    state,
+    minutes,
+    durationSec,
+    remainingSec: Math.max(0, remainingSec),
+    startedAtUtc: pomo.startedAtUtc || null,
+    endsAtUtc,
+    startedByNick: pomo.startedByNick || "",
+    updatedAtUtc: pomo.updatedAtUtc || null
+  };
+}
+
+function formatZcordPoll(poll, viewerHash) {
+  if (!poll || !Array.isArray(poll.options)) return null;
+  let totalVotes = 0;
+  let myVote = -1;
+  const options = poll.options.map((opt, idx) => {
+    const voters = Array.isArray(opt.votes) ? opt.votes : [];
+    const count = voters.length;
+    totalVotes += count;
+    const voted = Boolean(viewerHash && voters.includes(viewerHash));
+    if (voted) myVote = idx;
+    return {
+      index: idx,
+      label: opt.label,
+      text: opt.label,
+      votes: count,
+      count,
+      voted
+    };
+  });
+  return {
+    question: poll.question,
+    totalVotes,
+    myVote,
+    options
+  };
+}
+
+function formatZcordReactions(reactionsMap, viewerHash) {
+  const out = {};
+  if (!reactionsMap || typeof reactionsMap !== "object") return out;
+  for (const [emoji, voters] of Object.entries(reactionsMap)) {
+    if (!Array.isArray(voters) || voters.length === 0) continue;
+    const reacted = Boolean(viewerHash && voters.includes(viewerHash));
+    out[emoji] = {
+      count: voters.length,
+      reacted,
+      mine: reacted
+    };
+  }
+  return out;
+}
+
+function formatZcordPin(pin, viewerHash, channel) {
+  return {
+    id: pin.id,
+    title: pin.title,
+    body: pin.body,
+    authorNick: pin.authorNick || "Uczeń ZSA",
+    canDelete: Boolean(
+      viewerHash &&
+      (pin.authorHash === viewerHash || (!channel?.isOfficial && channel?.ownerHash === viewerHash))
+    ),
+    createdAtUtc: pin.createdAtUtc
+  };
+}
+
+function formatZcordMessage(msg, viewerHash, channel) {
+  const isMine = Boolean(viewerHash && msg.authorHash === viewerHash);
+  const canDelete = Boolean(
+    isMine || (viewerHash && !channel?.isOfficial && channel?.ownerHash === viewerHash)
+  );
+  const out = {
+    id: msg.id,
+    channelId: msg.channelId,
+    authorNick: msg.authorNick || "Uczeń ZSA",
+    authorName: msg.authorNick || "Uczeń ZSA",
+    authorTier: msg.authorTier || "free",
+    authorIsUltra: Boolean(msg.authorIsUltra),
+    authorAvatar: msg.authorAvatar || "",
+    isMine,
+    canDelete,
+    content: msg.e2ee ? "" : (msg.content || ""),
+    e2ee: Boolean(msg.e2ee),
+    replyToId: msg.replyToId || null,
+    replyPreview: msg.replyPreview || null,
+    poll: msg.poll ? formatZcordPoll(msg.poll, viewerHash) : null,
+    reactions: formatZcordReactions(msg.reactions, viewerHash),
+    createdAtUtc: msg.createdAtUtc,
+    updatedAtUtc: msg.updatedAtUtc || msg.createdAtUtc
+  };
+  if (msg.e2ee) {
+    out.iv = msg.iv;
+    out.ciphertext = msg.ciphertext;
+  }
+  return out;
+}
+
+async function handleZcordAuth(request, env) {
+  const ip = getClientIp(request);
+  const ipCheck = checkZcordSlidingWindow(
+    getZcordAuthIpMem(),
+    `auth:${ip}`,
+    ZCORD_AUTH_IP_WINDOW_MS,
+    ZCORD_AUTH_IP_MAX_ATTEMPTS
+  );
+  if (!ipCheck.allowed) {
+    return jsonResponse(
+      { ok: false, error: `Zbyt wiele prób logowania ZCord. Spróbuj za ${ipCheck.retryAfterSec}s.` },
+      429
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const librusHash = normalizeLibrusHash(body?.librusHash || body?.accountHash);
+  if (!librusHash) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane prawidłowe pole librusHash (hex 16-64 znaków)." },
+      400
+    );
+  }
+
+  const nick = sanitizeNickname(body?.nickname);
+  if (!nick) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane prawidłowe pole nickname (2–24 znaki, bez HTML)." },
+      400
+    );
+  }
+
+  const deviceId = String(body?.deviceId || "").trim().slice(0, 80);
+  if (!deviceId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole deviceId." }, 400);
+  }
+
+  const avatarCheck = sanitizeReviewAvatar(body?.avatarDataUrl);
+  if (!avatarCheck.ok) {
+    return jsonResponse({ ok: false, error: avatarCheck.error }, avatarCheck.status || 400);
+  }
+
+  const acct = await getCloudAccount(env, librusHash);
+  const effective = computeEffectiveZcordTier(acct);
+  const avatarDataUrl = avatarCheck.value || acct.avatarDataUrl || "";
+  if (avatarDataUrl) {
+    const avatarMem = getZcordAvatarMem();
+    avatarMem.set(librusHash, { avatarDataUrl, expiresAtMs: Date.now() + ZCORD_TOKEN_TTL_SECONDS * 1000 });
+    pruneExpiryMap(avatarMem, Date.now(), 2000);
+  }
+
+  let issued;
+  try {
+    issued = await signZcordToken(env, {
+      librusHash,
+      nick,
+      tier: effective.tier,
+      isUltra: effective.isUltra,
+      deviceId
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
+  }
+
+  return jsonResponse({
+    ok: true,
+    token: issued.token,
+    expiresAtUtc: issued.expiresAtUtc,
+    tier: effective.tier,
+    isUltra: effective.isUltra,
+    zcordExpiresAt: effective.expiresAt,
+    limits: ZCORD_TIER_LIMITS[effective.tier],
+    user: {
+      librusHash,
+      nickname: nick,
+      tier: effective.tier,
+      isUltra: effective.isUltra,
+      className: acct.className || "",
+      avatarDataUrl
+    }
+  });
+}
+
+async function handleZcordChannelsGet(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  const channels = [];
+
+  if (session.tier === "free") {
+    channels.push(formatZcordChannelForViewer(ZCORD_AD_CHANNEL, session.sub));
+  }
+  for (const official of ZCORD_OFFICIAL_CHANNELS) {
+    channels.push(formatZcordChannelForViewer(official, session.sub));
+  }
+
+  const indexIds = await readZcordChannelIndex(env);
+  if (indexIds.length > 0) {
+    const loaded = await Promise.all(indexIds.map((id) => getZcordCustomChannel(env, id)));
+    for (const ch of loaded) {
+      if (!ch) continue;
+      const isOwner = ch.ownerHash === session.sub;
+      const isMember = isOwner || (Array.isArray(ch.members) && ch.members.includes(session.sub));
+      if (!ch.isPrivate || isMember) {
+        channels.push(formatZcordChannelForViewer(ch, session.sub));
+      }
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    tier: session.tier,
+    isUltra: session.isUltra,
+    limits: ZCORD_TIER_LIMITS[session.tier],
+    channels
+  });
+}
+
+async function handleZcordChannelsPost(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  const limits = ZCORD_TIER_LIMITS[session.tier];
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const name = sanitizeZcordChannelName(body?.name);
+  if (!name) {
+    return jsonResponse(
+      { ok: false, error: "Nazwa kanału musi mieć od 2 do 32 znaków." },
+      400
+    );
+  }
+  const lowerSlug = name.toLowerCase();
+  if (ZCORD_RESERVED_CHANNEL_IDS.has(lowerSlug)) {
+    return jsonResponse({ ok: false, error: "Ta nazwa kanału jest zarezerwowana przez ZSA OS." }, 400);
+  }
+
+  const topic = sanitizeZcordText(body?.topic || "", 160);
+  if (hasDangerousUriScheme(topic) || hasDangerousUriScheme(name)) {
+    return jsonResponse({ ok: false, error: "Wykryto niedozwoloną treść w nazwie lub opisie kanału." }, 400);
+  }
+
+  const isEncrypted = Boolean(body?.isEncrypted);
+  if (isEncrypted && !limits.canE2ee) {
+    return jsonResponse(
+      { ok: false, error: "Prywatne pokoje szyfrowane E2EE (AES-256-GCM) wymagają pakietu ZCord Pro lub Max." },
+      403
+    );
+  }
+
+  const rawCustomInvite = String(body?.customInviteCode || "").trim().toUpperCase();
+  let inviteCode = "";
+  if (rawCustomInvite) {
+    if (!limits.canCustomInvite) {
+      return jsonResponse(
+        { ok: false, error: "Własne kody zaproszeń wymagają pakietu ZCord Max lub ZSA ULTRA." },
+        403
+      );
+    }
+    if (!/^[A-Z0-9-]{4,24}$/.test(rawCustomInvite)) {
+      return jsonResponse(
+        { ok: false, error: "Własny kod zaproszenia musi mieć 4–24 znaki (A-Z, 0-9, myślnik)." },
+        400
+      );
+    }
+    const taken = env.ZSA_KV ? await env.ZSA_KV.get(`zcord_invite:${rawCustomInvite}`) : null;
+    if (taken) {
+      return jsonResponse({ ok: false, error: "Ten kod zaproszenia jest już zajęty." }, 409);
+    }
+    inviteCode = rawCustomInvite;
+  } else {
+    for (let i = 0; i < 10; i++) {
+      const cand = generateZcordInviteCode();
+      const exists = env.ZSA_KV ? await env.ZSA_KV.get(`zcord_invite:${cand}`) : null;
+      if (!exists) {
+        inviteCode = cand;
+        break;
+      }
+    }
+    if (!inviteCode) {
+      return jsonResponse({ ok: false, error: "Nie udało się wygenerować unikalnego kodu zaproszenia." }, 503);
+    }
+  }
+
+  const indexIds = await readZcordChannelIndex(env);
+  const existingChannels = await Promise.all(indexIds.map((id) => getZcordCustomChannel(env, id)));
+  let ownedCount = 0;
+  for (const ch of existingChannels) {
+    if (ch && ch.ownerHash === session.sub) ownedCount++;
+  }
+  if (ownedCount >= limits.maxOwnedChannels) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: `Osiągnięto limit własnych kanałów (${limits.maxOwnedChannels}) dla pakietu ZCord ${session.tier.toUpperCase()}.`
+      },
+      403
+    );
+  }
+
+  const isPrivate = isEncrypted ? true : Boolean(body?.isPrivate);
+  const id = `ch_${randomHex(6)}`;
+  const nowIso = new Date().toISOString();
+  const channel = {
+    id,
+    name,
+    displayName: `#${name}`,
+    topic,
+    isOfficial: false,
+    isPrivate,
+    isEncrypted,
+    readOnly: false,
+    mandatory: false,
+    lockedAdChannel: false,
+    inviteCode,
+    ownerHash: session.sub,
+    ownerNick: session.nick,
+    ownerTier: session.tier,
+    maxMembers: limits.maxChannelMembers,
+    members: [session.sub],
+    createdAtUtc: nowIso
+  };
+
+  await saveZcordCustomChannel(env, channel);
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put(`zcord_invite:${inviteCode}`, id);
+  }
+  indexIds.push(id);
+  await saveZcordChannelIndex(env, indexIds);
+
+  return jsonResponse({
+    ok: true,
+    channel: formatZcordChannelForViewer(channel, session.sub)
+  });
+}
+
+async function handleZcordChannelsJoin(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const code = String(body?.inviteCode || "").trim().toUpperCase();
+  if (!/^[A-Z0-9-]{4,24}$/.test(code)) {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy format kodu zaproszenia." }, 400);
+  }
+
+  let channelId = env.ZSA_KV ? await env.ZSA_KV.get(`zcord_invite:${code}`) : null;
+  let channel = channelId ? await getZcordCustomChannel(env, channelId) : null;
+
+  if (!channel) {
+    const indexIds = await readZcordChannelIndex(env);
+    const loaded = await Promise.all(indexIds.map((id) => getZcordCustomChannel(env, id)));
+    channel = loaded.find((c) => c && String(c.inviteCode || "").toUpperCase() === code) || null;
+  }
+
+  if (!channel) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono kanału dla podanego kodu zaproszenia." }, 404);
+  }
+
+  const members = Array.isArray(channel.members) ? channel.members : [];
+  if (channel.ownerHash === session.sub || members.includes(session.sub)) {
+    return jsonResponse({
+      ok: true,
+      alreadyMember: true,
+      channel: formatZcordChannelForViewer(channel, session.sub)
+    });
+  }
+
+  const cap = Number(channel.maxMembers || (channel.ownerTier === "free" ? 15 : 200));
+  if (members.length >= cap) {
+    return jsonResponse(
+      { ok: false, error: `Kanał osiągnął maksymalny limit członków (${cap}).` },
+      403
+    );
+  }
+
+  members.push(session.sub);
+  channel.members = members;
+  await saveZcordCustomChannel(env, channel);
+
+  return jsonResponse({
+    ok: true,
+    channel: formatZcordChannelForViewer(channel, session.sub)
+  });
+}
+
+async function handleZcordChannelsDelete(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  const url = new URL(request.url);
+  let body = {};
+  try {
+    const rawText = await request.text();
+    if (rawText && rawText.trim()) {
+      body = JSON.parse(rawText);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || url.searchParams.get("channelId") || "").trim();
+  if (!channelId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole channelId." }, 400);
+  }
+  if (ZCORD_RESERVED_CHANNEL_IDS.has(channelId)) {
+    return jsonResponse({ ok: false, error: "Nie można usunąć oficjalnego kanału ZSA." }, 403);
+  }
+
+  const ch = await getZcordCustomChannel(env, channelId);
+  if (!ch) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono kanału." }, 404);
+  }
+  if (ch.ownerHash !== session.sub) {
+    return jsonResponse({ ok: false, error: "Tylko właściciel kanału może go usunąć." }, 403);
+  }
+
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.delete(`zcord_ch:${channelId}`);
+    await env.ZSA_KV.delete(`zcord_msgs:${channelId}`);
+    await env.ZSA_KV.delete(`zcord_pins:${channelId}`);
+    await env.ZSA_KV.delete(`zcord_pomo:${channelId}`);
+    if (ch.inviteCode) {
+      await env.ZSA_KV.delete(`zcord_invite:${ch.inviteCode}`);
+    }
+  }
+  const indexIds = await readZcordChannelIndex(env);
+  await saveZcordChannelIndex(
+    env,
+    indexIds.filter((id) => id !== channelId)
+  );
+
+  return jsonResponse({ ok: true, deleted: true, channelId });
+}
+
+async function handleZcordMessagesGet(request, url, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  const channelId = String(url.searchParams.get("channelId") || "").trim();
+  const sinceRaw = String(url.searchParams.get("since") || "").trim();
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok) {
+    return jsonResponse({ ok: false, error: access.error }, access.status);
+  }
+
+  if (access.isAdChannel) {
+    let promos = Array.from(ZCORD_PROMO_MESSAGES);
+    if (sinceRaw) {
+      const idxById = promos.findIndex((m) => m.id === sinceRaw);
+      if (idxById !== -1) {
+        promos = promos.slice(idxById + 1);
+      } else {
+        const sinceMs = /^\d+$/.test(sinceRaw) ? Number(sinceRaw) : Date.parse(sinceRaw);
+        if (Number.isFinite(sinceMs)) {
+          promos = promos.filter((m) => m.createdAtMs > sinceMs);
+        }
+      }
+    }
+    return jsonResponse({
+      ok: true,
+      channelId,
+      readOnly: true,
+      messages: promos,
+      pins: [],
+      pomodoro: null
+    });
+  }
+
+  const [rawMessages, rawPins, rawPomo] = await Promise.all([
+    readZcordMessages(env, channelId),
+    readZcordPins(env, channelId),
+    readZcordPomodoro(env, channelId)
+  ]);
+
+  let filtered = rawMessages;
+  if (sinceRaw) {
+    const idxById = rawMessages.findIndex((m) => m.id === sinceRaw);
+    if (idxById !== -1) {
+      filtered = rawMessages.slice(idxById + 1);
+    } else {
+      const sinceMs = /^\d+$/.test(sinceRaw) ? Number(sinceRaw) : Date.parse(sinceRaw);
+      if (Number.isFinite(sinceMs)) {
+        filtered = rawMessages.filter((m) => {
+          const ts = Number(m.updatedAtMs || m.createdAtMs || Date.parse(m.createdAtUtc || "") || 0);
+          return ts > sinceMs;
+        });
+      }
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    channelId,
+    readOnly: false,
+    messages: filtered.map((m) => formatZcordMessage(m, session.sub, access.channel)),
+    pins: rawPins.map((p) => formatZcordPin(p, session.sub, access.channel)),
+    pomodoro: formatZcordPomodoro(rawPomo)
+  });
+}
+
+async function handleZcordMessagesPost(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  const limits = ZCORD_TIER_LIMITS[session.tier];
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || "").trim();
+  if (channelId === ZCORD_AD_CHANNEL.id) {
+    return jsonResponse({ ok: false, error: "Kanał #zsa-oferty jest tylko do odczytu." }, 403);
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok) {
+    return jsonResponse({ ok: false, error: access.error }, access.status);
+  }
+  const channel = access.channel;
+
+  const nowMs = Date.now();
+  const ip = getClientIp(request);
+  const ipFlood = checkZcordSlidingWindow(
+    getZcordIpFloodMem(),
+    `msg:${ip}`,
+    ZCORD_IP_FLOOD_WINDOW_MS,
+    ZCORD_IP_FLOOD_MAX_MESSAGES,
+    nowMs
+  );
+  if (!ipFlood.allowed) {
+    return jsonResponse(
+      { ok: false, error: `Zbyt wiele wiadomości (ochrona przed floodem). Spróbuj za ${ipFlood.retryAfterSec}s.` },
+      429
+    );
+  }
+
+  // Sliding-window per-user slowmode + duplicate spam check (memory + D1)
+  const userRateMem = getZcordUserRateMem();
+  let lastRate = userRateMem.get(session.sub);
+  if (lastRate && lastRate.expiresAtMs <= nowMs) {
+    userRateMem.delete(session.sub);
+    lastRate = null;
+  }
+  if (!lastRate && env.ZSA_KV) {
+    try {
+      const rawRl = await env.ZSA_KV.get(`zcord_rl:${session.sub}`);
+      if (rawRl) lastRate = JSON.parse(rawRl);
+    } catch {
+      // fall through
+    }
+  }
+  if (lastRate && Number.isFinite(Number(lastRate.lastSentMs))) {
+    const elapsed = nowMs - Number(lastRate.lastSentMs);
+    if (elapsed < limits.slowmodeMs) {
+      const waitSec = ((limits.slowmodeMs - elapsed) / 1000).toFixed(1);
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            session.tier === "free"
+              ? `Slowmode ZCord Free (3s): poczekaj jeszcze ${waitSec}s (ZCord Plus usuwa slowmode).`
+              : `Ochrona antyspamowa: poczekaj ${waitSec}s.`,
+          retryAfterMs: limits.slowmodeMs - elapsed
+        },
+        429
+      );
+    }
+  }
+
+  const isE2ee = Boolean(body?.e2ee);
+  let content = "";
+  let iv = null;
+  let ciphertext = null;
+  let pollObj = null;
+
+  if (isE2ee) {
+    if (!channel.isEncrypted) {
+      return jsonResponse(
+        { ok: false, error: "Wiadomości E2EE są obsługiwane wyłącznie na szyfrowanych kanałach." },
+        400
+      );
+    }
+    if (!limits.canE2ee) {
+      return jsonResponse(
+        { ok: false, error: "Wysyłanie wiadomości E2EE wymaga pakietu ZCord Pro lub Max." },
+        403
+      );
+    }
+    iv = String(body?.iv || "").trim();
+    ciphertext = String(body?.ciphertext || "").trim();
+    if (!/^[A-Za-z0-9+/=_-]{8,64}$/.test(iv) || !/^[A-Za-z0-9+/=_-]{16,24000}$/.test(ciphertext)) {
+      return jsonResponse(
+        { ok: false, error: "Nieprawidłowe pola kryptograficzne E2EE (iv / ciphertext)." },
+        400
+      );
+    }
+    content = "";
+  } else {
+    if (channel.isEncrypted) {
+      return jsonResponse(
+        { ok: false, error: "Ten kanał wymaga szyfrowania E2EE (e2ee: true, iv, ciphertext)." },
+        400
+      );
+    }
+    content = sanitizeZcordText(body?.content || "", limits.maxMsgLen + 1);
+    if (content.length > limits.maxMsgLen) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: `Wiadomość przekracza limit ${limits.maxMsgLen} znaków dla pakietu ZCord ${session.tier.toUpperCase()}.`
+        },
+        400
+      );
+    }
+    if (hasDangerousUriScheme(content)) {
+      return jsonResponse(
+        { ok: false, error: "Wykryto niedozwolony link (javascript:/vbscript:/data:text/html). Wiadomość zablokowana." },
+        400
+      );
+    }
+
+    if (body?.poll && typeof body.poll === "object") {
+      if (!limits.canPoll) {
+        return jsonResponse(
+          { ok: false, error: "Tworzenie ankiet w czacie wymaga pakietu ZCord Plus lub wyższego." },
+          403
+        );
+      }
+      const question = sanitizeZcordText(body.poll.question || "", 200);
+      if (question.length < 3) {
+        return jsonResponse({ ok: false, error: "Pytanie ankiety musi mieć co najmniej 3 znaki." }, 400);
+      }
+      if (hasDangerousUriScheme(question)) {
+        return jsonResponse({ ok: false, error: "Wykryto niedozwolony link w pytaniu ankiety." }, 400);
+      }
+      const rawOptions = Array.isArray(body.poll.options) ? body.poll.options : [];
+      const cleanOptions = [];
+      for (const opt of rawOptions.slice(0, 5)) {
+        const label = sanitizeZcordText(typeof opt === "string" ? opt : (opt?.label || opt?.text || ""), 80);
+        if (!label) continue;
+        if (hasDangerousUriScheme(label)) {
+          return jsonResponse({ ok: false, error: "Wykryto niedozwolony link w opcji ankiety." }, 400);
+        }
+        cleanOptions.push(label);
+      }
+      if (cleanOptions.length < 2 || cleanOptions.length > 5) {
+        return jsonResponse({ ok: false, error: "Ankieta musi zawierać od 2 do 5 opcji." }, 400);
+      }
+      pollObj = {
+        question,
+        options: cleanOptions.map((label, idx) => ({ index: idx, label, votes: [] }))
+      };
+      if (!content) {
+        content = question;
+      }
+    }
+
+    if (!content && !pollObj) {
+      return jsonResponse({ ok: false, error: "Wiadomość nie może być pusta." }, 400);
+    }
+  }
+
+  // Duplicate spam filter (10s window for identical consecutive message)
+  const fingerprint = isE2ee
+    ? `e2ee:${ciphertext.slice(0, 128)}`
+    : `txt:${content.toLowerCase()}|${pollObj ? pollObj.question.toLowerCase() : ""}`;
+  if (
+    lastRate &&
+    lastRate.lastChannelId === channelId &&
+    lastRate.lastFingerprint === fingerprint &&
+    nowMs - Number(lastRate.lastSentMs || 0) < ZCORD_DUPLICATE_WINDOW_MS
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Wykryto duplikat wiadomości (filtr antyspamowy 10s)." },
+      429
+    );
+  }
+
+  const messages = await readZcordMessages(env, channelId);
+
+  let replyToId = null;
+  let replyPreview = null;
+  const rawReplyId = String(body?.replyToId || "").trim().slice(0, 64);
+  if (rawReplyId) {
+    const targetMsg = messages.find((m) => m.id === rawReplyId);
+    if (targetMsg) {
+      replyToId = targetMsg.id;
+      replyPreview = {
+        id: targetMsg.id,
+        authorNick: targetMsg.authorNick || "Uczeń ZSA",
+        snippet: targetMsg.e2ee ? "[Wiadomość zaszyfrowana E2EE]" : String(targetMsg.content || "").slice(0, 80)
+      };
+    }
+  }
+
+  const avatarEntry = getZcordAvatarMem().get(session.sub);
+  const authorAvatar = avatarEntry && avatarEntry.expiresAtMs > nowMs ? avatarEntry.avatarDataUrl : "";
+  const nowIso = new Date(nowMs).toISOString();
+  const msg = {
+    id: `msg_${nowMs}_${randomHex(5)}`,
+    channelId,
+    authorHash: session.sub,
+    authorNick: session.nick,
+    authorTier: session.tier,
+    authorIsUltra: session.isUltra,
+    authorAvatar,
+    content,
+    e2ee: isE2ee,
+    ...(isE2ee ? { iv, ciphertext } : {}),
+    replyToId,
+    replyPreview,
+    poll: pollObj,
+    reactions: {},
+    createdAtMs: nowMs,
+    updatedAtMs: nowMs,
+    createdAtUtc: nowIso,
+    updatedAtUtc: nowIso
+  };
+
+  messages.push(msg);
+  await saveZcordMessages(env, channelId, messages);
+
+  const nextRate = {
+    lastSentMs: nowMs,
+    lastChannelId: channelId,
+    lastFingerprint: fingerprint,
+    expiresAtMs: nowMs + 60_000
+  };
+  userRateMem.set(session.sub, nextRate);
+  pruneExpiryMap(userRateMem, nowMs, 2000);
+  if (env.ZSA_KV) {
+    try {
+      await env.ZSA_KV.put(`zcord_rl:${session.sub}`, JSON.stringify(nextRate), { expirationTtl: 60 });
+    } catch {
+      // isolate Map above already tracks slowmode
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    message: formatZcordMessage(msg, session.sub, channel)
+  });
+}
+
+async function handleZcordMessagesDelete(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  const url = new URL(request.url);
+  let body = {};
+  try {
+    const rawText = await request.text();
+    if (rawText && rawText.trim()) {
+      body = JSON.parse(rawText);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || url.searchParams.get("channelId") || "").trim();
+  const messageId = String(body?.messageId || url.searchParams.get("messageId") || "").trim();
+  if (!channelId || !messageId) {
+    return jsonResponse({ ok: false, error: "Wymagane pola: channelId oraz messageId." }, 400);
+  }
+  if (channelId === ZCORD_AD_CHANNEL.id) {
+    return jsonResponse({ ok: false, error: "Nie można usuwać kart w kanale #zsa-oferty." }, 403);
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok) {
+    return jsonResponse({ ok: false, error: access.error }, access.status);
+  }
+
+  const messages = await readZcordMessages(env, channelId);
+  const idx = messages.findIndex((m) => m.id === messageId);
+  if (idx === -1) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono wiadomości." }, 404);
+  }
+
+  const target = messages[idx];
+  const isAuthor = target.authorHash === session.sub;
+  const isChannelOwner = !access.channel.isOfficial && access.channel.ownerHash === session.sub;
+  if (!isAuthor && !isChannelOwner) {
+    return jsonResponse(
+      { ok: false, error: "Możesz usunąć tylko własną wiadomość lub wiadomość na własnym kanale." },
+      403
+    );
+  }
+
+  messages.splice(idx, 1);
+  await saveZcordMessages(env, channelId, messages);
+  return jsonResponse({ ok: true, deleted: true, messageId });
+}
+
+async function handleZcordPollVote(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || "").trim();
+  const messageId = String(body?.messageId || "").trim();
+  const optionIndex = Number(body?.optionIndex);
+  if (!channelId || !messageId || !Number.isInteger(optionIndex) || optionIndex < 0) {
+    return jsonResponse({ ok: false, error: "Wymagane pola: channelId, messageId oraz optionIndex." }, 400);
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok || access.isAdChannel) {
+    return jsonResponse({ ok: false, error: access.error || "Brak dostępu do kanału." }, access.status || 403);
+  }
+
+  const messages = await readZcordMessages(env, channelId);
+  const msg = messages.find((m) => m.id === messageId);
+  if (!msg || !msg.poll || !Array.isArray(msg.poll.options)) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono ankiety." }, 404);
+  }
+  if (optionIndex >= msg.poll.options.length) {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy indeks opcji ankiety." }, 400);
+  }
+
+  for (const opt of msg.poll.options) {
+    opt.votes = Array.isArray(opt.votes) ? opt.votes.filter((h) => h !== session.sub) : [];
+  }
+  msg.poll.options[optionIndex].votes.push(session.sub);
+  msg.updatedAtMs = Date.now();
+  msg.updatedAtUtc = new Date(msg.updatedAtMs).toISOString();
+  await saveZcordMessages(env, channelId, messages);
+
+  return jsonResponse({
+    ok: true,
+    poll: formatZcordPoll(msg.poll, session.sub)
+  });
+}
+
+async function handleZcordReactions(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  if (!ZCORD_TIER_LIMITS[session.tier].canReact) {
+    return jsonResponse(
+      { ok: false, error: "Reakcje w czacie wymagają pakietu ZCord Plus lub wyższego." },
+      403
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || "").trim();
+  const messageId = String(body?.messageId || "").trim();
+  const emoji = String(body?.emoji || "").trim();
+  if (!channelId || !messageId || !ALLOWED_ZCORD_REACTIONS.has(emoji)) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane prawidłowe pola: channelId, messageId oraz dozwolony symbol reakcji." },
+      400
+    );
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok || access.isAdChannel) {
+    return jsonResponse({ ok: false, error: access.error || "Brak dostępu do kanału." }, access.status || 403);
+  }
+
+  const messages = await readZcordMessages(env, channelId);
+  const msg = messages.find((m) => m.id === messageId);
+  if (!msg) {
+    return jsonResponse({ ok: false, error: "Nie znaleziono wiadomości." }, 404);
+  }
+
+  if (!msg.reactions || typeof msg.reactions !== "object") {
+    msg.reactions = {};
+  }
+  const current = Array.isArray(msg.reactions[emoji]) ? msg.reactions[emoji] : [];
+  if (current.includes(session.sub)) {
+    const next = current.filter((h) => h !== session.sub);
+    if (next.length === 0) {
+      delete msg.reactions[emoji];
+    } else {
+      msg.reactions[emoji] = next;
+    }
+  } else {
+    if (!msg.reactions[emoji] && Object.keys(msg.reactions).length >= 12) {
+      return jsonResponse({ ok: false, error: "Osiągnięto limit 12 różnych reakcji pod wiadomością." }, 400);
+    }
+    msg.reactions[emoji] = [...current, session.sub];
+  }
+
+  msg.updatedAtMs = Date.now();
+  msg.updatedAtUtc = new Date(msg.updatedAtMs).toISOString();
+  await saveZcordMessages(env, channelId, messages);
+
+  return jsonResponse({
+    ok: true,
+    reactions: formatZcordReactions(msg.reactions, session.sub)
+  });
+}
+
+async function handleZcordPins(request, env, defaultAction = "add") {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  if (!ZCORD_TIER_LIMITS[session.tier].canPins) {
+    return jsonResponse(
+      { ok: false, error: "Tablica Klasy (przypięte notatki) wymaga pakietu ZCord Pro lub Max." },
+      403
+    );
+  }
+
+  const url = new URL(request.url);
+  let body = {};
+  try {
+    const rawText = await request.text();
+    if (rawText && rawText.trim()) {
+      body = JSON.parse(rawText);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || url.searchParams.get("channelId") || "").trim();
+  const action = String(body?.action || defaultAction).trim().toLowerCase();
+  if (!channelId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole channelId." }, 400);
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok || access.isAdChannel) {
+    return jsonResponse({ ok: false, error: access.error || "Brak dostępu do kanału." }, access.status || 403);
+  }
+
+  const pins = await readZcordPins(env, channelId);
+
+  if (action === "delete" || action === "remove") {
+    const pinId = String(body?.pinId || body?.id || url.searchParams.get("pinId") || "").trim();
+    if (!pinId) {
+      return jsonResponse({ ok: false, error: "Wymagane pole pinId do usunięcia notatki." }, 400);
+    }
+    const idx = pins.findIndex((p) => p.id === pinId);
+    if (idx === -1) {
+      return jsonResponse({ ok: false, error: "Nie znaleziono przypiętej notatki." }, 404);
+    }
+    const target = pins[idx];
+    const isAuthor = target.authorHash === session.sub;
+    const isChannelOwner = !access.channel.isOfficial && access.channel.ownerHash === session.sub;
+    if (!isAuthor && !isChannelOwner) {
+      return jsonResponse({ ok: false, error: "Możesz usunąć tylko własną notatkę lub notatkę na własnym kanale." }, 403);
+    }
+    pins.splice(idx, 1);
+    await saveZcordPins(env, channelId, pins);
+    return jsonResponse({
+      ok: true,
+      pins: pins.map((p) => formatZcordPin(p, session.sub, access.channel))
+    });
+  }
+
+  if (pins.length >= ZCORD_MAX_PINS_PER_CHANNEL) {
+    return jsonResponse(
+      { ok: false, error: `Tablica Klasy może zawierać maksymalnie ${ZCORD_MAX_PINS_PER_CHANNEL} przypiętych notatek na kanał.` },
+      400
+    );
+  }
+
+  const title = sanitizeZcordText(body?.title || "", 100);
+  const noteBody = sanitizeZcordText(body?.body ?? body?.content ?? body?.text ?? "", 1000);
+  if (title.length < 2 || noteBody.length < 1) {
+    return jsonResponse({ ok: false, error: "Wymagane pola title (min. 2 znaki) oraz body." }, 400);
+  }
+  if (hasDangerousUriScheme(title) || hasDangerousUriScheme(noteBody)) {
+    return jsonResponse({ ok: false, error: "Wykryto niedozwolony link w treści notatki." }, 400);
+  }
+
+  const pin = {
+    id: `pin_${randomHex(6)}`,
+    title,
+    body: noteBody,
+    authorHash: session.sub,
+    authorNick: session.nick,
+    createdAtUtc: new Date().toISOString()
+  };
+  pins.unshift(pin);
+  await saveZcordPins(env, channelId, pins);
+
+  return jsonResponse({
+    ok: true,
+    pins: pins.map((p) => formatZcordPin(p, session.sub, access.channel))
+  });
+}
+
+async function handleZcordPomodoro(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+  if (!ZCORD_TIER_LIMITS[session.tier].canPomodoro) {
+    return jsonResponse(
+      { ok: false, error: "Pokój Nauki Pomodoro wymaga pakietu ZCord Max lub ZSA ULTRA." },
+      403
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = String(body?.channelId || "").trim();
+  const action = String(body?.action || "").trim().toLowerCase();
+  if (!channelId || !["start", "pause", "reset"].includes(action)) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane pola: channelId oraz action (start | pause | reset)." },
+      400
+    );
+  }
+
+  const access = await resolveZcordChannelAccess(env, channelId, session);
+  if (!access.ok || access.isAdChannel) {
+    return jsonResponse({ ok: false, error: access.error || "Brak dostępu do kanału." }, access.status || 403);
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const existing = await readZcordPomodoro(env, channelId);
+  const reqMinutes = Number(body?.minutes);
+  const minutes = Number.isFinite(reqMinutes) && reqMinutes > 0
+    ? Math.max(1, Math.min(90, Math.floor(reqMinutes)))
+    : Number(existing?.minutes || 25);
+
+  let next;
+  if (action === "start") {
+    const resumeSec =
+      existing && existing.state === "paused" && Number(existing.remainingSec) > 0 && !Number.isFinite(reqMinutes)
+        ? Number(existing.remainingSec)
+        : minutes * 60;
+    const durationSec = minutes * 60;
+    next = {
+      state: "running",
+      minutes,
+      durationSec,
+      remainingSec: resumeSec,
+      startedAtUtc: nowIso,
+      endsAtMs: nowMs + resumeSec * 1000,
+      startedByNick: session.nick,
+      updatedAtUtc: nowIso
+    };
+  } else if (action === "pause") {
+    const currentFormatted = formatZcordPomodoro(existing, nowMs);
+    const remainingSec = currentFormatted ? currentFormatted.remainingSec : minutes * 60;
+    next = {
+      state: remainingSec > 0 ? "paused" : "idle",
+      minutes: existing?.minutes || minutes,
+      durationSec: existing?.durationSec || minutes * 60,
+      remainingSec,
+      startedAtUtc: existing?.startedAtUtc || null,
+      endsAtMs: null,
+      startedByNick: session.nick,
+      updatedAtUtc: nowIso
+    };
+  } else {
+    next = {
+      state: "idle",
+      minutes,
+      durationSec: minutes * 60,
+      remainingSec: minutes * 60,
+      startedAtUtc: null,
+      endsAtMs: null,
+      startedByNick: session.nick,
+      updatedAtUtc: nowIso
+    };
+  }
+
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put(`zcord_pomo:${channelId}`, JSON.stringify(next), { expirationTtl: 86400 });
+  }
+
+  return jsonResponse({
+    ok: true,
+    pomodoro: formatZcordPomodoro(next, nowMs)
+  });
+}
+
+async function handleZcordReport(request, env) {
+  const auth = await verifyZcordToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const { session } = auth;
+
+  const rlKey = `ratelimit:zcord_report:${session.sub}`;
+  const rl = await checkRateLimit(env, rlKey);
+  if (rl.blocked) {
+    return jsonResponse(
+      { ok: false, error: `Przekroczono limit zgłoszeń. Spróbuj ponownie za ${rl.retryAfterSec}s.` },
+      429
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const channelId = sanitizeZcordText(body?.channelId || "", 64);
+  const messageId = sanitizeZcordText(body?.messageId || "", 64);
+  const reason = sanitizeZcordText(body?.reason || "", 400).replace(/<[^>]*>/g, "");
+  if (!channelId || !messageId || reason.length < 3) {
+    return jsonResponse(
+      { ok: false, error: "Wymagane pola: channelId, messageId oraz reason (min. 3 znaki)." },
+      400
+    );
+  }
+
+  const report = {
+    id: `zrep_${randomHex(8)}`,
+    channelId,
+    messageId,
+    reason,
+    reporterHash: session.sub,
+    reporterNick: session.nick,
+    ip: getClientIp(request),
+    createdAtUtc: new Date().toISOString()
+  };
+
+  if (env.ZSA_KV) {
+    let reports = [];
+    const raw = await env.ZSA_KV.get("zcord_reports");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) reports = parsed;
+      } catch {
+        reports = [];
+      }
+    }
+    reports.unshift(report);
+    await env.ZSA_KV.put("zcord_reports", JSON.stringify(reports.slice(0, ZCORD_MAX_REPORTS)));
+  }
+
+  await recordFailedAttempt(env, rlKey);
+  return jsonResponse({ ok: true, reportId: report.id });
+}
+
+// ============================================================================
 // Main Router
 // ============================================================================
 
@@ -4213,13 +6257,57 @@ async function routeRequest(request, env) {
 
   // Health, Teacher Web Dashboard & ZET Web UI
   if (request.method === "GET" && path === "/health") {
-    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.1.2" });
+    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.2.0" });
   }
   if (request.method === "GET" && path === "/teacher") {
     return htmlResponse(renderTeacherDashboardHtml());
   }
   if (request.method === "GET" && path === "/send") {
     return htmlResponse(renderZsendPageHtml());
+  }
+
+  // 9. ZCord Real-Time Messenger API
+  if (request.method === "POST" && path === "/api/zcord/auth") {
+    return await handleZcordAuth(request, env);
+  }
+  if (request.method === "GET" && path === "/api/zcord/channels") {
+    return await handleZcordChannelsGet(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/channels") {
+    return await handleZcordChannelsPost(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/channels/join") {
+    return await handleZcordChannelsJoin(request, env);
+  }
+  if (request.method === "DELETE" && path === "/api/zcord/channels") {
+    return await handleZcordChannelsDelete(request, env);
+  }
+  if (request.method === "GET" && path === "/api/zcord/messages") {
+    return await handleZcordMessagesGet(request, url, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/messages") {
+    return await handleZcordMessagesPost(request, env);
+  }
+  if (request.method === "DELETE" && path === "/api/zcord/messages") {
+    return await handleZcordMessagesDelete(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/polls/vote") {
+    return await handleZcordPollVote(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/reactions") {
+    return await handleZcordReactions(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/pins") {
+    return await handleZcordPins(request, env, "add");
+  }
+  if (request.method === "DELETE" && path === "/api/zcord/pins") {
+    return await handleZcordPins(request, env, "delete");
+  }
+  if (request.method === "POST" && path === "/api/zcord/pomodoro") {
+    return await handleZcordPomodoro(request, env);
+  }
+  if (request.method === "POST" && path === "/api/zcord/report") {
+    return await handleZcordReport(request, env);
   }
 
   // 6. ZSA Store Reviews DB
