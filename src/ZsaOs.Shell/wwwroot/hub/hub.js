@@ -3959,7 +3959,7 @@
         printTerminalLine('gold', `
        /\\_    _/\\      uczen@zsa-os
       /  \\___/  \\     ------------
-     (   Z S A   )    OS: ZSA OS 9.4.0 AT MANS Łomża Edition x86_64
+     (   Z S A   )    OS: ZSA OS 9.4.0 x86_64
       \\ 9.4.0 /      Kernel: ZSA-NT 9.4.0-mans-release
        \\_______/      Shell: zsa-sh 5.0.0
        /       \\      Moduły: 18 (Market 8.0, Trolling, Eksplorator, TaskMgr)

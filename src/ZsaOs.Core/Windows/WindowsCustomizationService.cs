@@ -758,7 +758,7 @@ public sealed class WindowsCustomizationService
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKeyPath);
         if (key is null) return;
 
-        key.SetValue("DisplayName", $"{ZsaVersionInfo.DisplayVersion} — {ZsaVersionInfo.EditionName}");
+        key.SetValue("DisplayName", ZsaVersionInfo.DisplayVersion);
         key.SetValue("DisplayVersion", ZsaVersionInfo.AppVersion);
         key.SetValue("Publisher", "ZSA MANS Technikum Studio");
         key.SetValue("InstallLocation", installDir);
@@ -776,7 +776,7 @@ public sealed class WindowsCustomizationService
             if (oemKey is null) return;
 
             var logoPath = Path.Combine(assetsDir, "branding", "zsa_oem_logo.bmp");
-            oemKey.SetValue("Manufacturer", $"{ZsaVersionInfo.DisplayVersion} • {ZsaVersionInfo.EditionName}");
+            oemKey.SetValue("Manufacturer", ZsaVersionInfo.DisplayVersion);
             oemKey.SetValue("Model", "Stacja Robocza Technikum INF.03");
             if (File.Exists(logoPath))
             {

@@ -8,7 +8,7 @@ public static class ZsaVersionInfo
     public const string AppVersion = "9.4.0";
     public const string DisplayVersion = "ZSA OS 9.4.0";
     public const int BuildNumber = 9400;
-    public const string EditionName = "AT MANS Łomża Edition";
+    public const string EditionName = "ZSA OS";
 }
 
 public static class BillingEndpoint

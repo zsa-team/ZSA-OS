@@ -128,7 +128,7 @@
                     <StackPanel x:Name="SplashTitleBlock" HorizontalAlignment="Center" Opacity="0">
                         <StackPanel.RenderTransform><TranslateTransform x:Name="SplashTitleTransform" Y="10"/></StackPanel.RenderTransform>
                         <TextBlock Text="ZSA OS 9.4.0 — Przywracanie Windows" FontFamily="Georgia" FontSize="20" Foreground="{StaticResource IndeksInk}" HorizontalAlignment="Center"/>
-                        <TextBlock Text="AT MANS Łomża Edition • Build 9400" FontSize="12" Foreground="{StaticResource IndeksMuted}" Margin="0,5,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="ZSA OS • Build 9400" FontSize="12" Foreground="{StaticResource IndeksMuted}" Margin="0,5,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>

@@ -1,4 +1,4 @@
-# ZSA OS 9.4.0 & 9.4.0-demo — AT MANS Łomża Edition
+# ZSA OS 9.4.0 & 9.4.0-demo
 
 Oficjalne środowisko pracowni komputerowej dla systemu **Windows 10 / 11 (x64)** — zaprojektowane w autorskim stylu **Indeks** (ostre krawędzie `0px`, wysoka czytelność, pełna odwracalność zmian).
 

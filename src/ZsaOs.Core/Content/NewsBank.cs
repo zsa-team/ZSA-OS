@@ -113,7 +113,7 @@ public static class NewsBank
         new("SZKOLNE WI-FI", "Szkolne Wi-Fi osiągnęło dziś zawrotną prędkość 128 kb/s — wystarczyło na załadowanie jednej czwartej obrazka.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("SZKOLNE WI-FI", "Administrator sieci AT MANS ogłasza sukces: po restarcie routera ping spadł z 999 ms do stabilnych 420 ms!", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("SZKOLNE WI-FI", "Nowa teoria fizyczna z s. D1: szkolne Wi-Fi przyspiesza tylko wtedy, gdy dzwonek kończy przerwę.", "studio", "ŁOMŻA • STUDIO ZSA24"),
-        new("ZSA OS 9.4.0", "ZSA OS 9.4.0 AT MANS Łomża Edition wyprzedził Windows 95 w rankingu najbardziej charyzmatycznych pulpitów na Podlasiu.", "studio", "ŁOMŻA • STUDIO ZSA24"),
+        new("ZSA OS 9.4.0", "ZSA OS 9.4.0 wyprzedził Windows 95 w rankingu najbardziej charyzmatycznych pulpitów na Podlasiu.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("ZSA TV", "Redakcja ZSA NEWS TV Łomża dementuje plotki: nasz pasek informacyjny nie jest zasilany chomikiem w kołowrotku.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("EGZAMIN", "Próbny INF.03 w s. 606: 87% uczniów zapomniało zamknąć tag `</table>`, ale strona i tak „jakoś wygląda”.", "studio", "ŁOMŻA • STUDIO ZSA24"),
         new("EGZAMIN USTNY", "Cytat dnia z odpowiedzi w s. 308: „Router działa w warstwie trzeciej, bo ma trzy antenki”.", "studio", "ŁOMŻA • STUDIO ZSA24"),

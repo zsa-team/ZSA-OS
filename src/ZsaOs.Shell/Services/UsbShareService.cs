@@ -366,7 +366,7 @@ public sealed class UsbShareService : IDisposable
         var readmePath = Path.Combine(targetRoot, "README_ZSA_OS_9.txt");
         var content = """
             ===================================================================
-              ZSA OS 9.4.0 — AT MANS Łomża Edition (Pakiet Instalacyjny USB)
+              ZSA OS 9.4.0 (Pakiet Instalacyjny USB)
             ===================================================================
 
             Ten folder został utworzony wyłącznie za wyraźną zgodą użytkownika
@@ -384,7 +384,7 @@ public sealed class UsbShareService : IDisposable
             - Menu Start ZSA OS -> „Przywróć Windows”
             - Lub uruchom plik: payload\ZSA_OS_Uninstaller.exe
 
-            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 9.4.0 AT MANS Edition
+            Powodzenia na egzaminie INF.03! — Zespół ZSA OS 9.4.0
             """;
 
         File.WriteAllText(readmePath, content, Encoding.UTF8);

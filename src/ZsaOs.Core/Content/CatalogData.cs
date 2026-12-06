@@ -256,7 +256,7 @@ public static class CatalogData
         new() { Id = "ad_23", Topic = "Kontrakt", Heading = "Statystyki roczne: 412+ podpisanych Kontraktów!", Body = "Nie bądź kolejnym numerem w bazie! Oglądaj reklamy do końca i unikaj nielegalnego AI.", Badge = "RAPORT ZSA", Accent = "#EF4444" },
         new() { Id = "ad_24", Topic = "Bezpieczeństwo", Heading = "Hasło `admin123` to nie jest cyberbezpieczeństwo!", Body = "Używaj `password_hash()` w PHP, zanim ZSA Guardian wystawi Ci Akt Oskarżenia za brak higieny cyfrowej.", Badge = "CYBERSEC", Accent = "#0EA5E9" },
         new() { Id = "ad_25", Topic = "Empire Clicker", Heading = "Zostań miliarderem w ZSA Empire Clicker!", Body = "Klikaj, ulepszaj serwery szkolne i zamieniaj wirtualną moc obliczeniową na prawdziwe ZSA Coiny.", Badge = "TYCOON", Accent = "#F5C542" },
-        new() { Id = "ad_26", Topic = "ZSA OS 9.4.0", Heading = "ZSA OS 9.4.0 MANS Łomża Edition — pełna kontrola!", Body = "Chcesz legalny powrót do zwykłego Windowsa bez kombinowania? ZSA MAX daje 5 urządzeń, a ZSA ULTRA All-in-One aż 10 urządzeń + ZET PRO!", Badge = "SYSTEM 9.4.0", Accent = "#13329A" },
+        new() { Id = "ad_26", Topic = "ZSA OS 9.4.0", Heading = "ZSA OS 9.4.0 — pełna kontrola!", Body = "Chcesz legalny powrót do zwykłego Windowsa bez kombinowania? ZSA MAX daje 5 urządzeń, a ZSA ULTRA All-in-One aż 10 urządzeń + ZET PRO!", Badge = "SYSTEM 9.4.0", Accent = "#13329A" },
 
         // --- 15 reklam AT MANS Łomża ---
         new() { Id = "ad_27", Topic = "Sala 603", Heading = "Wchodzisz dziś do s. 603? Zadbaj o Amulet Przetrwania!", Body = "Klasy 3A ALO i 4A ALO potwierdzają: cisza 0,0 dB u Mister E. to sport ekstremalny. Kup Amulet w ZSA Market!", Badge = "STREFA 603", Accent = "#DC2626" },

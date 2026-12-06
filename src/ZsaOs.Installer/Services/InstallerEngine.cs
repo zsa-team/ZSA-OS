@@ -119,7 +119,7 @@ public sealed class InstallerEngine
                 : "ZSA Guardian 9.4.0 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
         await Task.Delay(350, cancellationToken);
 
-        Report(progress, 76, "Nakładanie motywu AT MANS Łomża Edition na Windows...",
+        Report(progress, 76, "Nakładanie motywu ZSA OS na Windows...",
             options.EnableAutostart
                 ? "Aplikowanie tapety, 63 ikon Indeks ZSA, kursorów, dźwięków, Autostart 2.0 oraz wpisu Programy i funkcje..."
                 : "Aplikowanie tapety, 63 ikon Indeks ZSA, kursorów, dźwięków oraz wpisu Programy i funkcje...");
@@ -150,7 +150,7 @@ public sealed class InstallerEngine
         await Task.Delay(300, cancellationToken);
 
         Report(progress, 100, $"Instalacja {versionLabel} zakończona pomyślnie",
-            $"Gotowe! System {versionLabel} (Build 9400) — AT MANS Łomża Edition jest gotowy do uruchomienia.");
+            $"Gotowe! System {versionLabel} (Build 9400) jest gotowy do uruchomienia.");
     }
 
     public bool TryLaunchZsaOs(out string? errorMessage)
@@ -676,8 +676,8 @@ public sealed class InstallerEngine
         var appIcon = Path.Combine(InstallDirectory, "assets", "icons", "app.ico");
 
         var shellDesc = installNewsTv
-            ? "Uruchom ZSA OS 9.4.0 — AT MANS Łomża Edition (ZSA 24 TV + Powłoka)"
-            : "Uruchom ZSA OS 9.4.0 — AT MANS Łomża Edition";
+            ? "Uruchom ZSA OS 9.4.0 (ZSA 24 TV + Powłoka)"
+            : "Uruchom ZSA OS 9.4.0";
 
         if (installShell)
         {

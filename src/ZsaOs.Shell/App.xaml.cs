@@ -54,7 +54,7 @@ public partial class App : Application
             ZsaLogger.LogWarn("App", "Wykryto drugą instancję ZSA OS 9.4.0 — zamykanie duplikatu.");
             MessageBox.Show(
                 "ZSA OS 9.4.0 jest już uruchomiony!\nUżyj paska ZSA na dole ekranu lub skrótu Ctrl + Shift + Alt + W + 6767 (Panel Administratora 2FA).",
-                "ZSA OS 9.4.0 — AT MANS Łomża Edition",
+                "ZSA OS 9.4.0",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             Shutdown(0);

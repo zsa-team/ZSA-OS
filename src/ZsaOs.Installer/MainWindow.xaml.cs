@@ -59,13 +59,13 @@ public partial class MainWindow : Window
             const string demoTitle = "ZSA OS 9.4.0 Demo — Wersja Prezentacyjna";
             Title = $"Instalator {demoTitle}";
             SplashTitleText.Text = demoTitle;
-            SplashSubtitleText.Text = "AT MANS Łomża Edition • Build 9400 (Prezentacja)";
+            SplashSubtitleText.Text = "ZSA OS • Build 9400 (Prezentacja)";
             WelcomeHeadingText.Text = demoTitle;
         }
 
         EulaTextBlock.Text = isDemo
             ? "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) — ZSA OS 9.4.0 DEMO (WERSJA PREZENTACYJNA)\n" +
-              "AT MANS Łomża Edition • Wersja dokumentu: 9.4.0-demo (Build 9400 — wydanie szkolne prezentacyjne)\n\n" +
+              "ZSA OS • Wersja dokumentu: 9.4.0-demo (Build 9400 — wydanie szkolne prezentacyjne)\n\n" +
               "UWAGA — PRZECZYTAJ UWAŻNIE PRZED INSTALACJĄ:\n" +
               "Kliknięcie pola „Akceptuję warunki umowy licencyjnej” oraz przycisku „Dalej” oznacza dobrowolną akceptację niniejszych zasad korzystania z edukacyjnego środowiska pracowni komputerowej ZSA OS 9.4.0 Demo.\n\n" +
               "§1. CHARAKTER OPROGRAMOWANIA I MODYFIKACJA ŚRODOWISKA WINDOWS\n" +
@@ -85,7 +85,7 @@ public partial class MainWindow : Window
               "1. Oprogramowanie jest dostarczane w stanie „AS IS” do celów edukacyjnych i prezentacyjnych.\n" +
               "2. Instalując ZSA OS 9.4.0 Demo, Użytkownik potwierdza zapoznanie się z powyższymi zasadami i wyraża na nie zgodę."
             : "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) I REGULAMIN KORZYSTANIA Z ZSA OS 9.4.0\n" +
-              "AT MANS Łomża Edition • Wersja dokumentu: 9.4.0 (Build 9400 — obowiązuje od chwili instalacji)\n\n" +
+              "ZSA OS • Wersja dokumentu: 9.4.0 (Build 9400 — obowiązuje od chwili instalacji)\n\n" +
               "UWAGA — PRZECZYTAJ UWAŻNIE PRZED INSTALACJĄ:\n" +
               "Kliknięcie pola „Akceptuję warunki umowy licencyjnej” oraz przycisku „Dalej” oznacza pełną, dobrowolną i bezwarunkową akceptację wszystkich poniższych postanowień. Jeżeli nie wyrażasz zgody na którykolwiek punkt niniejszej Umowy, przerwij instalację i nie korzystaj z oprogramowania ZSA OS.\n\n" +
               "§1. CHARAKTER OPROGRAMOWANIA I ZGODA NA MODYFIKACJĘ ŚRODOWISKA WINDOWS\n" +
