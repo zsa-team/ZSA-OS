@@ -57,9 +57,11 @@ public partial class ZsaBrowserWindow : Window
     private readonly Action<string, string, string>? _onActivityRecorded;
     private readonly bool _isIncognito;
     private readonly string? _incognitoProfilePath;
+    private readonly string? _incognitoDownloadsPath;
     private readonly string? _billingBaseUrl;
     private readonly string? _room;
     private readonly string? _accountEmail;
+    private readonly Action<bool>? _onHtml5FullscreenChanged;
 
     public bool IsIncognito => _isIncognito;
 
@@ -69,6 +71,7 @@ public partial class ZsaBrowserWindow : Window
 
     private readonly DispatcherTimer _toastTimer;
     private bool _webViewReady;
+    private bool _isHtml5Fullscreen;
     private bool _allowClose;
     private string? _pendingUrl;
 
@@ -83,7 +86,9 @@ public partial class ZsaBrowserWindow : Window
         string? incognitoProfilePath = null,
         string? billingBaseUrl = null,
         string? room = null,
-        string? accountEmail = null)
+        string? accountEmail = null,
+        string? incognitoDownloadsPath = null,
+        Action<bool>? onHtml5FullscreenChanged = null)
     {
         InitializeComponent();
         ZsaOs.Indeks.WindowMotion.Attach(this);
@@ -96,9 +101,11 @@ public partial class ZsaBrowserWindow : Window
         _onActivityRecorded = onActivityRecorded;
         _isIncognito = isIncognito;
         _incognitoProfilePath = incognitoProfilePath;
+        _incognitoDownloadsPath = incognitoDownloadsPath;
         _billingBaseUrl = billingBaseUrl;
         _room = room;
         _accountEmail = accountEmail;
+        _onHtml5FullscreenChanged = onHtml5FullscreenChanged;
 
         if (_isIncognito)
         {
@@ -120,10 +127,10 @@ public partial class ZsaBrowserWindow : Window
             ToastBanner.Visibility = Visibility.Collapsed;
         };
 
-        // Block ALT+F4 on Free plan; X button always sets _allowClose = true and closes normally
+        // Block ALT+F4 on Free plan (always allowed in Premium or clean Demo presentation mode)
         WindowLockHelper.AttachAltF4Blocker(
             this,
-            allowCloseCheck: () => _allowClose || _getSnapshot().IsPremium,
+            allowCloseCheck: () => _allowClose || _getSnapshot().IsPremium || ZsaEdition.IsDemoPresentation,
             onAltF4Blocked: () => ShowToast(WindowLockHelper.DefaultBlockedToastMessage));
 
         Loaded += OnLoaded;
@@ -143,7 +150,7 @@ public partial class ZsaBrowserWindow : Window
             if (_isIncognito && !string.IsNullOrWhiteSpace(_incognitoProfilePath))
             {
                 Directory.CreateDirectory(_incognitoProfilePath);
-                var incOptions = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+                var incOptions = new CoreWebView2EnvironmentOptions(WebViewHostHelper.SharedBrowserArgs);
                 env = await CoreWebView2Environment.CreateAsync(
                     browserExecutableFolder: null,
                     userDataFolder: _incognitoProfilePath,
@@ -181,6 +188,7 @@ public partial class ZsaBrowserWindow : Window
             core.NavigationCompleted += Core_NavigationCompleted;
             core.WebMessageReceived += Core_WebMessageReceived;
             core.DownloadStarting += Core_DownloadStarting;
+            core.ContainsFullScreenElementChanged += Core_ContainsFullScreenElementChanged;
 
             _webViewReady = true;
             var initialTarget = string.IsNullOrWhiteSpace(_pendingUrl) ? StartPageUrl : _pendingUrl;
@@ -189,9 +197,20 @@ public partial class ZsaBrowserWindow : Window
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.3.0.", ex);
-            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.3.0.");
+            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.4.0.", ex);
+            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.4.0.");
         }
+    }
+
+    private void Core_ContainsFullScreenElementChanged(object? sender, object e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            bool isFs = BrowserWebView.CoreWebView2?.ContainsFullScreenElement == true;
+            if (_isHtml5Fullscreen == isFs) return;
+            _isHtml5Fullscreen = isFs;
+            _onHtml5FullscreenChanged?.Invoke(isFs);
+        });
     }
 
     private void Core_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -314,6 +333,22 @@ public partial class ZsaBrowserWindow : Window
         if (string.IsNullOrWhiteSpace(fileName))
         {
             fileName = "pobrany_plik";
+        }
+
+        // In Incognito Desktop, redirect downloads into the ephemeral zero-trace sandbox so nothing touches real Downloads
+        if (_isIncognito && !string.IsNullOrWhiteSpace(_incognitoDownloadsPath))
+        {
+            try
+            {
+                Directory.CreateDirectory(_incognitoDownloadsPath);
+                string sandboxPath = Path.Combine(_incognitoDownloadsPath, fileName);
+                e.ResultFilePath = sandboxPath;
+                resultPath = sandboxPath;
+            }
+            catch
+            {
+                // Fallback to original path if redirection fails (Incognito FileSystemWatcher still tracks real Downloads)
+            }
         }
 
         // Suppress built-in Edge download popup so our Indeks Downloads Drawer handles UX & 3-stage scan
@@ -502,7 +537,7 @@ public partial class ZsaBrowserWindow : Window
 
         if (isDemo)
         {
-            TierBadgeText.Text = "ZSA OS 9.3.0 DEMO";
+            TierBadgeText.Text = "ZSA OS 9.4.0 DEMO";
             TierBadgeText.Foreground = blueBrush;
             TierBadge.Background = tintBrush;
             TierBadge.BorderBrush = blueBrush;
@@ -1093,7 +1128,7 @@ public partial class ZsaBrowserWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!_allowClose && !_getSnapshot().IsPremium)
+        if (!_allowClose && !_getSnapshot().IsPremium && !ZsaEdition.IsDemoPresentation)
         {
             e.Cancel = true;
             ShowToast(WindowLockHelper.DefaultBlockedToastMessage);
@@ -1102,6 +1137,11 @@ public partial class ZsaBrowserWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        if (_isHtml5Fullscreen)
+        {
+            _isHtml5Fullscreen = false;
+            _onHtml5FullscreenChanged?.Invoke(false);
+        }
         _toastTimer.Stop();
         try { BrowserWebView.Dispose(); } catch { }
     }

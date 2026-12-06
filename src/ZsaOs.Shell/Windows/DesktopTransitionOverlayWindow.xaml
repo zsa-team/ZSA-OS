@@ -1,0 +1,131 @@
+<Window x:Class="ZsaOs.Shell.Windows.DesktopTransitionOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Przejście pulpitu ZSA OS"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        AllowsTransparency="True"
+        Background="Transparent"
+        IsHitTestVisible="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Grid x:Name="RootLayer">
+        <!-- Architectural Curtain Scrim -->
+        <Grid x:Name="ScrimBackdrop" Opacity="0" Background="#DDF5F2E8">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="ScrimTranslate" X="0" Y="0" />
+            </Grid.RenderTransform>
+            <Border x:Name="WipeLeadingAccent"
+                    Width="4"
+                    HorizontalAlignment="Left"
+                    Background="#2648C7"
+                    Opacity="0.92" />
+            <Border x:Name="WipeTrailingAccent"
+                    Width="4"
+                    HorizontalAlignment="Right"
+                    Background="#2648C7"
+                    Opacity="0.92" />
+        </Grid>
+
+        <!-- Centered Indeks Transition Card -->
+        <Border x:Name="TransitionCard"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MinWidth="380"
+                Padding="30,22"
+                Background="#FCFAF3"
+                BorderBrush="#222421"
+                BorderThickness="1"
+                CornerRadius="0"
+                Opacity="0">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="CardTranslate" X="0" Y="0" />
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect Color="#222421" BlurRadius="28" ShadowDepth="6" Opacity="0.22" />
+            </Border.Effect>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Cobalt Top Accent Bar -->
+                <Border x:Name="CardTopAccent"
+                        Grid.Row="0"
+                        Background="#2648C7"
+                        Margin="-30,-22,-30,0"
+                        VerticalAlignment="Top"
+                        Height="4" />
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Desktop / Incognito Shield Emblem -->
+                    <Border x:Name="EmblemBox"
+                            Width="46"
+                            Height="46"
+                            Background="#E6EAF7"
+                            BorderBrush="#2648C7"
+                            BorderThickness="1"
+                            CornerRadius="0"
+                            Margin="0,0,18,0"
+                            VerticalAlignment="Center">
+                        <Grid>
+                            <!-- Normal Desktop Architectural Emblem -->
+                            <Path x:Name="DesktopGlyph"
+                                  Data="M3,4 H21 V16 H3 Z M8,20 H16 M12,16 V20"
+                                  Stroke="#2648C7"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Square"
+                                  StrokeEndLineCap="Square"
+                                  Width="22"
+                                  Height="22"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
+
+                            <!-- Incognito Obsidian-Cobalt Shield Emblem -->
+                            <Path x:Name="IncognitoShieldGlyph"
+                                  Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
+                                  Fill="#2648C7"
+                                  Stroke="#FCFAF3"
+                                  StrokeThickness="1.3"
+                                  Width="22"
+                                  Height="22"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Label & Subtitle -->
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtEyebrow"
+                                   Text="ZSA OS 9.4.0 • PULPIT WIRTUALNY"
+                                   FontFamily="Consolas, Cascadia Mono"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#2648C7"
+                                   Margin="0,0,0,4" />
+                        <TextBlock x:Name="TxtDesktopTitle"
+                                   Text="PULPIT 1"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="#222421" />
+                        <TextBlock x:Name="TxtDesktopSubtitle"
+                                   Text="Przestrzeń robocza Indeks"
+                                   FontFamily="Consolas, Cascadia Mono"
+                                   FontSize="10.5"
+                                   Foreground="#595C55"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

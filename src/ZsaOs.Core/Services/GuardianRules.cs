@@ -4,6 +4,19 @@ namespace ZsaOs.Core.Services;
 
 public static class GuardianRules
 {
+    public static readonly IReadOnlyList<string> DefaultMitmAndReverseProcesses = new[]
+    {
+        "fiddler", "fiddlereverywhere", "charles", "mitmproxy", "mitmdump", "mitmweb",
+        "wireshark", "tshark", "processhacker", "systeminformer", "cheatengine",
+        "x64dbg", "x32dbg", "dnspy", "ilspy", "burpsuite", "httpdebuggerui", "httpdebuggerpro"
+    };
+
+    public static readonly IReadOnlyList<string> DefaultMitmAndReverseKeywords = new[]
+    {
+        "fiddler", "fiddlereverywhere", "charles", "mitmproxy", "mitmdump", "mitmweb",
+        "wireshark", "tshark", "burpsuite", "httpdebugger"
+    };
+
     private static readonly HashSet<string> WhitelistedProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
         "zsa_os",

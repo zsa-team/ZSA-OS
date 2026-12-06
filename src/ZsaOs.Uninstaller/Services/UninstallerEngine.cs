@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using ZsaOs.Core.Services;
 using ZsaOs.Core.Windows;
 
@@ -29,7 +31,8 @@ public sealed class UninstallerEngine
     public ZsaUserStats LoadUserStats()
     {
         var statePath = Path.Combine(InstallDirectory, "state.json");
-        if (!File.Exists(statePath))
+        var vaultStatePath = Path.Combine(InstallDirectory, "vault", "state.zsadb");
+        if (!File.Exists(statePath) && !File.Exists(vaultStatePath))
         {
             return new ZsaUserStats(Points: 50, Coins: 120, SignedContractsCount: 0, HasExistingProfile: false);
         }
@@ -67,12 +70,16 @@ public sealed class UninstallerEngine
                 : "Nie wykryto aktywnych procesów ZSA_OS.", 1);
         await Task.Delay(260, cancellationToken);
 
-        // Subsystem 2: Pasek zadań Windows
-        Report(progress, 30, "Przywracanie paska zadań Windows...",
-            "Wyświetlanie oryginalnego paska zadań Windows (Shell_TrayWnd)...", 1);
-        await Task.Run(customization.ShowWindowsTaskbar, cancellationToken);
-        Report(progress, 38, "Pasek zadań Windows przywrócony",
-            "Oryginalny pasek zadań Windows został odblokowany i przywrócony.", 2);
+        // Subsystem 2: Pasek zadań Windows i obszar roboczy pulpitu
+        Report(progress, 30, "Przywracanie paska zadań Windows i obszaru roboczego...",
+            "Wyświetlanie oryginalnego paska zadań Windows (Shell_TrayWnd) i resetowanie SPI_SETWORKAREA...", 1);
+        await Task.Run(() =>
+        {
+            customization.ShowWindowsTaskbar();
+            RestorePrimaryWorkArea();
+        }, cancellationToken);
+        Report(progress, 38, "Pasek zadań i obszar roboczy przywrócone",
+            "Oryginalny pasek zadań Windows oraz pełny obszar roboczy głównego monitora zostały przywrócone.", 2);
         await Task.Delay(240, cancellationToken);
 
         // Subsystems 3, 4, 5: Tapeta pulpitu, Ikony i kursory, Dźwięki i autostart
@@ -100,11 +107,11 @@ public sealed class UninstallerEngine
             "Usunięto wpis autostartu, wpis Programy i funkcje oraz schemat dźwięków ZSA.", 5);
         await Task.Delay(220, cancellationToken);
 
-        // Subsystem 6: Czyszczenie plików i skrótów
+        // Subsystem 6: Czyszczenie plików, szyfrowanego sejfu vault/ i skrótów
         Report(progress, 92, "Usuwanie skrótów i czyszczenie plików ZSA OS...",
             preserveProfile
-                ? "Usuwanie skrótów i plików aplikacji z zachowaniem state.json oraz signatures/..."
-                : $"Usuwanie skrótów i czyszczenie katalogu {InstallDirectory}...", 5);
+                ? "Usuwanie skrótów i plików aplikacji z zachowaniem vault/, state.json oraz signatures/..."
+                : $"Usuwanie skrótów, szyfrowanego sejfu vault/ i czyszczenie katalogu {InstallDirectory}...", 5);
         await Task.Run(RemoveShortcuts, cancellationToken);
         await Task.Run(() => CleanupInstallDirectory(preserveProfile), cancellationToken);
         await Task.Delay(240, cancellationToken);
@@ -233,6 +240,8 @@ public sealed class UninstallerEngine
             .Append("ZSA OS 9.1.2")
             .Append("ZSA OS 9.2.0")
             .Append("ZSA OS 9.3.0")
+            .Append("ZSA OS 9.3.1")
+            .Append("ZSA OS 9.4.0")
             .ToArray();
         var shortcutPaths = new List<string>
         {
@@ -308,19 +317,27 @@ public sealed class UninstallerEngine
         foreach (var dir in Directory.GetDirectories(InstallDirectory))
         {
             var name = Path.GetFileName(dir);
-            if (preserveProfile && string.Equals(name, "signatures", StringComparison.OrdinalIgnoreCase))
+            if (preserveProfile &&
+                (string.Equals(name, "signatures", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(name, "vault", StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
 
             try
             {
+                NormalizeDirectoryAttributes(dir);
                 Directory.Delete(dir, recursive: true);
             }
             catch
             {
                 // Locked subdir will be cleaned on exit
             }
+        }
+
+        if (!preserveProfile)
+        {
+            CleanupVaultIntegrityRegistry();
         }
 
         if (!preserveProfile && !IsRunningFromInstallDirectory())
@@ -348,4 +365,148 @@ public sealed class UninstallerEngine
     {
         progress?.Report(new UninstallProgressReport(percent, headline, logLine, completedSubsystems));
     }
+
+    private static void NormalizeDirectoryAttributes(string directoryPath)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directoryPath, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
+                catch
+                {
+                    // Best effort
+                }
+            }
+
+            foreach (var subDir in Directory.EnumerateDirectories(directoryPath, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    File.SetAttributes(subDir, FileAttributes.Normal);
+                }
+                catch
+                {
+                    // Best effort
+                }
+            }
+
+            File.SetAttributes(directoryPath, FileAttributes.Normal);
+        }
+        catch
+        {
+            // Best effort
+        }
+    }
+
+    private static void CleanupVaultIntegrityRegistry()
+    {
+        try
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(@"Software\ZSA_OS\VaultIntegrity", throwOnMissingSubKey: false);
+        }
+        catch
+        {
+            // Non-fatal
+        }
+    }
+
+    private static void RestorePrimaryWorkArea()
+    {
+        try
+        {
+            int screenWidth = GetSystemMetrics(SM_CXSCREEN);
+            int screenHeight = GetSystemMetrics(SM_CYSCREEN);
+            if (screenWidth <= 0 || screenHeight <= 0)
+            {
+                return;
+            }
+
+            var workArea = new RECT
+            {
+                Left = 0,
+                Top = 0,
+                Right = screenWidth,
+                Bottom = screenHeight
+            };
+
+            var taskbarHwnd = FindWindow("Shell_TrayWnd", null);
+            if (taskbarHwnd != IntPtr.Zero && IsWindowVisible(taskbarHwnd) && GetWindowRect(taskbarHwnd, out var tbRect))
+            {
+                int tbWidth = tbRect.Right - tbRect.Left;
+                int tbHeight = tbRect.Bottom - tbRect.Top;
+
+                // Only subtract taskbar if it is docked on the primary monitor and not auto-hidden off-screen
+                bool onPrimaryHorizontal = tbRect.Left >= -4 && tbRect.Right <= screenWidth + 4;
+                bool onPrimaryVertical = tbRect.Top >= -4 && tbRect.Bottom <= screenHeight + 4;
+
+                if (onPrimaryHorizontal && tbWidth >= screenWidth / 2 && tbHeight > 0 && tbHeight < screenHeight / 2)
+                {
+                    if (tbRect.Top > screenHeight / 2 && tbRect.Top < screenHeight)
+                    {
+                        workArea.Bottom = tbRect.Top;
+                    }
+                    else if (tbRect.Top <= 0 && tbRect.Bottom > 0 && tbRect.Bottom < screenHeight / 2)
+                    {
+                        workArea.Top = tbRect.Bottom;
+                    }
+                }
+                else if (onPrimaryVertical && tbHeight >= screenHeight / 2 && tbWidth > 0 && tbWidth < screenWidth / 2)
+                {
+                    if (tbRect.Left <= 0 && tbRect.Right > 0 && tbRect.Right < screenWidth / 2)
+                    {
+                        workArea.Left = tbRect.Right;
+                    }
+                    else if (tbRect.Left > screenWidth / 2 && tbRect.Left < screenWidth)
+                    {
+                        workArea.Right = tbRect.Left;
+                    }
+                }
+            }
+
+            if (workArea.Right > workArea.Left && workArea.Bottom > workArea.Top)
+            {
+                SystemParametersInfo(SPI_SETWORKAREA, 0, ref workArea, SPIF_SENDCHANGE);
+            }
+        }
+        catch
+        {
+            // Non-fatal
+        }
+    }
+
+    private const int SM_CXSCREEN = 0;
+    private const int SM_CYSCREEN = 1;
+    private const uint SPI_SETWORKAREA = 0x002F;
+    private const uint SPIF_SENDCHANGE = 0x0002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr FindWindow(string lpClassName, string? lpWindowName);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, ref RECT pvParam, uint fWinIni);
 }

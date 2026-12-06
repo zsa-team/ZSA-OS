@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.3.0 — Interactive Architectural Indeks Pulpit & Wallpaper
+   ZSA OS 9.4.0 — Interactive Architectural Indeks Pulpit & Wallpaper
    Archival paper #F5F2E8, sheet #FCFAF3, ink #222421, cobalt #2648C7,
    tint #E6EAF7, sharp 0px corners, adapts to Gold and Matrix themes.
    ========================================================================== */
@@ -110,7 +110,7 @@ body {
 /* ==================== INTERACTIVE DESKTOP STAGE & GRID ==================== */
 .desktop-stage {
   position: fixed;
-  inset: 0 0 48px 0;
+  inset: 0 0 8px 0;
   z-index: 5;
   overflow: hidden;
 }
@@ -179,6 +179,22 @@ body.theme-matrix .desktop-tile.selected {
   opacity: 0.55;
   z-index: 20;
   pointer-events: none;
+}
+
+.desktop-tile.reveal-in {
+  animation: tileRevealIn 260ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes tileRevealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .desktop-tile-icon-wrap {
@@ -403,7 +419,7 @@ body.theme-matrix .desktop-tile.selected .desktop-tile-label {
 .corner-stamp {
   position: fixed;
   left: 34px;
-  bottom: 70px;
+  bottom: 22px;
   z-index: 3;
   pointer-events: none;
   display: flex;
@@ -415,6 +431,25 @@ body.theme-matrix .desktop-tile.selected .desktop-tile-label {
   border-left: 3px solid var(--zsa-orange, #2648C7);
   backdrop-filter: blur(4px);
   transition: opacity 200ms ease;
+}
+
+body.windows-desktop-mode .corner-stamp {
+  bottom: 70px;
+}
+
+.corner-stamp.reveal-in {
+  animation: stampRevealIn 320ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+@keyframes stampRevealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .corner-stamp.stamp-hidden {

@@ -64,7 +64,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Modern Restrained ZSA OS 9.3.0 Title Bar -->
+            <!-- Modern Restrained ZSA OS 9.4.0 Title Bar -->
             <Border x:Name="TitleBarBorder"
                     Grid.Row="0"
                     Background="{DynamicResource IndeksPaper}"
@@ -79,7 +79,7 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Control Style="{StaticResource IndeksBookmark}" Width="25" Height="18" Margin="2,0,8,0"/>
                         <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource IndeksInk}"><Bold>ZSA</Bold> OS<Run Foreground="{DynamicResource IndeksBlue}" FontWeight="Bold">.</Run></TextBlock>
-                        <TextBlock x:Name="TxtHubBrandDemo" Text="9.3.0 Demo" VerticalAlignment="Center" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource IndeksBlue}" Margin="6,0,0,0" Visibility="Collapsed" />
+                        <TextBlock x:Name="TxtHubBrandDemo" Text="9.4.0 Demo" VerticalAlignment="Center" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource IndeksBlue}" Margin="6,0,0,0" Visibility="Collapsed" />
                         <Border Width="1" Height="16" Background="{DynamicResource IndeksRule}" Margin="12,0"/>
                         <TextBlock x:Name="TxtWindowTitle"
                                    Text="Market"

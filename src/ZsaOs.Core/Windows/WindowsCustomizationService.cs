@@ -694,7 +694,7 @@ public sealed class WindowsCustomizationService
         var assetsDir = Path.Combine(installDir, "assets");
         bool isGold = string.Equals(theme, "gold", StringComparison.OrdinalIgnoreCase);
 
-        // ZSA OS 9.3.0: Never re-apply legacy static JPEG wallpapers; interactive WorkerW renders live on top.
+        // ZSA OS 9.4.0: Never re-apply legacy static JPEG wallpapers; interactive WorkerW renders live on top.
         ApplyCursorSet(assetsDir, isGold);
         Win32Native.RefreshCursors();
     }

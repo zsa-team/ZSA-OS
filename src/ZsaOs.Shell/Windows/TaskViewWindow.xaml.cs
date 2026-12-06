@@ -74,31 +74,54 @@ public partial class TaskViewWindow : Window
     private readonly Func<IReadOnlyList<TrackedWindowItem>>? _externalWindowsProvider;
     private readonly Action<IntPtr>? _onActivateWindow;
     private readonly Action<IntPtr>? _onCloseWindow;
+    private readonly Action? _onReleaseModifiers;
 
     private readonly ObservableCollection<TaskViewWindowCard> _windowCards = new();
     private readonly ObservableCollection<VirtualDesktopEntry> _desktops = new();
     private readonly HashSet<IntPtr> _hiddenByVirtualDesktop = new();
 
+    private DesktopTransitionOverlayWindow? _transitionOverlay;
     private int _activeDesktopId = 1;
     private int _nextDesktopNumber = 2;
     private bool _allowClose;
 
     public event Action<bool>? IncognitoStateChanged;
     public event Action<int, int>? IncognitoWiped;
+    public event Action<string, bool>? ActiveDesktopChanged;
 
     public bool IsIncognitoDesktopActive => _activeDesktopId == IncognitoDesktopId;
+    public string ActiveDesktopName => GetActiveDesktop().Name;
+    public bool IsWindowHiddenByVirtualDesktop(IntPtr hwnd) => _hiddenByVirtualDesktop.Contains(hwnd);
+
+    public bool IsWindowOnActiveDesktop(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (_hiddenByVirtualDesktop.Contains(hwnd)) return false;
+
+        foreach (var d in _desktops)
+        {
+            if (d.Id != _activeDesktopId && d.WindowHandles.Contains(hwnd))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     public TaskViewWindow(
         IncognitoDesktopService? incognitoService = null,
         Func<IReadOnlyList<TrackedWindowItem>>? getWindows = null,
         Action<IntPtr>? onActivateWindow = null,
-        Action<IntPtr>? onCloseWindow = null)
+        Action<IntPtr>? onCloseWindow = null,
+        Action? onReleaseModifiers = null)
     {
         InitializeComponent();
         _incognitoService = incognitoService;
         _externalWindowsProvider = getWindows;
         _onActivateWindow = onActivateWindow;
         _onCloseWindow = onCloseWindow;
+        _onReleaseModifiers = onReleaseModifiers;
 
         WindowCardsItems.ItemsSource = _windowCards;
         DesktopsItems.ItemsSource = _desktops;
@@ -135,6 +158,11 @@ public partial class TaskViewWindow : Window
             {
                 _incognitoService.IncognitoStateChanged -= OnExternalIncognitoStateChanged;
             }
+            if (_transitionOverlay is not null)
+            {
+                try { _transitionOverlay.ForceClose(); } catch { }
+                _transitionOverlay = null;
+            }
             RestoreAllHiddenDesktopWindows();
         };
     }
@@ -142,8 +170,19 @@ public partial class TaskViewWindow : Window
     public void ForceClose()
     {
         _allowClose = true;
+        if (_transitionOverlay is not null)
+        {
+            try { _transitionOverlay.ForceClose(); } catch { }
+            _transitionOverlay = null;
+        }
         RestoreAllHiddenDesktopWindows();
         Close();
+    }
+
+    private DesktopTransitionOverlayWindow EnsureTransitionOverlay()
+    {
+        _transitionOverlay ??= new DesktopTransitionOverlayWindow();
+        return _transitionOverlay;
     }
 
     public void ToggleTaskView()
@@ -160,6 +199,8 @@ public partial class TaskViewWindow : Window
 
     public void OpenTaskView()
     {
+        _onReleaseModifiers?.Invoke();
+
         Left = 0;
         Top = 0;
         Width = SystemParameters.PrimaryScreenWidth;
@@ -167,21 +208,29 @@ public partial class TaskViewWindow : Window
 
         SyncAndRefreshView();
 
+        RootOverlay.BeginAnimation(OpacityProperty, null);
+        OverlayScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        OverlayScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        OverlayTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+
         RootOverlay.Opacity = 0;
-        OverlayScale.ScaleX = 0.97;
-        OverlayScale.ScaleY = 0.97;
+        OverlayScale.ScaleX = 0.98;
+        OverlayScale.ScaleY = 0.98;
+        OverlayTranslate.Y = 14;
 
         Show();
         WebViewHostHelper.ForceBringToFront(this);
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         RootOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(165)) { EasingFunction = ease });
-        OverlayScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.97, 1.0, TimeSpan.FromMilliseconds(175)) { EasingFunction = ease });
-        OverlayScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.97, 1.0, TimeSpan.FromMilliseconds(175)) { EasingFunction = ease });
+        OverlayScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.98, 1.0, TimeSpan.FromMilliseconds(175)) { EasingFunction = ease });
+        OverlayScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.98, 1.0, TimeSpan.FromMilliseconds(175)) { EasingFunction = ease });
+        OverlayTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(185)) { EasingFunction = ease });
     }
 
     public void CloseTaskView()
     {
+        _onReleaseModifiers?.Invoke();
         if (!IsVisible) return;
         Hide();
     }
@@ -278,7 +327,61 @@ public partial class TaskViewWindow : Window
         EmptyDesktopNotice.Visibility = _windowCards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void SwitchToDesktop(int targetDesktopId)
+    private void SwitchToDesktop(int targetDesktopId, bool playTransition = false, bool closeTaskViewFirst = false, Action? afterSwitch = null)
+    {
+        var incoming = _desktops.FirstOrDefault(d => d.Id == targetDesktopId);
+        if (incoming is null) return;
+
+        int currentIdx = IndexOfDesktop(_activeDesktopId);
+        int targetIdx = IndexOfDesktop(targetDesktopId);
+        int direction = targetIdx >= currentIdx ? 1 : -1;
+
+        if (closeTaskViewFirst)
+        {
+            CloseTaskView();
+        }
+
+        if (targetDesktopId == _activeDesktopId)
+        {
+            if (playTransition)
+            {
+                EnsureTransitionOverlay().PlayTransition(incoming.Name, incoming.IsIncognito, direction, onMidpoint: () =>
+                {
+                    afterSwitch?.Invoke();
+                });
+            }
+            else
+            {
+                afterSwitch?.Invoke();
+            }
+            return;
+        }
+
+        if (playTransition)
+        {
+            EnsureTransitionOverlay().PlayTransition(incoming.Name, incoming.IsIncognito, direction, onMidpoint: () =>
+            {
+                PerformDesktopSwitchCore(targetDesktopId);
+                afterSwitch?.Invoke();
+            });
+        }
+        else
+        {
+            PerformDesktopSwitchCore(targetDesktopId);
+            afterSwitch?.Invoke();
+        }
+    }
+
+    private int IndexOfDesktop(int desktopId)
+    {
+        for (int i = 0; i < _desktops.Count; i++)
+        {
+            if (_desktops[i].Id == desktopId) return i;
+        }
+        return 0;
+    }
+
+    private void PerformDesktopSwitchCore(int targetDesktopId)
     {
         if (targetDesktopId == _activeDesktopId) return;
 
@@ -328,11 +431,24 @@ public partial class TaskViewWindow : Window
         }
 
         _activeDesktopId = incoming.Id;
-        SyncAndRefreshView();
+        foreach (var d in _desktops)
+        {
+            d.IsActive = d.Id == _activeDesktopId;
+            d.WindowCount = d.WindowHandles.Count;
+        }
+
+        if (IsVisible)
+        {
+            SyncAndRefreshView();
+        }
+
+        ActiveDesktopChanged?.Invoke(incoming.Name, incoming.IsIncognito);
     }
 
     private void EnterIncognitoDesktop()
     {
+        _onReleaseModifiers?.Invoke();
+
         if (_incognitoService is not null && !_incognitoService.IsIncognitoActive)
         {
             if (!_incognitoService.EnterIncognito())
@@ -354,16 +470,34 @@ public partial class TaskViewWindow : Window
             _desktops.Add(existingIncognito);
         }
 
-        SwitchToDesktop(IncognitoDesktopId);
-        IncognitoStateChanged?.Invoke(true);
-        ShowStatusBanner("Pulpit Incognito aktywny — wszystkie pliki i procesy zostaną nadpisane zerami po wyjściu.");
+        // Immediately close TaskView and play obsidian-cobalt Incognito transition cutscene
+        SwitchToDesktop(
+            IncognitoDesktopId,
+            playTransition: true,
+            closeTaskViewFirst: true,
+            afterSwitch: () => IncognitoStateChanged?.Invoke(true));
     }
 
-    private void ExitAndWipeIncognitoDesktop()
+    public void ExitAndWipeIncognitoDesktop()
     {
+        _onReleaseModifiers?.Invoke();
         var incognitoDesktop = _desktops.FirstOrDefault(d => d.IsIncognito);
         if (incognitoDesktop is not null)
         {
+            // Also capture any currently visible windows opened on the Incognito desktop
+            if (_activeDesktopId == IncognitoDesktopId)
+            {
+                foreach (var w in AltTabSwitcherWindow.EnumerateUserWindowsLive())
+                {
+                    if (w.Handle == IntPtr.Zero || !ShellWin32.IsWindow(w.Handle)) continue;
+                    bool ownedByOther = _desktops.Any(d => d.Id != IncognitoDesktopId && d.WindowHandles.Contains(w.Handle));
+                    if (!ownedByOther)
+                    {
+                        incognitoDesktop.WindowHandles.Add(w.Handle);
+                    }
+                }
+            }
+
             // Track and close any remaining windows created on the Incognito desktop
             foreach (var hwnd in incognitoDesktop.WindowHandles.ToList())
             {
@@ -395,8 +529,11 @@ public partial class TaskViewWindow : Window
         IncognitoWiped?.Invoke(filesWiped, processesClosed);
         IncognitoStateChanged?.Invoke(false);
 
-        SyncAndRefreshView();
-        ShowStatusBanner($"Pulpit Incognito zamknięty i wyczyszczony — nadpisano zerami: {filesWiped} plików, zamknięto procesów: {processesClosed}.");
+        if (IsVisible)
+        {
+            SyncAndRefreshView();
+            ShowStatusBanner($"Pulpit Incognito zamknięty i wyczyszczony — nadpisano zerami: {filesWiped} plików, zamknięto procesów: {processesClosed}.");
+        }
     }
 
     private void OnExternalIncognitoStateChanged(bool active)
@@ -449,7 +586,7 @@ public partial class TaskViewWindow : Window
             IsIncognito = false
         };
         _desktops.Add(desktop);
-        SwitchToDesktop(id);
+        SwitchToDesktop(id, playTransition: true, closeTaskViewFirst: true);
     }
 
     private void OnEnterIncognitoClick(object sender, RoutedEventArgs e)
@@ -467,7 +604,7 @@ public partial class TaskViewWindow : Window
         if (e.OriginalSource is DependencyObject dep && FindAncestor<Button>(dep) is not null) return;
         if (sender is FrameworkElement { DataContext: VirtualDesktopEntry desktop })
         {
-            SwitchToDesktop(desktop.Id);
+            SwitchToDesktop(desktop.Id, playTransition: true, closeTaskViewFirst: true);
         }
     }
 

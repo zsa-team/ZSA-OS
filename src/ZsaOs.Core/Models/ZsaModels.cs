@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.3.0";
-    public const string DisplayVersion = "ZSA OS 9.3.0";
-    public const int BuildNumber = 9300;
+    public const string AppVersion = "9.4.0";
+    public const string DisplayVersion = "ZSA OS 9.4.0";
+    public const int BuildNumber = 9400;
     public const string EditionName = "AT MANS Łomża Edition";
 }
 
@@ -28,6 +28,23 @@ public static class BillingEndpoint
             return DefaultUrl;
         }
         return address;
+    }
+
+    public static string PinOrAllowAdminOverride(string? value, bool allowAdminOverride = false)
+    {
+        if (!allowAdminOverride)
+        {
+            return DefaultUrl;
+        }
+
+        var normalized = Normalize(value);
+        if (Uri.TryCreate(normalized, UriKind.Absolute, out var uri) &&
+            string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return normalized;
+        }
+
+        return DefaultUrl;
     }
 }
 
@@ -406,6 +423,13 @@ public sealed class ZsaSettings
     public string ComputerNumberOrName { get; set; } = string.Empty;
     public string StationDisplayName { get; set; } = string.Empty;
     public bool ShowDesktopPcInfo { get; set; } = true;
+    public bool WeakPcPerformanceMode { get; set; } = false;
+    public bool AutoOptimizeWindowsBloat { get; set; } = true;
+    public bool OptimizeKillOneDrive { get; set; } = false;
+    public bool AllowSystemProxyForCloud { get; set; } = false;
+    public string DeviceAuthToken { get; set; } = string.Empty;
+    public string DeviceAuthSecret { get; set; } = string.Empty;
+    public bool BillingServerUrlAdminOverride { get; set; } = false;
 
     public List<string> BlockedAiKeywords { get; set; } = new()
     {
@@ -468,14 +492,19 @@ public sealed class ZsaSettings
         "autoruns", "autoruns64", "regedit", "mmc", "gpedit",
         "dnspy", "ilspy", "x64dbg", "x32dbg", "ollydbg",
         "cheatengine", "cheatengine-x86_64", "revo", "revouninstaller",
-        "geek", "iobituninstaller", "bcuninstaller", "psexec", "killswitch"
+        "geek", "iobituninstaller", "bcuninstaller", "psexec", "killswitch",
+        "fiddler", "fiddlereverywhere", "charles", "mitmproxy", "mitmdump",
+        "mitmweb", "wireshark", "tshark", "burpsuite", "httpdebuggerui",
+        "httpdebuggerpro"
     };
 
     public List<string> BlockedBypassKeywords { get; set; } = new()
     {
         "processhacker", "systeminformer", "procexp", "autoruns", "cheatengine",
         "dnspy", "ilspy", "x64dbg", "revouninstaller", "iobituninstaller",
-        "bcuninstaller", "bypass zsa", "kill zsa", "disable zsa"
+        "bcuninstaller", "bypass zsa", "kill zsa", "disable zsa",
+        "fiddler", "fiddlereverywhere", "charles", "mitmproxy", "mitmdump",
+        "mitmweb", "wireshark", "tshark", "burpsuite", "httpdebugger"
     };
 }
 
@@ -687,6 +716,7 @@ public sealed class ZsaStateSnapshot
     public DateTimeOffset? AdminSessionExpiresAt { get; set; }
     public DateTimeOffset? TeacherExemptionExpiresAt { get; set; }
     public int TeacherExemptionRemainingSec { get; set; }
+    public VaultIntegritySnapshot VaultIntegrity { get; set; } = new();
 
     public bool CanAccessThemeSettings => IsPremium || IsMaxOrUltra || IsAdminSessionActive;
     public bool CanAccessSecuritySettings => IsMaxOrUltra || IsAdminSessionActive;
@@ -906,4 +936,26 @@ public sealed class BlockReportDto
     public string Reason { get; set; } = string.Empty;
     public string ReporterStation { get; set; } = string.Empty;
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class TeacherExamCommandPayload
+{
+    public string ExamId { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public int QuestionCount { get; set; } = 5;
+    public bool TimerEnabled { get; set; }
+    public int TimerSecondsPerQuestion { get; set; } = 30;
+    public string IssuedBy { get; set; } = string.Empty;
+}
+
+public sealed class VaultIntegritySnapshot
+{
+    public bool IsEncrypted { get; set; }
+    public string Algorithm { get; set; } = "AES-256-GCM + DPAPI-HKDF";
+    public long Epoch { get; set; }
+    public bool TamperDetected { get; set; }
+    public string LastTamperReason { get; set; } = string.Empty;
+    public bool AclHardened { get; set; }
+    public string VaultPath { get; set; } = string.Empty;
 }

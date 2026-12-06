@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.3.0 — ZSA Corridor Runner (Bieg Korytarzem ZSA)
+ * ZSA OS 9.4.0 — ZSA Corridor Runner (Bieg Korytarzem ZSA)
  * Delta-time side-scroller through the AT MANS school corridor.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time physics, ready state, zero emojis.

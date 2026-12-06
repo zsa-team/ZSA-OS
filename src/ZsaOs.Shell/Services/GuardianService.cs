@@ -16,16 +16,16 @@ public sealed record GuardianEnforcementEvent(
     int SecurityBypassAttempts = 0);
 
 /// <summary>
-/// Guardian 4.2 (ZSA OS 9.3.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
+/// Guardian 4.3 (ZSA OS 9.4.0) — UIPI-safe, off-UI-thread window &amp; process monitor.
 /// Combines WinEventHook (50ms debounce), 350ms window scan (even when title is empty),
-/// and 1.2s background Process.GetProcesses() scan to catch Games, AI (browser &amp; desktop),
+/// and optimized 2.5s background Process.GetProcesses() scan to catch Games, AI (browser &amp; desktop),
 /// Installers, and Torrent clients (blocked on Free/Monthly/Annual; exempt ONLY on ZSA MAX/ULTRA).
 /// </summary>
 public sealed class GuardianService : IDisposable
 {
     private const int OBJID_WINDOW = 0;
     private const int FullScanIntervalMs = 350;
-    private const int ProcessScanIntervalMs = 1200;
+    private const int ProcessScanIntervalMs = 2500;
     private const int EventDebounceMs = 50;
     private const int WorkerTickMs = 20;
     private const uint WindowTitleTimeoutMs = 35;
@@ -113,7 +113,7 @@ public sealed class GuardianService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("Guardian", $"ZSA Guardian {ZsaVersionInfo.AppVersion} uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 1.2s + ochrona AI/Gry/Torrent/Anti-Loop).");
+        ZsaLogger.LogInfo("Guardian", $"ZSA Guardian {ZsaVersionInfo.AppVersion} uruchomiony w tle (WinEventHook 50ms + skan okien 350ms + skan procesów 2.5s + ochrona AI/Gry/Torrent/Anti-Loop).");
     }
 
     public void Stop()
@@ -223,7 +223,7 @@ public sealed class GuardianService : IDisposable
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogWarn("Guardian", "Nie udało się zainstalować WinEventHook — działa szybki skan okien 350ms + procesów 1.2s.", ex);
+            ZsaLogger.LogWarn("Guardian", "Nie udało się zainstalować WinEventHook — działa szybki skan okien 350ms + procesów 2.5s.", ex);
         }
     }
 
@@ -454,7 +454,7 @@ public sealed class GuardianService : IDisposable
     }
 
     /// <summary>
-    /// Background 1.2s process scan: catches blocked games, torrent clients (except MAX/ULTRA),
+    /// Background 2.5s process scan: catches blocked games, torrent clients (except MAX/ULTRA),
     /// and blocked installers even before they open a titled window or when elevated.
     /// </summary>
     private void ScanRunningProcesses()

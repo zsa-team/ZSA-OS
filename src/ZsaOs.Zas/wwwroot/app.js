@@ -1,4 +1,4 @@
-/* ZAS — ZSA Asystent 9.3.0 (Pure Indeks Light Editorial, 100% Polski) */
+/* ZAS — ZSA Asystent 9.4.0 (Pure Indeks Light Editorial, 100% Polski) */
 (function () {
   "use strict";
 

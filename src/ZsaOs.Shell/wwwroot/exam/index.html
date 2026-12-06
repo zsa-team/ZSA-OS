@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 9.3.0 — Weryfikacja i Egzamin Wstępny</title>
+  <title>ZSA OS 9.4.0 — Weryfikacja i Egzamin Wstępny</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
@@ -13,12 +13,26 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- PHASE A: Minimal Obsidian Modern OS Boot Splash -->
+  <!-- PHASE 1: WOW Architectural Indeks Boot Cutscene (~3.2s) -->
   <div id="boot-splash" class="boot-splash">
+    <div class="boot-blueprint-grid" aria-hidden="true"></div>
+    <div class="boot-crosshair boot-crosshair-tl" aria-hidden="true"></div>
+    <div class="boot-crosshair boot-crosshair-tr" aria-hidden="true"></div>
+    <div class="boot-crosshair boot-crosshair-bl" aria-hidden="true"></div>
+    <div class="boot-crosshair boot-crosshair-br" aria-hidden="true"></div>
+
     <div class="boot-content">
-      <div class="boot-logo-wrap" aria-hidden="true"></div>
-      <h1 class="boot-title"><b>ZSA</b> OS<span class="accent-orange">.</span></h1>
-      <p class="boot-subtitle">Egzamin</p>
+      <div class="boot-logo-wrap" aria-hidden="true">
+        <svg class="boot-logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect class="boot-draw-frame" x="10" y="10" width="100" height="100" stroke="currentColor" stroke-width="1.5" />
+          <rect class="boot-draw-inner" x="22" y="22" width="76" height="76" stroke="#2563EB" stroke-width="2" />
+          <path class="boot-draw-z" d="M38 40H82L38 80H82" stroke="currentColor" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
+          <path class="boot-draw-ticks" d="M60 2V14M60 106V118M2 60H14M106 60H118" stroke="#2563EB" stroke-width="2" />
+        </svg>
+      </div>
+      <div class="boot-eyebrow">INDEKS ARCHITECTURAL KERNEL • BUILD 9400</div>
+      <h1 class="boot-title"><b>ZSA</b> OS <span class="boot-ver-tag">9.4</span></h1>
+      <p class="boot-subtitle">AT MANS ŁOMŻA • ŚRODOWISKO EDUKACYJNE</p>
 
       <div class="boot-progress-wrap">
         <div class="boot-progress-bar" id="boot-progress-bar"></div>
@@ -29,6 +43,50 @@
       </div>
     </div>
   </div>
+
+  <!-- PHASE 2: Welcome / Test Prompt Screen -->
+  <section id="welcome-screen" class="welcome-screen hidden">
+    <div class="welcome-card">
+      <div class="welcome-top-row">
+        <span class="welcome-kicker">ZSA OS 9.4 • AT MANS ŁOMŻA</span>
+        <span class="welcome-tier-pill" id="welcome-tier-pill">STANDARD</span>
+      </div>
+      <h1 class="welcome-heading">Witaj w ZSA OS 9.4</h1>
+      <p class="welcome-sub" id="welcome-greeting">
+        System gotowy do pracy. Rozwiąż krótki test kwalifikacyjny, aby odblokować pulpit.
+      </p>
+
+      <div class="welcome-meta-grid tabular-nums">
+        <div class="welcome-meta-box">
+          <span class="welcome-meta-label">PRZEDMIOT</span>
+          <strong class="welcome-meta-val" id="welcome-subject">INF.03</strong>
+        </div>
+        <div class="welcome-meta-box">
+          <span class="welcome-meta-label">LICZBA PYTAŃ</span>
+          <strong class="welcome-meta-val" id="welcome-qcount">3 pytania</strong>
+        </div>
+        <div class="welcome-meta-box">
+          <span class="welcome-meta-label">PRÓG ZALICZENIA</span>
+          <strong class="welcome-meta-val" id="welcome-threshold">min. 60%</strong>
+        </div>
+        <div class="welcome-meta-box" id="welcome-timer-box">
+          <span class="welcome-meta-label">CZAS NA PYTANIE</span>
+          <strong class="welcome-meta-val" id="welcome-timer-info">Bez limitu</strong>
+        </div>
+      </div>
+
+      <div class="welcome-actions">
+        <button type="button" class="btn-primary-action" id="btn-welcome-start">
+          <span>Rozpocznij test</span>
+          <i data-icon="arrow-right" data-size="17"></i>
+        </button>
+        <button type="button" class="btn-secondary-action hidden" id="btn-welcome-skip">
+          <i data-icon="monitor" data-size="16"></i>
+          <span>Wejdź od razu do systemu</span>
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- PHASE B: High-Contrast INF.03 / INF.04 Exam Interface -->
   <main id="exam-container" class="exam-container hidden">
@@ -45,6 +103,10 @@
       </div>
 
       <div class="exam-meta tabular-nums">
+        <div class="meta-pill timer-pill hidden" id="question-timer-pill">
+          <span class="meta-label">CZAS</span>
+          <span class="meta-value" id="question-timer-text">30s</span>
+        </div>
         <div class="meta-pill requirement-pill">
           <span class="meta-label">WYMÓG</span>
           <span class="meta-value" id="pass-threshold-val">min. 60%</span>
@@ -62,6 +124,9 @@
 
     <div class="exam-progress-track">
       <div class="exam-progress-fill" id="exam-progress-fill"></div>
+    </div>
+    <div class="question-timer-track hidden" id="question-timer-track">
+      <div class="question-timer-fill" id="question-timer-fill"></div>
     </div>
 
     <!-- Free-Tier Cheeky Top Ticker (Hidden for Premium / MAX / ULTRA) -->
@@ -140,11 +205,19 @@
     <!-- Result Screen -->
     <section class="result-view hidden" id="result-view">
       <div class="result-card" id="result-card">
-        <div class="result-badge-icon" id="result-badge-icon">
-          <i data-icon="award" data-size="40"></i>
+        <div class="result-ring-wrap">
+          <svg class="result-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="result-ring-bg" cx="60" cy="60" r="52" />
+            <circle class="result-ring-fill" id="result-ring-fill" cx="60" cy="60" r="52" />
+          </svg>
+          <div class="result-ring-center">
+            <div class="result-score-large tabular-nums" id="result-score-large">80%</div>
+          </div>
+        </div>
+        <div class="result-badge-icon hidden" id="result-badge-icon">
+          <i data-icon="award" data-size="32"></i>
         </div>
         <h2 class="result-heading" id="result-heading">WYNIK EGZAMINU</h2>
-        <div class="result-score-large tabular-nums" id="result-score-large">80%</div>
         <p class="result-stats tabular-nums" id="result-stats">Poprawnych odpowiedzi: 4 z 5</p>
 
         <div class="reward-pill" id="reward-pill">
@@ -156,9 +229,14 @@
           Gratulacje! System ZSA OS stoi przed Tobą otworem.
         </p>
 
-        <div class="result-actions">
-          <button type="button" class="btn-primary-action" id="btn-result-action">
-            Otwórz ZSA OS
+        <div class="result-actions result-actions-dual">
+          <button type="button" class="btn-secondary-action" id="btn-result-retry">
+            <i data-icon="refresh" data-size="16"></i>
+            <span>Spróbuj jeszcze raz</span>
+          </button>
+          <button type="button" class="btn-primary-action" id="btn-result-enter">
+            <span>Wejdź do systemu ZSA OS</span>
+            <i data-icon="arrow-right" data-size="17"></i>
           </button>
         </div>
       </div>
@@ -168,6 +246,15 @@
       <span class="emergency-hint">Awaryjne wyjście właściciela: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>W</kbd></span>
     </div>
   </main>
+
+  <!-- PHASE 4B: SILKY WELCOME CURTAIN OVERLAY (~550ms) -->
+  <div id="welcome-curtain" class="welcome-curtain hidden" aria-live="polite">
+    <div class="welcome-curtain-inner">
+      <div class="welcome-curtain-kicker">ZSA OS 9.4 • INDEKS</div>
+      <h2 class="welcome-curtain-title" id="welcome-curtain-title">Witaj, Uczniu</h2>
+      <p class="welcome-curtain-sub">Przygotowywanie przestrzeni roboczej...</p>
+    </div>
+  </div>
 
   <!-- 5-SECOND FAKE 2G AD BUFFERING OVERLAY -->
   <div class="exam-modal-overlay hidden" id="ad-buffer-overlay">
@@ -201,7 +288,7 @@
     <div class="guardian-modal-card">
       <div class="guardian-badge">
         <i data-icon="shield-alert" data-size="18"></i>
-        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.3.0</span>
+        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.4</span>
       </div>
       <h3 class="guardian-question">Czy przysięgasz na INF.03, że nie pomagał Ci ChatGPT?</h3>
       <p class="guardian-sub">

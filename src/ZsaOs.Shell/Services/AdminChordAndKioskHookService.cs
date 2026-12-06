@@ -6,15 +6,16 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.3.0:
-/// 1) Secret Admin Chord: hold Ctrl + Shift + Alt + W and press 6, 7, 6, 7 in sequence
-///    (top-row D6/D7 or NumPad6/NumPad7, 2.5s step timeout) -> opens AdminPanelWindow.
-/// 2) Custom Alt+Tab / Shift+Alt+Tab switcher interception & Alt keyup commit.
-/// 3) Custom Win+Tab Task View interception (suppressing native Windows Task View cleanly).
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.4.0:
+/// 1) Admin Panel Shortcut &amp; Secret Chord:
+///    - Ctrl + Shift + Alt + W (with or without Win, swallowing W &amp; masking Windows Office Key so Microsoft 365 never opens!)
+///    - Ctrl + Shift + Alt + W + 6, 7, 6, 7 sequence (swallowing digits cleanly) -> opens 2FA AdminPanelWindow.
+/// 2) Custom Alt+Tab / Shift+Alt+Tab switcher interception &amp; Alt keyup commit (active outside modal gates).
+/// 3) Custom Win+Tab Task View interception (suppressing native Windows Task View without ever sticking LWin/RWin).
 /// 4) Single-tap LWin / RWin interception -> suppresses Windows Start Menu and toggles ZSA Start Menu.
 /// 5) Reversible Kiosk Keyboard Guard (active ONLY when ZSA Guardian is active in a foreground shell window):
-///    blocks LWin, RWin combos, Alt+Tab, Alt+Esc, Ctrl+Esc, Win+R/D/E/X/G, and intercepts Ctrl+Shift+Esc
-///    to open ZSA's safe Custom Task Manager.
+///    blocks Win+R/D/E/X/G, Alt+Esc, Ctrl+Esc, and intercepts Ctrl+Shift+Esc for ZSA Custom Task Manager.
+/// NEVER swallows a modifier KEYUP if its matching KEYDOWN was not swallowed (zero stuck-key guarantee).
 /// NEVER modifies Task Manager registry policies and ALWAYS cleanly unhooks on Dispose().
 /// </summary>
 public sealed class AdminChordAndKioskHookService : IDisposable
@@ -28,7 +29,9 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private const uint LLKHF_INJECTED = 0x0010;
     private const uint LLKHF_ALTDOWN = 0x0020;
     private const uint KEYEVENTF_KEYUP = 0x0002;
-    private const byte VK_MENU_MASK = 0xFF;
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
+    // Unassigned virtual key used by PowerToys / AutoHotkey to mask Win/Alt/Office-Key release on Win10/11
+    private const byte VK_MENU_MASK = 0xE8;
 
     private const int VK_TAB = 0x09;
     private const int VK_SHIFT = 0x10;
@@ -60,6 +63,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
 
     private const long ChordStepTimeoutMs = 2500;
     private static readonly int[] ExpectedChordDigits = { 6, 7, 6, 7 };
+    private static readonly IntPtr ZsaInjectedExtraInfo = new(0x5A5A931);
 
     private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -93,20 +97,28 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
     private readonly Func<bool> _isKioskGuardActive;
+    private readonly Func<bool> _isModalGateActive;
     private readonly LowLevelKeyboardProc _hookProc;
 
     private IntPtr _hookHandle = IntPtr.Zero;
     private bool _wDown;
+    private bool _wSwallowedDown;
     private bool _digit6Down;
     private bool _digit7Down;
     private bool _lWinDown;
     private bool _rWinDown;
+    private bool _lWinSwallowedDown;
+    private bool _rWinSwallowedDown;
+    private bool _lWinReleasedInOs;
+    private bool _rWinReleasedInOs;
     private bool _winComboUsed;
     private bool _winTabIntercepted;
     private bool _winMaskOnRelease;
     private bool _altTabActive;
+    private bool _altTabSwallowedDown;
     private int _chordStep;
     private long _lastChordStepTickMs;
+    private long _lastAdminDispatchTickMs;
     private long _lastTaskMgrDispatchTickMs;
     private long _lastWinStartDispatchTickMs;
     private long _lastWinTabDispatchTickMs;
@@ -125,11 +137,44 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     public void ResetAltTabState()
     {
         _altTabActive = false;
+        _altTabSwallowedDown = false;
     }
 
-    public AdminChordAndKioskHookService(Func<bool> isKioskGuardActive)
+    /// <summary>
+    /// Defensively releases LWin/RWin in Windows input state if Windows still considers them held
+    /// after Win+Tab, Start Menu, or Incognito Desktop transitions (eliminates stuck Win+<Key> combos).
+    /// </summary>
+    public void ForceReleaseStuckWinKeys()
+    {
+        try
+        {
+            bool lWinPressed = IsKeyPressedAsync(VK_LWIN);
+            bool rWinPressed = IsKeyPressedAsync(VK_RWIN);
+            if (!lWinPressed && !rWinPressed)
+            {
+                return;
+            }
+
+            SendMenuMaskKey();
+            if (lWinPressed)
+            {
+                keybd_event((byte)VK_LWIN, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, (UIntPtr)(ulong)ZsaInjectedExtraInfo.ToInt64());
+            }
+            if (rWinPressed)
+            {
+                keybd_event((byte)VK_RWIN, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, (UIntPtr)(ulong)ZsaInjectedExtraInfo.ToInt64());
+            }
+        }
+        catch
+        {
+            // Ignore synthetic keyup errors
+        }
+    }
+
+    public AdminChordAndKioskHookService(Func<bool> isKioskGuardActive, Func<bool>? isModalGateActive = null)
     {
         _isKioskGuardActive = isKioskGuardActive ?? (() => false);
+        _isModalGateActive = isModalGateActive ?? (() => false);
         _hookProc = HookCallback;
     }
 
@@ -176,12 +221,21 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             }
 
             _hookHandle = IntPtr.Zero;
+            ForceReleaseStuckWinKeys();
             ResetChordState();
+            _wDown = false;
+            _wSwallowedDown = false;
             _lWinDown = false;
             _rWinDown = false;
+            _lWinSwallowedDown = false;
+            _rWinSwallowedDown = false;
+            _lWinReleasedInOs = false;
+            _rWinReleasedInOs = false;
             _winComboUsed = false;
             _winTabIntercepted = false;
+            _winMaskOnRelease = false;
             _altTabActive = false;
+            _altTabSwallowedDown = false;
             ZsaLogger.LogInfo("AdminKioskHook", "Odinstalowano globalny hook klawiatury WH_KEYBOARD_LL.");
         }
     }
@@ -206,7 +260,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
 
                     int vk = unchecked((int)kb.vkCode);
 
-                    // 1. Always process the Secret Admin Chord (works everywhere, even over fullscreen WebView2!)
+                    // 1. Always process Admin Panel Shortcut & Secret Chord first (swallows W and masks Windows Office Key!)
                     if (ProcessAdminChord(vk, isKeyDown, isKeyUp, kb.flags))
                     {
                         return (IntPtr)1;
@@ -219,13 +273,13 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                     }
 
                     // 3. Single-tap LWin/RWin -> suppress Windows Start Menu and toggle ZSA Start Menu
-                    //    (while keeping Win+L / Win+R combos working when kiosk guard is inactive)
-                    if (ProcessWinKeySingleTap(vk, isKeyDown, isKeyUp, out bool swallowWinKey))
+                    //    (strictly matching DOWN/UP swallow state so Win can NEVER get stuck down!)
+                    if (ProcessWinKeySingleTap(vk, isKeyDown, isKeyUp, kb.flags, out bool swallowWinKey))
                     {
                         return swallowWinKey ? (IntPtr)1 : CallNextHookEx(_hookHandle, nCode, wParam, lParam);
                     }
 
-                    // 4. Reversible Kiosk Keyboard Guard (active ONLY when !IsMaxOrUltra && !IsAdminSessionActive)
+                    // 4. Reversible Kiosk Keyboard Guard (active ONLY when Guardian is on in a ZSA foreground window)
                     if (ShouldBlockKioskKey(vk, isKeyDown, isKeyUp, kb.flags))
                     {
                         return (IntPtr)1;
@@ -244,14 +298,29 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     private bool ProcessAltTabAndWinTab(int vk, bool isKeyDown, bool isKeyUp, uint flags, out bool swallow)
     {
         swallow = false;
-        bool guardActive = EvaluateKioskGuardSafe();
+        bool modalGateActive = EvaluateModalGateSafe();
+
+        // Self-healing: if Alt+Tab switcher flag is still set but Alt is no longer physically pressed, clear it
+        if (_altTabActive && vk is not (VK_MENU or VK_LMENU or VK_RMENU or VK_TAB or VK_SHIFT or VK_LSHIFT or VK_RSHIFT))
+        {
+            bool altStillHeld = (flags & LLKHF_ALTDOWN) != 0 ||
+                                IsKeyPressedAsync(VK_MENU) ||
+                                IsKeyPressedAsync(VK_LMENU) ||
+                                IsKeyPressedAsync(VK_RMENU);
+            if (!altStillHeld)
+            {
+                _altTabActive = false;
+                _altTabSwallowedDown = false;
+            }
+        }
 
         // A. Alt keyup while custom Alt+Tab switcher is active -> commit selection
         if (_altTabActive && isKeyUp && vk is VK_MENU or VK_LMENU or VK_RMENU)
         {
             _altTabActive = false;
+            _altTabSwallowedDown = false;
             DispatchOnUiThread(() => AltTabCommitRequested?.Invoke());
-            // Do NOT swallow Alt keyup so Windows does not think Alt is stuck down
+            // NEVER swallow Alt keyup so Windows never thinks Alt is stuck down
             swallow = false;
             return true;
         }
@@ -266,7 +335,18 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                 _winTabIntercepted = true;
                 _winMaskOnRelease = true;
 
-                if (!guardActive)
+                // Release LWin/RWin in Windows kernel BEFORE TaskViewWindow takes foreground,
+                // so Windows can NEVER keep Win stuck down while user interacts with TaskView / Incognito!
+                bool relL = _lWinDown && !_lWinSwallowedDown && !_lWinReleasedInOs;
+                bool relR = _rWinDown && !_rWinSwallowedDown && !_rWinReleasedInOs;
+                if (relL || relR)
+                {
+                    if (relL) _lWinReleasedInOs = true;
+                    if (relR) _rWinReleasedInOs = true;
+                    ReleaseWinKeysInOs(relL, relR);
+                }
+
+                if (!modalGateActive)
                 {
                     long now = Environment.TickCount64;
                     if (now - _lastWinTabDispatchTickMs >= 220)
@@ -289,8 +369,15 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         }
 
         // C. Alt+Tab / Shift+Alt+Tab -> suppress native Windows Alt+Tab and drive ZSA AltTabSwitcherWindow
-        if (vk == VK_TAB && !guardActive)
+        if (vk == VK_TAB)
         {
+            if (isKeyUp && _altTabSwallowedDown)
+            {
+                _altTabSwallowedDown = false;
+                swallow = true;
+                return true;
+            }
+
             bool altDown = (flags & LLKHF_ALTDOWN) != 0 ||
                            IsKeyPressedAsync(VK_MENU) ||
                            IsKeyPressedAsync(VK_LMENU) ||
@@ -303,17 +390,21 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             {
                 if (isKeyDown)
                 {
-                    bool shiftDown = IsKeyPressedAsync(VK_SHIFT) ||
-                                     IsKeyPressedAsync(VK_LSHIFT) ||
-                                     IsKeyPressedAsync(VK_RSHIFT);
-                    if (!_altTabActive)
+                    _altTabSwallowedDown = true;
+                    if (!modalGateActive)
                     {
-                        _altTabActive = true;
-                        // Mask Alt so the previously focused app does not activate its menu bar
-                        SendMenuMaskKey();
-                    }
+                        bool shiftDown = IsKeyPressedAsync(VK_SHIFT) ||
+                                         IsKeyPressedAsync(VK_LSHIFT) ||
+                                         IsKeyPressedAsync(VK_RSHIFT);
+                        if (!_altTabActive)
+                        {
+                            _altTabActive = true;
+                            // Mask Alt so the previously focused app does not activate its menu bar
+                            SendMenuMaskKey();
+                        }
 
-                    DispatchOnUiThread(() => AltTabStepRequested?.Invoke(shiftDown));
+                        DispatchOnUiThread(() => AltTabStepRequested?.Invoke(shiftDown));
+                    }
                 }
 
                 swallow = true;
@@ -324,7 +415,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         return false;
     }
 
-    private bool ProcessWinKeySingleTap(int vk, bool isKeyDown, bool isKeyUp, out bool swallow)
+    private bool ProcessWinKeySingleTap(int vk, bool isKeyDown, bool isKeyUp, uint flags, out bool swallow)
     {
         swallow = false;
 
@@ -339,22 +430,68 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                     _winComboUsed = false;
                 }
 
+                bool alreadyDown = vk == VK_LWIN ? _lWinDown : _rWinDown;
                 if (vk == VK_LWIN) _lWinDown = true;
                 else _rWinDown = true;
 
-                // In kiosk mode swallow LWin/RWin completely so Win+R/D/E/X/G cannot fire
-                swallow = guardActive;
+                // Prevent Windows Office Key (Ctrl+Shift+Alt+Win) from launching Microsoft 365
+                if (IsAdminChordModifiersHeld(flags))
+                {
+                    _winComboUsed = true;
+                    _winMaskOnRelease = true;
+                    SendMenuMaskKey();
+                }
+
+                // Preserve original swallow decision across key auto-repeats so DOWN/UP always stay matched,
+                // and swallow auto-repeats if we already synthetically released Win in the OS (e.g., after Win+Tab)
+                bool swallowDown;
+                if (alreadyDown)
+                {
+                    swallowDown = vk == VK_LWIN
+                        ? (_lWinSwallowedDown || _lWinReleasedInOs)
+                        : (_rWinSwallowedDown || _rWinReleasedInOs);
+                }
+                else
+                {
+                    swallowDown = guardActive;
+                    if (vk == VK_LWIN)
+                    {
+                        _lWinSwallowedDown = swallowDown;
+                        _lWinReleasedInOs = false;
+                    }
+                    else
+                    {
+                        _rWinSwallowedDown = swallowDown;
+                        _rWinReleasedInOs = false;
+                    }
+                }
+
+                swallow = swallowDown;
                 return true;
             }
 
             if (isKeyUp)
             {
                 bool wasDown = vk == VK_LWIN ? _lWinDown : _rWinDown;
-                if (vk == VK_LWIN) _lWinDown = false;
-                else _rWinDown = false;
+                bool wasSwallowedDown = vk == VK_LWIN ? _lWinSwallowedDown : _rWinSwallowedDown;
+
+                if (vk == VK_LWIN)
+                {
+                    _lWinDown = false;
+                    _lWinSwallowedDown = false;
+                    _lWinReleasedInOs = false;
+                }
+                else
+                {
+                    _rWinDown = false;
+                    _rWinSwallowedDown = false;
+                    _rWinReleasedInOs = false;
+                }
 
                 bool wasSingleTap = wasDown && !_winComboUsed && !_lWinDown && !_rWinDown;
-                if (wasSingleTap)
+                bool suppressNativeWinRelease = IsAdminChordModifiersHeld(flags);
+
+                if (wasSingleTap && !suppressNativeWinRelease)
                 {
                     long now = Environment.TickCount64;
                     if (now - _lastWinStartDispatchTickMs >= 200)
@@ -363,18 +500,18 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                         DispatchOnUiThread(() => WinKeyStartMenuRequested?.Invoke());
                     }
 
-                    if (!guardActive)
+                    if (!wasSwallowedDown)
                     {
-                        // Mask Windows Start Menu without leaving Win key stuck
+                        // Mask Windows Start Menu before letting real Win KEYUP pass through
                         SendMenuMaskKey();
                     }
                 }
-                else if (_winMaskOnRelease && !_lWinDown && !_rWinDown)
+                else if ((_winMaskOnRelease || suppressNativeWinRelease) && !_lWinDown && !_rWinDown)
                 {
                     _winMaskOnRelease = false;
-                    if (!guardActive)
+                    if (!wasSwallowedDown)
                     {
-                        // Suppress Windows Start Menu after swallowed Win+Tab
+                        // Suppress Windows Start Menu / Office Key on Win release
                         SendMenuMaskKey();
                     }
                 }
@@ -385,7 +522,9 @@ public sealed class AdminChordAndKioskHookService : IDisposable
                     _winMaskOnRelease = false;
                 }
 
-                swallow = guardActive;
+                // CRITICAL INVARIANT: NEVER swallow KEYUP if KEYDOWN was passed through to Windows!
+                // Otherwise Windows kernel keeps LWin/RWin stuck down and every keypress becomes Win+<Key>.
+                swallow = wasSwallowedDown;
                 return true;
             }
         }
@@ -401,12 +540,35 @@ public sealed class AdminChordAndKioskHookService : IDisposable
     {
         try
         {
-            keybd_event(VK_MENU_MASK, 0, 0, UIntPtr.Zero);
-            keybd_event(VK_MENU_MASK, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            var extra = (UIntPtr)(ulong)ZsaInjectedExtraInfo.ToInt64();
+            keybd_event(VK_MENU_MASK, 0, 0, extra);
+            keybd_event(VK_MENU_MASK, 0, KEYEVENTF_KEYUP, extra);
         }
         catch
         {
             // Ignore mask key injection errors
+        }
+    }
+
+    private static void ReleaseWinKeysInOs(bool releaseLWin, bool releaseRWin)
+    {
+        try
+        {
+            if (!releaseLWin && !releaseRWin) return;
+            SendMenuMaskKey();
+            var extra = (UIntPtr)(ulong)ZsaInjectedExtraInfo.ToInt64();
+            if (releaseLWin)
+            {
+                keybd_event((byte)VK_LWIN, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, extra);
+            }
+            if (releaseRWin)
+            {
+                keybd_event((byte)VK_RWIN, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, extra);
+            }
+        }
+        catch
+        {
+            // Ignore synthetic Win keyup errors
         }
     }
 
@@ -422,18 +584,67 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         }
     }
 
+    private bool EvaluateModalGateSafe()
+    {
+        try
+        {
+            return _isModalGateActive();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private bool ProcessAdminChord(int vk, bool isKeyDown, bool isKeyUp, uint flags)
     {
         if (vk == VK_W)
         {
             if (isKeyDown)
             {
+                bool modsHeld = IsAdminChordModifiersHeld(flags);
+                if (modsHeld)
+                {
+                    bool firstPress = !_wDown;
+                    _wDown = true;
+                    _wSwallowedDown = true;
+
+                    // Suppress Windows' built-in Microsoft 365 / Word Office Key (Ctrl+Shift+Alt+Win+W)
+                    bool lWinPressed = _lWinDown || IsKeyPressedAsync(VK_LWIN);
+                    bool rWinPressed = _rWinDown || IsKeyPressedAsync(VK_RWIN);
+                    if (lWinPressed || rWinPressed)
+                    {
+                        _winComboUsed = true;
+                        _winMaskOnRelease = true;
+                        if (lWinPressed) _lWinReleasedInOs = true;
+                        if (rWinPressed) _rWinReleasedInOs = true;
+                        ReleaseWinKeysInOs(lWinPressed, rWinPressed);
+                    }
+
+                    if (firstPress)
+                    {
+                        long now = Environment.TickCount64;
+                        if (now - _lastAdminDispatchTickMs >= 500)
+                        {
+                            _lastAdminDispatchTickMs = now;
+                            DispatchOnUiThread(() => AdminChordTriggered?.Invoke());
+                        }
+                    }
+
+                    // Swallow W so Windows / Microsoft 365 / foreground apps NEVER intercept Ctrl+Shift+Alt+(Win)+W
+                    return true;
+                }
+
                 _wDown = true;
+                return false;
             }
             else if (isKeyUp)
             {
+                bool swallowUp = _wSwallowedDown;
                 _wDown = false;
+                _wSwallowedDown = false;
                 ResetChordState();
+                return swallowUp;
             }
             return false;
         }
@@ -507,6 +718,7 @@ public sealed class AdminChordAndKioskHookService : IDisposable
             if (_chordStep >= ExpectedChordDigits.Length)
             {
                 ResetChordState();
+                _lastAdminDispatchTickMs = now;
                 DispatchOnUiThread(() => AdminChordTriggered?.Invoke());
             }
 
@@ -528,37 +740,19 @@ public sealed class AdminChordAndKioskHookService : IDisposable
 
     private bool ShouldBlockKioskKey(int vk, bool isKeyDown, bool isKeyUp, uint flags)
     {
-        bool guardActive;
-        try
-        {
-            guardActive = _isKioskGuardActive();
-        }
-        catch
-        {
-            guardActive = false;
-        }
-
+        bool guardActive = EvaluateKioskGuardSafe();
         if (!guardActive)
         {
-            if (vk == VK_LWIN && isKeyUp) _lWinDown = false;
-            if (vk == VK_RWIN && isKeyUp) _rWinDown = false;
             return false;
         }
 
-        // Block LWin and RWin completely (also prevents Win+R, Win+D, Win+E, Win+X, Win+G, Start Menu)
-        if (vk == VK_LWIN)
+        // Never swallow LWin/RWin here — ProcessWinKeySingleTap already handles them with strict DOWN/UP parity
+        if (vk is VK_LWIN or VK_RWIN)
         {
-            _lWinDown = isKeyDown;
-            return true;
+            return false;
         }
 
-        if (vk == VK_RWIN)
-        {
-            _rWinDown = isKeyDown;
-            return true;
-        }
-
-        // Defensive check: block Win+R / Win+D / Win+E / Win+X / Win+G if Win key state leaked through
+        // Block Win+R / Win+D / Win+E / Win+X / Win+G during Kiosk Guard
         if (isKeyDown && (_lWinDown || _rWinDown || IsKeyPressedAsync(VK_LWIN) || IsKeyPressedAsync(VK_RWIN)) &&
             vk is VK_R or VK_D or VK_E or VK_X or VK_G)
         {
@@ -568,12 +762,6 @@ public sealed class AdminChordAndKioskHookService : IDisposable
         bool altDown = (flags & LLKHF_ALTDOWN) != 0 || IsKeyPressedAsync(VK_MENU) || IsKeyPressedAsync(VK_LMENU) || IsKeyPressedAsync(VK_RMENU);
         bool ctrlDown = IsKeyPressedAsync(VK_CONTROL) || IsKeyPressedAsync(VK_LCONTROL) || IsKeyPressedAsync(VK_RCONTROL);
         bool shiftDown = IsKeyPressedAsync(VK_SHIFT) || IsKeyPressedAsync(VK_LSHIFT) || IsKeyPressedAsync(VK_RSHIFT);
-
-        // Block Alt+Tab
-        if (vk == VK_TAB && altDown)
-        {
-            return true;
-        }
 
         if (vk == VK_ESCAPE)
         {

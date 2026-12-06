@@ -1,4 +1,4 @@
-/* ZET — ZSA OS 9.3.0 (Indeks Edition, 100% Polski) */
+/* ZET — ZSA OS 9.4.0 (Indeks Edition, 100% Polski) */
 (function () {
   "use strict";
 

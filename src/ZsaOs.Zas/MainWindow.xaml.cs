@@ -206,7 +206,7 @@ public partial class MainWindow : Window
 
         PushToWeb("init_state", new
         {
-            version = "9.3.0",
+            version = "9.4.0",
             studentName = ctx.StudentName,
             activeClass = ctx.ActiveClass,
             stationName = ctx.StationName,

@@ -32,11 +32,11 @@ public sealed class DesktopGridCoord
 }
 
 /// <summary>
-/// Manages real interactive desktop icons on Pulpit for ZSA OS 9.3.0.
+/// Manages real interactive desktop icons on Pulpit for ZSA OS 9.4.0.
 /// Reads %USERPROFILE%\Desktop + Public Desktop (or IncognitoDesktopPath when Incognito is active),
 /// maps extensions to assets/icons/*.ico (encoded as PNG/ICO data URLs with Icon.ExtractAssociatedIcon fallback),
 /// watches live via FileSystemWatcher, persists grid coordinates in %LocalAppData%\ZSA_OS\desktop_layout.json,
-/// and supports Open, Rename, CreateNewFolder, and Delete (Recycle Bin normally, zero-fill in Incognito).
+/// and supports Open (sandboxed via Incognito 2.0 when active), Rename, CreateNewFolder, and Delete.
 /// </summary>
 public sealed class DesktopIconsService : IDisposable
 {
@@ -341,24 +341,19 @@ public sealed class DesktopIconsService : IDisposable
 
         try
         {
+            if (IsIncognitoMode && _incognitoService is not null)
+            {
+                _incognitoService.LaunchInIncognitoSandbox(fullPath, workingDir: Path.GetDirectoryName(fullPath));
+                return true;
+            }
+
             var psi = new ProcessStartInfo(fullPath)
             {
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(fullPath) ?? string.Empty
             };
 
-            var proc = Process.Start(psi);
-            if (proc is not null && IsIncognitoMode)
-            {
-                try
-                {
-                    _incognitoService?.TrackLaunchedProcess(proc.Id);
-                }
-                catch
-                {
-                    // Process may have delegated to an existing host immediately
-                }
-            }
+            Process.Start(psi);
             return true;
         }
         catch (Exception ex)

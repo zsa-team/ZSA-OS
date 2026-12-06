@@ -1,6 +1,7 @@
 /**
- * ZSA OS 9.3.0 — Interactive Indeks Pulpit & Architectural Wallpaper (wallpaper.js)
+ * ZSA OS 9.4.0 — Interactive Indeks Pulpit & Architectural Wallpaper (wallpaper.js)
  * - 60fps Canvas blueprint hairline grid, magnetic cobalt crosshairs & cursor trails
+ * - Occlusion pause (wallpaper_perf: paused) + Weak-PC DPR 1.0 cap + WOW staggered desktop_reveal
  * - Real interactive desktop icons snapped to a clean Indeks grid
  * - Click, Ctrl+Click multi-select, rubber-band drag-box selection, drag-and-drop to any grid cell
  * - Double-click to open, right-click Indeks context menu (Otwórz, Nowy folder, Zmień nazwę, Usuń, Odśwież)
@@ -84,6 +85,9 @@
   let activeThemeKey = 'default';
   let width = window.innerWidth;
   let height = window.innerHeight;
+  let weakPcMode = false;
+  let canvasPaused = false;
+  let rafId = null;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // Desktop state
@@ -138,7 +142,8 @@
   }
 
   function getMaxRows() {
-    const usableH = Math.max(CELL_H, window.innerHeight - 48 - GRID_PAD_Y * 2);
+    const bottomGuard = document.body.classList.contains('windows-desktop-mode') ? 48 : 8;
+    const usableH = Math.max(CELL_H, window.innerHeight - bottomGuard - GRID_PAD_Y * 2);
     return Math.max(1, Math.floor(usableH / CELL_H));
   }
 
@@ -300,7 +305,7 @@
     ctxMenuEl.hidden = false;
     const rect = ctxMenuEl.getBoundingClientRect();
     const x = Math.min(clientX, window.innerWidth - rect.width - 8);
-    const y = Math.min(clientY, window.innerHeight - 52 - rect.height - 8);
+    const y = Math.min(clientY, window.innerHeight - rect.height - 8);
     ctxMenuEl.style.left = Math.max(8, x) + 'px';
     ctxMenuEl.style.top = Math.max(8, y) + 'px';
   }
@@ -669,13 +674,64 @@
     if (!canvas || !ctx) return;
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = weakPcMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     canvas.style.width = width + 'px';
     canvas.style.height = height + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderDesktopIcons();
+    if (canvasPaused) {
+      drawSingleStaticFrame();
+    }
+  }
+
+  function setCanvasPaused(paused) {
+    const next = Boolean(paused);
+    if (canvasPaused === next) return;
+    canvasPaused = next;
+    if (canvasPaused) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (rafId === null) {
+      rafId = requestAnimationFrame(drawFrame);
+    }
+  }
+
+  function setWeakPcMode(weakPc) {
+    const next = Boolean(weakPc);
+    if (weakPcMode === next) return;
+    weakPcMode = next;
+    document.body.classList.toggle('weak-pc-mode', weakPcMode);
+    resizeCanvas();
+  }
+
+  function playDesktopReveal() {
+    if (cornerStampEl) {
+      cornerStampEl.classList.remove('reveal-in');
+      void cornerStampEl.offsetWidth;
+      cornerStampEl.classList.add('reveal-in');
+    }
+
+    if (!gridEl) return;
+    const tiles = gridEl.querySelectorAll('.desktop-tile');
+    tiles.forEach((tile, idx) => {
+      tile.classList.remove('reveal-in');
+      tile.style.setProperty('--reveal-delay', `${Math.min(idx, 18) * 28}ms`);
+    });
+    void gridEl.offsetWidth;
+    tiles.forEach((tile) => {
+      tile.classList.add('reveal-in');
+    });
+  }
+
+  function drawSingleStaticFrame() {
+    if (!ctx) return;
+    const pal = PALETTES[resolveThemeKey()] || PALETTES.default;
+    ctx.fillStyle = pal.canvas;
+    ctx.fillRect(0, 0, width, height);
   }
 
   function updateClock() {
@@ -712,7 +768,10 @@
   }
 
   function drawFrame(nowMs) {
-    if (!ctx) return;
+    if (!ctx || canvasPaused) {
+      rafId = null;
+      return;
+    }
 
     const pal = PALETTES[resolveThemeKey()] || PALETTES.default;
     const t = nowMs * 0.001;
@@ -857,7 +916,7 @@
       ctx.fillRect(cx - 2, cy - 2, 4, 4);
     }
 
-    requestAnimationFrame(drawFrame);
+    rafId = canvasPaused ? null : requestAnimationFrame(drawFrame);
   }
 
   function handleCursorUpdate(rawX, rawY) {
@@ -910,8 +969,22 @@
       const isWinMode = Boolean(payload && payload.active);
       document.body.classList.toggle('windows-desktop-mode', isWinMode);
       if (versionEl) {
-        versionEl.textContent = isWinMode ? 'ZSA OS 9.3.0 • TRYB WINDOWS' : 'ZSA OS 9.3.0';
+        versionEl.textContent = isWinMode ? 'ZSA OS 9.4.0 • TRYB WINDOWS' : 'ZSA OS 9.4.0';
       }
+    });
+
+    window.ZsaBridge.on('wallpaper_perf', (payload) => {
+      if (!payload || typeof payload !== 'object') return;
+      if (payload.weakPc !== undefined) {
+        setWeakPcMode(Boolean(payload.weakPc));
+      }
+      if (payload.paused !== undefined) {
+        setCanvasPaused(Boolean(payload.paused));
+      }
+    });
+
+    window.ZsaBridge.on('desktop_reveal', () => {
+      playDesktopReveal();
     });
 
     window.ZsaBridge.on('incognito_state', (payload) => {
@@ -942,5 +1015,5 @@
   resizeCanvas();
   updateClock();
   setInterval(updateClock, 1000);
-  requestAnimationFrame(drawFrame);
+  rafId = requestAnimationFrame(drawFrame);
 })();

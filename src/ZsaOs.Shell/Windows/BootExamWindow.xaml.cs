@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using ZsaOs.Core.Content;
 using ZsaOs.Core.Models;
+using ZsaOs.Core.Services;
 using ZsaOs.Shell.Infrastructure;
 
 namespace ZsaOs.Shell.Windows;
@@ -14,7 +15,19 @@ public sealed record ExamCompletionPayload(
     int Total,
     bool Passed,
     bool IsBootGate,
-    bool IsRedemption);
+    bool IsRedemption,
+    string ExamId = "",
+    string ExamKind = "boot_exam",
+    int DurationSec = 0,
+    int AttemptNumber = 1);
+
+public sealed record ExamProgressPayload(
+    string ExamId,
+    string Subject,
+    int CurrentQuestion,
+    int TotalQuestions,
+    int CurrentScore,
+    string Status);
 
 public partial class BootExamWindow : Window
 {
@@ -24,6 +37,11 @@ public partial class BootExamWindow : Window
     private readonly bool _isRedemption;
     private readonly bool _skipSplash;
     private readonly string _examReason;
+    private readonly string _examId;
+    private readonly string _examKind;
+    private readonly bool _timerEnabled;
+    private readonly int _timerSecondsPerQuestion;
+    private readonly bool _allowSkipToDesktop;
     private readonly Action<ExamCompletionPayload> _onExamCompleted;
     private readonly Action<Action> _onRequestHintAd;
     private readonly Action<Action>? _onRequestSkipAd;
@@ -31,6 +49,8 @@ public partial class BootExamWindow : Window
     private readonly Action _onEmergencyExit;
     private readonly Func<ZsaStateSnapshot> _getSnapshot;
     private readonly Action<string>? _onOpenApp;
+    private readonly Action<ExamProgressPayload>? _onExamProgress;
+    private readonly Action? _onEnterOsRequested;
 
     private List<ExamQuestion>? _preselectedQuestions;
     private DispatcherTimer? _closeFallbackTimer;
@@ -38,6 +58,7 @@ public partial class BootExamWindow : Window
     private bool _webViewReady;
     private bool _bootSplashActive;
     private bool _closed;
+    private bool _enterOsDispatched;
     private (string Stage, string Message, int Percent)? _pendingBootOtaStatus;
 
     public bool IsBootSplashActive => _bootSplashActive;
@@ -56,7 +77,14 @@ public partial class BootExamWindow : Window
         string examReason = "",
         List<ExamQuestion>? preselectedQuestions = null,
         Action<Action>? onRequestSkipAd = null,
-        Action<string>? onOpenApp = null)
+        Action<string>? onOpenApp = null,
+        string? examId = null,
+        string examKind = "boot_exam",
+        bool timerEnabled = false,
+        int timerSecondsPerQuestion = 0,
+        bool allowSkipToDesktop = false,
+        Action<ExamProgressPayload>? onExamProgress = null,
+        Action? onEnterOsRequested = null)
     {
         InitializeComponent();
         _questionCount = Math.Clamp(questionCount, 1, 30);
@@ -64,8 +92,13 @@ public partial class BootExamWindow : Window
         _isBootGate = isBootGate;
         _isRedemption = isRedemption;
         _skipSplash = skipSplash;
-        _bootSplashActive = isBootGate && !skipSplash;
+        _bootSplashActive = !skipSplash && (isBootGate || allowSkipToDesktop);
         _examReason = examReason?.Trim() ?? string.Empty;
+        _examId = string.IsNullOrWhiteSpace(examId) ? Guid.NewGuid().ToString("N")[..12] : examId.Trim();
+        _examKind = string.IsNullOrWhiteSpace(examKind) ? "boot_exam" : examKind.Trim();
+        _timerEnabled = timerEnabled && timerSecondsPerQuestion > 0;
+        _timerSecondsPerQuestion = _timerEnabled ? Math.Clamp(timerSecondsPerQuestion, 5, 300) : 0;
+        _allowSkipToDesktop = allowSkipToDesktop;
         _preselectedQuestions = preselectedQuestions is { Count: > 0 } ? preselectedQuestions.ToList() : null;
         _onExamCompleted = onExamCompleted;
         _onRequestHintAd = onRequestHintAd;
@@ -74,6 +107,8 @@ public partial class BootExamWindow : Window
         _onEmergencyExit = onEmergencyExit;
         _getSnapshot = getSnapshot;
         _onOpenApp = onOpenApp;
+        _onExamProgress = onExamProgress;
+        _onEnterOsRequested = onEnterOsRequested;
 
         WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
 
@@ -164,8 +199,12 @@ public partial class BootExamWindow : Window
         }
 
         var snapshot = _getSnapshot();
+        bool isTeacherExam = string.Equals(_examKind, "teacher_exam", StringComparison.OrdinalIgnoreCase);
+        bool isAdminTest = string.Equals(_examKind, "admin_test", StringComparison.OrdinalIgnoreCase);
         WebViewHostHelper.PostMessage(WebView, "exam_init", new
         {
+            examId = _examId,
+            examKind = _examKind,
             subject,
             title,
             passThreshold = _isRedemption ? 0.5 : 0.6,
@@ -173,6 +212,13 @@ public partial class BootExamWindow : Window
             isRedemption = _isRedemption,
             skipSplash = _skipSplash,
             examReason = _examReason,
+            timerEnabled = _timerEnabled,
+            timerSecondsPerQuestion = _timerSecondsPerQuestion,
+            allowSkipToDesktop = _allowSkipToDesktop,
+            studentName = snapshot.UserName,
+            isDemoPresentation = ZsaEdition.IsDemoPresentation,
+            isTeacherExam,
+            isAdminTest,
             isPremium = snapshot.IsPremium,
             isMax = snapshot.IsMax,
             isMaxOrUltra = snapshot.IsMaxOrUltra,
@@ -267,8 +313,36 @@ public partial class BootExamWindow : Window
                 PushState(_getSnapshot());
                 break;
 
+            case "boot_cutscene_done":
             case "boot_splash_finished":
                 _bootSplashActive = false;
+                break;
+
+            case "exam_progress":
+            {
+                var progress = new ExamProgressPayload(
+                    ExamId: WebViewHostHelper.GetString(msg.Payload, "examId", _examId),
+                    Subject: WebViewHostHelper.GetString(msg.Payload, "subject", _forcedSubject ?? "INF.03"),
+                    CurrentQuestion: WebViewHostHelper.GetInt(msg.Payload, "currentQuestion"),
+                    TotalQuestions: WebViewHostHelper.GetInt(msg.Payload, "totalQuestions", _questionCount),
+                    CurrentScore: WebViewHostHelper.GetInt(msg.Payload, "currentScore"),
+                    Status: WebViewHostHelper.GetString(msg.Payload, "status", "in_progress"));
+                _onExamProgress?.Invoke(progress);
+                break;
+            }
+
+            case "exam_request_retry":
+                SendFreshExam();
+                break;
+
+            case "enter_os_confirmed":
+                if (!_enterOsDispatched)
+                {
+                    _enterOsDispatched = true;
+                    _allowClose = true;
+                    _onEnterOsRequested?.Invoke();
+                    ForceClose();
+                }
                 break;
 
             case "play_sound":
@@ -297,32 +371,17 @@ public partial class BootExamWindow : Window
                     Total: WebViewHostHelper.GetInt(msg.Payload, "total", _questionCount),
                     Passed: WebViewHostHelper.GetBool(msg.Payload, "passed"),
                     IsBootGate: WebViewHostHelper.GetBool(msg.Payload, "isBootGate", _isBootGate),
-                    IsRedemption: WebViewHostHelper.GetBool(msg.Payload, "isRedemption", _isRedemption));
+                    IsRedemption: WebViewHostHelper.GetBool(msg.Payload, "isRedemption", _isRedemption),
+                    ExamId: WebViewHostHelper.GetString(msg.Payload, "examId", _examId),
+                    ExamKind: WebViewHostHelper.GetString(msg.Payload, "kind", _examKind),
+                    DurationSec: WebViewHostHelper.GetInt(msg.Payload, "durationSec", 0),
+                    AttemptNumber: Math.Max(1, WebViewHostHelper.GetInt(msg.Payload, "attemptNumber", 1)));
 
                 _onExamCompleted(payload);
 
-                if (payload.Passed)
+                if (payload.Passed || !_isBootGate || _allowSkipToDesktop)
                 {
                     _allowClose = true;
-                    // Allow exam.js (~550ms) to render exact confirmed coins before close_window arrives
-                    _closeFallbackTimer?.Stop();
-                    _closeFallbackTimer = new DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(1200)
-                    };
-                    _closeFallbackTimer.Tick += (_, _) =>
-                    {
-                        _closeFallbackTimer?.Stop();
-                        if (!_closed)
-                        {
-                            ForceClose();
-                        }
-                    };
-                    _closeFallbackTimer.Start();
-                }
-                else
-                {
-                    SendFreshExam();
                 }
                 break;
 

@@ -55,8 +55,11 @@ public partial class TrayFlyoutWindow : Window
     private readonly Func<bool>? _isAdminSession;
     private readonly Action<string>? _onPlaySound;
     private readonly Action<string, string, string>? _onRecordNotification;
+    private readonly Action? _onToggleWeakPcMode;
     private readonly SystemHardwareService _hardware;
     private readonly DispatcherTimer _liveTimer;
+    private readonly DispatcherTimer _brightnessDebounceTimer;
+    private int _pendingBrightnessValue = -1;
 
     private NetworkMonitorService? _networkMonitor;
     private NetworkStatusSnapshot? _latestNetworkSnapshot;
@@ -92,7 +95,8 @@ public partial class TrayFlyoutWindow : Window
         Action? onRequestGuardianTeacherAccess = null,
         Func<bool>? isAdminSession = null,
         Action<string>? onPlaySound = null,
-        Action<string, string, string>? onRecordNotification = null)
+        Action<string, string, string>? onRecordNotification = null,
+        Action? onToggleWeakPcMode = null)
     {
         InitializeComponent();
 
@@ -108,6 +112,7 @@ public partial class TrayFlyoutWindow : Window
         _isAdminSession = isAdminSession;
         _onPlaySound = onPlaySound;
         _onRecordNotification = onRecordNotification;
+        _onToggleWeakPcMode = onToggleWeakPcMode;
         _hardware = hardwareService ?? new SystemHardwareService();
 
         if (networkMonitor is not null)
@@ -118,6 +123,20 @@ public partial class TrayFlyoutWindow : Window
         _liveTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(1)
+        };
+        _brightnessDebounceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(120)
+        };
+        _brightnessDebounceTimer.Tick += (_, _) =>
+        {
+            _brightnessDebounceTimer.Stop();
+            int target = _pendingBrightnessValue;
+            if (target >= 0)
+            {
+                _pendingBrightnessValue = -1;
+                _ = _hardware.SetBrightnessAsync(target);
+            }
         };
         _liveTimer.Tick += (_, _) =>
         {
@@ -156,6 +175,7 @@ public partial class TrayFlyoutWindow : Window
         Closed += (_, _) =>
         {
             _liveTimer.Stop();
+            _brightnessDebounceTimer.Stop();
             if (_networkMonitor is not null)
             {
                 _networkMonitor.StatusChanged -= OnNetworkStatusChanged;
@@ -262,6 +282,12 @@ public partial class TrayFlyoutWindow : Window
         TxtQuickPcInfoSub.Text = settings.ShowDesktopPcInfo
             ? "Widżet informacji o komputerze widoczny na pulpicie"
             : "Widżet informacji o komputerze ukryty";
+
+        // Tryb Wydajności (Słabe PC) toggle
+        ApplyRectangularSwitch(SwitchWeakPcTrack, SwitchWeakPcX, settings.WeakPcPerformanceMode, animate: IsVisible);
+        TxtQuickWeakPcSub.Text = settings.WeakPcPerformanceMode
+            ? "Aktywny • Ograniczone animacje i oszczędzanie RAM"
+            : "Wyłączony • Pełne animacje interfejsu Indeks";
 
         // ZSA Guardian card (locked with Indeks padlock unless Admin 2FA or Teacher 40-min access)
         UpdateGuardianCardVisual(snapshot);
@@ -862,7 +888,9 @@ public partial class TrayFlyoutWindow : Window
         if (_suppressSliderEvents) return;
         int val = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
         TxtBrightnessVal.Text = $"{val}%";
-        _ = _hardware.SetBrightnessAsync(val);
+        _pendingBrightnessValue = val;
+        _brightnessDebounceTimer.Stop();
+        _brightnessDebounceTimer.Start();
     }
 
     private void OnOpenDevicesSubViewClick(object sender, RoutedEventArgs e)
@@ -1416,6 +1444,8 @@ public partial class TrayFlyoutWindow : Window
     private void OnToggleSoundClick(object sender, RoutedEventArgs e) => _onToggleSound();
 
     private void OnToggleDesktopPcInfoClick(object sender, RoutedEventArgs e) => _onToggleDesktopPcInfo?.Invoke();
+
+    private void OnToggleWeakPcModeClick(object sender, RoutedEventArgs e) => _onToggleWeakPcMode?.Invoke();
 
     private void OnToggleGuardianClick(object sender, RoutedEventArgs e)
     {

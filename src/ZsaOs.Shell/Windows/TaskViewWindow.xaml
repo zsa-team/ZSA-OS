@@ -111,7 +111,10 @@
           RenderTransformOrigin="0.5,0.5"
           MouseLeftButtonDown="OnBackdropMouseDown">
         <Grid.RenderTransform>
-            <ScaleTransform x:Name="OverlayScale" ScaleX="0.97" ScaleY="0.97" />
+            <TransformGroup>
+                <ScaleTransform x:Name="OverlayScale" ScaleX="0.98" ScaleY="0.98" />
+                <TranslateTransform x:Name="OverlayTranslate" Y="14" />
+            </TransformGroup>
         </Grid.RenderTransform>
 
         <Grid.RowDefinitions>
@@ -124,9 +127,9 @@
         <!-- TOP BAR -->
         <Border Grid.Row="0"
                 Background="#FCFAF3"
-                BorderBrush="#C8C8BC"
-                BorderThickness="0,0,0,1"
-                Padding="36,18">
+                BorderBrush="#222421"
+                BorderThickness="0,3,0,1"
+                Padding="36,16">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="4" Height="22" Background="#2648C7" Margin="0,0,12,0" />
@@ -405,12 +408,17 @@
 
                 <!-- Left: Virtual Desktop Strip -->
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="PULPITY WIRTUALNE"
-                               FontFamily="Consolas, Cascadia Mono"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Foreground="#595C55"
-                               Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="PULPITY WIRTUALNE"
+                                   FontFamily="Consolas, Cascadia Mono"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#222421" />
+                        <TextBlock Text="  •  ZSA OS 9.4.0 INDEKS"
+                                   FontFamily="Consolas, Cascadia Mono"
+                                   FontSize="10"
+                                   Foreground="#595C55" />
+                    </StackPanel>
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                         <ItemsControl x:Name="DesktopsItems">
                             <ItemsControl.ItemsPanel>

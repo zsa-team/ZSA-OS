@@ -1,75 +1,330 @@
+using System.Text;
 using System.Text.Json;
 using ZsaOs.Core.Models;
+using ZsaOs.Core.Security;
 
 namespace ZsaOs.Core.Services;
 
-public sealed class StateStore
+public sealed class StateStore : IDisposable
 {
+    private const string VaultFileLabel = "state";
+
     private readonly object _sync = new();
+    private bool _runtimeLockEnabled;
+    private FileStream? _lockFileStream;
+    private FileStream? _vaultFileLockStream;
+
+    private bool _isEncrypted;
+    private long _currentEpoch;
+    private bool _tamperDetected;
+    private string _lastTamperReason = string.Empty;
+    private bool _aclHardened;
+    private bool _disposed;
 
     public string StateFilePath { get; }
+    public string VaultDirectory { get; }
     public string DataDirectory { get; }
     public string SignaturesDirectory { get; }
     public string AccountsDirectory { get; }
+    public string? LegacyStateFilePath { get; }
+
+    public bool TamperDetected
+    {
+        get { lock (_sync) return _tamperDetected; }
+    }
+
+    public string LastTamperReason
+    {
+        get { lock (_sync) return _lastTamperReason; }
+    }
 
     public StateStore(string? customStateFilePath = null)
     {
         if (!string.IsNullOrWhiteSpace(customStateFilePath))
         {
             StateFilePath = Path.GetFullPath(customStateFilePath);
-            DataDirectory = Path.GetDirectoryName(StateFilePath) ?? AppContext.BaseDirectory;
+            VaultDirectory = Path.GetDirectoryName(StateFilePath) ?? AppContext.BaseDirectory;
+            DataDirectory = VaultDirectory;
+
+            if (StateFilePath.EndsWith(".zsadb", StringComparison.OrdinalIgnoreCase))
+            {
+                var siblingJson = Path.ChangeExtension(StateFilePath, ".json");
+                if (File.Exists(siblingJson))
+                {
+                    LegacyStateFilePath = siblingJson;
+                }
+                else
+                {
+                    var dirName = Path.GetFileName(VaultDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (string.Equals(dirName, "vault", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var parentDir = Path.GetDirectoryName(VaultDirectory);
+                        if (!string.IsNullOrWhiteSpace(parentDir))
+                        {
+                            LegacyStateFilePath = Path.Combine(parentDir, "state.json");
+                        }
+                    }
+                    else
+                    {
+                        LegacyStateFilePath = siblingJson;
+                    }
+                }
+            }
         }
         else
         {
             DataDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ZSA_OS");
-            StateFilePath = Path.Combine(DataDirectory, "state.json");
+            VaultDirectory = Path.Combine(DataDirectory, "vault");
+            StateFilePath = Path.Combine(VaultDirectory, "state.zsadb");
+            LegacyStateFilePath = Path.Combine(DataDirectory, "state.json");
         }
 
         SignaturesDirectory = Path.Combine(DataDirectory, "signatures");
         AccountsDirectory = Path.Combine(DataDirectory, "accounts");
     }
 
+    public bool AcquireRuntimeLock()
+    {
+        lock (_sync)
+        {
+            if (_disposed)
+            {
+                return false;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(VaultDirectory);
+                if (_lockFileStream is null)
+                {
+                    var lockPath = Path.Combine(VaultDirectory, ".vault.lock");
+                    try
+                    {
+                        if (File.Exists(lockPath))
+                        {
+                            File.SetAttributes(lockPath, FileAttributes.Normal);
+                        }
+                    }
+                    catch
+                    {
+                    }
+
+                    _lockFileStream = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                    try
+                    {
+                        File.SetAttributes(lockPath, FileAttributes.Hidden | FileAttributes.System);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                _runtimeLockEnabled = true;
+                AcquireVaultFileExclusiveHandleInternal();
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
+    public void ReleaseRuntimeLock()
+    {
+        lock (_sync)
+        {
+            _runtimeLockEnabled = false;
+            ReleaseVaultFileExclusiveHandleInternal();
+
+            if (_lockFileStream is not null)
+            {
+                try { _lockFileStream.Dispose(); } catch { }
+                _lockFileStream = null;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_sync)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _runtimeLockEnabled = false;
+            ReleaseVaultFileExclusiveHandleInternal();
+
+            if (_lockFileStream is not null)
+            {
+                try { _lockFileStream.Dispose(); } catch { }
+                _lockFileStream = null;
+            }
+        }
+    }
+
+    public void ClearIntegrityRecord()
+    {
+        EncryptedVaultCrypto.ClearIntegrityRecordForPath(StateFilePath);
+    }
+
+    public VaultIntegritySnapshot GetVaultIntegritySnapshot()
+    {
+        lock (_sync)
+        {
+            return new VaultIntegritySnapshot
+            {
+                IsEncrypted = _isEncrypted,
+                Algorithm = EncryptedVaultCrypto.AlgorithmName,
+                Epoch = _currentEpoch,
+                TamperDetected = _tamperDetected,
+                LastTamperReason = _lastTamperReason,
+                AclHardened = _aclHardened,
+                VaultPath = StateFilePath
+            };
+        }
+    }
+
+    public string ExportDecryptedJsonForAdmin()
+    {
+        lock (_sync)
+        {
+            return WithVaultUnlocked(() =>
+            {
+                if (!File.Exists(StateFilePath))
+                {
+                    return "{}";
+                }
+
+                var result = EncryptedVaultCrypto.UnsealFromFile(StateFilePath, VaultFileLabel, verifyIntegrity: true);
+                if (result.Status is VaultReadStatus.Success or VaultReadStatus.LegacyPlaintext &&
+                    result.Plaintext is not null)
+                {
+                    return Encoding.UTF8.GetString(result.Plaintext);
+                }
+
+                return JsonSerializer.Serialize(new
+                {
+                    error = result.Status.ToString(),
+                    reason = result.Reason,
+                    vaultPath = StateFilePath
+                }, ZsaJsonOptions.Default);
+            });
+        }
+    }
+
     public ZsaState Load()
     {
         lock (_sync)
         {
-            try
+            return WithVaultUnlocked(() =>
             {
-                if (!File.Exists(StateFilePath))
+                try
                 {
-                    var initial = new ZsaState();
-                    NormalizeState(initial);
-                    SaveInternal(initial);
-                    return initial;
-                }
+                    if (!File.Exists(StateFilePath))
+                    {
+                        // Detect deletion of a previously initialized encrypted vault
+                        if (EncryptedVaultCrypto.HasIntegrityRecord(StateFilePath))
+                        {
+                            return TriggerTamperLockdown("Encrypted vault file missing despite existing integrity record.");
+                        }
 
-                var json = File.ReadAllText(StateFilePath);
-                var state = JsonSerializer.Deserialize<ZsaState>(json, ZsaJsonOptions.Default);
-                if (state is null)
-                {
-                    state = new ZsaState();
-                    SaveInternal(state);
-                }
+                        // Seamless first-time migration from legacy state.json -> vault\state.zsadb
+                        if (!string.IsNullOrWhiteSpace(LegacyStateFilePath) &&
+                            !string.Equals(LegacyStateFilePath, StateFilePath, StringComparison.OrdinalIgnoreCase) &&
+                            File.Exists(LegacyStateFilePath))
+                        {
+                            ZsaState? migrated = null;
+                            try
+                            {
+                                var legacyJson = File.ReadAllText(LegacyStateFilePath);
+                                migrated = JsonSerializer.Deserialize<ZsaState>(legacyJson, ZsaJsonOptions.Default);
+                            }
+                            catch
+                            {
+                                migrated = null;
+                            }
 
-                var previousUrl = state.Settings?.BillingServerUrl;
-                var previousSchema = state.Settings?.SettingsSchemaVersion;
-                NormalizeState(state);
-                if (state.Settings is { } updated && (previousUrl != updated.BillingServerUrl || previousSchema != updated.SettingsSchemaVersion))
-                {
-                    try { SaveInternal(state); }
-                    catch (IOException) { }
-                    catch (UnauthorizedAccessException) { }
+                            migrated ??= new ZsaState();
+                            migrated.Settings ??= new ZsaSettings();
+                            migrated.Settings.BillingServerUrlAdminOverride = false;
+                            NormalizeState(migrated);
+                            SaveInternal(migrated);
+                            EncryptedVaultCrypto.ZeroFillAndDelete(LegacyStateFilePath);
+                            return migrated;
+                        }
+
+                        var initial = new ZsaState();
+                        NormalizeState(initial);
+                        SaveInternal(initial);
+                        return initial;
+                    }
+
+                    var read = EncryptedVaultCrypto.UnsealFromFile(StateFilePath, VaultFileLabel, verifyIntegrity: true);
+
+                    if (read.Status is VaultReadStatus.TamperDetected or VaultReadStatus.RollbackDetected)
+                    {
+                        return TriggerTamperLockdown(read.Reason);
+                    }
+
+                    if (read.Status == VaultReadStatus.LegacyPlaintext && read.Plaintext is not null)
+                    {
+                        var legacyText = Encoding.UTF8.GetString(read.Plaintext);
+                        var state = JsonSerializer.Deserialize<ZsaState>(legacyText, ZsaJsonOptions.Default) ?? new ZsaState();
+                        state.Settings ??= new ZsaSettings();
+                        state.Settings.BillingServerUrlAdminOverride = false;
+                        NormalizeState(state);
+                        // Immediately encrypt legacy plaintext file in-place and establish integrity record
+                        SaveInternal(state);
+                        return state;
+                    }
+
+                    if (read.Status == VaultReadStatus.Success && read.Plaintext is not null)
+                    {
+                        var json = Encoding.UTF8.GetString(read.Plaintext);
+                        var state = JsonSerializer.Deserialize<ZsaState>(json, ZsaJsonOptions.Default);
+                        if (state is null)
+                        {
+                            return TriggerTamperLockdown("Decrypted vault payload is null.");
+                        }
+
+                        _isEncrypted = true;
+                        _currentEpoch = read.Epoch;
+                        _tamperDetected = false;
+                        _lastTamperReason = string.Empty;
+
+                        var previousUrl = state.Settings?.BillingServerUrl;
+                        var previousSchema = state.Settings?.SettingsSchemaVersion;
+                        NormalizeState(state);
+                        if (state.Settings is { } updated &&
+                            (previousUrl != updated.BillingServerUrl || previousSchema != updated.SettingsSchemaVersion))
+                        {
+                            try { SaveInternal(state); }
+                            catch (IOException) { }
+                            catch (UnauthorizedAccessException) { }
+                        }
+
+                        return state;
+                    }
+
+                    return TriggerTamperLockdown("Unexpected vault read failure.");
                 }
-                return state;
-            }
-            catch
-            {
-                var fallback = new ZsaState();
-                NormalizeState(fallback);
-                return fallback;
-            }
+                catch (JsonException ex)
+                {
+                    return TriggerTamperLockdown($"Vault JSON deserialization failed: {ex.Message}");
+                }
+                catch
+                {
+                    var fallback = new ZsaState();
+                    NormalizeState(fallback);
+                    return fallback;
+                }
+            });
         }
     }
 
@@ -78,7 +333,32 @@ public sealed class StateStore
         lock (_sync)
         {
             NormalizeState(state);
-            SaveInternal(state);
+            WithVaultUnlocked(() => SaveInternal(state));
+        }
+    }
+
+    public void Save(ZsaState state, bool allowCustomBillingUrl)
+    {
+        lock (_sync)
+        {
+            state.Settings ??= new ZsaSettings();
+            if (allowCustomBillingUrl)
+            {
+                var candidate = BillingEndpoint.PinOrAllowAdminOverride(state.Settings.BillingServerUrl, allowAdminOverride: true);
+                state.Settings.BillingServerUrl = candidate;
+                state.Settings.BillingServerUrlAdminOverride = !string.Equals(
+                    candidate,
+                    BillingEndpoint.DefaultUrl,
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                state.Settings.BillingServerUrlAdminOverride = false;
+                state.Settings.BillingServerUrl = BillingEndpoint.DefaultUrl;
+            }
+
+            NormalizeState(state);
+            WithVaultUnlocked(() => SaveInternal(state));
         }
     }
 
@@ -99,11 +379,14 @@ public sealed class StateStore
         {
             NormalizeState(state);
             Directory.CreateDirectory(AccountsDirectory);
-            var targetPath = Path.Combine(AccountsDirectory, $"{safeHash}.json");
-            var tempPath = targetPath + ".tmp";
-            var json = JsonSerializer.Serialize(state, ZsaJsonOptions.Default);
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, targetPath, overwrite: true);
+            var targetPath = Path.Combine(AccountsDirectory, $"{safeHash}.zsadb");
+            var legacyJsonPath = Path.Combine(AccountsDirectory, $"{safeHash}.json");
+            var jsonBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(state, ZsaJsonOptions.Default));
+            EncryptedVaultCrypto.SealToFile(targetPath, jsonBytes, $"account:{safeHash}", trackIntegrity: true, applyHardening: true);
+            if (File.Exists(legacyJsonPath))
+            {
+                EncryptedVaultCrypto.ZeroFillAndDelete(legacyJsonPath);
+            }
         }
     }
 
@@ -124,21 +407,57 @@ public sealed class StateStore
         {
             try
             {
-                var path = Path.Combine(AccountsDirectory, $"{safeHash}.json");
-                if (!File.Exists(path))
+                var zsadbPath = Path.Combine(AccountsDirectory, $"{safeHash}.zsadb");
+                var legacyJsonPath = Path.Combine(AccountsDirectory, $"{safeHash}.json");
+                var label = $"account:{safeHash}";
+
+                if (File.Exists(zsadbPath))
+                {
+                    var result = EncryptedVaultCrypto.UnsealFromFile(zsadbPath, label, verifyIntegrity: true);
+                    if (result.Status != VaultReadStatus.Success || result.Plaintext is null)
+                    {
+                        return null;
+                    }
+
+                    var loaded = JsonSerializer.Deserialize<ZsaState>(Encoding.UTF8.GetString(result.Plaintext), ZsaJsonOptions.Default);
+                    if (loaded is null)
+                    {
+                        return null;
+                    }
+
+                    NormalizeState(loaded);
+                    return loaded;
+                }
+
+                // Do not fall back to legacy plaintext if encrypted account vault was previously initialized and deleted
+                if (EncryptedVaultCrypto.HasIntegrityRecord(zsadbPath))
                 {
                     return null;
                 }
 
-                var json = File.ReadAllText(path);
-                var loaded = JsonSerializer.Deserialize<ZsaState>(json, ZsaJsonOptions.Default);
-                if (loaded is null)
+                if (!File.Exists(legacyJsonPath))
                 {
                     return null;
                 }
 
-                NormalizeState(loaded);
-                return loaded;
+                var legacyJson = File.ReadAllText(legacyJsonPath);
+                var migrated = JsonSerializer.Deserialize<ZsaState>(legacyJson, ZsaJsonOptions.Default);
+                if (migrated is null)
+                {
+                    return null;
+                }
+
+                migrated.Settings ??= new ZsaSettings();
+                migrated.Settings.BillingServerUrlAdminOverride = false;
+                NormalizeState(migrated);
+
+                // Immediately migrate legacy account profile to encrypted .zsadb and zero-fill delete .json
+                Directory.CreateDirectory(AccountsDirectory);
+                var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(migrated, ZsaJsonOptions.Default));
+                EncryptedVaultCrypto.SealToFile(zsadbPath, bytes, label, trackIntegrity: true, applyHardening: true);
+                EncryptedVaultCrypto.ZeroFillAndDelete(legacyJsonPath);
+
+                return migrated;
             }
             catch
             {
@@ -180,7 +499,6 @@ public sealed class StateStore
                 }
                 catch
                 {
-                    // Fallback: write minimal placeholder if invalid base64
                     File.WriteAllBytes(fullPath, Array.Empty<byte>());
                 }
             }
@@ -193,13 +511,112 @@ public sealed class StateStore
         }
     }
 
+    private ZsaState TriggerTamperLockdown(string reason)
+    {
+        _tamperDetected = true;
+        _lastTamperReason = string.IsNullOrWhiteSpace(reason) ? "Vault integrity verification failed." : reason;
+        _isEncrypted = EncryptedVaultCrypto.HasIntegrityRecord(StateFilePath);
+
+        var lockdown = new ZsaState
+        {
+            IsPremium = false,
+            PremiumExpiresAt = null,
+            TrialUsed = true,
+            IsTrialActive = false,
+            TrialExpiredPromptPending = false,
+            AiPassExpiresAt = null,
+            GamesPassExpiresAt = null,
+            TeacherExemptionExpiresAt = null,
+            ZSendProExpiresAt = null,
+            ZcordTier = "free",
+            ZcordExpiresAt = null,
+            SecurityBypassAttempts = 1,
+            Subscription = new PremiumSubscriptionState { PlanId = "free", BillingCycle = "none", ActivatedVia = "none" },
+            Settings = new ZsaSettings
+            {
+                GuardianEnabled = true,
+                BillingServerUrl = BillingEndpoint.DefaultUrl,
+                BillingServerUrlAdminOverride = false
+            }
+        };
+
+        NormalizeState(lockdown);
+        return lockdown;
+    }
+
     private void SaveInternal(ZsaState state)
     {
-        Directory.CreateDirectory(DataDirectory);
+        Directory.CreateDirectory(VaultDirectory);
         var json = JsonSerializer.Serialize(state, ZsaJsonOptions.Default);
-        var tempPath = StateFilePath + ".tmp";
-        File.WriteAllText(tempPath, json);
-        File.Move(tempPath, StateFilePath, overwrite: true);
+        var utf8Bytes = Encoding.UTF8.GetBytes(json);
+        var result = EncryptedVaultCrypto.SealToFile(
+            StateFilePath,
+            utf8Bytes,
+            VaultFileLabel,
+            trackIntegrity: true,
+            applyHardening: true);
+
+        _isEncrypted = true;
+        _currentEpoch = result.Epoch;
+        _aclHardened = result.AclHardened;
+    }
+
+    private T WithVaultUnlocked<T>(Func<T> action)
+    {
+        ReleaseVaultFileExclusiveHandleInternal();
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            if (_runtimeLockEnabled && !_disposed)
+            {
+                AcquireVaultFileExclusiveHandleInternal();
+            }
+        }
+    }
+
+    private void WithVaultUnlocked(Action action)
+    {
+        ReleaseVaultFileExclusiveHandleInternal();
+        try
+        {
+            action();
+        }
+        finally
+        {
+            if (_runtimeLockEnabled && !_disposed)
+            {
+                AcquireVaultFileExclusiveHandleInternal();
+            }
+        }
+    }
+
+    private void AcquireVaultFileExclusiveHandleInternal()
+    {
+        if (_vaultFileLockStream is not null || !File.Exists(StateFilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            _vaultFileLockStream = new FileStream(StateFilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        }
+        catch
+        {
+            // Non-fatal if OS/AV briefly inspects the file
+        }
+    }
+
+    private void ReleaseVaultFileExclusiveHandleInternal()
+    {
+        if (_vaultFileLockStream is not null)
+        {
+            try { _vaultFileLockStream.Dispose(); } catch { }
+            _vaultFileLockStream = null;
+        }
     }
 
     private static void NormalizeState(ZsaState state)
@@ -288,6 +705,7 @@ public sealed class StateStore
         bool needsV8Migration = state.Settings.SettingsSchemaVersion < 8;
         bool needsV9Migration = state.Settings.SettingsSchemaVersion < 9;
         bool needsV10Migration = state.Settings.SettingsSchemaVersion < 10;
+        bool needsV11Migration = state.Settings.SettingsSchemaVersion < 11;
 
         if (needsV6Migration)
         {
@@ -430,12 +848,39 @@ public sealed class StateStore
             state.Settings.SettingsSchemaVersion = 10;
         }
 
-        state.Settings.BillingServerUrl = BillingEndpoint.Normalize(state.Settings.BillingServerUrl);
+        if (needsV11Migration)
+        {
+            if (state.Settings.BlockedBypassProcesses is null || state.Settings.BlockedBypassProcesses.Count == 0)
+            {
+                state.Settings.BlockedBypassProcesses = defaults.BlockedBypassProcesses;
+            }
+            else
+            {
+                MergeMissingKeywords(state.Settings.BlockedBypassProcesses, GuardianRules.DefaultMitmAndReverseProcesses);
+            }
+
+            if (state.Settings.BlockedBypassKeywords is null || state.Settings.BlockedBypassKeywords.Count == 0)
+            {
+                state.Settings.BlockedBypassKeywords = defaults.BlockedBypassKeywords;
+            }
+            else
+            {
+                MergeMissingKeywords(state.Settings.BlockedBypassKeywords, GuardianRules.DefaultMitmAndReverseKeywords);
+            }
+
+            state.Settings.SettingsSchemaVersion = 11;
+        }
+
+        state.Settings.BillingServerUrl = BillingEndpoint.PinOrAllowAdminOverride(
+            state.Settings.BillingServerUrl,
+            allowAdminOverride: state.Settings.BillingServerUrlAdminOverride);
 
         state.Settings.GitHubRepo ??= defaults.GitHubRepo;
         state.Settings.VeyonApprovalKeyword ??= defaults.VeyonApprovalKeyword;
         state.Settings.TeacherWebhookUrl ??= string.Empty;
         state.Settings.VirusTotalApiKey ??= string.Empty;
+        state.Settings.DeviceAuthToken ??= string.Empty;
+        state.Settings.DeviceAuthSecret ??= string.Empty;
         state.Settings.RoomNumber ??= string.Empty;
         state.Settings.ComputerNumberOrName ??= string.Empty;
         if (string.IsNullOrWhiteSpace(state.Settings.StationDisplayName) &&
@@ -542,7 +987,7 @@ public sealed class StateStore
         }
     }
 
-    private static void MergeMissingKeywords(List<string> target, List<string> defaults)
+    private static void MergeMissingKeywords(List<string> target, IEnumerable<string> defaults)
     {
         var existing = new HashSet<string>(target, StringComparer.OrdinalIgnoreCase);
         foreach (var item in defaults)

@@ -48,11 +48,13 @@ public sealed class V901StoreAndTiersTests : IDisposable
         Assert.Equal("zsa-team/ZSA-OS", loaded.Settings.GitHubRepo);
         Assert.True(loaded.Settings.SettingsSchemaVersion >= 10);
 
-        // Verify migration was persisted back to disk
-        var persistedJson = File.ReadAllText(_statePath);
-        Assert.DoesNotContain("danyulya2009", persistedJson, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("zsa-os.workers.dev", persistedJson, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("zsa-team/ZSA-OS", persistedJson, StringComparison.Ordinal);
+        // Verify migration was persisted back to disk in encrypted ZSA2 vault format
+        var rawBytes = File.ReadAllBytes(_statePath);
+        Assert.True(ZsaOs.Core.Security.EncryptedVaultCrypto.HasMagicHeader(rawBytes));
+        var decryptedJson = store.ExportDecryptedJsonForAdmin();
+        Assert.DoesNotContain("danyulya2009", decryptedJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("zsa-os.workers.dev", decryptedJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("zsa-team/ZSA-OS", decryptedJson, StringComparison.Ordinal);
     }
 
     [Theory]

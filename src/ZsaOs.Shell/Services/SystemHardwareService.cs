@@ -22,7 +22,7 @@ public sealed record BrightnessStatus(
     string Source);
 
 /// <summary>
-/// Real Windows hardware controls for ZSA OS 9.3.0 Tray Flyout (zero external NuGet):
+/// Real Windows hardware controls for ZSA OS 9.4.0 Tray Flyout (zero external NuGet):
 /// - Master Volume (0-100%) &amp; Mute via Win32 CoreAudio COM (IMMDeviceEnumerator + IAudioEndpointVolume)
 /// - Screen Brightness (0-100%) via DDC/CI (dxva2.dll) with WMI laptop panel fallback
 /// - Paired Bluetooth devices (Registry BTHPORT) + active Audio Output endpoints + ms-settings launchers

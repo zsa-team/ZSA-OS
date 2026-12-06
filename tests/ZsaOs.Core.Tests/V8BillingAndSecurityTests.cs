@@ -42,16 +42,22 @@ public sealed class V8BillingAndSecurityTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://zsa-os-billing-v8.danyulya2009.workers.dev/", BillingEndpoint.DefaultUrl)]
-    [InlineData(" ", BillingEndpoint.DefaultUrl)]
-    [InlineData("https://school.example/api/danyulya2009.workers.dev", "https://school.example/api/danyulya2009.workers.dev")]
-    public void BillingAddressMigrationPersistsAndPreservesCustomServers(string address, string expected)
+    [InlineData("https://zsa-os-billing-v8.danyulya2009.workers.dev/", BillingEndpoint.DefaultUrl, false)]
+    [InlineData(" ", BillingEndpoint.DefaultUrl, false)]
+    [InlineData("https://school.example/api/danyulya2009.workers.dev", "https://school.example/api/danyulya2009.workers.dev", true)]
+    public void BillingAddressMigrationPersistsAndPreservesCustomServers(string address, string expected, bool requiresAdminOverride)
     {
-        var state = _store.Load();
-        state.Settings.BillingServerUrl = address;
-        File.WriteAllText(_store.StateFilePath, JsonSerializer.Serialize(state, ZsaJsonOptions.Default));
+        if (requiresAdminOverride)
+        {
+            _economy.ActivateAdminSession(DateTimeOffset.Now.AddMinutes(10));
+        }
+
+        var settings = _economy.GetSnapshot().Settings;
+        settings.BillingServerUrl = address;
+        _economy.UpdateSettings(settings);
+
         Assert.Equal(expected, _store.Load().Settings.BillingServerUrl);
-        using var persisted = JsonDocument.Parse(File.ReadAllText(_store.StateFilePath));
+        using var persisted = JsonDocument.Parse(_store.ExportDecryptedJsonForAdmin());
         Assert.Equal(expected, persisted.RootElement.GetProperty("settings").GetProperty("billingServerUrl").GetString());
     }
 

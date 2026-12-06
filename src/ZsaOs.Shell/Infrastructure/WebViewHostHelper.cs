@@ -18,6 +18,8 @@ public static class WebViewHostHelper
 {
     public const string LocalHost = "zsa.local";
     public const string AssetsHost = "zsa.assets";
+    public const string SharedBrowserArgs =
+        "--autoplay-policy=no-user-gesture-required --js-flags=--max-old-space-size=256 --disable-features=msWebOOUI,msPdfOOUI,Translate";
 
     private static readonly SemaphoreSlim EnvLock = new(1, 1);
     private static CoreWebView2Environment? _sharedEnvironment;
@@ -52,7 +54,7 @@ public static class WebViewHostHelper
         {
             if (_sharedEnvironment is null)
             {
-                var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+                var options = new CoreWebView2EnvironmentOptions(SharedBrowserArgs);
                 try
                 {
                     Directory.CreateDirectory(UserDataFolder);
@@ -60,7 +62,7 @@ public static class WebViewHostHelper
                         browserExecutableFolder: null,
                         userDataFolder: UserDataFolder,
                         options: options);
-                    ZsaLogger.LogInfo("WebView2", $"Utworzono współdzielone środowisko WebView2 ({UserDataFolder}).");
+                    ZsaLogger.LogInfo("WebView2", $"Utworzono współdzielone środowisko WebView2 ZSA OS 9.4.0 ({UserDataFolder}).");
                 }
                 catch (Exception firstEx)
                 {
@@ -70,7 +72,7 @@ public static class WebViewHostHelper
                         firstEx);
 
                     Directory.CreateDirectory(SessionFallbackUserDataFolder);
-                    var retryOptions = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+                    var retryOptions = new CoreWebView2EnvironmentOptions(SharedBrowserArgs);
                     _sharedEnvironment = await CoreWebView2Environment.CreateAsync(
                         browserExecutableFolder: null,
                         userDataFolder: SessionFallbackUserDataFolder,
@@ -325,7 +327,7 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.3.0 state fields are always present
+        // Ensure v4.1 & v9.4.0 state fields are always present
         node["appVersion"] = ZsaVersionInfo.AppVersion;
         node["buildNumber"] = ZsaVersionInfo.BuildNumber;
         node["isDemoPresentation"] = ZsaEdition.IsDemoPresentation;
@@ -342,7 +344,7 @@ public static class WebViewHostHelper
             demoSettings["multiplayerTrollingOptIn"] = false;
         }
 
-        // Explicit v9.3.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
+        // Explicit v9.4.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
         node["canAccessThemeSettings"] = snapshot.CanAccessThemeSettings;
         node["canAccessSecuritySettings"] = snapshot.CanAccessSecuritySettings;
         node["shouldSuppressAutoExams"] = snapshot.ShouldSuppressAutoExams;

@@ -785,6 +785,29 @@
                         </Grid>
                     </Button>
 
+                    <!-- Tryb Wydajności (Słabe PC) Toggle -->
+                    <Button Style="{StaticResource QuickToggleCardButton}" Click="OnToggleWeakPcModeClick">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconActivity}" Stroke="{DynamicResource IndeksBlue}" StrokeThickness="1.7" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="Tryb Wydajności (Słabe PC)" Foreground="{DynamicResource IndeksInk}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtQuickWeakPcSub" Text="Ogranicza animacje i zwalnia RAM na starszych PC" Foreground="{DynamicResource IndeksMuted}" FontSize="10.2" />
+                            </StackPanel>
+                            <Border x:Name="SwitchWeakPcTrack" Grid.Column="2" Width="38" Height="18" CornerRadius="0" Background="{DynamicResource IndeksMuted}" BorderBrush="{DynamicResource IndeksRule}" BorderThickness="1" Padding="2" VerticalAlignment="Center">
+                                <Border x:Name="SwitchWeakPcThumb" Width="14" Height="12" CornerRadius="0" Background="{DynamicResource IndeksPaper}" HorizontalAlignment="Left">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="SwitchWeakPcX" X="0" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </Grid>
+                    </Button>
+
                     <!-- ZSA Guardian Card (Locked with Indeks Padlock unless Admin 2FA or 40-min Teacher Access) -->
                     <Button x:Name="BtnQuickGuardian" Style="{StaticResource QuickToggleCardButton}" Click="OnToggleGuardianClick">
                         <Grid>

@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.3.0 — POLICE DETENTION INTRO & OFFICIAL LEGAL INDICTMENT (alarm.js)
+ * ZSA OS 9.4.0 — POLICE DETENTION INTRO & OFFICIAL LEGAL INDICTMENT (alarm.js)
  * Phase 1: 0–1.9s police siren + mugshot shutter flash + slamming stamp (skippable on click)
  * Phase 2: Archival ivory legal "AKT OSKARŻENIA" (100vh fit) with diagonal shutter entrance
  *          and red "PRZYŁAPANY" rubber-stamp slam animation.
@@ -81,14 +81,14 @@
       article: 'Art. 603 §2 Dekretu Mister E.',
       severity: 'NARUSZENIE RYGORU',
       heading: 'Uruchomienie nieautoryzowanej gry poza ZSA Market',
-      subtext: 'Wykryto proces rozrywkowy nieposiadający pieczęci Rady Pedagogicznej ZSA OS 9.3.0. Legalna rozrywka wyłącznie w Centrum Gier ZSA.'
+      subtext: 'Wykryto proces rozrywkowy nieposiadający pieczęci Rady Pedagogicznej ZSA OS 9.4.0. Legalna rozrywka wyłącznie w Centrum Gier ZSA.'
     },
     GAME_SITE: {
       badge: 'KWALIFIKACJA: SERWIS Z GRAMI',
       article: 'Art. 403 §3 Rozporządzenia ZSA Guardian',
       severity: 'SABOTAŻ PRZEGLĄDARKI',
       heading: 'Otwarcie niedozwolonego serwisu z grami przeglądarkowymi',
-      subtext: 'ZSA Guardian 9.3.0 natychmiast zneutralizował podejrzaną kartę w przeglądarce. Tłumaczenie „to test silnika WebGL” zostało odrzucone.'
+      subtext: 'ZSA Guardian 9.4.0 natychmiast zneutralizował podejrzaną kartę w przeglądarce. Tłumaczenie „to test silnika WebGL” zostało odrzucone.'
     }
   };
 

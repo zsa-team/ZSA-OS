@@ -54,8 +54,14 @@
             MaxHeight="620"
             RenderTransformOrigin="0.5,0.5">
         <Border.RenderTransform>
-            <ScaleTransform x:Name="CardScale" ScaleX="0.96" ScaleY="0.96" />
+            <TransformGroup>
+                <ScaleTransform x:Name="CardScale" ScaleX="0.96" ScaleY="0.96" />
+                <TranslateTransform x:Name="CardTranslate" Y="12" />
+            </TransformGroup>
         </Border.RenderTransform>
+        <Border.Effect>
+            <DropShadowEffect Color="#222421" BlurRadius="24" ShadowDepth="5" Opacity="0.18" />
+        </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -63,8 +69,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!-- Cobalt Top Accent Strip -->
+            <Border Grid.Row="0"
+                    Height="3"
+                    Background="#2648C7"
+                    Margin="-18,-14,-18,0"
+                    VerticalAlignment="Top" />
+
             <!-- Header -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <DockPanel Grid.Row="0" Margin="0,4,0,12">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="4" Height="16" Background="#2648C7" Margin="0,0,10,0" />
                     <TextBlock Text="PRZEŁĄCZNIK OKIEN"
@@ -72,18 +85,47 @@
                                FontWeight="Bold"
                                Foreground="#222421"
                                VerticalAlignment="Center" />
-                    <Border Background="#E6EAF7" BorderBrush="#2648C7" BorderThickness="1"
-                            Margin="10,0,0,0" Padding="6,1" CornerRadius="0">
+                    <Border x:Name="ActiveDesktopPill"
+                            Background="#E6EAF7"
+                            BorderBrush="#2648C7"
+                            BorderThickness="1"
+                            Margin="10,0,0,0"
+                            Padding="8,2"
+                            CornerRadius="0"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path x:Name="IncognitoPillShield"
+                                  Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
+                                  Fill="#2648C7"
+                                  Stroke="#FCFAF3"
+                                  StrokeThickness="1.2"
+                                  Width="11"
+                                  Height="11"
+                                  Stretch="Uniform"
+                                  Margin="0,0,6,0"
+                                  VerticalAlignment="Center"
+                                  Visibility="Collapsed" />
+                            <TextBlock x:Name="TxtActiveDesktopPill"
+                                       Text="PULPIT 1"
+                                       FontFamily="Consolas, Cascadia Mono"
+                                       FontSize="10.5"
+                                       FontWeight="Bold"
+                                       Foreground="#2648C7"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#FCFAF3" BorderBrush="#C8C8BC" BorderThickness="1"
+                            Margin="6,0,0,0" Padding="6,2" CornerRadius="0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtWindowCount"
                                    Text="0"
                                    FontFamily="Consolas, Cascadia Mono"
-                                   FontSize="11"
+                                   FontSize="10.5"
                                    FontWeight="Bold"
-                                   Foreground="#2648C7" />
+                                   Foreground="#222421" />
                     </Border>
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Right"
-                           Text="Tab / Strzałki • Puść Alt aby przełączyć • Esc anuluj"
+                           Text="Tab / Strzałki • Puść Alt lub Enter aby przełączyć • Esc anuluj"
                            FontSize="11"
                            Foreground="#595C55"
                            HorizontalAlignment="Right"
@@ -247,7 +289,7 @@
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                     <TextBlock DockPanel.Dock="Right"
-                               Text="ZSA OS 9.3.0 • INDEKS"
+                               Text="ZSA OS 9.4.0 • INDEKS"
                                FontFamily="Consolas, Cascadia Mono"
                                FontSize="10"
                                Foreground="#595C55"

@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.3.0 — 3D Round Metallic Coin-Flip Reboot Engine (coinflip.js)
+ * ZSA OS 9.4.0 — 3D Round Metallic Coin-Flip Reboot Engine (coinflip.js)
  * Receives coinflip_init { doubleFlip: bool, forceOutcome: null | bool }.
  * Builds a 12-layer milled metallic rim, animates a physical parabolic 3D toss arc
  * with dynamic ground shadow & landing bounce, supports 2 consecutive flips if
@@ -204,7 +204,7 @@
     }
 
     if (dom.verdictStatus) dom.verdictStatus.textContent = doubleFlip ? 'Rzut 1 z 2 w toku...' : 'Moneta w powietrzu...';
-    if (dom.verdictDetail) dom.verdictDetail.textContent = 'Szansa na RESTART PC: 33.3% • Losowanie ZSA OS 9.3.0';
+    if (dom.verdictDetail) dom.verdictDetail.textContent = 'Szansa na RESTART PC: 33.3% • Losowanie ZSA OS 9.4.0';
 
     later(() => {
       animateParabolicToss(flip1Reboot);
@@ -252,7 +252,7 @@
 
     if (willReboot) {
       if (dom.verdictStatus) dom.verdictStatus.textContent = 'WYPADŁO: RESTART PC!';
-      if (dom.verdictDetail) dom.verdictDetail.textContent = 'Pecha miałeś (33.3%)! ZSA OS 9.3.0 inicjuje restart systemu...';
+      if (dom.verdictDetail) dom.verdictDetail.textContent = 'Pecha miałeś (33.3%)! ZSA OS 9.4.0 inicjuje restart systemu...';
       if (window.ZsaBridge) window.ZsaBridge.playSound('alarm');
     } else {
       if (dom.verdictStatus) dom.verdictStatus.textContent = 'WYPADŁO: PRZEŻYŁEŚ!';

@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.3.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
+ * ZSA OS 9.4.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
  * Features:
  * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
  *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
@@ -123,7 +123,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.3.0 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.4 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -136,15 +136,28 @@
   const WRONG_STAMP_LABELS = ['BŁĄD!', 'PUDŁO!', 'DO POPRAWY!'];
 
   const state = {
+    examId: '',
+    examKind: 'boot_exam',
     isBootGate: true,
     isRedemption: false,
     skipSplash: false,
+    allowSkipToDesktop: false,
+    timerEnabled: false,
+    timerSecondsPerQuestion: 0,
+    studentName: 'Uczniu',
+    isDemoPresentation: false,
+    isTeacherExam: false,
+    isAdminTest: false,
+    attemptNumber: 1,
+    examStartedAtMs: 0,
     isPremium: false,
     isMaxOrUltra: false,
     isUltra: false,
     dailyExamCoinsEarned: null,
     maxDailyExamCoins: 30,
     examResultSubmitted: false,
+    enteringOs: false,
+    inWelcomeScreen: false,
     examReason: '',
     subject: 'INF.03',
     title: 'Egzamin wstępny',
@@ -175,10 +188,25 @@
     bootSplash: document.getElementById('boot-splash'),
     bootProgressBar: document.getElementById('boot-progress-bar'),
     bootTerminalLog: document.getElementById('boot-terminal-log'),
+    welcomeScreen: document.getElementById('welcome-screen'),
+    welcomeTierPill: document.getElementById('welcome-tier-pill'),
+    welcomeGreeting: document.getElementById('welcome-greeting'),
+    welcomeSubject: document.getElementById('welcome-subject'),
+    welcomeQcount: document.getElementById('welcome-qcount'),
+    welcomeThreshold: document.getElementById('welcome-threshold'),
+    welcomeTimerInfo: document.getElementById('welcome-timer-info'),
+    btnWelcomeStart: document.getElementById('btn-welcome-start'),
+    btnWelcomeSkip: document.getElementById('btn-welcome-skip'),
+    welcomeCurtain: document.getElementById('welcome-curtain'),
+    welcomeCurtainTitle: document.getElementById('welcome-curtain-title'),
     examContainer: document.getElementById('exam-container'),
     examTitle: document.getElementById('exam-title'),
     subjectBadge: document.getElementById('subject-badge'),
     tierStatusBadge: document.getElementById('tier-status-badge'),
+    questionTimerPill: document.getElementById('question-timer-pill'),
+    questionTimerText: document.getElementById('question-timer-text'),
+    questionTimerTrack: document.getElementById('question-timer-track'),
+    questionTimerFill: document.getElementById('question-timer-fill'),
     passThresholdVal: document.getElementById('pass-threshold-val'),
     currentScoreText: document.getElementById('current-score-text'),
     questionProgressText: document.getElementById('question-progress-text'),
@@ -207,6 +235,7 @@
     lifelineStatus: document.getElementById('lifeline-status'),
     resultView: document.getElementById('result-view'),
     resultCard: document.getElementById('result-card'),
+    resultRingFill: document.getElementById('result-ring-fill'),
     resultBadgeIcon: document.getElementById('result-badge-icon'),
     resultHeading: document.getElementById('result-heading'),
     resultScoreLarge: document.getElementById('result-score-large'),
@@ -214,7 +243,8 @@
     rewardPill: document.getElementById('reward-pill'),
     rewardText: document.getElementById('reward-text'),
     resultMessage: document.getElementById('result-message'),
-    btnResultAction: document.getElementById('btn-result-action'),
+    btnResultRetry: document.getElementById('btn-result-retry'),
+    btnResultEnter: document.getElementById('btn-result-enter'),
     confettiCanvas: document.getElementById('confetti-canvas'),
     adBufferOverlay: document.getElementById('ad-buffer-overlay'),
     bufferPct: document.getElementById('buffer-pct'),
@@ -237,8 +267,12 @@
     }));
   }
 
+  function isCleanExamMode() {
+    return Boolean(state.isDemoPresentation || state.isTeacherExam || state.isAdminTest);
+  }
+
   function isFreeTier() {
-    return !state.isPremium && !state.isMaxOrUltra && !state.isDemoPresentation;
+    return !state.isPremium && !state.isMaxOrUltra && !isCleanExamMode();
   }
 
   function detectPremiumFlag(payload) {
@@ -285,10 +319,18 @@
 
   function syncFreeTierPrankUi() {
     const free = isFreeTier();
+    const clean = isCleanExamMode();
     if (dom.freePrankTicker) dom.freePrankTicker.classList.toggle('hidden', !free);
     if (dom.btnUltraSkipPrank) {
       dom.btnUltraSkipPrank.classList.toggle('hidden', !free);
       if (!free) dom.btnUltraSkipPrank.style.transform = '';
+    }
+    if (dom.btnLifeline) dom.btnLifeline.classList.toggle('hidden', clean);
+    if (dom.btnSkipQuestion) dom.btnSkipQuestion.classList.toggle('hidden', clean);
+    if (dom.lifelineStatus && clean) {
+      dom.lifelineStatus.textContent = state.isTeacherExam
+        ? 'Tryb sprawdzianu nauczyciela (bez reklam i podpowiedzi)'
+        : (state.isAdminTest ? 'Tryb testu administratora' : 'Tryb prezentacji ZSA OS 9.4');
     }
   }
 
@@ -296,9 +338,15 @@
     state.isPremium = Boolean(isVip);
     if (!state.isPremium) state.isMaxOrUltra = false;
     if (dom.tierStatusBadge) {
-      dom.tierStatusBadge.textContent = state.isDemoPresentation
-        ? 'ZSA OS 9.3.0 DEMO'
-        : (isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU');
+      if (state.isTeacherExam) {
+        dom.tierStatusBadge.textContent = 'SPRAWDZIAN NAUCZYCIELA';
+      } else if (state.isAdminTest) {
+        dom.tierStatusBadge.textContent = 'TEST ADMINISTRATORA';
+      } else if (state.isDemoPresentation) {
+        dom.tierStatusBadge.textContent = 'ZSA OS 9.4 DEMO';
+      } else {
+        dom.tierStatusBadge.textContent = isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU';
+      }
       dom.tierStatusBadge.classList.toggle('vip', !isFreeTier());
     }
     syncFreeTierPrankUi();
@@ -308,16 +356,15 @@
   }
 
   // ==========================================================================
-  // PHASE A: BOOT SPLASH SEQUENCE + LIVE BOOT-TIME OTA UPDATE STATUS
+  // PHASE 1: WOW ARCHITECTURAL BOOT CUTSCENE (~3.2s) + LIVE OTA STATUS
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Uruchamianie jądra ZSA-NT 9.3.0 (AT MANS Łomża)...',
-    '[OK] Montowanie systemu plików BufetFS...',
-    '[OK] Weryfikacja integralności rejestru e-Dziennika...',
-    '[OK] Aktywacja zapory ZSA Guardian v9.3.0...',
-    '[OK] Wczytywanie reguł ochrony pracowni...',
-    '[OK] Losowanie zestawu egzaminacyjnego ZSA OS 9.3.0...',
+    '[OK] Szyfrowana Baza AES-256-GCM: OK',
+    '[OK] ZSA Guardian 9.4: AKTYWNY',
+    '[OK] Chmura AT MANS: POŁĄCZONO',
+    '[OK] Optymalizator PC: GOTOWY',
+    '[OK] Kalibracja interfejsu Indeks 9.4 (Build 9400)...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
@@ -435,7 +482,7 @@
     if (stage === 'up_to_date') {
       if (bootOtaLastStage !== 'up_to_date') {
         bootOtaLastStage = 'up_to_date';
-        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.3.0)', false);
+        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.4.0)', false);
       }
     } else if (stage === 'offline' || stage === 'error') {
       if (bootOtaLastStage !== stage) {
@@ -483,7 +530,7 @@
   }
 
   function runBootSequence() {
-    if (!state.isBootGate || state.skipSplash) {
+    if ((!state.isBootGate && !state.allowSkipToDesktop) || state.skipSplash) {
       skipBootSequence();
       return;
     }
@@ -494,7 +541,7 @@
     window.ZsaBridge.playSound('startup');
 
     let currentLine = 0;
-    const totalDuration = 3000;
+    const totalDuration = 2850;
     const intervalTime = totalDuration / BOOT_LOG_LINES.length;
     const startTime = Date.now();
 
@@ -535,13 +582,90 @@
     }, intervalTime);
   }
 
+  function syncWelcomeScreen() {
+    if (dom.welcomeSubject) dom.welcomeSubject.textContent = state.subject || 'INF.03';
+    if (dom.welcomeQcount) {
+      const n = state.questions.length;
+      dom.welcomeQcount.textContent = n === 1 ? '1 pytanie' : (n >= 2 && n <= 4 ? `${n} pytania` : `${n} pytań`);
+    }
+    if (dom.welcomeThreshold) dom.welcomeThreshold.textContent = `min. ${Math.round(state.passThreshold * 100)}%`;
+    if (dom.welcomeTimerInfo) {
+      dom.welcomeTimerInfo.textContent = (state.timerEnabled && state.timerSecondsPerQuestion > 0)
+        ? `${state.timerSecondsPerQuestion}s / pytanie`
+        : 'Bez limitu';
+    }
+    if (dom.welcomeTierPill) {
+      dom.welcomeTierPill.textContent = state.isDemoPresentation
+        ? 'DEMO 9.4'
+        : (state.isUltra ? 'ZSA ULTRA' : (state.isMaxOrUltra ? 'ZSA MAX' : (state.isPremium ? 'ZSA PREMIUM' : 'STANDARD')));
+    }
+    if (dom.welcomeGreeting) {
+      const name = (state.studentName || '').trim();
+      const who = name ? `${name}, system` : 'System';
+      dom.welcomeGreeting.textContent = state.allowSkipToDesktop
+        ? `${who} jest gotowy do pracy. Możesz rozwiązać test albo wejść od razu na pulpit.`
+        : `${who} jest gotowy do pracy. Rozwiąż krótki test kwalifikacyjny, aby odblokować pulpit.`;
+    }
+    if (dom.btnWelcomeSkip) {
+      dom.btnWelcomeSkip.classList.toggle('hidden', !state.allowSkipToDesktop);
+    }
+  }
+
+  function showWelcomeScreen() {
+    state.inWelcomeScreen = true;
+    syncWelcomeScreen();
+    if (dom.examContainer) dom.examContainer.classList.add('hidden');
+    if (dom.welcomeScreen) dom.welcomeScreen.classList.remove('hidden');
+  }
+
+  function beginExamFromWelcome() {
+    state.inWelcomeScreen = false;
+    state.examStartedAtMs = Date.now();
+    if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+    if (dom.examContainer) dom.examContainer.classList.remove('hidden');
+    sendExamProgress('started');
+    renderCurrentQuestion();
+  }
+
+  function triggerEnterOsCurtain() {
+    if (state.enteringOs) return;
+    state.enteringOs = true;
+    stopQuestionTimer();
+    stopFakeBomb();
+    stopConfetti();
+
+    const name = (state.studentName || '').trim() || 'Uczniu';
+    if (dom.welcomeCurtainTitle) {
+      dom.welcomeCurtainTitle.textContent = `Witaj, ${name}`;
+    }
+    if (dom.welcomeCurtain) {
+      dom.welcomeCurtain.classList.remove('hidden', 'exiting');
+      void dom.welcomeCurtain.offsetWidth;
+      dom.welcomeCurtain.classList.add('visible');
+    }
+
+    setTimeout(() => {
+      if (dom.welcomeCurtain) {
+        dom.welcomeCurtain.classList.add('exiting');
+      }
+      setTimeout(() => {
+        window.ZsaBridge.send('enter_os_confirmed', { examId: state.examId });
+      }, 300);
+    }, 260);
+  }
+
   function skipBootSequence() {
     clearBootTimers();
     if (dom.bootSplash) dom.bootSplash.style.display = 'none';
+    if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
     if (dom.examContainer) dom.examContainer.classList.remove('hidden');
     state.bootCompleted = true;
     state.bootLogsFinished = true;
+    state.inWelcomeScreen = false;
+    state.examStartedAtMs = Date.now();
+    window.ZsaBridge.send('boot_cutscene_done', {});
     window.ZsaBridge.send('boot_splash_finished', {});
+    sendExamProgress('started');
     renderCurrentQuestion();
   }
 
@@ -555,15 +679,84 @@
       bootOtaCheckTimeout = null;
     }
 
+    window.ZsaBridge.send('boot_cutscene_done', {});
     window.ZsaBridge.send('boot_splash_finished', {});
     if (dom.bootSplash) dom.bootSplash.classList.add('fade-out');
     bootFinishTimeout = setTimeout(() => {
       if (dom.bootSplash) dom.bootSplash.style.display = 'none';
-      if (dom.examContainer) dom.examContainer.classList.remove('hidden');
       state.bootCompleted = true;
       state.bootFinishing = false;
-      renderCurrentQuestion();
-    }, 550);
+      if (state.skipSplash) {
+        beginExamFromWelcome();
+      } else {
+        showWelcomeScreen();
+      }
+    }, 520);
+  }
+
+  // ==========================================================================
+  // REAL PER-QUESTION COUNTDOWN TIMER & LIVE EXAM PROGRESS
+  // ==========================================================================
+
+  let questionTimerInterval = null;
+  let questionTimerDeadlineMs = 0;
+
+  function stopQuestionTimer() {
+    if (questionTimerInterval) {
+      clearInterval(questionTimerInterval);
+      questionTimerInterval = null;
+    }
+  }
+
+  function startQuestionTimer() {
+    stopQuestionTimer();
+    const active = Boolean(state.timerEnabled && state.timerSecondsPerQuestion > 0);
+    if (dom.questionTimerPill) dom.questionTimerPill.classList.toggle('hidden', !active);
+    if (dom.questionTimerTrack) dom.questionTimerTrack.classList.toggle('hidden', !active);
+    if (!active) return;
+
+    const totalMs = state.timerSecondsPerQuestion * 1000;
+    questionTimerDeadlineMs = Date.now() + totalMs;
+
+    function tick() {
+      if (state.isAnswered || state.inWelcomeScreen || !state.bootCompleted) {
+        stopQuestionTimer();
+        return;
+      }
+      const remainingMs = Math.max(0, questionTimerDeadlineMs - Date.now());
+      const secCeil = Math.ceil(remainingMs / 1000);
+      const ratio = Math.max(0, Math.min(1, remainingMs / totalMs));
+
+      if (dom.questionTimerText) dom.questionTimerText.textContent = `${secCeil}s`;
+      if (dom.questionTimerFill) {
+        dom.questionTimerFill.style.transform = `scaleX(${ratio})`;
+        dom.questionTimerFill.classList.toggle('warning', secCeil <= 10 && secCeil > 5);
+        dom.questionTimerFill.classList.toggle('danger', secCeil <= 5);
+      }
+      if (dom.questionTimerPill) {
+        dom.questionTimerPill.classList.toggle('warning', secCeil <= 10 && secCeil > 5);
+        dom.questionTimerPill.classList.toggle('danger', secCeil <= 5);
+      }
+
+      if (remainingMs <= 0) {
+        stopQuestionTimer();
+        handleOptionSelect(-1, true);
+      }
+    }
+
+    tick();
+    questionTimerInterval = setInterval(tick, 100);
+  }
+
+  function sendExamProgress(status) {
+    window.ZsaBridge.send('exam_progress', {
+      examId: state.examId || '',
+      subject: state.subject || 'INF.03',
+      currentQuestion: Math.min(state.currentIndex + 1, state.questions.length),
+      totalQuestions: state.questions.length,
+      currentScore: state.score,
+      status: status || 'in_progress'
+    });
   }
 
   // ==========================================================================
@@ -585,14 +778,14 @@
 
   function startFakeBomb() {
     stopFakeBomb();
-    if (state.isPremium || !dom.fakeBombBanner || !dom.fakeBombTimer) return;
+    if (!isFreeTier() || !dom.fakeBombBanner || !dom.fakeBombTimer) return;
     let stepIdx = 0;
     dom.fakeBombTimer.textContent = FAKE_BOMB_STEPS[0];
     dom.fakeBombBanner.classList.remove('hidden');
     window.ZsaBridge.playSound('alarm');
 
     fakeBombInterval = setInterval(() => {
-      if (state.isPremium || state.isAnswered) {
+      if (!isFreeTier() || state.isAnswered) {
         stopFakeBomb();
         return;
       }
@@ -602,7 +795,7 @@
   }
 
   function setCardTilt(tilted) {
-    state.cardTilted = Boolean(tilted) && !state.isPremium;
+    state.cardTilted = Boolean(tilted) && isFreeTier();
     if (dom.questionCard) dom.questionCard.classList.toggle('tilted-card', state.cardTilted);
     if (dom.btnStraightenCard) dom.btnStraightenCard.classList.toggle('hidden', !state.cardTilted);
   }
@@ -618,7 +811,7 @@
   }
 
   function openGuardianInterrogation() {
-    if (state.isPremium || state.guardianInterrogated || state.isAnswered || !dom.guardianModal) return;
+    if (!isFreeTier() || state.guardianInterrogated || state.isAnswered || !dom.guardianModal) return;
     state.guardianInterrogated = true;
     state.guardianModalOpen = true;
     dom.guardianModal.classList.remove('hidden');
@@ -721,7 +914,7 @@
     // 4. Przesłuchanie Guardiana (once per free exam, around question 2-3)
     if (!state.guardianInterrogated && state.questions.length >= 2 && (state.currentIndex === 1 || (state.currentIndex === 2 && Math.random() < 0.7))) {
       guardianDelayTimeout = setTimeout(() => {
-        if (!state.isAnswered && !state.isBufferingAd && !state.isPremium) {
+        if (!state.isAnswered && !state.isBufferingAd && isFreeTier()) {
           openGuardianInterrogation();
         }
       }, 950);
@@ -729,7 +922,7 @@
   }
 
   function tryDodgeCorrectCard(cardEl) {
-    if (state.isPremium || state.isAnswered || state.isVerifyingTroll || state.dodgeRemainingForCurrent <= 0) return;
+    if (!isFreeTier() || state.isAnswered || state.isVerifyingTroll || state.dodgeRemainingForCurrent <= 0) return;
     const q = state.questions[state.currentIndex];
     if (!q) return;
 
@@ -869,6 +1062,7 @@
 
   function renderCurrentQuestion() {
     if (state.currentIndex >= state.questions.length) {
+      stopQuestionTimer();
       stopFakeBomb();
       setCardTilt(false);
       showResultScreen();
@@ -901,11 +1095,11 @@
       `;
 
       card.addEventListener('mouseenter', () => tryDodgeCorrectCard(card));
-      card.addEventListener('click', () => handleOptionSelect(Number(card.dataset.index)));
+      card.addEventListener('click', () => handleOptionSelect(Number(card.dataset.index), false));
       card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleOptionSelect(Number(card.dataset.index));
+          handleOptionSelect(Number(card.dataset.index), false);
         }
       });
 
@@ -913,27 +1107,29 @@
     });
 
     armTrollsForCurrentQuestion();
+    startQuestionTimer();
   }
 
-  function handleOptionSelect(selectedIndex) {
+  function handleOptionSelect(selectedIndex, isTimeout) {
     if (state.isAnswered || state.isVerifyingTroll || state.isBufferingAd || state.guardianModalOpen) return;
 
     const q = state.questions[state.currentIndex];
     if (!q) return;
 
     // Free-tier Swap Troll: ~40% chance when clicking the CORRECT answer (max 1x/question)
-    if (!state.isPremium && !state.swapUsedForCurrent && selectedIndex === q.correctIndex && Math.random() < 0.40) {
+    if (!isTimeout && isFreeTier() && !state.swapUsedForCurrent && selectedIndex === q.correctIndex && Math.random() < 0.40) {
       if (triggerSwapTroll(selectedIndex)) {
         return;
       }
     }
 
     state.isAnswered = true;
+    stopQuestionTimer();
     stopFakeBomb();
     hideTrollBanner();
     updateLifelineButtons();
 
-    const isCorrect = selectedIndex === q.correctIndex;
+    const isCorrect = !isTimeout && selectedIndex === q.correctIndex;
 
     const cards = dom.optionsGrid.querySelectorAll('.option-card');
     cards.forEach((card) => {
@@ -941,7 +1137,7 @@
       card.classList.add('disabled');
       if (idx === q.correctIndex) {
         card.classList.add('correct');
-      } else if (idx === selectedIndex) {
+      } else if (!isTimeout && idx === selectedIndex) {
         card.classList.add('wrong');
       }
     });
@@ -953,15 +1149,16 @@
     } else {
       window.ZsaBridge.playSound('fail');
       triggerWrongAnswerPrankFlash();
-      showReaction(false);
+      showReaction(false, isTimeout ? 'Czas na odpowiedź minął! Przechodzenie do kolejnego pytania...' : undefined);
     }
 
     updateHeaderMeta();
+    sendExamProgress('in_progress');
 
     setTimeout(() => {
       state.currentIndex++;
       renderCurrentQuestion();
-    }, 1150);
+    }, 1050);
   }
 
   function showReaction(isCorrect, customText) {
@@ -1086,6 +1283,7 @@
 
     state.isAnswered = true;
     state.skipAvailable = false;
+    stopQuestionTimer();
     stopFakeBomb();
     hideTrollBanner();
     updateLifelineButtons();
@@ -1103,6 +1301,7 @@
     window.ZsaBridge.playSound('coin');
     showReaction(true, 'Pytanie pominięte i zaliczone przez sponsora ZSA Ads (Reklama 25s)!');
     updateHeaderMeta();
+    sendExamProgress('in_progress');
 
     setTimeout(() => {
       state.currentIndex++;
@@ -1150,80 +1349,101 @@
   }
 
   function showResultScreen() {
+    stopQuestionTimer();
     dom.questionView.classList.add('hidden');
     dom.resultView.classList.remove('hidden');
     dom.examProgressFill.style.width = '100%';
-    state.examResultSubmitted = false;
+    if (dom.questionTimerPill) dom.questionTimerPill.classList.add('hidden');
+    if (dom.questionTimerTrack) dom.questionTimerTrack.classList.add('hidden');
 
     const total = state.questions.length;
     const ratio = total > 0 ? (state.score / total) : 0;
     const percent = Math.round(ratio * 100);
     const passed = ratio >= state.passThreshold;
+    const durationSec = state.examStartedAtMs > 0
+      ? Math.max(1, Math.round((Date.now() - state.examStartedAtMs) / 1000))
+      : 0;
     const preview = computeExamRewardPreview(state.score, total, passed);
+    const isMandatoryBootGate = Boolean(state.isBootGate && !state.allowSkipToDesktop);
+    const canEnterOs = passed || !isMandatoryBootGate;
 
     dom.resultScoreLarge.textContent = `${percent}%`;
-    dom.resultStats.textContent = `Poprawnych odpowiedzi: ${state.score} z ${total} (Wymagano min. ${Math.round(state.passThreshold * 100)}%)`;
+    dom.resultStats.textContent = `Poprawnych odpowiedzi: ${state.score} z ${total} (Wymagano min. ${Math.round(state.passThreshold * 100)}%) • Próba #${state.attemptNumber}`;
+
+    if (dom.resultRingFill) {
+      const circumference = 2 * Math.PI * 52;
+      dom.resultRingFill.classList.remove('passed', 'failed');
+      dom.resultRingFill.classList.add(passed ? 'passed' : 'failed');
+      dom.resultRingFill.style.strokeDashoffset = String(circumference);
+      requestAnimationFrame(() => {
+        dom.resultRingFill.style.strokeDashoffset = String(circumference * (1 - Math.max(0, Math.min(1, ratio))));
+      });
+    }
+
+    if (!state.examResultSubmitted) {
+      state.examResultSubmitted = true;
+      sendExamProgress('completed');
+      window.ZsaBridge.send('exam_completed', {
+        examId: state.examId || '',
+        kind: state.examKind || 'boot_exam',
+        subject: state.subject,
+        score: state.score,
+        total: total,
+        percent: percent,
+        passed: passed,
+        durationSec: durationSec,
+        attemptNumber: state.attemptNumber,
+        isBootGate: state.isBootGate,
+        isRedemption: state.isRedemption
+      });
+    }
 
     if (passed) {
       window.ZsaBridge.playSound('pass');
       startConfetti();
 
-      dom.resultBadgeIcon.classList.remove('failed');
-      dom.resultBadgeIcon.innerHTML = icon('award', 36);
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       renderRewardPill(true, preview.coinsDelta, preview.pointsDelta);
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.3.0.';
-      dom.btnResultAction.className = 'btn-primary-action';
-      dom.btnResultAction.disabled = false;
-      dom.btnResultAction.innerHTML = `<span>Otwórz ZSA OS</span> ${icon('arrow-right', 18)}`;
-
-      dom.btnResultAction.onclick = () => {
-        if (state.examResultSubmitted) return;
-        state.examResultSubmitted = true;
-        dom.btnResultAction.disabled = true;
-        window.ZsaBridge.send('exam_completed', {
-          subject: state.subject,
-          score: state.score,
-          total: total,
-          passed: true,
-          isBootGate: state.isBootGate,
-          isRedemption: state.isRedemption
-        });
-        setTimeout(() => {
-          window.ZsaBridge.send('close_window', {});
-        }, 550);
-      };
+      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.4.';
     } else {
       window.ZsaBridge.playSound('fail');
 
-      dom.resultBadgeIcon.classList.add('failed');
-      dom.resultBadgeIcon.innerHTML = icon('x-circle', 36);
       dom.resultHeading.textContent = 'EGZAMIN NIEZDANY';
       renderRewardPill(false, 0, preview.pointsDelta);
-      dom.resultMessage.textContent = 'Zbyt mała liczba poprawnych odpowiedzi. Powtórz materiał i spróbuj ponownie.';
-      dom.btnResultAction.className = 'btn-primary-action retry';
-      dom.btnResultAction.disabled = false;
-      dom.btnResultAction.innerHTML = `${icon('refresh', 17)} <span>SPRÓBUJ PONOWNIE</span>`;
+      dom.resultMessage.textContent = isMandatoryBootGate
+        ? 'Zbyt mała liczba poprawnych odpowiedzi. Spróbuj jeszcze raz, aby odblokować pulpit.'
+        : 'Zbyt mała liczba poprawnych odpowiedzi. Możesz spróbować ponownie lub wrócić do systemu.';
+    }
 
-      dom.btnResultAction.onclick = () => {
-        if (state.examResultSubmitted) return;
-        state.examResultSubmitted = true;
-        window.ZsaBridge.send('exam_completed', {
-          subject: state.subject,
-          score: state.score,
-          total: total,
-          passed: false,
-          isBootGate: state.isBootGate,
-          isRedemption: state.isRedemption
-        });
+    if (dom.btnResultRetry) {
+      dom.btnResultRetry.disabled = false;
+      dom.btnResultRetry.onclick = () => {
+        state.attemptNumber += 1;
+        state.examResultSubmitted = false;
+        if (window.ZsaBridge.isWebView && window.ZsaBridge.isWebView()) {
+          dom.btnResultRetry.disabled = true;
+          window.ZsaBridge.send('exam_request_retry', {
+            examId: state.examId,
+            attemptNumber: state.attemptNumber
+          });
+        } else {
+          resetExam();
+        }
+      };
+    }
 
-        resetExam();
+    if (dom.btnResultEnter) {
+      dom.btnResultEnter.disabled = !canEnterOs;
+      dom.btnResultEnter.onclick = () => {
+        if (!canEnterOs) return;
+        triggerEnterOsCurtain();
       };
     }
   }
 
   function resetExam() {
     clearBufferTimers();
+    stopQuestionTimer();
     if (trollVerifyTimeout) { clearTimeout(trollVerifyTimeout); trollVerifyTimeout = null; }
     state.currentIndex = 0;
     state.score = 0;
@@ -1233,10 +1453,15 @@
     state.skipAvailable = true;
     state.hintUsedForCurrent = false;
     state.guardianInterrogated = false;
+    state.examResultSubmitted = false;
+    state.examStartedAtMs = Date.now();
 
     stopConfetti();
+    if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+    if (dom.examContainer) dom.examContainer.classList.remove('hidden');
     dom.resultView.classList.add('hidden');
     dom.questionView.classList.remove('hidden');
+    sendExamProgress('started');
     renderCurrentQuestion();
   }
 
@@ -1245,17 +1470,35 @@
   // ==========================================================================
 
   window.ZsaBridge.on('state_update', (payload) => {
+    if (payload && typeof payload.userName === 'string' && payload.userName.trim()) {
+      state.studentName = payload.userName.trim();
+    }
     const prem = detectPremiumFlag(payload);
     if (prem !== null) {
       setPremiumMode(prem);
+    }
+    if (state.inWelcomeScreen) {
+      syncWelcomeScreen();
     }
   });
 
   window.ZsaBridge.on('exam_init', (payload) => {
     if (!payload) return;
 
+    if (typeof payload.examId === 'string' && payload.examId) state.examId = payload.examId;
+    if (typeof payload.examKind === 'string' && payload.examKind) state.examKind = payload.examKind;
+    if (typeof payload.isTeacherExam === 'boolean') state.isTeacherExam = payload.isTeacherExam;
+    else state.isTeacherExam = state.examKind === 'teacher_exam';
+    if (typeof payload.isAdminTest === 'boolean') state.isAdminTest = payload.isAdminTest;
+    else state.isAdminTest = state.examKind === 'admin_test';
+    if (typeof payload.timerEnabled === 'boolean') state.timerEnabled = payload.timerEnabled;
+    if (typeof payload.timerSecondsPerQuestion === 'number') state.timerSecondsPerQuestion = payload.timerSecondsPerQuestion;
+    if (typeof payload.allowSkipToDesktop === 'boolean') state.allowSkipToDesktop = payload.allowSkipToDesktop;
+    if (typeof payload.studentName === 'string' && payload.studentName.trim()) state.studentName = payload.studentName.trim();
+
     const prem = detectPremiumFlag(payload);
     if (prem !== null) setPremiumMode(prem);
+    else setPremiumMode(state.isPremium);
 
     if (payload.subject) state.subject = payload.subject;
     if (payload.title) state.title = payload.title;
@@ -1278,13 +1521,19 @@
     state.skipAvailable = true;
     state.hintUsedForCurrent = false;
     state.guardianInterrogated = false;
+    state.examResultSubmitted = false;
 
-    if (state.skipSplash || !state.isBootGate) {
+    if (state.skipSplash || (!state.isBootGate && !state.allowSkipToDesktop)) {
       skipBootSequence();
     } else if (state.bootCompleted) {
-      renderCurrentQuestion();
+      if (state.inWelcomeScreen) {
+        syncWelcomeScreen();
+      } else {
+        resetExam();
+      }
     } else {
       updateExamReasonBanner();
+      syncWelcomeScreen();
     }
   });
 
@@ -1319,7 +1568,7 @@
       return;
     }
 
-    if (!state.isAnswered && !state.isVerifyingTroll && !state.isBufferingAd && !state.guardianModalOpen && state.bootCompleted && dom.resultView.classList.contains('hidden')) {
+    if (!state.isAnswered && !state.isVerifyingTroll && !state.isBufferingAd && !state.guardianModalOpen && state.bootCompleted && !state.inWelcomeScreen && dom.resultView.classList.contains('hidden')) {
       let visualPos = -1;
       if (e.key === '1' || e.key.toUpperCase() === 'A') visualPos = 0;
       else if (e.key === '2' || e.key.toUpperCase() === 'B') visualPos = 1;
@@ -1329,7 +1578,7 @@
       if (visualPos >= 0) {
         const cards = dom.optionsGrid.querySelectorAll('.option-card');
         if (cards[visualPos] && !cards[visualPos].classList.contains('eliminated')) {
-          handleOptionSelect(Number(cards[visualPos].dataset.index));
+          handleOptionSelect(Number(cards[visualPos].dataset.index), false);
         }
       }
     }
@@ -1426,6 +1675,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (window.ZsaIcons) window.ZsaIcons.hydrate(document);
+    if (dom.btnWelcomeStart) dom.btnWelcomeStart.addEventListener('click', () => beginExamFromWelcome());
+    if (dom.btnWelcomeSkip) dom.btnWelcomeSkip.addEventListener('click', () => triggerEnterOsCurtain());
     if (dom.btnLifeline) dom.btnLifeline.addEventListener('click', () => startSlowAdBuffer('hint'));
     if (dom.btnSkipQuestion) dom.btnSkipQuestion.addEventListener('click', () => startSlowAdBuffer('skip'));
     if (dom.btnUltraSkipPrank) {

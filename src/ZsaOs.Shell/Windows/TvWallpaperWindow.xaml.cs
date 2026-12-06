@@ -32,6 +32,9 @@ public partial class TvWallpaperWindow : Window
     private IntPtr _attachedHostHwnd = IntPtr.Zero;
     private bool _isBorderlessActive;
     private bool _isWindowsDesktopMode;
+    private bool _canvasPaused;
+    private bool _weakPcMode;
+    private bool _pendingDesktopReveal;
     private bool _ready;
     private bool _modeAppliedAfterLoad;
     private bool _isClosed;
@@ -60,7 +63,7 @@ public partial class TvWallpaperWindow : Window
         Left = 0;
         Top = 0;
         Width = SystemParameters.PrimaryScreenWidth;
-        Height = SystemParameters.PrimaryScreenHeight;
+        Height = Math.Max(400, SystemParameters.PrimaryScreenHeight - 48);
 
         _bottomKeepTimer = new DispatcherTimer
         {
@@ -136,6 +139,64 @@ public partial class TvWallpaperWindow : Window
         {
             isIncognito = _desktopIcons?.IsIncognitoMode == true,
             items = icons
+        });
+    }
+
+    public void SetCanvasPaused(bool paused)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => SetCanvasPaused(paused));
+            return;
+        }
+
+        if (_canvasPaused == paused) return;
+        _canvasPaused = paused;
+        PushWallpaperPerf();
+    }
+
+    public void SetWeakPcMode(bool weakPc)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => SetWeakPcMode(weakPc));
+            return;
+        }
+
+        if (_weakPcMode == weakPc) return;
+        _weakPcMode = weakPc;
+        PushWallpaperPerf();
+    }
+
+    public void PlayDesktopRevealAnimation()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(PlayDesktopRevealAnimation);
+            return;
+        }
+
+        if (_isClosed) return;
+        if (!_ready)
+        {
+            _pendingDesktopReveal = true;
+            return;
+        }
+
+        _pendingDesktopReveal = false;
+        WebViewHostHelper.PostMessage(_activeWebView, "desktop_reveal", new
+        {
+            timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+        });
+    }
+
+    private void PushWallpaperPerf()
+    {
+        if (!_ready || _isClosed) return;
+        WebViewHostHelper.PostMessage(_activeWebView, "wallpaper_perf", new
+        {
+            paused = _canvasPaused,
+            weakPc = _weakPcMode
         });
     }
 
@@ -304,15 +365,8 @@ public partial class TvWallpaperWindow : Window
 
             case "desktop_exit_incognito":
             {
-                if (_incognitoService is not null && _incognitoService.IsIncognitoActive)
-                {
-                    _incognitoService.ExitAndWipeIncognito();
-                }
-                else
-                {
-                    // Forward to coordinator if incognito is managed externally
-                    _onBridgeMessage(msg);
-                }
+                // Always route through ShellCoordinator so TaskViewWindow & Incognito Browser close cleanly before wipe
+                _onBridgeMessage(msg);
                 return true;
             }
 
@@ -381,10 +435,20 @@ public partial class TvWallpaperWindow : Window
                     var snapshot = _getSnapshot();
                     PushState(snapshot);
                     WebViewHostHelper.PostMessage(_activeWebView, "windows_mode", new { active = _isWindowsDesktopMode });
+                    PushWallpaperPerf();
                     PushIncognitoState(_incognitoService?.IsIncognitoActive == true);
                     if (_desktopIcons is not null)
                     {
                         PushDesktopIcons(_desktopIcons.GetIcons());
+                    }
+
+                    if (_pendingDesktopReveal)
+                    {
+                        _pendingDesktopReveal = false;
+                        WebViewHostHelper.PostMessage(_activeWebView, "desktop_reveal", new
+                        {
+                            timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                        });
                     }
 
                     if (!_modeAppliedAfterLoad)
@@ -705,12 +769,12 @@ public partial class TvWallpaperWindow : Window
         Left = 0;
         Top = 0;
         Width = SystemParameters.PrimaryScreenWidth;
-        Height = SystemParameters.PrimaryScreenHeight;
+        Height = Math.Max(400, SystemParameters.PrimaryScreenHeight - 48);
 
         _isBorderlessActive = true;
         SendToBottom();
         _bottomKeepTimer.Start();
-        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.3.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.4.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
     }
 
     private void ApplyFloatingWindowMode(IntPtr hwnd)

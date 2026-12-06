@@ -73,14 +73,23 @@ public partial class AltTabSwitcherWindow : Window
         "Panel Zasobnika ZSA OS",
         "Przełącznik okien ZSA OS",
         "Widok zadań ZSA OS",
+        "Przejście pulpitu ZSA OS",
+        "DesktopTransitionOverlayWindow",
         "Program Manager",
         "Microsoft Text Input Application"
     };
+
+    private static readonly SolidColorBrush NormalPillBg = Freeze(new SolidColorBrush(Color.FromRgb(0xE6, 0xEA, 0xF7)));
+    private static readonly SolidColorBrush NormalPillFg = Freeze(new SolidColorBrush(Color.FromRgb(0x26, 0x48, 0xC7)));
+    private static readonly SolidColorBrush IncognitoPillBg = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0x24, 0x21)));
+    private static readonly SolidColorBrush IncognitoPillFg = Freeze(new SolidColorBrush(Color.FromRgb(0xFC, 0xFA, 0xF3)));
 
     private readonly Func<IReadOnlyList<TrackedWindowItem>>? _externalWindowsProvider;
     private readonly Action<IntPtr>? _onActivateWindow;
     private readonly Action<IntPtr>? _onCloseWindow;
     private readonly Action? _onCancelled;
+    private readonly Func<IntPtr, bool>? _isWindowOnActiveDesktop;
+    private readonly Func<(string Name, bool IsIncognito)>? _getActiveDesktopInfo;
     private readonly ObservableCollection<SwitcherWindowTile> _tiles = new();
 
     private int _selectedIndex = -1;
@@ -92,13 +101,17 @@ public partial class AltTabSwitcherWindow : Window
         Func<IReadOnlyList<TrackedWindowItem>>? getWindows = null,
         Action<IntPtr>? onActivateWindow = null,
         Action<IntPtr>? onCloseWindow = null,
-        Action? onCancelled = null)
+        Action? onCancelled = null,
+        Func<IntPtr, bool>? isWindowOnActiveDesktop = null,
+        Func<(string Name, bool IsIncognito)>? getActiveDesktopInfo = null)
     {
         InitializeComponent();
         _externalWindowsProvider = getWindows;
         _onActivateWindow = onActivateWindow;
         _onCloseWindow = onCloseWindow;
         _onCancelled = onCancelled;
+        _isWindowOnActiveDesktop = isWindowOnActiveDesktop;
+        _getActiveDesktopInfo = getActiveDesktopInfo;
 
         WindowsItems.ItemsSource = _tiles;
         Closing += (_, e) =>
@@ -155,6 +168,7 @@ public partial class AltTabSwitcherWindow : Window
             : IntPtr.Zero;
 
         Hide();
+        _onCancelled?.Invoke();
 
         if (targetHwnd != IntPtr.Zero)
         {
@@ -173,22 +187,30 @@ public partial class AltTabSwitcherWindow : Window
 
     private void ShowAnimated()
     {
+        RootCard.BeginAnimation(OpacityProperty, null);
+        CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        CardTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+
         RootCard.Opacity = 0;
         CardScale.ScaleX = 0.96;
         CardScale.ScaleY = 0.96;
+        CardTranslate.Y = 12;
 
         Show();
         CenterOnPrimaryScreen();
         Activate();
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fadeAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(135)) { EasingFunction = ease };
-        var scaleXAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
-        var scaleYAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
+        var fadeAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145)) { EasingFunction = ease };
+        var scaleXAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(155)) { EasingFunction = ease };
+        var scaleYAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(155)) { EasingFunction = ease };
+        var slideYAnim = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
 
         RootCard.BeginAnimation(OpacityProperty, fadeAnim);
         CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnim);
         CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
+        CardTranslate.BeginAnimation(TranslateTransform.YProperty, slideYAnim);
     }
 
     private void CenterOnPrimaryScreen()
@@ -205,13 +227,18 @@ public partial class AltTabSwitcherWindow : Window
         _tiles.Clear();
         _selectedIndex = -1;
 
+        UpdateDesktopBadge();
+
         var items = _externalWindowsProvider is not null
             ? _externalWindowsProvider()
             : EnumerateUserWindowsLive();
 
-        // Put currently active window first so Alt+Tab naturally jumps to index 1
+        // Filter strictly to windows belonging to the active virtual desktop,
+        // and put currently active window first so Alt+Tab naturally jumps to index 1
         var ordered = items
-            .Where(w => w.Handle != IntPtr.Zero && ShellWin32.IsWindow(w.Handle))
+            .Where(w => w.Handle != IntPtr.Zero &&
+                        ShellWin32.IsWindow(w.Handle) &&
+                        (_isWindowOnActiveDesktop is null || _isWindowOnActiveDesktop(w.Handle)))
             .OrderByDescending(w => w.IsActive)
             .ThenBy(w => w.IsMinimized)
             .ToList();
@@ -230,7 +257,35 @@ public partial class AltTabSwitcherWindow : Window
         }
 
         TxtWindowCount.Text = _tiles.Count.ToString();
-        TxtSelectedTitle.Text = _tiles.Count == 0 ? "Brak otwartych okien" : _tiles[0].Title;
+        TxtSelectedTitle.Text = _tiles.Count == 0 ? "Brak otwartych okien na aktywnym pulpicie" : _tiles[0].Title;
+    }
+
+    private void UpdateDesktopBadge()
+    {
+        var (name, isIncognito) = _getActiveDesktopInfo is not null
+            ? _getActiveDesktopInfo()
+            : ("Pulpit 1", false);
+
+        if (isIncognito)
+        {
+            TxtActiveDesktopPill.Text = "PULPIT INCOGNITO";
+            TxtActiveDesktopPill.Foreground = IncognitoPillFg;
+            ActiveDesktopPill.Background = IncognitoPillBg;
+            IncognitoPillShield.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            TxtActiveDesktopPill.Text = string.IsNullOrWhiteSpace(name) ? "PULPIT 1" : name.Trim().ToUpperInvariant();
+            TxtActiveDesktopPill.Foreground = NormalPillFg;
+            ActiveDesktopPill.Background = NormalPillBg;
+            IncognitoPillShield.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static SolidColorBrush Freeze(SolidColorBrush brush)
+    {
+        brush.Freeze();
+        return brush;
     }
 
     private void SetSelectedIndex(int index)

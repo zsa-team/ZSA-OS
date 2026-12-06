@@ -397,7 +397,7 @@ public sealed class EconomyServiceTests : IDisposable
         var legacyStore = new StateStore(legacyPath);
         var loaded = legacyStore.Load();
 
-        Assert.Equal(10, loaded.Settings.SettingsSchemaVersion);
+        Assert.Equal(11, loaded.Settings.SettingsSchemaVersion);
         Assert.True(loaded.Settings.RealWindowsRebootOnUpdate);
         Assert.True(loaded.Settings.BlockedTorrentProcesses.Count >= 12);
         Assert.True(loaded.Settings.BlockedTorrentKeywords.Count >= 11);
@@ -418,7 +418,7 @@ public sealed class EconomyServiceTests : IDisposable
         Assert.True(v5Loaded.Settings.BlockedGameProcesses.Count >= 60);
         Assert.True(v5Loaded.Settings.BlockedTorrentProcesses.Count >= 12);
         Assert.True(v5Loaded.Settings.RealWindowsRebootOnUpdate);
-        Assert.Equal(10, v5Loaded.Settings.SettingsSchemaVersion);
+        Assert.Equal(11, v5Loaded.Settings.SettingsSchemaVersion);
         Assert.Equal(string.Empty, v5Loaded.LegitymacjaProfile.ClassName);
     }
 
@@ -434,7 +434,7 @@ public sealed class EconomyServiceTests : IDisposable
         _economy.UpdateSettings(updated);
 
         var reloaded = new EconomyService(_store).GetSnapshot().Settings;
-        Assert.Equal(10, reloaded.SettingsSchemaVersion);
+        Assert.Equal(11, reloaded.SettingsSchemaVersion);
         Assert.DoesNotContain("poki", reloaded.BlockedGameSiteKeywords, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("chatgpt", reloaded.BlockedAiKeywords, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("steam", reloaded.BlockedGameProcesses, StringComparer.OrdinalIgnoreCase);

@@ -1,9 +1,9 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.3.0 — Billing, Fleet Admin, Silent Teacher Dashboard 2.0, Download Security Whitelist (SHA-256 Anti-Tamper) & Appeals, Classrooms & Activity History, Admin Portal, ISP Net Info, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
+ * ZSA OS 9.4.0 — Billing, Fleet Admin, Teacher Panel 3.0 (Test Builder & Live Tracking), Admin Portal 2.0 (Audit Log), Cloud D1 AES-256-GCM Encryption at Rest, Device HMAC-SHA256 Signing, Download Security Whitelist (SHA-256 Anti-Tamper) & Appeals, Classrooms & Activity History, ISP Net Info, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
  *
- * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
+ * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free, szyfrowanie AES-256-GCM at rest `ENC1:`) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
  *
  * Endpointy v8 (zachowana pełna kompatybilność wsteczna):
  *   GET  /health
@@ -75,14 +75,28 @@ const ALLOWED_ADMIN_COMMANDS = new Set([
   "admin_open",
   "admin_ad",
   "teacher_allow",
+  "teacher_exam",
   "admin_ota_update",
   "download_decision"
 ]);
 
 const DEFAULT_TEACHER_ROOMS = ["Sala 603", "Sala 308", "Sala 606", "Pracownia 204"];
 const SECURITY_APPEALS_MAX_ITEMS = 250;
-const FLEET_HISTORY_MAX_ITEMS = 120;
+const FLEET_HISTORY_MAX_ITEMS = 160;
 const FLEET_HISTORY_TTL_SECONDS = 86400;
+const TEACHER_TOKEN_TTL_SECONDS = 7200; // 2 hours
+const ADMIN_AUDIT_LOG_MAX_ITEMS = 250;
+const EXAM_SESSIONS_MAX_ITEMS = 40;
+const EXAM_RESULTS_MAX_ITEMS = 250;
+const MAX_JSON_BODY_BYTES = 64 * 1024; // 64 KB
+const DEVICE_SIG_SKEW_SECONDS = 300; // ±5 min
+const DEVICE_NONCE_TTL_MS = 600_000; // 10 min
+const DEVICE_ACTIVE_REENROLL_WINDOW_MS = 15 * 60_000; // 15 min
+const STRICT_CORS_ORIGINS = new Set([
+  "https://zsa-os-billing-v8.zsa-os.workers.dev",
+  "https://zsa.local"
+]);
+const ALLOWED_EXAM_SUBJECTS = ["INF.03", "INF.04", "Matematyka", "Język Angielski", "Losowy"];
 
 const ALLOWED_GRANT_TYPES = new Set([
   "monthly",
@@ -157,6 +171,21 @@ if (!(globalThis.__usedTotpMem instanceof Map)) {
 if (!(globalThis.__revokedTokensMem instanceof Map)) {
   globalThis.__revokedTokensMem = new Map();
 }
+if (!(globalThis.__deviceNonceMem instanceof Map)) {
+  globalThis.__deviceNonceMem = new Map();
+}
+if (!(globalThis.__publicPostRlMem instanceof Map)) {
+  globalThis.__publicPostRlMem = new Map();
+}
+if (!(globalThis.__fleetBootMeta instanceof Map)) {
+  globalThis.__fleetBootMeta = new Map();
+}
+if (!(globalThis.__zsaDbEncKeyCache instanceof Map)) {
+  globalThis.__zsaDbEncKeyCache = new Map();
+}
+if (!(globalThis.__deviceEnrollActiveMem instanceof Map)) {
+  globalThis.__deviceEnrollActiveMem = new Map();
+}
 
 function normalizeLibrusHash(val) {
   const s = String(val || "").trim();
@@ -177,28 +206,47 @@ function sanitizeNickname(raw) {
 }
 
 const SECURITY_HEADERS = {
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer"
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
 };
 
 const HTML_CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
-function corsHeaders(extra = {}) {
-  return {
-    "Access-Control-Allow-Origin": "*",
+function isStrictCorsPath(path) {
+  return path.startsWith("/api/admin/") || path.startsWith("/api/teacher/");
+}
+
+function resolveCorsOrigin(request, path) {
+  if (!isStrictCorsPath(path)) return "*";
+  const reqOrigin = String(request?.headers?.get("Origin") || "").trim();
+  if (STRICT_CORS_ORIGINS.has(reqOrigin)) return reqOrigin;
+  return "https://zsa-os-billing-v8.zsa-os.workers.dev";
+}
+
+function corsHeaders(extra = {}, allowOrigin = "*") {
+  const headers = {
+    "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Stripe-Signature, X-Teacher-Pin",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, Stripe-Signature, X-Teacher-Pin, X-ZSA-Device-Id, X-ZSA-Device-Token, X-ZSA-Timestamp, X-ZSA-Nonce, X-ZSA-Signature",
     ...SECURITY_HEADERS,
     ...extra
   };
+  if (allowOrigin !== "*") {
+    headers["Vary"] = "Origin";
+  }
+  return headers;
 }
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: corsHeaders({
-      "Content-Type": "application/json; charset=utf-8"
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
     })
   });
 }
@@ -213,6 +261,24 @@ function htmlResponse(html, status = 200) {
       ...SECURITY_HEADERS,
       "Content-Security-Policy": HTML_CSP
     }
+  });
+}
+
+function applyResponseSecurityHeaders(request, response, path) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  if (isStrictCorsPath(path)) {
+    const strictOrigin = resolveCorsOrigin(request, path);
+    headers.set("Access-Control-Allow-Origin", strictOrigin);
+    headers.set("Vary", "Origin");
+    headers.set("Cache-Control", "no-store");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
   });
 }
 
@@ -311,18 +377,160 @@ async function sha256Hex(text) {
   return bytesToHex(new Uint8Array(digest));
 }
 
+async function hmacSha256Hex(secretStr, messageStr) {
+  const enc = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(String(secretStr || "")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const mac = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(String(messageStr || "")));
+  return bytesToHex(new Uint8Array(mac));
+}
+
 // ============================================================================
 // Drop-In Cloudflare D1 Storage Adapter (100,000 writes/day Free Tier)
+// With Transparent AES-256-GCM Encryption at Rest (HKDF-SHA256, `ENC1:` prefix)
 // Keeps raw ZSA_KV for large binary ZET payloads (> 500 KB up to 24 MB).
 // ============================================================================
 
 const MAX_D1_BINARY_BYTES = 500 * 1024; // 500 KB -> ~683 KB Base64 (< 1 MB D1 SQLite limit)
+const D1_ENC_PREFIX = "ENC1:";
+
+const ENCRYPTED_STORE_EXACT_KEYS = new Set([
+  "teacher_alerts",
+  "security_appeals",
+  "block_reports",
+  "zcord_reports",
+  "exam_sessions",
+  "exam_results",
+  "admin_audit_log"
+]);
+
+const ENCRYPTED_STORE_PREFIXES = [
+  "account:",
+  "account_2fa:",
+  "fleet:",
+  "fleet_history:",
+  "history:",
+  "device_enroll:",
+  "exam_sessions:",
+  "exam_results:"
+];
+
+function shouldEncryptStoreKey(key) {
+  const k = String(key || "");
+  if (!k) return false;
+  if (ENCRYPTED_STORE_EXACT_KEYS.has(k)) return true;
+  for (let i = 0; i < ENCRYPTED_STORE_PREFIXES.length; i++) {
+    if (k.startsWith(ENCRYPTED_STORE_PREFIXES[i])) return true;
+  }
+  return false;
+}
+
+function resolveDbEncryptionSeed(env) {
+  const explicit = String(env?.ZSA_DB_ENC_KEY || env?.ZSA_ADMIN_JWT_SECRET || "").trim();
+  if (explicit) return explicit;
+  const totp = String(env?.ZSA_ADMIN_TOTP_SECRET || "").trim();
+  const stripe = String(env?.STRIPE_WEBHOOK_SECRET || "").trim();
+  if (totp || stripe) return `${totp}|${stripe}|zsa-db-enc-v1`;
+  return "";
+}
+
+function isDbEncryptionActive(env) {
+  return Boolean(resolveDbEncryptionSeed(env));
+}
+
+function getDbAesGcmKey(env) {
+  const seed = resolveDbEncryptionSeed(env);
+  if (!seed) return null;
+  if (!(globalThis.__zsaDbEncKeyCache instanceof Map)) {
+    globalThis.__zsaDbEncKeyCache = new Map();
+  }
+  const cache = globalThis.__zsaDbEncKeyCache;
+  let keyPromise = cache.get(seed);
+  if (!keyPromise) {
+    const enc = new TextEncoder();
+    keyPromise = crypto.subtle
+      .importKey("raw", enc.encode(seed), "HKDF", false, ["deriveKey"])
+      .then((baseKey) =>
+        crypto.subtle.deriveKey(
+          {
+            name: "HKDF",
+            hash: "SHA-256",
+            salt: enc.encode("zsa-os-d1-aes-gcm-v1-salt"),
+            info: enc.encode("zsa-os-9.4.0-d1-at-rest-key")
+          },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        )
+      )
+      .catch((err) => {
+        cache.delete(seed);
+        throw err;
+      });
+    if (cache.size >= 8) {
+      cache.clear();
+    }
+    cache.set(seed, keyPromise);
+  }
+  return keyPromise;
+}
+
+async function encryptStoreString(plainStr, env) {
+  const keyPromise = getDbAesGcmKey(env);
+  if (!keyPromise) return plainStr;
+  const key = await keyPromise;
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const plainBytes = new TextEncoder().encode(plainStr);
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, tagLength: 128 },
+    key,
+    plainBytes
+  );
+  const cipherBytes = new Uint8Array(cipherBuf);
+  const packed = new Uint8Array(12 + cipherBytes.byteLength);
+  packed.set(iv, 0);
+  packed.set(cipherBytes, 12);
+  return D1_ENC_PREFIX + bytesToBase64(packed);
+}
+
+async function decryptStoreString(rawStr, env) {
+  if (typeof rawStr !== "string") return rawStr;
+  if (!rawStr.startsWith(D1_ENC_PREFIX)) {
+    // 100% transparent backward compatibility for legacy plaintext rows
+    return rawStr;
+  }
+  const keyPromise = getDbAesGcmKey(env);
+  if (!keyPromise) {
+    throw new Error("Brak klucza deszyfrowania bazy D1.");
+  }
+  const key = await keyPromise;
+  const packed = base64ToBytes(rawStr.slice(D1_ENC_PREFIX.length));
+  if (packed.byteLength < 12 + 16) {
+    throw new Error("Uszkodzony rekord ENC1 w bazie D1.");
+  }
+  const iv = packed.subarray(0, 12);
+  const cipherWithTag = packed.subarray(12);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv, tagLength: 128 },
+    key,
+    cipherWithTag
+  );
+  return new TextDecoder().decode(plainBuf);
+}
 
 function createStore(env) {
   const db = env && env.ZSA_DB ? env.ZSA_DB : null;
   const rawKv = env && env.ZSA_KV ? env.ZSA_KV : null;
   if (!db && !rawKv) return null;
 
+  const encryptionActive = isDbEncryptionActive(env);
   const nowSec = () => Math.floor(Date.now() / 1000);
 
   function isBinaryValue(val) {
@@ -351,6 +559,8 @@ function createStore(env) {
   }
 
   return {
+    encryptionActive,
+
     async get(key, opts) {
       const k = String(key || "");
       if (!k) return null;
@@ -391,14 +601,18 @@ function createStore(env) {
             .bind(k, nowSec())
             .first();
           if (!row || row.v === null || row.v === undefined) return null;
+          const rawText = String(row.v);
+          const decoded = rawText.startsWith(D1_ENC_PREFIX)
+            ? await decryptStoreString(rawText, env)
+            : rawText;
           if (type === "json") {
             try {
-              return JSON.parse(row.v);
+              return JSON.parse(decoded);
             } catch {
               return null;
             }
           }
-          return String(row.v);
+          return decoded;
         } catch (dbErr) {
           console.error("D1 get failed:", k, dbErr?.message || dbErr);
           return null;
@@ -407,7 +621,19 @@ function createStore(env) {
 
       if (rawKv) {
         try {
-          return await rawKv.get(k, opts);
+          const rawText = await rawKv.get(k, "text");
+          if (rawText === null || rawText === undefined) return null;
+          const decoded = rawText.startsWith(D1_ENC_PREFIX)
+            ? await decryptStoreString(rawText, env)
+            : rawText;
+          if (type === "json") {
+            try {
+              return JSON.parse(decoded);
+            } catch {
+              return null;
+            }
+          }
+          return decoded;
         } catch (kvErr) {
           console.error("KV get failed:", k, kvErr?.message || kvErr);
           return null;
@@ -454,12 +680,22 @@ function createStore(env) {
         return false;
       }
 
-      const strVal = typeof val === "string" ? val : String(val ?? "");
+      const plainStr = typeof val === "string" ? val : String(val ?? "");
+      let storedVal = plainStr;
+      if (encryptionActive && shouldEncryptStoreKey(k) && !plainStr.startsWith(D1_ENC_PREFIX)) {
+        try {
+          storedVal = await encryptStoreString(plainStr, env);
+        } catch (encErr) {
+          console.error("D1 encrypt failed:", k, encErr?.message || encErr);
+          return false;
+        }
+      }
+
       if (db) {
         try {
           await db
             .prepare("INSERT OR REPLACE INTO kv_store (k, v, exp) VALUES (?, ?, ?)")
-            .bind(k, strVal, exp)
+            .bind(k, storedVal, exp)
             .run();
           if (Math.random() < 0.01) {
             try {
@@ -480,7 +716,7 @@ function createStore(env) {
 
       if (rawKv) {
         try {
-          await rawKv.put(k, strVal, opts);
+          await rawKv.put(k, storedVal, opts);
           return true;
         } catch (kvErr) {
           console.error("KV put failed:", k, kvErr?.message || kvErr);
@@ -936,19 +1172,265 @@ async function verifyAdminToken(request, env) {
   return { ok: true, payload };
 }
 
+// ============================================================================
+// Teacher Session HMAC-SHA256 Bearer Token (TTL 2h, revocable in D1 + memory)
+// ============================================================================
+
+async function getTeacherTokenSigningKey(env) {
+  const teacherPin = String(env.ZSA_TEACHER_PIN || "").trim();
+  const extra = String(env.ZSA_ADMIN_TOTP_SECRET || env.STRIPE_WEBHOOK_SECRET || "").trim();
+  if (!teacherPin) {
+    throw new Error("Brak skonfigurowanego sekretu ZSA_TEACHER_PIN.");
+  }
+  const combined = `${teacherPin}|${extra}|zsa-teacher-v940`;
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(combined),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function signTeacherToken(env, room = "ALL") {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expSec = nowSec + TEACHER_TOKEN_TTL_SECONDS;
+  const jti = randomHex(16);
+  const headerB64 = toBase64Url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "ZSA9T" })));
+  const payloadObj = {
+    sub: "teacher",
+    role: "teacher",
+    room: String(room || "ALL").slice(0, 48),
+    jti,
+    iat: nowSec,
+    exp: expSec
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payloadObj)));
+  const signingInput = `${headerB64}.${payloadB64}`;
+  const key = await getTeacherTokenSigningKey(env);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput));
+  const sigB64 = toBase64Url(new Uint8Array(mac));
+  return {
+    token: `${signingInput}.${sigB64}`,
+    jti,
+    expiresAtUtc: new Date(expSec * 1000).toISOString()
+  };
+}
+
+async function verifyTeacherToken(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) {
+    return { ok: false, status: 401, error: "Wymagany nagłówek Authorization: Bearer <token>." };
+  }
+  const token = auth.slice(7).trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return { ok: false, status: 401, error: "Nieprawidłowy format tokena nauczyciela." };
+  }
+
+  let key;
+  try {
+    key = await getTeacherTokenSigningKey(env);
+  } catch {
+    return { ok: false, status: 500, error: "Brak konfiguracji sekretów nauczyciela na serwerze." };
+  }
+
+  const signingInput = `${parts[0]}.${parts[1]}`;
+  const expectedMac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput));
+  const expectedSigB64 = toBase64Url(new Uint8Array(expectedMac));
+  if (!timingSafeEqualStr(parts[2], expectedSigB64)) {
+    return { ok: false, status: 401, error: "Nieprawidłowy podpis tokena nauczyciela." };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1])));
+  } catch {
+    return { ok: false, status: 401, error: "Uszkodzony payload tokena nauczyciela." };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    !payload ||
+    payload.role !== "teacher" ||
+    !payload.jti ||
+    typeof payload.exp !== "number" ||
+    typeof payload.iat !== "number" ||
+    payload.exp <= nowSec ||
+    payload.exp - payload.iat > TEACHER_TOKEN_TTL_SECONDS + 5
+  ) {
+    return { ok: false, status: 401, error: "Sesja nauczyciela wygasła lub jest nieprawidłowa." };
+  }
+
+  const revokedMem = getRevokedTokensMem();
+  const revokedExp = revokedMem.get(`t:${payload.jti}`);
+  if (revokedExp && revokedExp > Date.now()) {
+    return { ok: false, status: 401, error: "Sesja nauczyciela została zakończona (wylogowano)." };
+  }
+  if (env.ZSA_KV) {
+    try {
+      const revoked = await env.ZSA_KV.get(`revoked_teacher_token:${payload.jti}`);
+      if (revoked) {
+        return { ok: false, status: 401, error: "Sesja nauczyciela została zakończona (wylogowano)." };
+      }
+    } catch {
+      // Storage outage — in-memory check above already ran
+    }
+  }
+
+  return { ok: true, payload };
+}
+
+async function handleTeacherLogin(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const expectedPin = String(env.ZSA_TEACHER_PIN || "").trim();
+  if (!expectedPin) {
+    return jsonResponse({ ok: false, error: "Brak skonfigurowanego sekretu ZSA_TEACHER_PIN." }, 500);
+  }
+
+  const ip = getClientIp(request);
+  const rlKey = `ratelimit:teacher_pin:${ip}`;
+  const rl = await checkRateLimit(env, rlKey);
+  if (rl.blocked) {
+    await appendAuditLog(env, {
+      action: "TEACHER_LOGIN_BLOCKED",
+      actor: "teacher",
+      ip,
+      target: "/api/teacher/login",
+      detail: `Blokada rate-limit (pozostało ${rl.retryAfterSec}s)`,
+      severity: "warn"
+    });
+    return jsonResponse(
+      {
+        ok: false,
+        error: `Zbyt wiele nieudanych prób PIN. Spróbuj ponownie za ${rl.retryAfterSec}s.`,
+        retryAfterSec: rl.retryAfterSec
+      },
+      429
+    );
+  }
+
+  const pin = String(body?.pin || body?.code || "").trim();
+  if (!pin || !timingSafeEqualStr(pin, expectedPin)) {
+    const fail = await recordFailedAttempt(env, rlKey);
+    await appendAuditLog(env, {
+      action: "TEACHER_LOGIN_FAIL",
+      actor: "teacher",
+      ip,
+      target: "/api/teacher/login",
+      detail: `Nieprawidłowy PIN nauczyciela (próba ${fail.attempts}/${RATE_LIMIT_MAX_ATTEMPTS})`,
+      severity: fail.blocked ? "critical" : "warn"
+    });
+    return jsonResponse(
+      {
+        ok: false,
+        error: fail.blocked
+          ? "Przekroczono limit 5 nieudanych prób PIN. Blokada na 15 minut."
+          : "Nieprawidłowy PIN nauczyciela.",
+        attemptsRemaining: Math.max(0, RATE_LIMIT_MAX_ATTEMPTS - fail.attempts)
+      },
+      fail.blocked ? 429 : 401
+    );
+  }
+
+  await clearRateLimit(env, rlKey, rl);
+  const room = sanitizeCleanText(body?.room || "ALL", 48) || "ALL";
+  const issued = await signTeacherToken(env, room);
+  await appendAuditLog(env, {
+    action: "TEACHER_LOGIN_OK",
+    actor: "teacher",
+    ip,
+    target: room,
+    detail: `Zalogowano do Panelu Nauczyciela (Bearer TTL 2h, sala: ${room})`,
+    severity: "info"
+  });
+  return jsonResponse({
+    ok: true,
+    token: issued.token,
+    role: "teacher",
+    room,
+    expiresAtUtc: issued.expiresAtUtc
+  });
+}
+
+async function handleTeacherLogout(request, env) {
+  const ip = getClientIp(request);
+  const teacherCheck = await verifyTeacherToken(request, env);
+  if (teacherCheck.ok && teacherCheck.payload?.jti) {
+    const now = Date.now();
+    const revokedMem = getRevokedTokensMem();
+    revokedMem.set(`t:${teacherCheck.payload.jti}`, now + TEACHER_TOKEN_TTL_SECONDS * 1000);
+    pruneExpiryMap(revokedMem, now);
+    if (env.ZSA_KV) {
+      try {
+        await env.ZSA_KV.put(`revoked_teacher_token:${teacherCheck.payload.jti}`, "1", {
+          expirationTtl: TEACHER_TOKEN_TTL_SECONDS
+        });
+      } catch {
+        // Isolate Map already revoked token
+      }
+    }
+    await appendAuditLog(env, {
+      action: "TEACHER_LOGOUT",
+      actor: "teacher",
+      ip,
+      target: teacherCheck.payload.room || "ALL",
+      detail: "Wylogowano i unieważniono token sesji nauczyciela",
+      severity: "info"
+    });
+    return jsonResponse({ ok: true, revoked: true, role: "teacher" });
+  }
+
+  const adminCheck = await verifyAdminToken(request, env);
+  if (adminCheck.ok && adminCheck.payload?.jti) {
+    const now = Date.now();
+    const revokedMem = getRevokedTokensMem();
+    revokedMem.set(adminCheck.payload.jti, now + ADMIN_TOKEN_TTL_SECONDS * 1000);
+    pruneExpiryMap(revokedMem, now);
+    if (env.ZSA_KV) {
+      try {
+        await env.ZSA_KV.put(`revoked_token:${adminCheck.payload.jti}`, "1", { expirationTtl: 900 });
+      } catch {
+        // Isolate Map already revoked token
+      }
+    }
+    await appendAuditLog(env, {
+      action: "ADMIN_LOGOUT",
+      actor: "admin",
+      ip,
+      target: "/api/teacher/logout",
+      detail: "Wylogowano sesję administratora z Panelu Nauczyciela",
+      severity: "info"
+    });
+    return jsonResponse({ ok: true, revoked: true, role: "admin" });
+  }
+
+  return jsonResponse({ ok: false, error: "Nieprawidłowa lub wygasła sesja." }, 401);
+}
+
 async function verifyTeacherOrAdminAuth(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   if (authHeader.startsWith("Bearer ")) {
     const adminCheck = await verifyAdminToken(request, env);
     if (adminCheck.ok) {
-      return { ok: true, mode: "admin" };
+      return { ok: true, mode: "admin", payload: adminCheck.payload };
+    }
+    const teacherCheck = await verifyTeacherToken(request, env);
+    if (teacherCheck.ok) {
+      return { ok: true, mode: "teacher_bearer", payload: teacherCheck.payload };
     }
   }
 
   const pinHeader = String(request.headers.get("X-Teacher-Pin") || "").trim();
   const expectedPin = String(env.ZSA_TEACHER_PIN || "").trim();
   if (!pinHeader) {
-    return { ok: false, status: 401, error: "Wymagany token Admina lub nagłówek X-Teacher-Pin." };
+    return { ok: false, status: 401, error: "Wymagany token sesji (Bearer) lub nagłówek X-Teacher-Pin." };
   }
   if (!expectedPin) {
     return { ok: false, status: 500, error: "Brak skonfigurowanego sekretu ZSA_TEACHER_PIN." };
@@ -978,6 +1460,368 @@ async function verifyTeacherOrAdminAuth(request, env) {
 
   await clearRateLimit(env, rlKey, rl);
   return { ok: true, mode: "teacher_pin" };
+}
+
+// ============================================================================
+// Admin Security Audit Log (Rolling 250 entries, AES-256-GCM Encrypted in D1)
+// ============================================================================
+
+async function appendAuditLog(env, entry) {
+  if (!env || !env.ZSA_KV) return;
+  try {
+    const raw = await env.ZSA_KV.get("admin_audit_log");
+    let list = [];
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {
+        list = [];
+      }
+    }
+    const sevRaw = String(entry?.severity || "info").toLowerCase();
+    const severity = sevRaw === "critical" || sevRaw === "warn" ? sevRaw : "info";
+    const record = {
+      id: `aud_${Date.now()}_${randomHex(4)}`,
+      timestampUtc: new Date().toISOString(),
+      action: sanitizeCleanText(entry?.action || "EVENT", 64),
+      actor: sanitizeCleanText(entry?.actor || "system", 48),
+      ip: sanitizeCleanText(entry?.ip || "", 64),
+      target: sanitizeCleanText(entry?.target || "", 120),
+      detail: sanitizeCleanText(entry?.detail || "", 320),
+      severity
+    };
+    list.unshift(record);
+    await env.ZSA_KV.put("admin_audit_log", JSON.stringify(list.slice(0, ADMIN_AUDIT_LOG_MAX_ITEMS)));
+  } catch (err) {
+    console.error("Audit log append failed:", err?.message || err);
+  }
+}
+
+async function handleAdminAuditLogGet(request, env) {
+  const auth = await verifyAdminToken(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+  const entries = await readJsonList(env, "admin_audit_log");
+  return jsonResponse({
+    ok: true,
+    encryption: isDbEncryptionActive(env) ? "AES-256-GCM (ENC1)" : "plaintext",
+    dbEncryptedAtRest: isDbEncryptionActive(env),
+    count: entries.length,
+    entries
+  });
+}
+
+// ============================================================================
+// Device Enrollment & HMAC-SHA256 Request Signing + Anti-Replay (ZSA OS 9.4.0)
+// ============================================================================
+
+function getDeviceNonceMem() {
+  if (!(globalThis.__deviceNonceMem instanceof Map)) {
+    globalThis.__deviceNonceMem = new Map();
+  }
+  return globalThis.__deviceNonceMem;
+}
+
+function getPublicPostRlMem() {
+  if (!(globalThis.__publicPostRlMem instanceof Map)) {
+    globalThis.__publicPostRlMem = new Map();
+  }
+  return globalThis.__publicPostRlMem;
+}
+
+function checkSlidingWindowMem(map, key, windowMs, maxCount, nowMs = Date.now()) {
+  const entry = map.get(key);
+  const cutoff = nowMs - windowMs;
+  const stamps = entry && Array.isArray(entry.timestamps)
+    ? entry.timestamps.filter((t) => t > cutoff)
+    : [];
+  if (stamps.length >= maxCount) {
+    const retryAfterSec = Math.max(1, Math.ceil((stamps[0] + windowMs - nowMs) / 1000));
+    map.set(key, { timestamps: stamps, expiresAtMs: nowMs + windowMs });
+    return { allowed: false, retryAfterSec };
+  }
+  stamps.push(nowMs);
+  map.set(key, { timestamps: stamps, expiresAtMs: nowMs + windowMs });
+  pruneExpiryMap(map, nowMs, 3000);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function checkPublicPostRateLimit(request, path) {
+  const ip = getClientIp(request);
+  const map = getPublicPostRlMem();
+  let limit = null;
+  if (path === "/api/fleet/enroll") {
+    limit = { windowMs: 60_000, max: 15 };
+  } else if (path === "/api/fleet/heartbeat" || path === "/api/fleet/history") {
+    limit = { windowMs: 60_000, max: 300 };
+  } else if (
+    path === "/api/fleet/boot-event" ||
+    path === "/api/exams/progress" ||
+    path === "/api/exams/result"
+  ) {
+    limit = { windowMs: 60_000, max: 120 };
+  } else if (path === "/api/teacher/alert") {
+    limit = { windowMs: 60_000, max: 60 };
+  } else if (path === "/api/security/blocked-file" || path === "/api/security/appeal") {
+    limit = { windowMs: 60_000, max: 25 };
+  } else if (path === "/api/reports/block" || path === "/api/store/reviews") {
+    limit = { windowMs: 60_000, max: 20 };
+  } else if (path === "/api/ai/chat") {
+    limit = { windowMs: 60_000, max: 30 };
+  } else if (path === "/api/zsend/create") {
+    limit = { windowMs: 60_000, max: 20 };
+  }
+  if (!limit) return { allowed: true, retryAfterSec: 0 };
+  return checkSlidingWindowMem(map, `${path}:${ip}`, limit.windowMs, limit.max);
+}
+
+async function handleFleetEnroll(request, env) {
+  let body;
+  try {
+    body = env._parsedBody || (await request.json());
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  if (!deviceId || deviceId === "ALL") {
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
+  }
+
+  const hostName = sanitizeCleanText(body?.hostName, 80);
+  const room = sanitizeCleanText(body?.room, 48);
+  const version = sanitizeCleanText(body?.version || "9.4.0", 32) || "9.4.0";
+  const strictMode = Boolean(body?.strictMode);
+  const rotate = Boolean(body?.rotate);
+  const ip = getClientIp(request);
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  let existing = null;
+  if (env.ZSA_KV) {
+    const raw = await env.ZSA_KV.get(`device_enroll:${deviceId}`);
+    if (raw) {
+      try {
+        existing = JSON.parse(raw);
+      } catch {
+        existing = null;
+      }
+    }
+  }
+
+  const providedToken = String(request.headers.get("X-ZSA-Device-Token") || "").trim();
+
+  if (existing && existing.deviceToken && existing.deviceSecret) {
+    const tokenMatches = Boolean(providedToken && timingSafeEqualStr(providedToken, String(existing.deviceToken)));
+    if (tokenMatches) {
+      const nextToken = rotate ? randomHex(32) : existing.deviceToken;
+      const nextSecret = rotate ? randomHex(32) : existing.deviceSecret;
+      const updated = {
+        ...existing,
+        deviceId,
+        hostName: hostName || existing.hostName || "",
+        room: room || existing.room || "",
+        version,
+        strictMode: strictMode || Boolean(existing.strictMode),
+        deviceToken: nextToken,
+        deviceSecret: nextSecret,
+        lastActiveUtc: nowIso,
+        updatedAtUtc: nowIso
+      };
+      if (env.ZSA_KV) {
+        await env.ZSA_KV.put(`device_enroll:${deviceId}`, JSON.stringify(updated));
+      }
+      globalThis.__deviceEnrollActiveMem.set(deviceId, nowMs);
+      return jsonResponse({
+        ok: true,
+        deviceId,
+        deviceToken: nextToken,
+        deviceSecret: nextSecret,
+        rotated: rotate,
+        enrolledAtUtc: existing.enrolledAtUtc || nowIso
+      });
+    }
+
+    // Unauthenticated re-enrollment attempt on an already-enrolled device
+    const lastActiveMem = Number(globalThis.__deviceEnrollActiveMem.get(deviceId) || 0);
+    const lastActiveStored = Date.parse(existing.lastActiveUtc || existing.enrolledAtUtc || "") || 0;
+    const lastActiveMs = Math.max(lastActiveMem, lastActiveStored);
+    const withinActiveWindow = lastActiveMs > 0 && nowMs - lastActiveMs < DEVICE_ACTIVE_REENROLL_WINDOW_MS;
+
+    const rlKey = `ratelimit:reenroll:${ip}:${deviceId}`;
+    const rl = await checkRateLimit(env, rlKey);
+    if (rl.blocked) {
+      await appendAuditLog(env, {
+        action: "DEVICE_REENROLL_SUSPICIOUS",
+        actor: "device",
+        ip,
+        target: deviceId,
+        detail: `Zablokowano serię nieautoryzowanych prób ponownej rejestracji (${hostName || deviceId})`,
+        severity: "critical"
+      });
+      return jsonResponse(
+        {
+          ok: false,
+          error: `Zbyt wiele nieautoryzowanych prób rejestracji urządzenia. Spróbuj za ${rl.retryAfterSec}s.`
+        },
+        429
+      );
+    }
+
+    if (withinActiveWindow) {
+      const fail = await recordFailedAttempt(env, rlKey);
+      await appendAuditLog(env, {
+        action: "DEVICE_REENROLL_SUSPICIOUS",
+        actor: "device",
+        ip,
+        target: deviceId,
+        detail: `Nieautoryzowana próba przejęcia aktywnego deviceId (${hostName || deviceId}, próba ${fail.attempts})`,
+        severity: "critical"
+      });
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Urządzenie jest już aktywnie zarejestrowane. Wymagany aktualny X-ZSA-Device-Token."
+        },
+        fail.blocked ? 429 : 403
+      );
+    }
+
+    // Outside active window (e.g., PC reinstalled): strictly rate-limit per IP & audit
+    const reenrollIpCheck = checkSlidingWindowMem(getPublicPostRlMem(), `reenroll_ip:${ip}`, 900_000, 3, nowMs);
+    if (!reenrollIpCheck.allowed) {
+      await appendAuditLog(env, {
+        action: "DEVICE_REENROLL_SUSPICIOUS",
+        actor: "device",
+        ip,
+        target: deviceId,
+        detail: `Przekroczono limit ponownych rejestracji z IP (${hostName || deviceId})`,
+        severity: "warn"
+      });
+      return jsonResponse(
+        {
+          ok: false,
+          error: `Przekroczono limit ponownych rejestracji urządzeń. Spróbuj za ${reenrollIpCheck.retryAfterSec}s.`
+        },
+        429
+      );
+    }
+
+    await appendAuditLog(env, {
+      action: "DEVICE_REENROLL",
+      actor: "device",
+      ip,
+      target: deviceId,
+      detail: `Ponowna rejestracja nieaktywnego stanowiska ${hostName || deviceId} (${room || "brak sali"})`,
+      severity: "warn"
+    });
+  }
+
+  const deviceToken = randomHex(32);
+  const deviceSecret = randomHex(32);
+  const record = {
+    deviceId,
+    hostName,
+    room,
+    version,
+    strictMode,
+    deviceToken,
+    deviceSecret,
+    enrolledAtUtc: nowIso,
+    lastActiveUtc: nowIso,
+    updatedAtUtc: nowIso
+  };
+  if (env.ZSA_KV) {
+    await env.ZSA_KV.put(`device_enroll:${deviceId}`, JSON.stringify(record));
+  }
+  globalThis.__deviceEnrollActiveMem.set(deviceId, nowMs);
+
+  return jsonResponse({
+    ok: true,
+    deviceId,
+    deviceToken,
+    deviceSecret,
+    enrolledAtUtc: nowIso
+  });
+}
+
+async function verifyDeviceSignature(request, rawBody, env, deviceId) {
+  const cleanDeviceId = String(deviceId || request.headers.get("X-ZSA-Device-Id") || "").trim();
+  const headerDeviceId = String(request.headers.get("X-ZSA-Device-Id") || "").trim();
+  const tokenHeader = String(request.headers.get("X-ZSA-Device-Token") || "").trim();
+  const tsHeader = String(request.headers.get("X-ZSA-Timestamp") || "").trim();
+  const nonceHeader = String(request.headers.get("X-ZSA-Nonce") || "").trim();
+  const sigHeader = String(request.headers.get("X-ZSA-Signature") || "").trim();
+
+  const hasSigHeaders = Boolean(tokenHeader || tsHeader || nonceHeader || sigHeader);
+
+  let enrollment = null;
+  if (cleanDeviceId && env && env.ZSA_KV) {
+    const raw = await env.ZSA_KV.get(`device_enroll:${cleanDeviceId}`);
+    if (raw) {
+      try {
+        enrollment = JSON.parse(raw);
+      } catch {
+        enrollment = null;
+      }
+    }
+  }
+
+  const mustVerify = hasSigHeaders || Boolean(enrollment && enrollment.strictMode);
+  if (!mustVerify) {
+    return { ok: true, verified: false };
+  }
+
+  if (!cleanDeviceId || !enrollment || !enrollment.deviceToken || !enrollment.deviceSecret) {
+    return { ok: false, status: 401, error: "Urządzenie nie jest zarejestrowane (wymagany /api/fleet/enroll).", verified: false };
+  }
+  if (headerDeviceId && headerDeviceId !== cleanDeviceId) {
+    return { ok: false, status: 401, error: "Niezgodny nagłówek X-ZSA-Device-Id.", verified: false };
+  }
+  if (!tokenHeader || !tsHeader || !nonceHeader || !sigHeader) {
+    return { ok: false, status: 401, error: "Brak wymaganych nagłówków podpisu urządzenia HMAC-SHA256.", verified: false };
+  }
+  if (!timingSafeEqualStr(tokenHeader, String(enrollment.deviceToken))) {
+    return { ok: false, status: 401, error: "Nieprawidłowy X-ZSA-Device-Token.", verified: false };
+  }
+
+  const tsRawNum = Number(tsHeader);
+  if (!Number.isFinite(tsRawNum)) {
+    return { ok: false, status: 401, error: "Nieprawidłowy znacznik czasu X-ZSA-Timestamp.", verified: false };
+  }
+  const tsSec = tsRawNum > 1e12 ? Math.floor(tsRawNum / 1000) : Math.floor(tsRawNum);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - tsSec) > DEVICE_SIG_SKEW_SECONDS) {
+    return { ok: false, status: 401, error: "Żądanie wygasło (X-ZSA-Timestamp poza oknem ±300s).", verified: false };
+  }
+
+  if (nonceHeader.length < 8 || nonceHeader.length > 128) {
+    return { ok: false, status: 401, error: "Nieprawidłowy nagłówek X-ZSA-Nonce.", verified: false };
+  }
+
+  const nowMs = Date.now();
+  const nonceMem = getDeviceNonceMem();
+  const nonceKey = `${cleanDeviceId}:${nonceHeader}`;
+  const prevExp = nonceMem.get(nonceKey);
+  if (prevExp && prevExp > nowMs) {
+    return { ok: false, status: 401, error: "Wykryto ponowne użycie X-ZSA-Nonce (ochrona Anti-Replay).", verified: false };
+  }
+
+  const path = new URL(request.url).pathname;
+  const bodyHash = await sha256Hex(rawBody == null ? "" : String(rawBody));
+  const canonical = `${request.method.toUpperCase()}\n${path}\n${tsHeader}\n${nonceHeader}\n${bodyHash}`;
+  const expectedSig = await hmacSha256Hex(String(enrollment.deviceSecret), canonical);
+  if (!timingSafeEqualStr(sigHeader.toLowerCase(), expectedSig.toLowerCase())) {
+    return { ok: false, status: 401, error: "Nieprawidłowy podpis HMAC-SHA256 żądania urządzenia.", verified: false };
+  }
+
+  nonceMem.set(nonceKey, nowMs + DEVICE_NONCE_TTL_MS);
+  pruneExpiryMap(nonceMem, nowMs, 5000);
+  globalThis.__deviceEnrollActiveMem.set(cleanDeviceId, nowMs);
+
+  return { ok: true, verified: true };
 }
 
 // ============================================================================
@@ -1407,6 +2251,14 @@ async function handleAdminLogin(request, env) {
   const rlKey = `ratelimit:admin_login:${ip}`;
   const rl = await checkRateLimit(env, rlKey);
   if (rl.blocked) {
+    await appendAuditLog(env, {
+      action: "ADMIN_LOGIN_BLOCKED",
+      actor: "admin",
+      ip,
+      target: "/api/admin/login",
+      detail: `Blokada 15 min (pozostało ${rl.retryAfterSec}s)`,
+      severity: "warn"
+    });
     return jsonResponse(
       {
         ok: false,
@@ -1421,6 +2273,14 @@ async function handleAdminLogin(request, env) {
   const check = await verifyTotpCode(secret, code);
   if (!check.valid) {
     const fail = await recordFailedAttempt(env, rlKey);
+    await appendAuditLog(env, {
+      action: "ADMIN_LOGIN_FAIL",
+      actor: "admin",
+      ip,
+      target: "/api/admin/login",
+      detail: `Nieprawidłowy kod TOTP (próba ${fail.attempts}/${RATE_LIMIT_MAX_ATTEMPTS})`,
+      severity: fail.blocked ? "critical" : "warn"
+    });
     return jsonResponse(
       {
         ok: false,
@@ -1437,6 +2297,14 @@ async function handleAdminLogin(request, env) {
   const replayKey = `used_totp:admin:${check.step}`;
   const replay = await checkAndMarkTotpReplay(env, replayKey, 120);
   if (replay.replayed) {
+    await appendAuditLog(env, {
+      action: "ADMIN_LOGIN_REPLAY",
+      actor: "admin",
+      ip,
+      target: "/api/admin/login",
+      detail: "Próba ponownego użycia kodu TOTP (anti-replay)",
+      severity: "warn"
+    });
     return jsonResponse(
       { ok: false, error: "Ten kod TOTP został już użyty. Poczekaj na następny 30-sekundowy kod." },
       401
@@ -1445,6 +2313,14 @@ async function handleAdminLogin(request, env) {
 
   await clearRateLimit(env, rlKey, rl);
   const issued = await signAdminToken(env);
+  await appendAuditLog(env, {
+    action: "ADMIN_LOGIN_OK",
+    actor: "admin",
+    ip,
+    target: "/api/admin/login",
+    detail: "Poprawne logowanie 2FA TOTP (token 15 min)",
+    severity: "info"
+  });
   return jsonResponse({
     ok: true,
     token: issued.token,
@@ -1470,6 +2346,14 @@ async function handleAdminLogout(request, env) {
       }
     }
   }
+  await appendAuditLog(env, {
+    action: "ADMIN_LOGOUT",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: "/api/admin/logout",
+    detail: "Wylogowano i unieważniono token administratora",
+    severity: "info"
+  });
   return jsonResponse({ ok: true, revoked: true });
 }
 
@@ -1478,9 +2362,15 @@ async function handleAdminLogout(request, env) {
 // ============================================================================
 
 async function handleFleetHeartbeat(request, env) {
+  let rawBody = env._rawBody;
   let body;
   try {
-    body = await request.json();
+    if (typeof rawBody === "string") {
+      body = JSON.parse(rawBody);
+    } else {
+      rawBody = await request.text();
+      body = JSON.parse(rawBody);
+    }
   } catch {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
@@ -1488,6 +2378,11 @@ async function handleFleetHeartbeat(request, env) {
   const deviceId = String(body.deviceId || "").trim();
   if (!deviceId || deviceId === "ALL") {
     return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
+  }
+
+  const sigCheck = await verifyDeviceSignature(request, rawBody, env, deviceId);
+  if (!sigCheck.ok) {
+    return jsonResponse({ ok: false, error: sigCheck.error }, sigCheck.status || 401);
   }
 
   const nowMs = Date.now();
@@ -1499,32 +2394,54 @@ async function handleFleetHeartbeat(request, env) {
   const room = String(body.room || "").trim().slice(0, 48);
   const activeWindow = String(body.activeWindow || body.activeApp || "").trim().slice(0, 180);
   const guardianEnabled = body.guardianEnabled !== undefined ? Boolean(body.guardianEnabled) : true;
-  const record = {
-    deviceId,
-    hostName: stationName,
-    studentName: userName,
-    room,
-    activeApp: String(body.activeApp || "").trim(),
-    activeWindow,
-    guardianEnabled,
-    plan,
-    status,
-    isUltra: Boolean(body.isUltra),
-    points: Number(body.points || 0),
-    strikes: Number(body.strikes || 0),
-    version: String(body.version || "9.3.0").trim(),
-    librusHash: String(body.librusHash || "").trim(),
-    lastSeenUtc: nowIso
-  };
+  const bootMeta = globalThis.__fleetBootMeta.get(deviceId) || null;
+  let lastBootUtc = bootMeta?.lastBootUtc || (body.lastBootUtc ? String(body.lastBootUtc).trim() : null);
+  let bootCount = Number(bootMeta?.bootCount || 0);
 
   if (env.ZSA_KV) {
     if (!(globalThis.__fleetKvWriteAt instanceof Map)) {
       globalThis.__fleetKvWriteAt = new Map();
     }
-    const fingerprint = `${userName}|${plan}|${stationName}|${status}|${room}|${activeWindow}|${guardianEnabled ? 1 : 0}`;
+    const fingerprint = `${userName}|${plan}|${stationName}|${status}|${room}|${activeWindow}|${guardianEnabled ? 1 : 0}|${sigCheck.verified ? 1 : 0}`;
     const prev = globalThis.__fleetKvWriteAt.get(deviceId);
     const shouldWrite = !prev || nowMs - prev.ts >= FLEET_KV_WRITE_INTERVAL_MS || prev.fp !== fingerprint;
     if (shouldWrite) {
+      if (!lastBootUtc) {
+        try {
+          const prevRaw = await env.ZSA_KV.get(`fleet:${deviceId}`);
+          if (prevRaw) {
+            const prevRec = JSON.parse(prevRaw);
+            if (prevRec?.lastBootUtc) lastBootUtc = prevRec.lastBootUtc;
+            if (Number(prevRec?.bootCount) > bootCount) bootCount = Number(prevRec.bootCount);
+            if (lastBootUtc) {
+              globalThis.__fleetBootMeta.set(deviceId, { lastBootUtc, bootCount });
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+      const record = {
+        deviceId,
+        hostName: stationName,
+        studentName: userName,
+        room,
+        activeApp: String(body.activeApp || "").trim(),
+        activeWindow,
+        guardianEnabled,
+        plan,
+        status,
+        isUltra: Boolean(body.isUltra),
+        isDemo: Boolean(body.isDemo),
+        points: Number(body.points || 0),
+        strikes: Number(body.strikes || 0),
+        version: String(body.version || "9.4.0").trim(),
+        librusHash: String(body.librusHash || "").trim(),
+        deviceAuthVerified: Boolean(sigCheck.verified),
+        ...(lastBootUtc ? { lastBootUtc } : {}),
+        ...(bootCount > 0 ? { bootCount } : {}),
+        lastSeenUtc: nowIso
+      };
       await env.ZSA_KV.put(`fleet:${deviceId}`, JSON.stringify(record), { expirationTtl: FLEET_KV_TTL_SECONDS });
       globalThis.__fleetKvWriteAt.set(deviceId, { ts: nowMs, fp: fingerprint });
       if (globalThis.__fleetKvWriteAt.size > 2000) {
@@ -1540,6 +2457,7 @@ async function handleFleetHeartbeat(request, env) {
   return jsonResponse({
     ok: true,
     serverTimeUtc: nowIso,
+    deviceAuthVerified: Boolean(sigCheck.verified),
     commands
   });
 }
@@ -1621,6 +2539,14 @@ async function handleAdminCommand(request, env) {
   };
 
   await enqueueCommand(env, targetDeviceId, command);
+  await appendAuditLog(env, {
+    action: "ADMIN_COMMAND",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: targetDeviceId,
+    detail: `Komenda zdalna: ${commandType}`,
+    severity: "info"
+  });
   return jsonResponse({
     ok: true,
     commandId: id,
@@ -1681,7 +2607,8 @@ async function handleAdminGrant(request, env) {
   try {
     signature = await signEcdsaP256Base64Url(canonical, env.ZSA_ECDSA_PRIVATE_KEY_PEM);
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err.message || err) }, 500);
+    console.error("ECDSA grant sign error:", err?.message || err);
+    return jsonResponse({ ok: false, error: "Błąd podpisu kryptograficznego grantu." }, 500);
   }
 
   const grantPayload = {
@@ -1732,6 +2659,15 @@ async function handleAdminGrant(request, env) {
     await saveCloudAccount(env, librusHash, acct);
   }
 
+  await appendAuditLog(env, {
+    action: "ADMIN_GRANT",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: targetDeviceId,
+    detail: `Podpisano grant ECDSA: ${grantType} (ilość=${amount}, min=${durationMinutes})`,
+    severity: "info"
+  });
+
   return jsonResponse({
     ok: true,
     grant: grantPayload
@@ -1750,7 +2686,9 @@ async function handleTeacherAlert(request, env) {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
 
-  if (body.isUltra === true) {
+  const violationType = String(body.violationType || "unknown").trim();
+  const isSecurityTamper = violationType.toUpperCase() === "SECURITY_TAMPER";
+  if (body.isUltra === true && !isSecurityTamper) {
     return jsonResponse({ ok: true, ignored: "ultra" }, 200);
   }
 
@@ -1761,7 +2699,7 @@ async function handleTeacherAlert(request, env) {
     hostName: String(body.hostName || "").trim(),
     room: String(body.room || "").trim().slice(0, 48),
     studentName: String(body.studentName || "Nieznany uczeń").trim(),
-    violationType: String(body.violationType || "unknown").trim(),
+    violationType,
     targetName: String(body.targetName || "").trim(),
     fileName: String(body.fileName || "").trim().slice(0, 180),
     sha256: String(body.sha256 || "").trim().toLowerCase().slice(0, 64),
@@ -1782,6 +2720,32 @@ async function handleTeacherAlert(request, env) {
     }
     alerts.unshift(alert);
     await env.ZSA_KV.put("teacher_alerts", JSON.stringify(alerts.slice(0, 100)));
+  }
+
+  if (isSecurityTamper) {
+    await appendAuditLog(env, {
+      action: "SECURITY_TAMPER",
+      actor: alert.studentName || "device",
+      ip: getClientIp(request),
+      target: alert.hostName || alert.deviceId || "unknown",
+      detail: `${alert.reason || alert.targetName || "Wykryto naruszenie integralności sejfu ZSA"} (${alert.room || "brak sali"})`,
+      severity: "critical"
+    });
+  }
+
+  if (alert.deviceId) {
+    await appendDeviceHistory(env, alert.deviceId, [
+      {
+        kind: "alert",
+        type: "alert",
+        title: `Alert: ${violationType}`,
+        detail: alert.reason || alert.targetName || alert.fileName || violationType,
+        hostName: alert.hostName,
+        room: alert.room,
+        studentName: alert.studentName,
+        timestamp: alert.timestamp
+      }
+    ]);
   }
 
   return jsonResponse({ ok: true, stored: true, id: alert.id });
@@ -1885,7 +2849,7 @@ async function handleTeacherAllow(request, env) {
 
 // ============================================================================
 // 3B. ISP Network Info, Download Security Whitelist (SHA-256 Anti-Tamper),
-//     Student Appeals, Classrooms & PC Activity History (ZSA OS 9.3.0)
+//     Student Appeals, Classrooms & PC Activity History (ZSA OS 9.3.1)
 // ============================================================================
 
 function sanitizeCleanText(raw, maxLen = 200) {
@@ -1975,6 +2939,14 @@ async function handleAdminRoomsPost(request, env) {
     if (env.ZSA_KV) {
       await env.ZSA_KV.put("teacher_rooms", JSON.stringify(rooms.slice(0, 100)));
     }
+    await appendAuditLog(env, {
+      action: "ROOM_ADDED",
+      actor: "admin",
+      ip: getClientIp(request),
+      target: name,
+      detail: `Dodano salę lekcyjną: ${name}`,
+      severity: "info"
+    });
   }
   return jsonResponse({ ok: true, added: !exists, name, rooms });
 }
@@ -2005,13 +2977,69 @@ async function handleAdminRoomsDelete(request, url, env) {
   if (env.ZSA_KV) {
     await env.ZSA_KV.put("teacher_rooms", JSON.stringify(next));
   }
+  await appendAuditLog(env, {
+    action: "ROOM_DELETED",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: name,
+    detail: `Usunięto salę lekcyjną: ${name}`,
+    severity: "info"
+  });
   return jsonResponse({ ok: true, deleted: name, rooms: next });
 }
 
+async function readDeviceHistory(env, deviceId) {
+  if (!env || !env.ZSA_KV || !deviceId) return [];
+  const [primary, legacy] = await Promise.all([
+    readJsonList(env, `history:${deviceId}`),
+    readJsonList(env, `fleet_history:${deviceId}`)
+  ]);
+  if (legacy.length === 0) return primary;
+  if (primary.length === 0) return legacy;
+  const merged = [...legacy, ...primary];
+  const seen = new Set();
+  const deduped = [];
+  for (const item of merged) {
+    if (!item || typeof item !== "object") continue;
+    const sig = `${item.timestamp || ""}|${item.kind || item.type || ""}|${item.title || ""}|${item.detail || ""}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    deduped.push(item);
+  }
+  deduped.sort((a, b) => String(a.timestamp || "").localeCompare(String(b.timestamp || "")));
+  return deduped.slice(-FLEET_HISTORY_MAX_ITEMS);
+}
+
+async function appendDeviceHistory(env, deviceId, newEntries) {
+  if (!env || !env.ZSA_KV || !deviceId || !Array.isArray(newEntries) || newEntries.length === 0) {
+    return 0;
+  }
+  const existing = await readDeviceHistory(env, deviceId);
+  const normalized = newEntries.map((e) => {
+    const k = sanitizeCleanText(e.kind || e.type || "event", 32).toLowerCase() || "event";
+    return {
+      ...e,
+      kind: k,
+      type: k
+    };
+  });
+  const merged = [...existing, ...normalized].slice(-FLEET_HISTORY_MAX_ITEMS);
+  await env.ZSA_KV.put(`history:${deviceId}`, JSON.stringify(merged), {
+    expirationTtl: FLEET_HISTORY_TTL_SECONDS
+  });
+  return merged.length;
+}
+
 async function handleFleetHistoryPost(request, env) {
+  let rawBody = env._rawBody;
   let body;
   try {
-    body = await request.json();
+    if (typeof rawBody === "string") {
+      body = JSON.parse(rawBody);
+    } else {
+      rawBody = await request.text();
+      body = JSON.parse(rawBody);
+    }
   } catch {
     return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
   }
@@ -2019,6 +3047,11 @@ async function handleFleetHistoryPost(request, env) {
   const deviceId = sanitizeCleanText(body?.deviceId, 80);
   if (!deviceId || deviceId === "ALL") {
     return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
+  }
+
+  const sigCheck = await verifyDeviceSignature(request, rawBody, env, deviceId);
+  if (!sigCheck.ok) {
+    return jsonResponse({ ok: false, error: sigCheck.error }, sigCheck.status || 401);
   }
 
   const hostName = sanitizeCleanText(body?.hostName, 80);
@@ -2030,12 +3063,13 @@ async function handleFleetHistoryPost(request, env) {
   const sanitized = [];
   for (const item of rawEntries.slice(0, 60)) {
     if (!item || typeof item !== "object") continue;
-    const kind = sanitizeCleanText(item.kind || "event", 32).toLowerCase() || "event";
+    const kind = sanitizeCleanText(item.kind || item.type || "event", 32).toLowerCase() || "event";
     const title = sanitizeCleanText(item.title, 180);
     const detail = sanitizeCleanText(item.detail, 300);
     if (!title && !detail) continue;
     sanitized.push({
       kind,
+      type: kind,
       title,
       detail,
       hostName,
@@ -2046,14 +3080,17 @@ async function handleFleetHistoryPost(request, env) {
   }
 
   if (env.ZSA_KV && sanitized.length > 0) {
-    const key = `fleet_history:${deviceId}`;
-    const existing = await readJsonList(env, key);
-    const merged = [...existing, ...sanitized].slice(-FLEET_HISTORY_MAX_ITEMS);
-    await env.ZSA_KV.put(key, JSON.stringify(merged), { expirationTtl: FLEET_HISTORY_TTL_SECONDS });
-    return jsonResponse({ ok: true, deviceId, stored: sanitized.length, total: merged.length });
+    const total = await appendDeviceHistory(env, deviceId, sanitized);
+    return jsonResponse({
+      ok: true,
+      deviceId,
+      deviceAuthVerified: Boolean(sigCheck.verified),
+      stored: sanitized.length,
+      total
+    });
   }
 
-  return jsonResponse({ ok: true, deviceId, stored: 0 });
+  return jsonResponse({ ok: true, deviceId, deviceAuthVerified: Boolean(sigCheck.verified), stored: 0 });
 }
 
 async function handleTeacherHistoryGet(request, url, env) {
@@ -2067,12 +3104,560 @@ async function handleTeacherHistoryGet(request, url, env) {
     return jsonResponse({ ok: false, error: "Wymagany parametr deviceId." }, 400);
   }
 
-  const entries = await readJsonList(env, `fleet_history:${deviceId}`);
+  const entries = await readDeviceHistory(env, deviceId);
   return jsonResponse({
     ok: true,
     deviceId,
     count: entries.length,
     entries
+  });
+}
+
+// ============================================================================
+// 3C. Boot Events, Teacher Test Builder & Live Exam Tracking (ZSA OS 9.4.0)
+// ============================================================================
+
+function normalizeExamSubject(raw) {
+  const s = sanitizeCleanText(raw || "", 40);
+  const low = s.toLowerCase();
+  if (low === "inf.03" || low === "inf03") return "INF.03";
+  if (low === "inf.04" || low === "inf04") return "INF.04";
+  if (low === "matematyka" || low === "math") return "Matematyka";
+  if (low === "język angielski" || low === "jezyk angielski" || low === "angielski" || low === "english") {
+    return "Język Angielski";
+  }
+  if (low === "losowy" || low === "random" || low === "mix") return "Losowy";
+  return ALLOWED_EXAM_SUBJECTS.includes(s) ? s : "Losowy";
+}
+
+async function handleFleetBootEvent(request, env) {
+  let rawBody = env._rawBody;
+  let body;
+  try {
+    if (typeof rawBody === "string") {
+      body = JSON.parse(rawBody);
+    } else {
+      rawBody = await request.text();
+      body = JSON.parse(rawBody);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  if (!deviceId || deviceId === "ALL") {
+    return jsonResponse({ ok: false, error: "Wymagane prawidłowe pole deviceId." }, 400);
+  }
+
+  const sigCheck = await verifyDeviceSignature(request, rawBody, env, deviceId);
+  if (!sigCheck.ok) {
+    return jsonResponse({ ok: false, error: sigCheck.error }, sigCheck.status || 401);
+  }
+
+  const nowIso = new Date().toISOString();
+  const hostName = sanitizeCleanText(body?.hostName, 80);
+  const room = sanitizeCleanText(body?.room, 48);
+  const studentName = sanitizeCleanText(body?.studentName, 64);
+  const version = sanitizeCleanText(body?.version || "9.4.0", 32) || "9.4.0";
+  const isDemo = Boolean(body?.isDemo);
+  const parsedTs = Date.parse(String(body?.timestamp || ""));
+  const bootUtc = Number.isFinite(parsedTs) ? new Date(parsedTs).toISOString() : nowIso;
+
+  let bootCount = 1;
+  if (env.ZSA_KV) {
+    let existing = null;
+    try {
+      const raw = await env.ZSA_KV.get(`fleet:${deviceId}`);
+      if (raw) existing = JSON.parse(raw);
+    } catch {
+      existing = null;
+    }
+    bootCount = Number(existing?.bootCount || 0) + 1;
+    const updatedFleet = {
+      ...(existing && typeof existing === "object" ? existing : {}),
+      deviceId,
+      hostName: hostName || existing?.hostName || "",
+      room: room || existing?.room || "",
+      studentName: studentName || existing?.studentName || "",
+      version,
+      isDemo,
+      status: existing?.status || "online",
+      guardianEnabled: existing?.guardianEnabled !== undefined ? existing.guardianEnabled : true,
+      deviceAuthVerified: Boolean(sigCheck.verified),
+      lastBootUtc: bootUtc,
+      bootCount,
+      lastSeenUtc: nowIso
+    };
+    await env.ZSA_KV.put(`fleet:${deviceId}`, JSON.stringify(updatedFleet), {
+      expirationTtl: FLEET_KV_TTL_SECONDS
+    });
+    globalThis.__fleetBootMeta.set(deviceId, { lastBootUtc: bootUtc, bootCount });
+    globalThis.__fleetKvWriteAt.delete(deviceId);
+
+    const detailParts = [
+      isDemo ? "Tryb Demo" : "Tryb Standard",
+      hostName || deviceId,
+      room ? `Sala: ${room}` : "",
+      studentName ? `Uczeń: ${studentName}` : "",
+      `Start #${bootCount}`
+    ].filter(Boolean);
+
+    await appendDeviceHistory(env, deviceId, [
+      {
+        kind: "boot",
+        type: "boot",
+        title: `Uruchomienie ZSA OS ${version}`,
+        detail: detailParts.join(" · "),
+        hostName,
+        room,
+        studentName,
+        timestamp: bootUtc
+      }
+    ]);
+  }
+
+  return jsonResponse({
+    ok: true,
+    deviceId,
+    lastBootUtc: bootUtc,
+    bootCount,
+    deviceAuthVerified: Boolean(sigCheck.verified)
+  });
+}
+
+async function listFleetDevices(env) {
+  const devices = [];
+  const nowMs = Date.now();
+  if (!env || !env.ZSA_KV) return devices;
+  const listed = await env.ZSA_KV.list({ prefix: "fleet:", limit: 500 });
+  const reads = await Promise.all(
+    (listed.keys || []).map(async (k) => {
+      const raw = await env.ZSA_KV.get(k.name);
+      if (!raw) return null;
+      try {
+        const d = JSON.parse(raw);
+        const lastMs = Date.parse(d.lastSeenUtc || "");
+        const ageSec = Number.isFinite(lastMs) ? Math.max(0, Math.floor((nowMs - lastMs) / 1000)) : 999;
+        return {
+          ...d,
+          online: ageSec <= 720,
+          secondsSinceHeartbeat: ageSec
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+  for (const item of reads) {
+    if (item) devices.push(item);
+  }
+  return devices;
+}
+
+async function handleTeacherExamsCreate(request, env) {
+  const auth = await verifyTeacherOrAdminAuth(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const subject = normalizeExamSubject(body?.subject);
+  const rawTitle = sanitizeCleanText(body?.title || "", 120);
+  const title = rawTitle.length >= 2 ? rawTitle : `Test ${subject}`;
+  const rawCount = Number(body?.questionCount);
+  const questionCount = Number.isFinite(rawCount)
+    ? Math.max(3, Math.min(30, Math.floor(rawCount)))
+    : 10;
+  const timerEnabled = Boolean(body?.timerEnabled);
+  const rawTimerSec = Number(body?.timerSecondsPerQuestion);
+  const timerSecondsPerQuestion = Number.isFinite(rawTimerSec)
+    ? Math.max(10, Math.min(180, Math.floor(rawTimerSec)))
+    : 30;
+  const targetModeRaw = String(body?.targetMode || "selected").trim().toLowerCase();
+  const targetMode = ["selected", "room", "all_active"].includes(targetModeRaw)
+    ? targetModeRaw
+    : "selected";
+  const room = sanitizeCleanText(body?.room || "", 48);
+
+  const allDevices = await listFleetDevices(env);
+  const deviceMap = new Map(allDevices.map((d) => [d.deviceId, d]));
+
+  let resolvedTargets = [];
+  if (targetMode === "selected") {
+    const rawIds = Array.isArray(body?.targetDeviceIds) ? body.targetDeviceIds : [];
+    const uniqueIds = Array.from(
+      new Set(
+        rawIds
+          .map((id) => sanitizeCleanText(id, 80))
+          .filter((id) => id && id !== "ALL")
+      )
+    ).slice(0, 120);
+    if (uniqueIds.length === 0) {
+      return jsonResponse({ ok: false, error: "Wybierz co najmniej jedno stanowisko docelowe." }, 400);
+    }
+    resolvedTargets = uniqueIds.map((id) => {
+      const dev = deviceMap.get(id);
+      return {
+        deviceId: id,
+        hostName: dev?.hostName || id,
+        studentName: dev?.studentName || "",
+        room: dev?.room || room || ""
+      };
+    });
+  } else if (targetMode === "room") {
+    const roomLower = room && room.toUpperCase() !== "ALL" ? room.toLowerCase() : "";
+    resolvedTargets = allDevices
+      .filter((d) => d.online && (!roomLower || String(d.room || "").trim().toLowerCase() === roomLower))
+      .map((d) => ({
+        deviceId: d.deviceId,
+        hostName: d.hostName || d.deviceId,
+        studentName: d.studentName || "",
+        room: d.room || room || ""
+      }));
+    if (resolvedTargets.length === 0) {
+      return jsonResponse(
+        { ok: false, error: "Brak aktywnych (ONLINE) stanowisk w wybranej sali." },
+        400
+      );
+    }
+  } else {
+    resolvedTargets = allDevices
+      .filter((d) => d.online)
+      .map((d) => ({
+        deviceId: d.deviceId,
+        hostName: d.hostName || d.deviceId,
+        studentName: d.studentName || "",
+        room: d.room || ""
+      }));
+    if (resolvedTargets.length === 0) {
+      return jsonResponse({ ok: false, error: "Brak aktywnych (ONLINE) stanowisk we flocie." }, 400);
+    }
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const examId = `exam_${nowMs}_${randomHex(5)}`;
+  const participants = {};
+  for (const t of resolvedTargets) {
+    participants[t.deviceId] = {
+      deviceId: t.deviceId,
+      hostName: t.hostName,
+      studentName: t.studentName,
+      room: t.room,
+      status: "queued",
+      currentQuestion: 0,
+      totalQuestions: questionCount,
+      score: 0,
+      percent: 0,
+      passed: false,
+      attempts: 0,
+      updatedAtUtc: nowIso
+    };
+  }
+
+  const session = {
+    id: examId,
+    title,
+    subject,
+    questionCount,
+    timerEnabled,
+    timerSecondsPerQuestion,
+    targetMode,
+    targetDeviceIds: resolvedTargets.map((t) => t.deviceId),
+    room: room || "ALL",
+    createdAtUtc: nowIso,
+    createdBy: auth.mode,
+    participants
+  };
+
+  if (env.ZSA_KV) {
+    const sessions = await readJsonList(env, "exam_sessions");
+    sessions.unshift(session);
+    await env.ZSA_KV.put("exam_sessions", JSON.stringify(sessions.slice(0, EXAM_SESSIONS_MAX_ITEMS)));
+  }
+
+  await Promise.all(
+    resolvedTargets.map((t) =>
+      enqueueCommand(env, t.deviceId, {
+        id: `cmd_${nowMs}_${randomHex(5)}`,
+        commandType: "teacher_exam",
+        targetDeviceId: t.deviceId,
+        payload: {
+          examId,
+          title,
+          subject,
+          questionCount,
+          timerEnabled,
+          timerSecondsPerQuestion,
+          createdAtUtc: nowIso
+        },
+        issuedAtUtc: nowIso
+      })
+    )
+  );
+
+  await appendAuditLog(env, {
+    action: "TEACHER_EXAM_CREATED",
+    actor: auth.mode,
+    ip: getClientIp(request),
+    target: `${targetMode}:${resolvedTargets.length}`,
+    detail: `Test "${title}" (${subject}, ${questionCount} pyt., timer=${timerEnabled ? timerSecondsPerQuestion + "s" : "brak"}) -> ${resolvedTargets.length} PC`,
+    severity: "info"
+  });
+
+  return jsonResponse({
+    ok: true,
+    session,
+    targetedCount: resolvedTargets.length
+  });
+}
+
+async function handleTeacherExamsGet(request, url, env) {
+  const auth = await verifyTeacherOrAdminAuth(request, env);
+  if (!auth.ok) {
+    return jsonResponse({ ok: false, error: auth.error }, auth.status);
+  }
+
+  const roomRaw = String(url.searchParams.get("room") || "").trim();
+  const roomFilter = roomRaw && roomRaw.toUpperCase() !== "ALL" ? roomRaw.toLowerCase() : "";
+
+  const [allSessions, allResults] = await Promise.all([
+    readJsonList(env, "exam_sessions"),
+    readJsonList(env, "exam_results")
+  ]);
+
+  let sessions = allSessions;
+  let results = allResults;
+  if (roomFilter) {
+    sessions = allSessions.filter((s) => {
+      if (!s) return false;
+      const sr = String(s.room || "").trim().toLowerCase();
+      if (!sr || sr === "all" || sr === roomFilter) return true;
+      const parts = s.participants && typeof s.participants === "object" ? Object.values(s.participants) : [];
+      return parts.some((p) => String(p?.room || "").trim().toLowerCase() === roomFilter);
+    });
+    results = allResults.filter((r) => {
+      if (!r) return false;
+      const rr = String(r.room || "").trim().toLowerCase();
+      return !rr || rr === roomFilter;
+    });
+  }
+
+  return jsonResponse({
+    ok: true,
+    room: roomRaw || "ALL",
+    sessions,
+    results
+  });
+}
+
+async function handleExamsProgress(request, env) {
+  let rawBody = env._rawBody;
+  let body;
+  try {
+    if (typeof rawBody === "string") {
+      body = JSON.parse(rawBody);
+    } else {
+      rawBody = await request.text();
+      body = JSON.parse(rawBody);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  const examId = sanitizeCleanText(body?.examId, 80);
+  if (!deviceId || !examId) {
+    return jsonResponse({ ok: false, error: "Wymagane pola: examId oraz deviceId." }, 400);
+  }
+
+  const sigCheck = await verifyDeviceSignature(request, rawBody, env, deviceId);
+  if (!sigCheck.ok) {
+    return jsonResponse({ ok: false, error: sigCheck.error }, sigCheck.status || 401);
+  }
+
+  const rawStatus = String(body?.status || "in_progress").trim().toLowerCase();
+  const status = ["started", "in_progress", "completed"].includes(rawStatus) ? rawStatus : "in_progress";
+  const totalQuestions = Math.max(1, Math.min(100, Math.floor(Number(body?.totalQuestions || 10))));
+  const currentQuestion = Math.max(0, Math.min(totalQuestions, Math.floor(Number(body?.currentQuestion || 0))));
+  const currentScore = Math.max(0, Math.min(totalQuestions, Math.floor(Number(body?.currentScore ?? body?.score ?? 0))));
+  const hostName = sanitizeCleanText(body?.hostName, 80);
+  const room = sanitizeCleanText(body?.room, 48);
+  const studentName = sanitizeCleanText(body?.studentName, 64);
+  const nowIso = new Date().toISOString();
+
+  let updated = false;
+  if (env.ZSA_KV) {
+    const sessions = await readJsonList(env, "exam_sessions");
+    const session = sessions.find((s) => s && s.id === examId);
+    if (session) {
+      if (!session.participants || typeof session.participants !== "object") {
+        session.participants = {};
+      }
+      const prev = session.participants[deviceId] || {};
+      const pct = totalQuestions > 0 ? Math.round((currentScore / totalQuestions) * 100) : 0;
+      session.participants[deviceId] = {
+        ...prev,
+        deviceId,
+        hostName: hostName || prev.hostName || deviceId,
+        studentName: studentName || prev.studentName || "",
+        room: room || prev.room || "",
+        status,
+        currentQuestion,
+        totalQuestions,
+        score: currentScore,
+        percent: pct,
+        passed: status === "completed" ? Boolean(body?.passed ?? pct >= 50) : Boolean(prev.passed),
+        attempts: Number(prev.attempts || 0),
+        updatedAtUtc: nowIso
+      };
+      await env.ZSA_KV.put("exam_sessions", JSON.stringify(sessions.slice(0, EXAM_SESSIONS_MAX_ITEMS)));
+      updated = true;
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    examId,
+    deviceId,
+    status,
+    updated,
+    deviceAuthVerified: Boolean(sigCheck.verified)
+  });
+}
+
+async function handleExamsResult(request, env) {
+  let rawBody = env._rawBody;
+  let body;
+  try {
+    if (typeof rawBody === "string") {
+      body = JSON.parse(rawBody);
+    } else {
+      rawBody = await request.text();
+      body = JSON.parse(rawBody);
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: "Nieprawidłowy JSON." }, 400);
+  }
+
+  const deviceId = sanitizeCleanText(body?.deviceId, 80);
+  if (!deviceId) {
+    return jsonResponse({ ok: false, error: "Wymagane pole deviceId." }, 400);
+  }
+
+  const sigCheck = await verifyDeviceSignature(request, rawBody, env, deviceId);
+  if (!sigCheck.ok) {
+    return jsonResponse({ ok: false, error: sigCheck.error }, sigCheck.status || 401);
+  }
+
+  const nowIso = new Date().toISOString();
+  const examId = sanitizeCleanText(body?.examId || "", 80);
+  const rawKind = String(body?.kind || (examId ? "teacher_exam" : "boot_exam")).trim().toLowerCase();
+  const kind = ["boot_exam", "teacher_exam", "admin_test"].includes(rawKind) ? rawKind : "boot_exam";
+  const hostName = sanitizeCleanText(body?.hostName, 80) || deviceId;
+  const room = sanitizeCleanText(body?.room, 48);
+  const studentName = sanitizeCleanText(body?.studentName, 64) || "Nieznany uczeń";
+  const subject = normalizeExamSubject(body?.subject);
+  const title = sanitizeCleanText(body?.title || "", 120);
+  const total = Math.max(1, Math.min(100, Math.floor(Number(body?.total ?? body?.totalQuestions ?? 1))));
+  const score = Math.max(0, Math.min(total, Math.floor(Number(body?.score || 0))));
+  const rawPercent = Number(body?.percent);
+  const percent = Number.isFinite(rawPercent)
+    ? Math.max(0, Math.min(100, Math.round(rawPercent)))
+    : Math.round((score / total) * 100);
+  const passed = body?.passed !== undefined ? Boolean(body.passed) : percent >= 50;
+  const durationSec = Math.max(0, Math.min(86400, Math.floor(Number(body?.durationSec || 0))));
+  const attemptNumber = Math.max(1, Math.min(99, Math.floor(Number(body?.attemptNumber || 1))));
+  const parsedTs = Date.parse(String(body?.timestamp || ""));
+  const timestamp = Number.isFinite(parsedTs) ? new Date(parsedTs).toISOString() : nowIso;
+
+  const resultRecord = {
+    id: `exres_${Date.now()}_${randomHex(5)}`,
+    examId: examId || null,
+    kind,
+    title: title || (kind === "teacher_exam" ? `Test ${subject}` : kind === "admin_test" ? `Test Admin (${subject})` : `Test startowy (${subject})`),
+    deviceId,
+    hostName,
+    room,
+    studentName,
+    subject,
+    score,
+    total,
+    percent,
+    passed,
+    durationSec,
+    attemptNumber,
+    timestamp,
+    receivedAtUtc: nowIso,
+    deviceAuthVerified: Boolean(sigCheck.verified)
+  };
+
+  if (env.ZSA_KV) {
+    if (examId) {
+      const sessions = await readJsonList(env, "exam_sessions");
+      const session = sessions.find((s) => s && s.id === examId);
+      if (session) {
+        if (!session.participants || typeof session.participants !== "object") {
+          session.participants = {};
+        }
+        const prev = session.participants[deviceId] || {};
+        const nextAttempts = Math.max(Number(prev.attempts || 0) + 1, attemptNumber);
+        session.participants[deviceId] = {
+          ...prev,
+          deviceId,
+          hostName,
+          studentName,
+          room: room || prev.room || "",
+          status: "completed",
+          currentQuestion: total,
+          totalQuestions: total,
+          score,
+          percent,
+          passed,
+          durationSec,
+          attempts: nextAttempts,
+          completedAtUtc: timestamp,
+          updatedAtUtc: nowIso
+        };
+        resultRecord.title = resultRecord.title || session.title;
+        await env.ZSA_KV.put("exam_sessions", JSON.stringify(sessions.slice(0, EXAM_SESSIONS_MAX_ITEMS)));
+      }
+    }
+
+    const results = await readJsonList(env, "exam_results");
+    results.unshift(resultRecord);
+    await env.ZSA_KV.put("exam_results", JSON.stringify(results.slice(0, EXAM_RESULTS_MAX_ITEMS)));
+
+    const kindLabel =
+      kind === "teacher_exam"
+        ? "Test nauczyciela"
+        : kind === "admin_test"
+          ? "Test administratora"
+          : "Test startowy";
+    await appendDeviceHistory(env, deviceId, [
+      {
+        kind: "exam",
+        type: "exam",
+        title: `${kindLabel}: ${subject} (${score}/${total})`,
+        detail: `${percent}% · ${passed ? "ZDANY" : "NIEZDANY"} · Próba #${attemptNumber} · Czas: ${durationSec}s`,
+        hostName,
+        room,
+        studentName,
+        timestamp
+      }
+    ]);
+  }
+
+  return jsonResponse({
+    ok: true,
+    id: resultRecord.id,
+    result: resultRecord
   });
 }
 
@@ -2259,6 +3844,15 @@ async function handleSecurityFileCheck(url, env) {
   if (idxChanged) {
     await env.ZSA_KV.put("file_whitelist:index", JSON.stringify(index));
   }
+
+  await appendAuditLog(env, {
+    action: "WHITELIST_HASH_TAMPER",
+    actor: "security",
+    ip: "",
+    target: rec.fileName || sourceOrigin,
+    detail: `Zmiana SHA-256 pliku na białej liście: ${String(rec.sha256 || "").slice(0, 16)} -> ${sha256.slice(0, 16)}`,
+    severity: "critical"
+  });
 
   return jsonResponse({
     ok: true,
@@ -2451,6 +4045,15 @@ async function handleAdminAppealsDecide(request, env) {
     });
   }
 
+  await appendAuditLog(env, {
+    action: decision === "approve" ? "APPEAL_APPROVED" : "APPEAL_REJECTED",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: appeal.fileName || appealId,
+    detail: `Apelacja ${appealId} (${appeal.hostName || appeal.deviceId || "—"}): ${decision}${note ? " · " + note : ""}`,
+    severity: "info"
+  });
+
   return jsonResponse({
     ok: true,
     appeal,
@@ -2484,6 +4087,15 @@ async function handleAdminWhitelistDelete(request, url, env) {
     await env.ZSA_KV.put("file_whitelist:index", JSON.stringify(next));
   }
 
+  await appendAuditLog(env, {
+    action: "WHITELIST_REVOKED",
+    actor: "admin",
+    ip: getClientIp(request),
+    target: sourceKey.slice(0, 24),
+    detail: `Unieważniono wpis z białej listy SHA-256 (${sourceKey})`,
+    severity: "warn"
+  });
+
   return jsonResponse({ ok: true, deleted: sourceKey });
 }
 
@@ -2506,569 +4118,7 @@ function renderTeacherDashboardHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel nauczyciela — ZSA OS 9.3</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --paper: #F5F2E8;
-      --sheet: #FCFAF3;
-      --ink: #222421;
-      --muted: #595C55;
-      --rule: #C8C8BC;
-      --cobalt: #2648C7;
-      --tint: #E6EAF7;
-      --ok: #166045;
-      --ok-bg: #E5F1EC;
-      --warn: #855008;
-      --warn-bg: #F6EFE2;
-      --danger: #9F3541;
-      --danger-bg: #F8E8EA;
-    }
-    * { box-sizing: border-box; border-radius: 0 !important; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-      font-size: 14px;
-      line-height: 1.45;
-      min-height: 100vh;
-    }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
-    header {
-      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
-      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--rule);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .indeks-symbol { width: 34px; height: 24px; flex: none; display: inline-block; }
-    .indeks-symbol svg { display: block; width: 100%; height: 100%; }
-    h1 {
-      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
-      font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; color: var(--ink);
-    }
-    h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: var(--ink); }
-    .sub { color: var(--muted); font-size: 0.85rem; }
-    .card {
-      background: var(--sheet); border: 1px solid var(--rule); padding: 18px; margin-bottom: 16px;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-    label.field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .field { display: flex; flex-direction: column; min-width: 180px; }
-    input, select, button {
-      font: inherit; padding: 9px 12px; border: 1px solid var(--rule);
-      background: var(--sheet); color: var(--ink);
-    }
-    input, select { border-color: #878A80; }
-    button {
-      cursor: pointer; font-weight: 600; background: var(--cobalt); color: #fff; border-color: var(--cobalt);
-    }
-    button:hover { opacity: 0.92; }
-    button:disabled { opacity: 0.5; cursor: default; }
-    .btn-ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
-    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
-    .tabs {
-      display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 16px;
-    }
-    .tab-btn {
-      background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent;
-      padding: 10px 16px; font-weight: 600;
-    }
-    .tab-btn.active { color: var(--cobalt); border-bottom-color: var(--cobalt); background: var(--tint); }
-    .badge {
-      display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 2px 8px;
-      border: 1px solid var(--rule); background: var(--tint); color: var(--cobalt);
-    }
-    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: #B4D4C7; }
-    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: #DFC9A4; }
-    .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: #DFB6BC; }
-    .badge-muted { background: var(--paper); color: var(--muted); border-color: var(--rule); }
-    .alert-item {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 14px; background: var(--paper); border: 1px solid var(--rule); margin-bottom: 10px;
-    }
-    .alert-item.resolved { opacity: 0.65; }
-    .alert-title { font-weight: 600; font-size: 0.96rem; margin-bottom: 3px; }
-    .alert-meta { color: var(--muted); font-size: 0.82rem; word-break: break-word; }
-    .pc-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
-    }
-    .pc-card {
-      background: var(--paper); border: 1px solid var(--rule); padding: 14px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-    }
-    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.8rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; background: var(--paper); }
-    .err { color: var(--danger); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
-    .ok-msg { color: var(--ok); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
-    .empty { text-align: center; color: var(--muted); padding: 32px 12px; border: 1px dashed var(--rule); }
-    .hidden { display: none !important; }
-    @media (max-width: 640px) {
-      .wrap { padding: 16px 12px 40px; }
-      .field { min-width: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <span class="indeks-symbol">${bookmark}</span>
-        <div>
-          <h1>Panel nauczyciela</h1>
-          <div class="sub">ZSA OS 9.3 · Nadzór sali lekcyjnej i historia stanowisk</div>
-        </div>
-      </div>
-      <div class="row">
-        <div id="headerRoomBox" class="row hidden">
-          <label for="headerRoomSelect" class="sub" style="font-weight:600;">Sala:</label>
-          <select id="headerRoomSelect"></select>
-        </div>
-        <button class="btn-ghost hidden" id="logoutBtn" type="button">Wyloguj</button>
-      </div>
-    </header>
-
-    <section id="loginCard" class="card">
-      <h2>Logowanie do pracowni</h2>
-      <p class="sub" style="margin-top:0;">Wybierz salę i wpisz 6-cyfrowy PIN nauczyciela lub jednorazowy kod Admin TOTP (Google Authenticator).</p>
-      <div class="row" style="align-items:flex-end;">
-        <div class="field">
-          <label class="field-label" for="loginRoomSelect">Wybierz salę / gabinet</label>
-          <select id="loginRoomSelect">
-            <option value="ALL">Wszystkie sale</option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="field-label" for="authMode">Metoda logowania</label>
-          <select id="authMode">
-            <option value="pin">PIN nauczyciela (6 cyfr)</option>
-            <option value="totp">Admin TOTP (Authenticator)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="field-label" for="secretInput">Kod dostępu</label>
-          <input id="secretInput" type="password" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
-        </div>
-        <button id="loginBtn" type="button">Zaloguj</button>
-      </div>
-      <div id="loginErr" class="err"></div>
-    </section>
-
-    <section id="dashCard" class="hidden">
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="alerts" type="button">Alerty i Prośby (Live)</button>
-        <button class="tab-btn" data-tab="devices" type="button">Stanowiska w Sali</button>
-        <button class="tab-btn" data-tab="history" type="button">Historia Stanowiska</button>
-      </div>
-
-      <div id="dashErr" class="err" style="margin-bottom:10px;"></div>
-      <div id="dashOk" class="ok-msg" style="margin-bottom:10px;"></div>
-
-      <!-- TAB 1: ALERTY I PROŚBY -->
-      <div id="tab-alerts" class="card">
-        <div class="between" style="margin-bottom:14px;">
-          <div class="row">
-            <span class="badge badge-ok">LIVE · co 5s</span>
-            <span class="badge" id="alertsCountBadge">0 alertów</span>
-          </div>
-          <div class="row">
-            <button class="btn-warn btn-sm" id="allowAllBtn" type="button">Zezwól całej klasie (15 min)</button>
-            <button class="btn-ghost btn-sm" id="refreshAlertsBtn" type="button">Odśwież</button>
-          </div>
-        </div>
-        <div id="alertsList"></div>
-      </div>
-
-      <!-- TAB 2: STANOWISKA W SALI -->
-      <div id="tab-devices" class="card hidden">
-        <div class="between" style="margin-bottom:14px;">
-          <div class="row">
-            <span class="badge" id="devicesCountBadge">0 stanowisk</span>
-            <span class="sub" id="devicesRoomLabel">Filtr: Wszystkie sale</span>
-          </div>
-          <button class="btn-ghost btn-sm" id="refreshDevicesBtn" type="button">Odśwież stanowiska</button>
-        </div>
-        <div id="devicesGrid" class="pc-grid"></div>
-      </div>
-
-      <!-- TAB 3: HISTORIA STANOWISKA -->
-      <div id="tab-history" class="card hidden">
-        <div class="between" style="margin-bottom:14px;">
-          <div class="row">
-            <label for="historyDeviceSelect" class="sub" style="font-weight:600;">Stanowisko:</label>
-            <select id="historyDeviceSelect" style="min-width:260px;">
-              <option value="">-- Wybierz komputer --</option>
-            </select>
-            <button class="btn-ghost btn-sm" id="loadHistoryBtn" type="button">Pobierz historię</button>
-          </div>
-          <span class="badge badge-muted" id="historyCountBadge">0 wpisów</span>
-        </div>
-        <div id="historyContainer">
-          <div class="empty">Wybierz stanowisko z listy powyżej, aby zobaczyć historię kart, wyszukiwań, aplikacji i pobrań.</div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <script>
-    let authType = null;
-    let authValue = null;
-    let selectedRoom = "ALL";
-    let activeTab = "alerts";
-    let roomsList = [];
-    let lastDevices = [];
-    let timer = null;
-
-    const $ = (id) => document.getElementById(id);
-
-    function esc(s) {
-      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
-    function authHeaders() {
-      const h = { "Content-Type": "application/json" };
-      if (authType === "totp") h["Authorization"] = "Bearer " + authValue;
-      else if (authType === "pin") h["X-Teacher-Pin"] = authValue;
-      return h;
-    }
-
-    function showToast(msg, isErr) {
-      $("dashErr").textContent = isErr ? msg : "";
-      $("dashOk").textContent = isErr ? "" : msg;
-      if (!isErr && msg) {
-        setTimeout(() => { if ($("dashOk").textContent === msg) $("dashOk").textContent = ""; }, 4000);
-      }
-    }
-
-    async function loadRooms() {
-      try {
-        const res = await fetch("/api/teacher/rooms");
-        const data = await res.json();
-        roomsList = Array.isArray(data.rooms) ? data.rooms : [];
-      } catch {
-        roomsList = ["Sala 603", "Sala 308", "Sala 606", "Pracownia 204"];
-      }
-      const optionsHtml = '<option value="ALL">Wszystkie sale</option>' +
-        roomsList.map((r) => '<option value="' + esc(r) + '">' + esc(r) + '</option>').join("");
-      $("loginRoomSelect").innerHTML = optionsHtml;
-      $("headerRoomSelect").innerHTML = optionsHtml;
-      $("loginRoomSelect").value = selectedRoom;
-      $("headerRoomSelect").value = selectedRoom;
-    }
-
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
-      });
-      $("tab-alerts").classList.toggle("hidden", tab !== "alerts");
-      $("tab-devices").classList.toggle("hidden", tab !== "devices");
-      $("tab-history").classList.toggle("hidden", tab !== "history");
-      if (tab === "alerts") loadAlerts();
-      if (tab === "devices") loadDevices();
-      if (tab === "history") {
-        if (lastDevices.length === 0) loadDevices().then(() => {});
-      }
-    }
-
-    async function doLogin() {
-      $("loginErr").textContent = "";
-      const mode = $("authMode").value;
-      const val = $("secretInput").value.trim();
-      selectedRoom = $("loginRoomSelect").value || "ALL";
-      if (!val) { $("loginErr").textContent = "Wpisz 6-cyfrowy kod."; return; }
-
-      try {
-        if (mode === "totp") {
-          const res = await fetch("/api/admin/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: val })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.ok) {
-            $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
-            return;
-          }
-          authType = "totp";
-          authValue = data.token;
-        } else {
-          authType = "pin";
-          authValue = val;
-          const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.ok) {
-            authType = null; authValue = null;
-            $("loginErr").textContent = data.error || ("Błąd serwera (HTTP " + res.status + ").");
-            return;
-          }
-        }
-        $("headerRoomSelect").value = selectedRoom;
-        $("loginCard").classList.add("hidden");
-        $("dashCard").classList.remove("hidden");
-        $("logoutBtn").classList.remove("hidden");
-        $("headerRoomBox").classList.remove("hidden");
-        $("secretInput").value = "";
-        showToast("", false);
-        await Promise.all([loadAlerts(), loadDevices()]);
-        if (timer) clearInterval(timer);
-        timer = setInterval(() => {
-          if (activeTab === "alerts") loadAlerts();
-          else if (activeTab === "devices") loadDevices();
-        }, 5000);
-      } catch {
-        $("loginErr").textContent = "Błąd połączenia z serwerem.";
-      }
-    }
-
-    async function loadAlerts() {
-      if (!authType) return;
-      try {
-        const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401) {
-          doLogout();
-          $("loginErr").textContent = data.error || "Sesja wygasła — zaloguj się ponownie.";
-          return;
-        }
-        if (!res.ok || !data.ok) {
-          showToast(data.error || ("Błąd serwera (HTTP " + res.status + ")."), true);
-          return;
-        }
-        let list = Array.isArray(data.alerts) ? data.alerts : [];
-        if (selectedRoom && selectedRoom !== "ALL") {
-          const rf = selectedRoom.toLowerCase();
-          list = list.filter((a) => !a.room || String(a.room).toLowerCase() === rf);
-        }
-        $("alertsCountBadge").textContent = list.length + " alertów";
-        const container = $("alertsList");
-        if (list.length === 0) {
-          container.innerHTML = '<div class="empty">Brak aktywnych alertów i próśb w wybranej sali.</div>';
-          return;
-        }
-        container.innerHTML = list.map((a) => {
-          const tStr = new Date(a.timestamp || a.receivedAtUtc).toLocaleTimeString("pl-PL");
-          const vType = String(a.violationType || "");
-          const isDownload = vType === "BLOCKED_DOWNLOAD";
-          const isGuardianUnlock = vType === "GUARDIAN_UNLOCK_REQUEST";
-
-          let badgeHtml = '<span class="badge badge-danger">' + esc(vType || "ALERT") + '</span>';
-          if (a.downloadDecision === "allow") badgeHtml = '<span class="badge badge-ok">Pobranie dozwolone</span>';
-          else if (a.downloadDecision === "deny") badgeHtml = '<span class="badge badge-muted">Pobranie odrzucone</span>';
-          else if (a.allowed) badgeHtml = '<span class="badge badge-ok">Zezwolono</span>';
-          else if (isGuardianUnlock) badgeHtml = '<span class="badge badge-warn">PROŚBA O ODBLOKOWANIE</span>';
-          else if (isDownload) badgeHtml = '<span class="badge badge-danger">ZABLOKOWANE POBRANIE</span>';
-
-          const roomBadge = a.room ? '<span class="badge badge-muted">' + esc(a.room) + '</span> ' : '';
-          let actionsHtml = '';
-          if (isDownload) {
-            actionsHtml =
-              '<button class="btn-ok btn-sm" type="button" onclick="decideDownload(' + esc(JSON.stringify(a.deviceId || "")) + ',' + esc(JSON.stringify(a.fileName || a.targetName || "")) + ',' + esc(JSON.stringify(a.sha256 || "")) + ',\\'allow\\')">Zezwól</button>' +
-              '<button class="btn-danger btn-sm" type="button" onclick="decideDownload(' + esc(JSON.stringify(a.deviceId || "")) + ',' + esc(JSON.stringify(a.fileName || a.targetName || "")) + ',' + esc(JSON.stringify(a.sha256 || "")) + ',\\'deny\\')">Odrzuć</button>';
-          } else if (isGuardianUnlock) {
-            actionsHtml =
-              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 40)">Zezwól na 40 min</button>';
-          } else {
-            actionsHtml =
-              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 15)">Zezwól 15 min</button>' +
-              '<button class="btn-ghost btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(a.deviceId || "")) + ', 40)">40 min</button>';
-          }
-
-          const extraInfo = isDownload
-            ? ('Plik: <strong>' + esc(a.fileName || a.targetName) + '</strong>' + (a.reason ? ' · ' + esc(a.reason) : '') + (a.sha256 ? '<br><span class="mono">SHA-256: ' + esc(a.sha256.slice(0, 24)) + '...</span>' : ''))
-            : esc(a.targetName || a.reason || vType);
-
-          return '<div class="alert-item ' + ((a.allowed || a.downloadDecision) ? "resolved" : "") + '">' +
-            '<div>' +
-              '<div class="alert-title">' + roomBadge + esc(a.studentName || "Nieznany uczeń") + ' <span class="sub">(' + esc(a.hostName || a.deviceId) + ')</span> ' + badgeHtml + '</div>' +
-              '<div class="alert-meta">' + extraInfo + ' · ' + esc(tStr) + ' · ID: <span class="mono">' + esc(a.deviceId) + '</span></div>' +
-            '</div>' +
-            '<div class="row">' + actionsHtml + '</div>' +
-          '</div>';
-        }).join("");
-      } catch {
-        // retry next tick
-      }
-    }
-
-    async function loadDevices() {
-      if (!authType) return;
-      try {
-        const q = selectedRoom && selectedRoom !== "ALL" ? ("?room=" + encodeURIComponent(selectedRoom)) : "";
-        const res = await fetch("/api/teacher/devices" + q, { headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401) { doLogout(); return; }
-        if (!res.ok || !data.ok) return;
-        const devs = Array.isArray(data.devices) ? data.devices : [];
-        lastDevices = devs;
-        $("devicesCountBadge").textContent = devs.length + " stanowisk";
-        $("devicesRoomLabel").textContent = "Filtr: " + (selectedRoom === "ALL" ? "Wszystkie sale" : selectedRoom);
-
-        // Update history dropdown
-        const sel = $("historyDeviceSelect");
-        const prevVal = sel.value;
-        sel.innerHTML = '<option value="">-- Wybierz komputer --</option>' +
-          devs.map((d) => '<option value="' + esc(d.deviceId) + '">' + esc((d.hostName || d.deviceId) + " — " + (d.studentName || "brak ucznia") + (d.room ? " [" + d.room + "]" : "")) + '</option>').join("");
-        if (prevVal && devs.some((d) => d.deviceId === prevVal)) sel.value = prevVal;
-
-        const grid = $("devicesGrid");
-        if (devs.length === 0) {
-          grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">Brak aktywnych stanowisk w tej sali.</div>';
-          return;
-        }
-        grid.innerHTML = devs.map((d) => {
-          const onlineBadge = d.online
-            ? '<span class="badge badge-ok">ONLINE</span>'
-            : '<span class="badge badge-muted">OFFLINE</span>';
-          const guardBadge = d.guardianEnabled === false
-            ? '<span class="badge badge-warn">Guardian: WYŁ.</span>'
-            : '<span class="badge">Guardian: AKTYWNY</span>';
-          const roomBadge = d.room ? '<span class="badge badge-muted">' + esc(d.room) + '</span>' : '';
-          return '<div class="pc-card">' +
-            '<div>' +
-              '<div class="between" style="margin-bottom:6px;">' +
-                '<strong>' + esc(d.hostName || d.deviceId) + '</strong>' +
-                '<div class="row" style="gap:4px;">' + onlineBadge + guardBadge + '</div>' +
-              '</div>' +
-              '<div class="sub" style="margin-bottom:4px;">Uczeń: <strong>' + esc(d.studentName || "Brak") + '</strong> ' + roomBadge + '</div>' +
-              '<div class="alert-meta">Okno: ' + esc(d.activeWindow || d.activeApp || "—") + '</div>' +
-              '<div class="alert-meta mono" style="margin-top:4px;">v' + esc(d.version || "?") + ' · ' + esc(d.deviceId) + '</div>' +
-            '</div>' +
-            '<div class="row">' +
-              '<button class="btn-ok btn-sm" type="button" onclick="allowDevice(' + esc(JSON.stringify(d.deviceId)) + ', 40)">Zezwól 40 min</button>' +
-              '<button class="btn-ghost btn-sm" type="button" onclick="openHistoryFor(' + esc(JSON.stringify(d.deviceId)) + ')">Historia</button>' +
-            '</div>' +
-          '</div>';
-        }).join("");
-      } catch {}
-    }
-
-    async function loadHistory(deviceId) {
-      if (!authType || !deviceId) return;
-      const box = $("historyContainer");
-      box.innerHTML = '<div class="empty">Ładowanie historii stanowiska...</div>';
-      try {
-        const res = await fetch("/api/teacher/history?deviceId=" + encodeURIComponent(deviceId), { headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          box.innerHTML = '<div class="err">' + esc(data.error || "Nie udało się pobrać historii.") + '</div>';
-          return;
-        }
-        const entries = Array.isArray(data.entries) ? data.entries.slice().reverse() : [];
-        $("historyCountBadge").textContent = entries.length + " wpisów";
-        if (entries.length === 0) {
-          box.innerHTML = '<div class="empty">Brak zarejestrowanej historii aktywności dla tego stanowiska.</div>';
-          return;
-        }
-        box.innerHTML = '<table><thead><tr><th>Czas</th><th>Typ</th><th>Tytuł / Aplikacja</th><th>Szczegóły</th></tr></thead><tbody>' +
-          entries.map((e) => {
-            const ts = e.timestamp ? new Date(e.timestamp).toLocaleTimeString("pl-PL") : "—";
-            return '<tr>' +
-              '<td class="mono" style="white-space:nowrap;">' + esc(ts) + '</td>' +
-              '<td><span class="badge badge-muted">' + esc(e.kind || "event") + '</span></td>' +
-              '<td><strong>' + esc(e.title || "—") + '</strong></td>' +
-              '<td class="sub">' + esc(e.detail || "") + '</td>' +
-            '</tr>';
-          }).join("") +
-          '</tbody></table>';
-      } catch {
-        box.innerHTML = '<div class="err">Błąd połączenia podczas pobierania historii.</div>';
-      }
-    }
-
-    window.allowDevice = async function(deviceId, minutes) {
-      try {
-        const res = await fetch("/api/teacher/allow", {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ targetDeviceId: deviceId, durationMinutes: minutes })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok) {
-          showToast("Wysłano zezwolenie (" + minutes + " min) dla " + deviceId + ".", false);
-          await loadAlerts();
-        } else {
-          showToast(data.error || "Błąd wysyłania zezwolenia.", true);
-        }
-      } catch {
-        showToast("Błąd połączenia.", true);
-      }
-    };
-
-    window.decideDownload = async function(deviceId, fileName, sha256, decision) {
-      try {
-        const res = await fetch("/api/teacher/download-decision", {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ deviceId, fileName, sha256, decision })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok) {
-          showToast((decision === "allow" ? "Zezwolono na pobranie: " : "Odrzucono pobranie: ") + fileName, false);
-          await loadAlerts();
-        } else {
-          showToast(data.error || "Błąd zapisu decyzji.", true);
-        }
-      } catch {
-        showToast("Błąd połączenia.", true);
-      }
-    };
-
-    window.openHistoryFor = function(deviceId) {
-      switchTab("history");
-      $("historyDeviceSelect").value = deviceId;
-      loadHistory(deviceId);
-    };
-
-    async function doLogout() {
-      if (timer) { clearInterval(timer); timer = null; }
-      if (authType === "totp" && authValue) {
-        try { await fetch("/api/admin/logout", { method: "POST", headers: authHeaders() }); } catch {}
-      }
-      authType = null; authValue = null;
-      $("dashCard").classList.add("hidden");
-      $("logoutBtn").classList.add("hidden");
-      $("headerRoomBox").classList.add("hidden");
-      $("loginCard").classList.remove("hidden");
-    }
-
-    document.querySelectorAll(".tab-btn").forEach((b) => {
-      b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
-    });
-    $("headerRoomSelect").addEventListener("change", () => {
-      selectedRoom = $("headerRoomSelect").value || "ALL";
-      loadAlerts();
-      loadDevices();
-    });
-    $("loginBtn").addEventListener("click", doLogin);
-    $("secretInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
-    $("logoutBtn").addEventListener("click", doLogout);
-    $("refreshAlertsBtn").addEventListener("click", loadAlerts);
-    $("refreshDevicesBtn").addEventListener("click", loadDevices);
-    $("allowAllBtn").addEventListener("click", () => window.allowDevice("ALL", 15));
-    $("loadHistoryBtn").addEventListener("click", () => loadHistory($("historyDeviceSelect").value));
-    $("historyDeviceSelect").addEventListener("change", () => {
-      if ($("historyDeviceSelect").value) loadHistory($("historyDeviceSelect").value);
-    });
-
-    loadRooms();
-  </script>
-</body>
-</html>`;
-}
-
-function renderAdminPortalHtml() {
-  return `<!DOCTYPE html>
-<html lang="pl">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel administratora — ZSA OS 9.3</title>
+  <title>Panel nauczyciela — ZSA OS 9.4.0</title>
   <style>
     :root {
       color-scheme: light;
@@ -3099,6 +4149,1114 @@ function renderAdminPortalHtml() {
     .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 18px 56px; }
     header {
       display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--rule);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .indeks-symbol { width: 34px; height: 24px; flex: none; display: inline-block; }
+    .indeks-symbol svg { display: block; width: 100%; height: 100%; }
+    h1 {
+      margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+      font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -0.03em; line-height: 1.1; color: var(--ink);
+    }
+    h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+    h3 { margin: 16px 0 8px; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+    .sub { color: var(--muted); font-size: 0.84rem; }
+    .card {
+      background: var(--sheet); border: 1px solid var(--rule); padding: 18px; margin-bottom: 16px;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--sheet); border: 1px solid var(--rule); padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600;
+    }
+    .kpi-val {
+      font-family: Georgia, "Times New Roman", serif; font-size: 1.75rem; line-height: 1.15;
+      color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    label.field-label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field { display: flex; flex-direction: column; min-width: 170px; }
+    input, select, button {
+      font: inherit; padding: 8px 12px; border: 1px solid var(--rule);
+      background: var(--sheet); color: var(--ink);
+    }
+    input, select { border-color: #878A80; }
+    input[type="checkbox"], input[type="radio"] { padding: 0; width: 16px; height: 16px; accent-color: var(--cobalt); }
+    button {
+      cursor: pointer; font-weight: 600; background: var(--cobalt); color: #fff; border-color: var(--cobalt);
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .btn-ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent;
+      padding: 10px 16px; font-weight: 600;
+    }
+    .tab-btn.active { color: var(--cobalt); border-bottom-color: var(--cobalt); background: var(--tint); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill-btn {
+      background: var(--paper); color: var(--muted); border: 1px solid var(--rule);
+      padding: 5px 10px; font-size: 0.8rem; font-weight: 600;
+    }
+    .pill-btn.active { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+    .badge {
+      display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 2px 8px;
+      border: 1px solid var(--rule); background: var(--tint); color: var(--cobalt);
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: #B4D4C7; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: #DFC9A4; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: #DFB6BC; }
+    .badge-muted { background: var(--paper); color: var(--muted); border-color: var(--rule); }
+    .alert-item {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px; background: var(--paper); border: 1px solid var(--rule); margin-bottom: 10px;
+    }
+    .alert-item.tamper { background: var(--danger-bg); border-color: var(--danger); }
+    .alert-item.resolved { opacity: 0.65; }
+    .alert-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 3px; }
+    .alert-meta { color: var(--muted); font-size: 0.82rem; word-break: break-word; }
+    .pc-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;
+    }
+    .pc-card {
+      background: var(--paper); border: 1px solid var(--rule); padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .pc-check-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px;
+      max-height: 220px; overflow-y: auto; padding: 10px; background: var(--paper); border: 1px solid var(--rule);
+    }
+    .pc-check-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+      background: var(--sheet); border: 1px solid var(--rule); cursor: pointer; font-size: 0.83rem;
+    }
+    .session-card {
+      background: var(--paper); border: 1px solid var(--rule); padding: 14px; margin-bottom: 12px;
+    }
+    .progress-bar {
+      width: 110px; height: 8px; background: #E2DFD3; border: 1px solid var(--rule); display: inline-block; vertical-align: middle;
+    }
+    .progress-fill { height: 100%; background: var(--cobalt); }
+    .progress-fill.ok { background: var(--ok); }
+    .progress-fill.fail { background: var(--danger); }
+    .privacy-note {
+      padding: 10px 12px; background: var(--tint); border: 1px solid #C4CCE9; color: var(--ink);
+      font-size: 0.83rem; margin-bottom: 14px;
+    }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.79rem; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
+    .err { color: var(--danger); margin-top: 6px; font-size: 0.86rem; font-weight: 600; }
+    .ok-msg { color: var(--ok); margin-top: 6px; font-size: 0.86rem; font-weight: 600; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; border: 1px dashed var(--rule); }
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 16px 12px 40px; }
+      .field { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="indeks-symbol">${bookmark}</span>
+        <div>
+          <h1>Panel nauczyciela</h1>
+          <div class="sub">ZSA OS 9.4.0 · Nadzór sali, testy na żywo i pełna aktywność stanowisk</div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="sessionBadge" class="badge hidden">Sesja Bearer</span>
+        <div id="headerRoomBox" class="row hidden">
+          <label for="headerRoomSelect" class="sub" style="font-weight:600;">Sala:</label>
+          <select id="headerRoomSelect"></select>
+        </div>
+        <button class="btn-ghost hidden" id="logoutBtn" type="button">Wyloguj</button>
+      </div>
+    </header>
+
+    <section id="loginCard" class="card">
+      <h2>Logowanie do pracowni</h2>
+      <p class="sub" style="margin-top:0;">Wybierz salę i wpisz 6-cyfrowy PIN nauczyciela (tworzy szyfrowaną sesję Bearer na 2h wyłącznie w pamięci RAM) lub jednorazowy kod Admin TOTP.</p>
+      <div class="row" style="align-items:flex-end;">
+        <div class="field">
+          <label class="field-label" for="loginRoomSelect">Wybierz salę / gabinet</label>
+          <select id="loginRoomSelect">
+            <option value="ALL">Wszystkie sale</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="authMode">Metoda logowania</label>
+          <select id="authMode">
+            <option value="pin">PIN nauczyciela (sesja Bearer 2h)</option>
+            <option value="totp">Admin TOTP (Authenticator 15m)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="secretInput">Kod dostępu</label>
+          <input id="secretInput" type="password" inputmode="numeric" maxlength="12" placeholder="000000" autocomplete="one-time-code" />
+        </div>
+        <button id="loginBtn" type="button">Zaloguj</button>
+      </div>
+      <div id="loginErr" class="err"></div>
+    </section>
+
+    <section id="dashCard" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Stanowiska Online</div>
+          <div class="kpi-val" id="kpiOnline">0</div>
+          <div class="kpi-sub" id="kpiOnlineSub">z 0 zarejestrowanych</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Aktywne Testy</div>
+          <div class="kpi-val" id="kpiTests">0</div>
+          <div class="kpi-sub" id="kpiTestsSub">0 wyników w archiwum</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Alerty i Prośby</div>
+          <div class="kpi-val" id="kpiAlerts">0</div>
+          <div class="kpi-sub" id="kpiAlertsSub">otwartych spraw</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Średni Wynik Testów</div>
+          <div class="kpi-val" id="kpiAvgScore">—</div>
+          <div class="kpi-sub" id="kpiAvgScoreSub">wszystkie próby</div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="alerts" type="button">Alerty i Prośby Live</button>
+        <button class="tab-btn" data-tab="exams" type="button">Testy i Wyniki Live</button>
+        <button class="tab-btn" data-tab="devices" type="button">Stanowiska w Sali</button>
+        <button class="tab-btn" data-tab="history" type="button">Pełna Aktywność (24h)</button>
+      </div>
+
+      <div id="dashErr" class="err" style="margin-bottom:10px;"></div>
+      <div id="dashOk" class="ok-msg" style="margin-bottom:10px;"></div>
+
+      <!-- TAB 1: ALERTY I PROŚBY LIVE -->
+      <div id="tab-alerts" class="card">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <span class="badge badge-ok">LIVE · co 5s</span>
+            <span class="badge" id="alertsCountBadge">0 alertów</span>
+          </div>
+          <div class="row">
+            <button class="btn-warn btn-sm" id="allowAllBtn" type="button">Zezwól całej klasie (15 min)</button>
+            <button class="btn-ghost btn-sm" id="refreshAlertsBtn" type="button">Odśwież</button>
+          </div>
+        </div>
+        <div id="alertsList"></div>
+      </div>
+
+      <!-- TAB 2: TESTY I WYNIKI LIVE -->
+      <div id="tab-exams" class="hidden">
+        <div class="card">
+          <h2>Konstruktor Testu (Wysyłka Live na PC)</h2>
+          <p class="sub" style="margin-top:0;">Skonfiguruj test przedmiotowy z opcjonalnym limitem czasu na pytanie i uruchom go natychmiast na wybranych stanowiskach lub całej klasie.</p>
+          <div class="row" style="align-items:flex-end;margin-bottom:12px;">
+            <div class="field" style="flex:2;min-width:220px;">
+              <label class="field-label" for="examTitleInput">Tytuł testu</label>
+              <input id="examTitleInput" type="text" maxlength="120" placeholder="np. Kartkówka INF.03 — SQL i bazy danych" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="examSubjectSelect">Typ / Przedmiot</label>
+              <select id="examSubjectSelect">
+                <option value="INF.03">INF.03</option>
+                <option value="INF.04">INF.04</option>
+                <option value="Matematyka">Matematyka</option>
+                <option value="Język Angielski">Język Angielski</option>
+                <option value="Losowy">Losowy</option>
+              </select>
+            </div>
+            <div class="field" style="min-width:120px;">
+              <label class="field-label" for="examCountInput">Liczba pytań (3–30)</label>
+              <input id="examCountInput" type="number" min="3" max="30" value="10" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:14px;padding:10px 12px;background:var(--paper);border:1px solid var(--rule);">
+            <label class="row" style="gap:8px;cursor:pointer;font-weight:600;">
+              <input id="examTimerToggle" type="checkbox" />
+              <span>Timer na pytanie</span>
+            </label>
+            <div id="examTimerSecWrap" class="row hidden">
+              <label class="sub" for="examTimerSec">Sekund na pytanie (10–180):</label>
+              <input id="examTimerSec" type="number" min="10" max="180" value="30" style="width:90px;" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="field-label">Cel wysyłki testu</label>
+            <div class="pills" id="examTargetModePills">
+              <button class="pill-btn active" type="button" data-target-mode="selected">Wybrane stanowiska</button>
+              <button class="pill-btn" type="button" data-target-mode="room">Wszystkie aktywne w sali</button>
+              <button class="pill-btn" type="button" data-target-mode="all_active">Wszystkie aktywne PC</button>
+            </div>
+            <div id="examPcPickerWrap">
+              <div class="between" style="margin-bottom:6px;">
+                <span class="sub" id="examSelectedCount">Wybrano: 0 stanowisk</span>
+                <div class="row">
+                  <button class="btn-ghost btn-sm" id="selectOnlinePcsBtn" type="button">Zaznacz wszystkie aktywne</button>
+                  <button class="btn-ghost btn-sm" id="clearSelectedPcsBtn" type="button">Wyczyść</button>
+                </div>
+              </div>
+              <div id="examPcCheckboxGrid" class="pc-check-grid"></div>
+            </div>
+          </div>
+
+          <div class="between">
+            <span class="sub">Stanowiska odbiorą polecenie <span class="mono">teacher_exam</span> przy najbliższym sygnale (do 5s).</span>
+            <button id="createExamBtn" type="button">Wyślij i rozpocznij test</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <div class="row">
+              <h2 style="margin:0;">Monitor Testów na Żywo</h2>
+              <span class="badge badge-ok" id="sessionsCountBadge">0 sesji</span>
+            </div>
+            <button class="btn-ghost btn-sm" id="refreshExamsBtn" type="button">Odśwież testy</button>
+          </div>
+          <div id="liveExamSessionsBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div class="row">
+              <h2 style="margin:0;">Pełne Archiwum Wyników</h2>
+              <span class="badge" id="resultsCountBadge">0 wyników</span>
+            </div>
+            <input id="resultsSearchInput" type="text" placeholder="Szukaj ucznia, PC lub przedmiotu..." style="min-width:240px;" />
+          </div>
+          <div class="pills" id="resultsKindPills">
+            <button class="pill-btn active" type="button" data-kind="all">Wszystkie</button>
+            <button class="pill-btn" type="button" data-kind="teacher_exam">Testy nauczyciela</button>
+            <button class="pill-btn" type="button" data-kind="boot_exam">Testy startowe</button>
+            <button class="pill-btn" type="button" data-kind="admin_test">Testy admina</button>
+          </div>
+          <div class="table-wrap" id="examResultsTable"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STANOWISKA W SALI -->
+      <div id="tab-devices" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <span class="badge" id="devicesCountBadge">0 stanowisk</span>
+            <span class="sub" id="devicesRoomLabel">Filtr: Wszystkie sale</span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshDevicesBtn" type="button">Odśwież stanowiska</button>
+        </div>
+        <div id="devicesGrid" class="pc-grid"></div>
+      </div>
+
+      <!-- TAB 4: PEŁNA AKTYWNOŚĆ (24H) -->
+      <div id="tab-history" class="card hidden">
+        <div class="privacy-note">
+          <strong>Prywatność uczniów:</strong> Aktywność w trybie <strong>Pulpit Incognito</strong> jest izolowana lokalnie i nigdy nie jest rejestrowana ani przesyłana do chmury ZSA OS.
+        </div>
+        <div class="between" style="margin-bottom:12px;">
+          <div class="row">
+            <label for="historyDeviceSelect" class="sub" style="font-weight:600;">Stanowisko:</label>
+            <select id="historyDeviceSelect" style="min-width:250px;">
+              <option value="">-- Wybierz komputer --</option>
+            </select>
+            <input id="historySearchInput" type="text" placeholder="Szukaj aplikacji, strony, zapytania..." style="min-width:230px;" />
+            <button class="btn-ghost btn-sm" id="loadHistoryBtn" type="button">Pobierz</button>
+          </div>
+          <span class="badge badge-muted" id="historyCountBadge">0 wpisów</span>
+        </div>
+        <div class="pills" id="historyCatPills">
+          <button class="pill-btn active" type="button" data-cat="all">Wszystkie</button>
+          <button class="pill-btn" type="button" data-cat="app">Aplikacje</button>
+          <button class="pill-btn" type="button" data-cat="tab">Strony / Karty</button>
+          <button class="pill-btn" type="button" data-cat="search">Wyszukiwania</button>
+          <button class="pill-btn" type="button" data-cat="download">Pobrania</button>
+          <button class="pill-btn" type="button" data-cat="exam">Testy</button>
+          <button class="pill-btn" type="button" data-cat="boot">Start systemu</button>
+          <button class="pill-btn" type="button" data-cat="alert">Alerty</button>
+        </div>
+        <div class="table-wrap" id="historyContainer">
+          <div class="empty">Wybierz stanowisko z listy powyżej, aby zobaczyć pełną oś aktywności (24h).</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let authMode = null;
+    let authToken = null;
+    let selectedRoom = "ALL";
+    let activeTab = "alerts";
+    let roomsList = [];
+    let lastDevices = [];
+    let lastAlerts = [];
+    let lastSessions = [];
+    let lastResults = [];
+    let lastHistoryEntries = [];
+    let examTargetMode = "selected";
+    let selectedExamDeviceIds = new Set();
+    let resultsKindFilter = "all";
+    let historyCatFilter = "all";
+    let timer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function authHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (authToken) h["Authorization"] = "Bearer " + authToken;
+      return h;
+    }
+
+    function showToast(msg, isErr) {
+      $("dashErr").textContent = isErr ? msg : "";
+      $("dashOk").textContent = isErr ? "" : msg;
+      if (!isErr && msg) {
+        setTimeout(() => { if ($("dashOk").textContent === msg) $("dashOk").textContent = ""; }, 4500);
+      }
+    }
+
+    function updateKpis() {
+      const onlineCount = lastDevices.filter((d) => d.online).length;
+      $("kpiOnline").textContent = String(onlineCount);
+      $("kpiOnlineSub").textContent = "z " + lastDevices.length + " w widoku";
+
+      const activeSessions = lastSessions.filter((s) => {
+        const parts = s && s.participants ? Object.values(s.participants) : [];
+        return parts.some((p) => p.status === "queued" || p.status === "started" || p.status === "in_progress");
+      }).length;
+      $("kpiTests").textContent = String(activeSessions);
+      $("kpiTestsSub").textContent = lastResults.length + " wyników w archiwum";
+
+      const openAlerts = lastAlerts.filter((a) => !a.allowed && !a.downloadDecision).length;
+      $("kpiAlerts").textContent = String(openAlerts);
+      $("kpiAlertsSub").textContent = lastAlerts.length + " wszystkich alertów";
+
+      if (lastResults.length > 0) {
+        const sum = lastResults.reduce((acc, r) => acc + Number(r.percent || 0), 0);
+        const avg = Math.round(sum / lastResults.length);
+        const passed = lastResults.filter((r) => r.passed).length;
+        $("kpiAvgScore").textContent = avg + "%";
+        $("kpiAvgScoreSub").textContent = passed + "/" + lastResults.length + " zdanych";
+      } else {
+        $("kpiAvgScore").textContent = "—";
+        $("kpiAvgScoreSub").textContent = "brak wyników";
+      }
+    }
+
+    async function loadRooms() {
+      try {
+        const res = await fetch("/api/teacher/rooms");
+        const data = await res.json();
+        roomsList = Array.isArray(data.rooms) ? data.rooms : [];
+      } catch {
+        roomsList = ["Sala 603", "Sala 308", "Sala 606", "Pracownia 204"];
+      }
+      const optionsHtml = '<option value="ALL">Wszystkie sale</option>' +
+        roomsList.map((r) => '<option value="' + esc(r) + '">' + esc(r) + '</option>').join("");
+      $("loginRoomSelect").innerHTML = optionsHtml;
+      $("headerRoomSelect").innerHTML = optionsHtml;
+      $("loginRoomSelect").value = selectedRoom;
+      $("headerRoomSelect").value = selectedRoom;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+      });
+      ["alerts", "exams", "devices", "history"].forEach((t) => {
+        $("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "alerts") loadAlerts();
+      if (tab === "exams") { loadExams(); loadDevices(); }
+      if (tab === "devices") loadDevices();
+      if (tab === "history") {
+        if (lastDevices.length === 0) loadDevices();
+      }
+    }
+
+    async function doLogin() {
+      $("loginErr").textContent = "";
+      const mode = $("authMode").value;
+      const val = $("secretInput").value.trim();
+      selectedRoom = $("loginRoomSelect").value || "ALL";
+      if (!val) { $("loginErr").textContent = "Wpisz kod dostępu."; return; }
+
+      try {
+        if (mode === "totp") {
+          const res = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: val })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            $("loginErr").textContent = data.error || ("Błąd logowania (HTTP " + res.status + ").");
+            return;
+          }
+          authMode = "admin";
+          authToken = data.token;
+          $("sessionBadge").textContent = "Sesja Admin (15m)";
+        } else {
+          const res = await fetch("/api/teacher/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin: val, room: selectedRoom })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            $("loginErr").textContent = data.error || ("Błąd logowania (HTTP " + res.status + ").");
+            return;
+          }
+          authMode = "teacher";
+          authToken = data.token;
+          $("sessionBadge").textContent = "Sesja Nauczyciela (2h)";
+        }
+
+        $("headerRoomSelect").value = selectedRoom;
+        $("loginCard").classList.add("hidden");
+        $("dashCard").classList.remove("hidden");
+        $("logoutBtn").classList.remove("hidden");
+        $("headerRoomBox").classList.remove("hidden");
+        $("sessionBadge").classList.remove("hidden");
+        $("secretInput").value = "";
+        showToast("", false);
+        await Promise.all([loadAlerts(), loadDevices(), loadExams()]);
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+          if (activeTab === "alerts") loadAlerts();
+          else if (activeTab === "exams") loadExams();
+          else if (activeTab === "devices") loadDevices();
+        }, 5000);
+      } catch {
+        $("loginErr").textContent = "Błąd połączenia z serwerem.";
+      }
+    }
+
+    async function doLogout(reasonMsg) {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (authToken) {
+        try {
+          await fetch("/api/teacher/logout", { method: "POST", headers: authHeaders() });
+        } catch {}
+      }
+      authMode = null;
+      authToken = null;
+      $("dashCard").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      $("headerRoomBox").classList.add("hidden");
+      $("sessionBadge").classList.add("hidden");
+      $("loginCard").classList.remove("hidden");
+      if (reasonMsg) $("loginErr").textContent = reasonMsg;
+    }
+
+    async function loadAlerts() {
+      if (!authToken) return;
+      try {
+        const res = await fetch("/api/teacher/alerts", { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          doLogout(data.error || "Sesja wygasła — zaloguj się ponownie.");
+          return;
+        }
+        if (!res.ok || !data.ok) {
+          showToast(data.error || ("Błąd serwera (HTTP " + res.status + ")."), true);
+          return;
+        }
+        let list = Array.isArray(data.alerts) ? data.alerts : [];
+        if (selectedRoom && selectedRoom !== "ALL") {
+          const rf = selectedRoom.toLowerCase();
+          list = list.filter((a) => !a.room || String(a.room).toLowerCase() === rf);
+        }
+        lastAlerts = list;
+        updateKpis();
+        $("alertsCountBadge").textContent = list.length + " alertów";
+        const container = $("alertsList");
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty">Brak aktywnych alertów i próśb w wybranej sali.</div>';
+          return;
+        }
+        container.innerHTML = list.map((a) => {
+          const tStr = fmtTime(a.timestamp || a.receivedAtUtc);
+          const vType = String(a.violationType || "");
+          const isTamper = vType.toUpperCase() === "SECURITY_TAMPER";
+          const isDownload = vType === "BLOCKED_DOWNLOAD";
+          const isGuardianUnlock = vType === "GUARDIAN_UNLOCK_REQUEST";
+
+          let badgeHtml = '<span class="badge badge-danger">' + esc(vType || "ALERT") + '</span>';
+          if (isTamper) badgeHtml = '<span class="badge badge-danger">SECURITY_TAMPER · INTEGRALNOŚĆ</span>';
+          else if (a.downloadDecision === "allow") badgeHtml = '<span class="badge badge-ok">Pobranie dozwolone</span>';
+          else if (a.downloadDecision === "deny") badgeHtml = '<span class="badge badge-muted">Pobranie zablokowane</span>';
+          else if (a.allowed) badgeHtml = '<span class="badge badge-ok">Zezwolono</span>';
+          else if (isGuardianUnlock) badgeHtml = '<span class="badge badge-warn">PROŚBA O ODBLOKOWANIE (40 MIN)</span>';
+          else if (isDownload) badgeHtml = '<span class="badge badge-danger">ZABLOKOWANE POBRANIE</span>';
+
+          const roomBadge = a.room ? '<span class="badge badge-muted">' + esc(a.room) + '</span> ' : '';
+          let actionsHtml = '';
+          if (isDownload) {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" data-action="dl-decision" data-decision="allow" data-dev="' + esc(a.deviceId || "") + '" data-file="' + esc(a.fileName || a.targetName || "") + '" data-sha="' + esc(a.sha256 || "") + '">Zezwól</button>' +
+              '<button class="btn-danger btn-sm" type="button" data-action="dl-decision" data-decision="deny" data-dev="' + esc(a.deviceId || "") + '" data-file="' + esc(a.fileName || a.targetName || "") + '" data-sha="' + esc(a.sha256 || "") + '">Zablokuj</button>';
+          } else if (isGuardianUnlock) {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" data-action="allow-dev" data-dev="' + esc(a.deviceId || "") + '" data-min="40">Zezwól na 40 min</button>';
+          } else if (isTamper) {
+            actionsHtml =
+              '<button class="btn-ghost btn-sm" type="button" data-action="open-history" data-dev="' + esc(a.deviceId || "") + '">Sprawdź historię</button>';
+          } else {
+            actionsHtml =
+              '<button class="btn-ok btn-sm" type="button" data-action="allow-dev" data-dev="' + esc(a.deviceId || "") + '" data-min="15">Zezwól 15 min</button>' +
+              '<button class="btn-ghost btn-sm" type="button" data-action="allow-dev" data-dev="' + esc(a.deviceId || "") + '" data-min="40">40 min</button>';
+          }
+
+          const extraInfo = isDownload
+            ? ('Plik: <strong>' + esc(a.fileName || a.targetName) + '</strong>' + (a.reason ? ' · ' + esc(a.reason) : '') + (a.sha256 ? '<br><span class="mono">SHA-256: ' + esc(a.sha256.slice(0, 24)) + '...</span>' : ''))
+            : esc(a.reason || a.targetName || vType);
+
+          const itemClass = "alert-item" + (isTamper ? " tamper" : "") + ((a.allowed || a.downloadDecision) ? " resolved" : "");
+          return '<div class="' + itemClass + '">' +
+            '<div>' +
+              '<div class="alert-title">' + roomBadge + esc(a.studentName || "Nieznany uczeń") + ' <span class="sub">(' + esc(a.hostName || a.deviceId) + ')</span> ' + badgeHtml + '</div>' +
+              '<div class="alert-meta">' + extraInfo + ' · ' + esc(tStr) + ' · ID: <span class="mono">' + esc(a.deviceId) + '</span></div>' +
+            '</div>' +
+            '<div class="row">' + actionsHtml + '</div>' +
+          '</div>';
+        }).join("");
+      } catch {}
+    }
+
+    function renderExamPcPicker() {
+      const grid = $("examPcCheckboxGrid");
+      if (lastDevices.length === 0) {
+        grid.innerHTML = '<div class="sub" style="grid-column:1/-1;">Brak wykrytych stanowisk. Odśwież listę lub wybierz tryb sali.</div>';
+        $("examSelectedCount").textContent = "Wybrano: 0 stanowisk";
+        return;
+      }
+      grid.innerHTML = lastDevices.map((d) => {
+        const checked = selectedExamDeviceIds.has(d.deviceId) ? " checked" : "";
+        const dot = d.online ? '<span class="badge badge-ok">ON</span>' : '<span class="badge badge-muted">OFF</span>';
+        return '<label class="pc-check-item">' +
+          '<input type="checkbox" class="exam-pc-cb" value="' + esc(d.deviceId) + '"' + checked + ' />' +
+          '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>' + esc(d.hostName || d.deviceId) + '</strong><br><span class="sub">' + esc(d.studentName || "Brak ucznia") + (d.room ? " · " + esc(d.room) : "") + '</span></span>' +
+          dot +
+        '</label>';
+      }).join("");
+      $("examSelectedCount").textContent = "Wybrano: " + selectedExamDeviceIds.size + " stanowisk";
+    }
+
+    async function loadDevices() {
+      if (!authToken) return;
+      try {
+        const q = selectedRoom && selectedRoom !== "ALL" ? ("?room=" + encodeURIComponent(selectedRoom)) : "";
+        const res = await fetch("/api/teacher/devices" + q, { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { doLogout(data.error || "Sesja wygasła."); return; }
+        if (!res.ok || !data.ok) return;
+        const devs = Array.isArray(data.devices) ? data.devices : [];
+        lastDevices = devs;
+        updateKpis();
+        renderExamPcPicker();
+
+        $("devicesCountBadge").textContent = devs.length + " stanowisk";
+        $("devicesRoomLabel").textContent = "Filtr: " + (selectedRoom === "ALL" ? "Wszystkie sale" : selectedRoom);
+
+        const sel = $("historyDeviceSelect");
+        const prevVal = sel.value;
+        sel.innerHTML = '<option value="">-- Wybierz komputer --</option>' +
+          devs.map((d) => '<option value="' + esc(d.deviceId) + '">' + esc((d.hostName || d.deviceId) + " — " + (d.studentName || "brak ucznia") + (d.room ? " [" + d.room + "]" : "")) + '</option>').join("");
+        if (prevVal && devs.some((d) => d.deviceId === prevVal)) sel.value = prevVal;
+
+        const grid = $("devicesGrid");
+        if (devs.length === 0) {
+          grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">Brak aktywnych stanowisk w tej sali.</div>';
+          return;
+        }
+        grid.innerHTML = devs.map((d) => {
+          const onlineBadge = d.online
+            ? '<span class="badge badge-ok">ONLINE</span>'
+            : '<span class="badge badge-muted">OFFLINE</span>';
+          const guardBadge = d.guardianEnabled === false
+            ? '<span class="badge badge-warn">Guardian: WYŁ.</span>'
+            : '<span class="badge">Guardian: AKTYWNY</span>';
+          const hmacBadge = d.deviceAuthVerified
+            ? '<span class="badge badge-ok">HMAC</span>'
+            : '<span class="badge badge-muted">Legacy</span>';
+          const roomBadge = d.room ? '<span class="badge badge-muted">' + esc(d.room) + '</span>' : '';
+          const bootInfo = d.lastBootUtc
+            ? fmtDateTime(d.lastBootUtc) + (d.bootCount ? " (#" + d.bootCount + ")" : "")
+            : "brak danych";
+          return '<div class="pc-card">' +
+            '<div>' +
+              '<div class="between" style="margin-bottom:6px;">' +
+                '<strong>' + esc(d.hostName || d.deviceId) + '</strong>' +
+                '<div class="row" style="gap:4px;">' + onlineBadge + guardBadge + hmacBadge + '</div>' +
+              '</div>' +
+              '<div class="sub" style="margin-bottom:4px;">Uczeń: <strong>' + esc(d.studentName || "Brak") + '</strong> ' + roomBadge + '</div>' +
+              '<div class="alert-meta">Ostatni start ZSA OS: <strong class="mono">' + esc(bootInfo) + '</strong></div>' +
+              '<div class="alert-meta">Okno: ' + esc(d.activeWindow || d.activeApp || "—") + '</div>' +
+              '<div class="alert-meta mono" style="margin-top:4px;">v' + esc(d.version || "?") + ' · ' + esc(d.deviceId) + '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button class="btn-ok btn-sm" type="button" data-action="allow-dev" data-dev="' + esc(d.deviceId) + '" data-min="40">Zezwól 40 min</button>' +
+              '<button class="btn-ghost btn-sm" type="button" data-action="open-history" data-dev="' + esc(d.deviceId) + '">Historia</button>' +
+              '<button class="btn-sm" type="button" data-action="quick-test" data-dev="' + esc(d.deviceId) + '">Szybki test</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      } catch {}
+    }
+
+    async function loadExams() {
+      if (!authToken) return;
+      try {
+        const q = selectedRoom && selectedRoom !== "ALL" ? ("?room=" + encodeURIComponent(selectedRoom)) : "";
+        const res = await fetch("/api/teacher/exams" + q, { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { doLogout(data.error || "Sesja wygasła."); return; }
+        if (!res.ok || !data.ok) return;
+        lastSessions = Array.isArray(data.sessions) ? data.sessions : [];
+        lastResults = Array.isArray(data.results) ? data.results : [];
+        updateKpis();
+        renderExamSessions();
+        renderExamResults();
+      } catch {}
+    }
+
+    function renderExamSessions() {
+      $("sessionsCountBadge").textContent = lastSessions.length + " sesji";
+      const box = $("liveExamSessionsBox");
+      if (lastSessions.length === 0) {
+        box.innerHTML = '<div class="empty">Nie utworzono jeszcze żadnego testu nauczyciela. Użyj konstruktora powyżej, aby rozpocząć.</div>';
+        return;
+      }
+      box.innerHTML = lastSessions.slice(0, 10).map((s) => {
+        const parts = s.participants && typeof s.participants === "object" ? Object.values(s.participants) : [];
+        const timerTxt = s.timerEnabled ? (s.timerSecondsPerQuestion + "s / pytanie") : "Bez timera";
+        const rowsHtml = parts.length === 0
+          ? '<tr><td colspan="5" class="sub">Brak uczestników</td></tr>'
+          : parts.map((p) => {
+              const totalQ = Number(p.totalQuestions || s.questionCount || 1);
+              const curQ = Number(p.currentQuestion || 0);
+              const pctProg = Math.min(100, Math.round((curQ / Math.max(1, totalQ)) * 100));
+              let stBadge = '<span class="badge badge-muted">W kolejce</span>';
+              let fillCls = "progress-fill";
+              if (p.status === "started") stBadge = '<span class="badge">Rozpoczęto</span>';
+              else if (p.status === "in_progress") stBadge = '<span class="badge badge-warn">W trakcie</span>';
+              else if (p.status === "completed") {
+                stBadge = p.passed
+                  ? '<span class="badge badge-ok">Zdany</span>'
+                  : '<span class="badge badge-danger">Niezdany</span>';
+                fillCls = "progress-fill " + (p.passed ? "ok" : "fail");
+              }
+              return '<tr>' +
+                '<td><strong>' + esc(p.studentName || "Brak nazwy") + '</strong><div class="sub mono">' + esc(p.hostName || p.deviceId) + (p.room ? " · " + esc(p.room) : "") + '</div></td>' +
+                '<td><div class="progress-bar"><div class="' + fillCls + '" style="width:' + pctProg + '%;"></div></div> <span class="mono">' + curQ + '/' + totalQ + '</span></td>' +
+                '<td>' + stBadge + '</td>' +
+                '<td class="mono"><strong>' + Number(p.score || 0) + '/' + totalQ + '</strong> (' + Number(p.percent || 0) + '%)</td>' +
+                '<td class="mono">' + Number(p.attempts || 0) + '</td>' +
+              '</tr>';
+            }).join("");
+
+        return '<div class="session-card">' +
+          '<div class="between" style="margin-bottom:8px;">' +
+            '<div><strong>' + esc(s.title) + '</strong> <span class="badge">' + esc(s.subject) + '</span> <span class="badge badge-muted">' + Number(s.questionCount || 0) + ' pytań</span> <span class="badge badge-muted">' + esc(timerTxt) + '</span></div>' +
+            '<span class="sub mono">' + esc(fmtDateTime(s.createdAtUtc)) + '</span>' +
+          '</div>' +
+          '<div class="table-wrap"><table><thead><tr><th>Uczeń / PC</th><th>Postęp</th><th>Status</th><th>Wynik</th><th>Próby</th></tr></thead><tbody>' +
+            rowsHtml +
+          '</tbody></table></div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function renderExamResults() {
+      const q = ($("resultsSearchInput").value || "").trim().toLowerCase();
+      let list = lastResults;
+      if (resultsKindFilter !== "all") {
+        list = list.filter((r) => String(r.kind || "") === resultsKindFilter);
+      }
+      if (q) {
+        list = list.filter((r) => {
+          const hay = (String(r.studentName || "") + " " + String(r.hostName || "") + " " + String(r.subject || "") + " " + String(r.title || "") + " " + String(r.room || "")).toLowerCase();
+          return hay.includes(q);
+        });
+      }
+      $("resultsCountBadge").textContent = list.length + " wyników";
+      const box = $("examResultsTable");
+      if (list.length === 0) {
+        box.innerHTML = '<div class="empty">Brak wyników testów pasujących do filtra.</div>';
+        return;
+      }
+      box.innerHTML = '<table><thead><tr><th>Czas</th><th>Stanowisko</th><th>Uczeń</th><th>Typ</th><th>Przedmiot</th><th>Wynik / %</th><th>Status</th><th>Próba</th><th>Czas trwania</th></tr></thead><tbody>' +
+        list.map((r) => {
+          let kindBadge = '<span class="badge badge-muted">Startowy</span>';
+          if (r.kind === "teacher_exam") kindBadge = '<span class="badge">Nauczyciel</span>';
+          else if (r.kind === "admin_test") kindBadge = '<span class="badge badge-warn">Admin</span>';
+          const statusBadge = r.passed
+            ? '<span class="badge badge-ok">ZDANY</span>'
+            : '<span class="badge badge-danger">NIEZDANY</span>';
+          return '<tr>' +
+            '<td class="mono" style="white-space:nowrap;">' + esc(fmtDateTime(r.timestamp || r.receivedAtUtc)) + '</td>' +
+            '<td><strong>' + esc(r.hostName || r.deviceId) + '</strong>' + (r.room ? '<div class="sub">' + esc(r.room) + '</div>' : '') + '</td>' +
+            '<td>' + esc(r.studentName || "—") + '</td>' +
+            '<td>' + kindBadge + '</td>' +
+            '<td><strong>' + esc(r.subject || "—") + '</strong>' + (r.title ? '<div class="sub">' + esc(r.title) + '</div>' : '') + '</td>' +
+            '<td class="mono"><strong>' + Number(r.score || 0) + '/' + Number(r.total || 0) + '</strong> (' + Number(r.percent || 0) + '%)</td>' +
+            '<td>' + statusBadge + '</td>' +
+            '<td class="mono">#' + Number(r.attemptNumber || 1) + '</td>' +
+            '<td class="mono">' + Number(r.durationSec || 0) + 's</td>' +
+          '</tr>';
+        }).join("") +
+        '</tbody></table>';
+    }
+
+    async function createTeacherExam() {
+      const title = $("examTitleInput").value.trim();
+      const subject = $("examSubjectSelect").value;
+      const questionCount = Math.max(3, Math.min(30, parseInt($("examCountInput").value, 10) || 10));
+      const timerEnabled = $("examTimerToggle").checked;
+      const timerSecondsPerQuestion = Math.max(10, Math.min(180, parseInt($("examTimerSec").value, 10) || 30));
+      const targetDeviceIds = Array.from(selectedExamDeviceIds);
+
+      if (examTargetMode === "selected" && targetDeviceIds.length === 0) {
+        showToast("Zaznacz przynajmniej jedno stanowisko lub wybierz tryb sali / wszystkich aktywnych.", true);
+        return;
+      }
+
+      $("createExamBtn").disabled = true;
+      try {
+        const res = await fetch("/api/teacher/exams/create", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            title,
+            subject,
+            questionCount,
+            timerEnabled,
+            timerSecondsPerQuestion,
+            targetMode: examTargetMode,
+            targetDeviceIds,
+            room: selectedRoom
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { doLogout(data.error || "Sesja wygasła."); return; }
+        if (!res.ok || !data.ok) {
+          showToast(data.error || "Nie udało się uruchomić testu.", true);
+          return;
+        }
+        $("examTitleInput").value = "";
+        showToast("Wysłano test na " + Number(data.targetedCount || 0) + " stanowisk(a)!", false);
+        await loadExams();
+      } catch {
+        showToast("Błąd połączenia podczas tworzenia testu.", true);
+      } finally {
+        $("createExamBtn").disabled = false;
+      }
+    }
+
+    function mapHistoryCategory(entry) {
+      const k = String(entry?.kind || entry?.type || "event").toLowerCase();
+      if (k.includes("boot") || k.includes("start")) return "boot";
+      if (k.includes("exam") || k.includes("test") || k.includes("quiz")) return "exam";
+      if (k.includes("search") || k.includes("query")) return "search";
+      if (k.includes("download") || k.includes("file")) return "download";
+      if (k.includes("tab") || k.includes("url") || k.includes("page") || k.includes("web") || k.includes("browser")) return "tab";
+      if (k.includes("alert") || k.includes("tamper") || k.includes("block") || k.includes("violation")) return "alert";
+      if (k.includes("app") || k.includes("proc") || k.includes("win")) return "app";
+      return "app";
+    }
+
+    function historyCatLabel(cat) {
+      const map = {
+        app: "Aplikacja",
+        tab: "Strona / Karta",
+        search: "Wyszukiwanie",
+        download: "Pobranie",
+        exam: "Test",
+        boot: "Start systemu",
+        alert: "Alert"
+      };
+      return map[cat] || cat;
+    }
+
+    function renderHistoryTable() {
+      const box = $("historyContainer");
+      const q = ($("historySearchInput").value || "").trim().toLowerCase();
+      let list = lastHistoryEntries;
+      if (historyCatFilter !== "all") {
+        list = list.filter((e) => mapHistoryCategory(e) === historyCatFilter);
+      }
+      if (q) {
+        list = list.filter((e) => {
+          const hay = (String(e.title || "") + " " + String(e.detail || "") + " " + String(e.kind || "")).toLowerCase();
+          return hay.includes(q);
+        });
+      }
+      $("historyCountBadge").textContent = list.length + " wpisów";
+      if (list.length === 0) {
+        box.innerHTML = '<div class="empty">Brak wpisów aktywności pasujących do wybranego filtra.</div>';
+        return;
+      }
+      box.innerHTML = '<table><thead><tr><th>Czas</th><th>Kategoria</th><th>Tytuł / Aplikacja / Strona</th><th>Szczegóły</th></tr></thead><tbody>' +
+        list.map((e) => {
+          const cat = mapHistoryCategory(e);
+          const badgeCls = cat === "alert" ? "badge badge-danger" : (cat === "exam" ? "badge badge-ok" : (cat === "boot" ? "badge" : "badge badge-muted"));
+          return '<tr>' +
+            '<td class="mono" style="white-space:nowrap;">' + esc(fmtTime(e.timestamp)) + '</td>' +
+            '<td><span class="' + badgeCls + '">' + esc(historyCatLabel(cat)) + '</span></td>' +
+            '<td><strong>' + esc(e.title || "—") + '</strong></td>' +
+            '<td class="sub">' + esc(e.detail || "") + '</td>' +
+          '</tr>';
+        }).join("") +
+        '</tbody></table>';
+    }
+
+    async function loadHistory(deviceId) {
+      if (!authToken || !deviceId) return;
+      const box = $("historyContainer");
+      box.innerHTML = '<div class="empty">Ładowanie historii stanowiska...</div>';
+      try {
+        const res = await fetch("/api/teacher/history?deviceId=" + encodeURIComponent(deviceId), { headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { doLogout(data.error || "Sesja wygasła."); return; }
+        if (!res.ok || !data.ok) {
+          box.innerHTML = '<div class="err">' + esc(data.error || "Nie udało się pobrać historii.") + '</div>';
+          return;
+        }
+        lastHistoryEntries = Array.isArray(data.entries) ? data.entries.slice().reverse() : [];
+        renderHistoryTable();
+      } catch {
+        box.innerHTML = '<div class="err">Błąd połączenia podczas pobierania historii.</div>';
+      }
+    }
+
+    async function allowDevice(deviceId, minutes) {
+      try {
+        const res = await fetch("/api/teacher/allow", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ targetDeviceId: deviceId, durationMinutes: minutes })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showToast("Wysłano zezwolenie (" + minutes + " min) dla " + deviceId + ".", false);
+          await loadAlerts();
+        } else {
+          showToast(data.error || "Błąd wysyłania zezwolenia.", true);
+        }
+      } catch {
+        showToast("Błąd połączenia.", true);
+      }
+    }
+
+    async function decideDownload(deviceId, fileName, sha256, decision) {
+      try {
+        const res = await fetch("/api/teacher/download-decision", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ deviceId, fileName, sha256, decision })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showToast((decision === "allow" ? "Zezwolono na pobranie: " : "Zablokowano pobranie: ") + fileName, false);
+          await loadAlerts();
+        } else {
+          showToast(data.error || "Błąd zapisu decyzji.", true);
+        }
+      } catch {
+        showToast("Błąd połączenia.", true);
+      }
+    }
+
+    function openHistoryFor(deviceId) {
+      switchTab("history");
+      $("historyDeviceSelect").value = deviceId;
+      loadHistory(deviceId);
+    }
+
+    function openQuickTestFor(deviceId) {
+      examTargetMode = "selected";
+      selectedExamDeviceIds = new Set([deviceId]);
+      document.querySelectorAll("#examTargetModePills .pill-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-target-mode") === "selected");
+      });
+      $("examPcPickerWrap").classList.remove("hidden");
+      renderExamPcPicker();
+      switchTab("exams");
+      $("examTitleInput").focus();
+    }
+
+    // Delegated click handlers (zero inline onclick XSS/escaping risks)
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-action]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-action");
+      const dev = btn.getAttribute("data-dev") || "";
+      if (act === "allow-dev") {
+        const mins = parseInt(btn.getAttribute("data-min") || "15", 10) || 15;
+        allowDevice(dev, mins);
+      } else if (act === "dl-decision") {
+        decideDownload(dev, btn.getAttribute("data-file") || "", btn.getAttribute("data-sha") || "", btn.getAttribute("data-decision") || "deny");
+      } else if (act === "open-history") {
+        openHistoryFor(dev);
+      } else if (act === "quick-test") {
+        openQuickTestFor(dev);
+      }
+    });
+
+    $("examPcCheckboxGrid").addEventListener("change", (ev) => {
+      const cb = ev.target.closest(".exam-pc-cb");
+      if (!cb) return;
+      if (cb.checked) selectedExamDeviceIds.add(cb.value);
+      else selectedExamDeviceIds.delete(cb.value);
+      $("examSelectedCount").textContent = "Wybrano: " + selectedExamDeviceIds.size + " stanowisk";
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
+    });
+    document.querySelectorAll("#examTargetModePills .pill-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        examTargetMode = b.getAttribute("data-target-mode") || "selected";
+        document.querySelectorAll("#examTargetModePills .pill-btn").forEach((x) => {
+          x.classList.toggle("active", x === b);
+        });
+        $("examPcPickerWrap").classList.toggle("hidden", examTargetMode !== "selected");
+      });
+    });
+    document.querySelectorAll("#resultsKindPills .pill-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        resultsKindFilter = b.getAttribute("data-kind") || "all";
+        document.querySelectorAll("#resultsKindPills .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderExamResults();
+      });
+    });
+    document.querySelectorAll("#historyCatPills .pill-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        historyCatFilter = b.getAttribute("data-cat") || "all";
+        document.querySelectorAll("#historyCatPills .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderHistoryTable();
+      });
+    });
+
+    $("examTimerToggle").addEventListener("change", () => {
+      $("examTimerSecWrap").classList.toggle("hidden", !$("examTimerToggle").checked);
+    });
+    $("selectOnlinePcsBtn").addEventListener("click", () => {
+      selectedExamDeviceIds = new Set(lastDevices.filter((d) => d.online).map((d) => d.deviceId));
+      renderExamPcPicker();
+    });
+    $("clearSelectedPcsBtn").addEventListener("click", () => {
+      selectedExamDeviceIds.clear();
+      renderExamPcPicker();
+    });
+    $("createExamBtn").addEventListener("click", createTeacherExam);
+    $("refreshExamsBtn").addEventListener("click", loadExams);
+    $("resultsSearchInput").addEventListener("input", renderExamResults);
+    $("historySearchInput").addEventListener("input", renderHistoryTable);
+
+    $("headerRoomSelect").addEventListener("change", () => {
+      selectedRoom = $("headerRoomSelect").value || "ALL";
+      loadAlerts();
+      loadDevices();
+      loadExams();
+    });
+    $("loginBtn").addEventListener("click", doLogin);
+    $("secretInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+    $("logoutBtn").addEventListener("click", () => doLogout());
+    $("refreshAlertsBtn").addEventListener("click", loadAlerts);
+    $("refreshDevicesBtn").addEventListener("click", loadDevices);
+    $("allowAllBtn").addEventListener("click", () => allowDevice("ALL", 15));
+    $("loadHistoryBtn").addEventListener("click", () => loadHistory($("historyDeviceSelect").value));
+    $("historyDeviceSelect").addEventListener("change", () => {
+      if ($("historyDeviceSelect").value) loadHistory($("historyDeviceSelect").value);
+    });
+
+    loadRooms();
+  </script>
+</body>
+</html>`;
+}
+
+function renderAdminPortalHtml() {
+  return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Panel administratora — ZSA OS 9.4.0</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #F5F2E8;
+      --sheet: #FCFAF3;
+      --ink: #222421;
+      --muted: #595C55;
+      --rule: #C8C8BC;
+      --cobalt: #2648C7;
+      --tint: #E6EAF7;
+      --ok: #166045;
+      --ok-bg: #E5F1EC;
+      --warn: #855008;
+      --warn-bg: #F6EFE2;
+      --danger: #9F3541;
+      --danger-bg: #F8E8EA;
+    }
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
       padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--rule);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
@@ -3113,6 +5271,19 @@ function renderAdminPortalHtml() {
     .sub { color: var(--muted); font-size: 0.84rem; }
     .card {
       background: var(--sheet); border: 1px solid var(--rule); padding: 18px; margin-bottom: 16px;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--paper); border: 1px solid var(--rule); padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600;
+    }
+    .kpi-val {
+      font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; line-height: 1.2;
+      color: var(--ink); margin-top: 3px; font-variant-numeric: tabular-nums;
     }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
@@ -3139,19 +5310,27 @@ function renderAdminPortalHtml() {
       padding: 10px 14px; font-weight: 600;
     }
     .tab-btn.active { color: var(--cobalt); border-bottom-color: var(--cobalt); background: var(--tint); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill-btn {
+      background: var(--paper); color: var(--muted); border: 1px solid var(--rule);
+      padding: 5px 10px; font-size: 0.8rem; font-weight: 600;
+    }
+    .pill-btn.active { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
     .badge {
-      display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 2px 8px;
+      display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 2px 8px;
       border: 1px solid var(--rule); background: var(--tint); color: var(--cobalt);
     }
     .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: #B4D4C7; }
     .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: #DFC9A4; }
     .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: #DFB6BC; }
     .badge-muted { background: var(--paper); color: var(--muted); border-color: var(--rule); }
-    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.78rem; word-break: break-all; }
+    .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.78rem; word-break: break-all; font-variant-numeric: tabular-nums; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; background: var(--paper); white-space: nowrap; }
+    tr.row-critical td { background: var(--danger-bg); }
+    tr.row-warn td { background: var(--warn-bg); }
     .appeal-box {
       background: var(--paper); border: 1px solid var(--rule); padding: 14px; margin-bottom: 12px;
     }
@@ -3159,10 +5338,13 @@ function renderAdminPortalHtml() {
       display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
       background: var(--paper); border: 1px solid var(--rule);
     }
-    .err { color: var(--danger); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
-    .ok-msg { color: var(--ok); margin-top: 8px; font-size: 0.88rem; font-weight: 500; }
+    .err { color: var(--danger); margin-top: 8px; font-size: 0.88rem; font-weight: 600; }
+    .ok-msg { color: var(--ok); margin-top: 8px; font-size: 0.88rem; font-weight: 600; }
     .empty { text-align: center; color: var(--muted); padding: 30px 12px; border: 1px dashed var(--rule); }
     .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body>
@@ -3172,18 +5354,19 @@ function renderAdminPortalHtml() {
         <span class="indeks-symbol">${bookmark}</span>
         <div>
           <h1>Panel administratora</h1>
-          <div class="sub">ZSA OS 9.3 · Apelacje SHA-256, Biała Lista, Sale, Flota OTA i Zgłoszenia</div>
+          <div class="sub">ZSA OS 9.4.0 · Portal 2.0 · D1 AES-256-GCM, Apelacje SHA-256, Sale, Flota OTA i Audyt</div>
         </div>
       </div>
       <div class="row">
+        <span id="encBadge" class="badge badge-ok hidden">D1 AES-256-GCM</span>
         <span id="sessionTimer" class="badge hidden">Sesja: 15:00</span>
         <button class="btn-ghost hidden" id="logoutBtn" type="button">Wyloguj</button>
       </div>
     </header>
 
-    <section id="loginCard" class="card" style="max-width:540px;">
+    <section id="loginCard" class="card" style="max-width:560px;">
       <h2>Logowanie 2FA (Google Authenticator)</h2>
-      <p class="sub" style="margin-top:0;">Wpisz 6-cyfrowy kod TOTP administratora. Sesja wygasa automatycznie po 15 minutach.</p>
+      <p class="sub" style="margin-top:0;">Wpisz 6-cyfrowy kod TOTP administratora. Token HMAC-SHA256 wygasa po 15 minutach i jest przechowywany wyłącznie w pamięci RAM.</p>
       <div class="row">
         <input id="totpInput" type="password" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" style="font-size:1.25rem;letter-spacing:0.2em;width:180px;" />
         <button id="loginBtn" type="button">Zaloguj</button>
@@ -3193,17 +5376,18 @@ function renderAdminPortalHtml() {
 
     <section id="portalCard" class="hidden">
       <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="appeals" type="button">Apelacje i Zablokowane Pliki</button>
+        <button class="tab-btn active" data-tab="appeals" type="button">Apelacje i Pliki</button>
         <button class="tab-btn" data-tab="whitelist" type="button">Biała Lista SHA-256</button>
         <button class="tab-btn" data-tab="rooms" type="button">Sale i Klasy</button>
-        <button class="tab-btn" data-tab="fleet" type="button">Flota Komputerów &amp; OTA</button>
-        <button class="tab-btn" data-tab="reports" type="button">Zgłoszenia (Bloklista &amp; ZCord)</button>
+        <button class="tab-btn" data-tab="fleet" type="button">Flota &amp; OTA</button>
+        <button class="tab-btn" data-tab="reports" type="button">Zgłoszenia</button>
+        <button class="tab-btn" data-tab="audit" type="button">Audyt Bezpieczeństwa</button>
       </div>
 
       <div id="adminErr" class="err" style="margin-bottom:10px;"></div>
       <div id="adminOk" class="ok-msg" style="margin-bottom:10px;"></div>
 
-      <!-- TAB 1: APELACJE -->
+      <!-- TAB 1: APELACJE I PLIKI -->
       <div id="tab-appeals" class="card">
         <div class="between" style="margin-bottom:14px;">
           <div class="row">
@@ -3274,6 +5458,43 @@ function renderAdminPortalHtml() {
         <h3>Zgłoszenia ZCord (<span id="zcordReportsCount">0</span>)</h3>
         <div class="table-wrap" id="zcordReportsTable"></div>
       </div>
+
+      <!-- TAB 6: AUDYT BEZPIECZEŃSTWA -->
+      <div id="tab-audit" class="card hidden">
+        <div class="between" style="margin-bottom:14px;">
+          <div class="row">
+            <h2 style="margin:0;">Audyt Bezpieczeństwa (Dziennik 250 zdarzeń)</h2>
+            <span class="badge badge-ok" id="auditEncBadge">D1 AES-256-GCM (ENC1)</span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshAuditBtn" type="button">Odśwież dziennik</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Szyfrowanie D1</div>
+            <div class="kpi-val" id="auditKpiEnc" style="font-size:1.05rem;">AES-256-GCM</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Zdarzenia w dzienniku</div>
+            <div class="kpi-val" id="auditKpiTotal">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Alerty SECURITY_TAMPER</div>
+            <div class="kpi-val" id="auditKpiTamper" style="color:var(--danger);">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Błędy logowania / blokady</div>
+            <div class="kpi-val" id="auditKpiFails" style="color:var(--warn);">0</div>
+          </div>
+        </div>
+        <div class="pills" id="auditFilterPills">
+          <button class="pill-btn active" type="button" data-audit-filter="all">Wszystkie</button>
+          <button class="pill-btn" type="button" data-audit-filter="critical">Krytyczne / SECURITY_TAMPER</button>
+          <button class="pill-btn" type="button" data-audit-filter="auth">Logowania</button>
+          <button class="pill-btn" type="button" data-audit-filter="admin">Akcje Admina</button>
+          <button class="pill-btn" type="button" data-audit-filter="exams_fleet">Testy i Urządzenia</button>
+        </div>
+        <div class="table-wrap" id="auditTable"></div>
+      </div>
     </section>
   </div>
 
@@ -3282,11 +5503,20 @@ function renderAdminPortalHtml() {
     let expiresAtMs = 0;
     let countdownTimer = null;
     let activeTab = "appeals";
+    let lastAuditEntries = [];
+    let auditFilter = "all";
 
     const $ = (id) => document.getElementById(id);
 
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
     function authHeaders() {
@@ -3317,13 +5547,14 @@ function renderAdminPortalHtml() {
       document.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-tab") === tab);
       });
-      ["appeals", "whitelist", "rooms", "fleet", "reports"].forEach((t) => {
+      ["appeals", "whitelist", "rooms", "fleet", "reports", "audit"].forEach((t) => {
         $("tab-" + t).classList.toggle("hidden", t !== tab);
       });
       if (tab === "appeals" || tab === "whitelist") loadAppealsAndWhitelist();
       if (tab === "rooms") loadRooms();
       if (tab === "fleet") loadFleet();
       if (tab === "reports") loadReports();
+      if (tab === "audit") loadAuditLog();
     }
 
     async function doLogin() {
@@ -3351,10 +5582,11 @@ function renderAdminPortalHtml() {
         $("portalCard").classList.remove("hidden");
         $("logoutBtn").classList.remove("hidden");
         $("sessionTimer").classList.remove("hidden");
+        $("encBadge").classList.remove("hidden");
         updateCountdown();
         if (countdownTimer) clearInterval(countdownTimer);
         countdownTimer = setInterval(updateCountdown, 1000);
-        await Promise.all([loadAppealsAndWhitelist(), loadRooms(), loadFleet()]);
+        await Promise.all([loadAppealsAndWhitelist(), loadRooms(), loadFleet(), loadAuditLog()]);
       } catch {
         $("loginErr").textContent = "Błąd połączenia z serwerem.";
       }
@@ -3370,6 +5602,7 @@ function renderAdminPortalHtml() {
       $("portalCard").classList.add("hidden");
       $("logoutBtn").classList.add("hidden");
       $("sessionTimer").classList.add("hidden");
+      $("encBadge").classList.add("hidden");
       $("loginCard").classList.remove("hidden");
       if (reasonMsg) $("loginErr").textContent = reasonMsg;
     }
@@ -3395,12 +5628,11 @@ function renderAdminPortalHtml() {
       $("appealsCount").textContent = String(appeals.length);
       $("whitelistCount").textContent = String(whitelist.length);
 
-      // Render Appeals
       if (appeals.length === 0) {
         $("appealsList").innerHTML = '<div class="empty">Brak apelacji i zablokowanych plików.</div>';
       } else {
         $("appealsList").innerHTML = appeals.map((a) => {
-          const dt = a.createdAtUtc ? new Date(a.createdAtUtc).toLocaleString("pl-PL") : "—";
+          const dt = fmtDateTime(a.createdAtUtc);
           let stBadge = '<span class="badge badge-warn">OCZEKUJE</span>';
           if (a.status === "approved") stBadge = '<span class="badge badge-ok">ZATWIERDZONO</span>';
           else if (a.status === "rejected") stBadge = '<span class="badge badge-danger">ODRZUCONO</span>';
@@ -3408,7 +5640,7 @@ function renderAdminPortalHtml() {
           return '<div class="appeal-box">' +
             '<div class="between" style="margin-bottom:8px;">' +
               '<div><strong>' + esc(a.fileName) + '</strong> ' + stBadge + (a.isAppeal ? ' <span class="badge">APELACJA UCZNIA</span>' : '') + '</div>' +
-              '<span class="sub">' + esc(dt) + '</span>' +
+              '<span class="sub mono">' + esc(dt) + '</span>' +
             '</div>' +
             '<div class="sub" style="margin-bottom:6px;">PC: <strong>' + esc(a.hostName || a.deviceId || "—") + '</strong> · Sala: <strong>' + esc(a.room || "—") + '</strong> · Konto/Nick: <strong>' + esc(a.studentName || "—") + '</strong> (' + esc(a.librusHash ? a.librusHash.slice(0, 12) : "—") + ')</div>' +
             '<div class="mono" style="margin-bottom:4px;">SHA-256: ' + esc(a.sha256 || "brak") + '</div>' +
@@ -3417,37 +5649,36 @@ function renderAdminPortalHtml() {
             (a.appealMessage ? '<div style="padding:8px 10px;background:var(--sheet);border:1px solid var(--rule);margin-bottom:8px;"><strong>Treść apelacji:</strong> ' + esc(a.appealMessage) + '</div>' : '') +
             '<div class="row">' +
               '<input id="' + noteId + '" type="text" placeholder="Notatka administratora (opcjonalnie)..." value="' + esc(a.note || "") + '" style="flex:1;min-width:200px;" />' +
-              '<button class="btn-ok btn-sm" type="button" onclick="decideAppeal(' + esc(JSON.stringify(a.id)) + ',\\'approve\\')">Zatwierdź (SHA-256)</button>' +
-              '<button class="btn-danger btn-sm" type="button" onclick="decideAppeal(' + esc(JSON.stringify(a.id)) + ',\\'reject\\')">Odrzuć</button>' +
+              '<button class="btn-ok btn-sm" type="button" data-action="decide-appeal" data-id="' + esc(a.id) + '" data-decision="approve">Zatwierdź (SHA-256)</button>' +
+              '<button class="btn-danger btn-sm" type="button" data-action="decide-appeal" data-id="' + esc(a.id) + '" data-decision="reject">Odrzuć</button>' +
             '</div>' +
           '</div>';
         }).join("");
       }
 
-      // Render Whitelist
       if (whitelist.length === 0) {
         $("whitelistTable").innerHTML = '<div class="empty">Biała lista SHA-256 jest pusta.</div>';
       } else {
         $("whitelistTable").innerHTML = '<table><thead><tr><th>Plik</th><th>Źródło (Origin + Path)</th><th>SHA-256</th><th>Status</th><th>Zatwierdzono</th><th>Akcja</th></tr></thead><tbody>' +
           whitelist.map((w) => {
-            const dt = w.approvedAtUtc ? new Date(w.approvedAtUtc).toLocaleString("pl-PL") : "—";
+            const dt = fmtDateTime(w.approvedAtUtc);
             const statusHtml = w.tamperDetectedAtUtc
-              ? '<span class="badge badge-danger">WYKRYTO ZMIANĘ HASH</span><div class="sub">Nowy: ' + esc((w.lastChangedSha256 || "").slice(0, 16)) + '...</div>'
+              ? '<span class="badge badge-danger">WYKRYTO ZMIANĘ HASH</span><div class="sub mono">Nowy: ' + esc((w.lastChangedSha256 || "").slice(0, 16)) + '...</div>'
               : '<span class="badge badge-ok">ZAUFANY</span>';
-            return '<tr>' +
+            return '<tr class="' + (w.tamperDetectedAtUtc ? "row-critical" : "") + '">' +
               '<td><strong>' + esc(w.fileName || "—") + '</strong>' + (w.note ? '<div class="sub">' + esc(w.note) + '</div>' : '') + '</td>' +
               '<td class="mono">' + esc(w.sourceOrigin || "—") + '</td>' +
               '<td class="mono">' + esc(w.sha256 || "—") + '</td>' +
               '<td>' + statusHtml + '</td>' +
-              '<td class="sub" style="white-space:nowrap;">' + esc(dt) + '</td>' +
-              '<td><button class="btn-danger btn-sm" type="button" onclick="revokeWhitelist(' + esc(JSON.stringify(w.sourceKey)) + ')">Unieważnij</button></td>' +
+              '<td class="sub mono" style="white-space:nowrap;">' + esc(dt) + '</td>' +
+              '<td><button class="btn-danger btn-sm" type="button" data-action="revoke-wl" data-key="' + esc(w.sourceKey) + '">Unieważnij</button></td>' +
             '</tr>';
           }).join("") +
           '</tbody></table>';
       }
     }
 
-    window.decideAppeal = async function(appealId, decision) {
+    async function decideAppeal(appealId, decision) {
       const noteEl = document.getElementById("note_" + appealId);
       const note = noteEl ? noteEl.value.trim() : "";
       const out = await apiFetch("/api/admin/appeals/decide", {
@@ -3461,9 +5692,9 @@ function renderAdminPortalHtml() {
       } else {
         notify(out.data.error || "Błąd zapisu decyzji.", true);
       }
-    };
+    }
 
-    window.revokeWhitelist = async function(sourceKey) {
+    async function revokeWhitelist(sourceKey) {
       const out = await apiFetch("/api/admin/whitelist", {
         method: "DELETE",
         body: JSON.stringify({ sourceKey })
@@ -3475,7 +5706,7 @@ function renderAdminPortalHtml() {
       } else {
         notify(out.data.error || "Błąd usuwania z białej listy.", true);
       }
-    };
+    }
 
     async function loadRooms() {
       try {
@@ -3488,7 +5719,7 @@ function renderAdminPortalHtml() {
         }
         $("roomsContainer").innerHTML = rooms.map((r) =>
           '<div class="room-chip"><strong>' + esc(r) + '</strong>' +
-          '<button class="btn-danger btn-sm" type="button" onclick="deleteRoom(' + esc(JSON.stringify(r)) + ')">Usuń</button></div>'
+          '<button class="btn-danger btn-sm" type="button" data-action="delete-room" data-room="' + esc(r) + '">Usuń</button></div>'
         ).join("");
       } catch {}
     }
@@ -3507,7 +5738,7 @@ function renderAdminPortalHtml() {
       }
     }
 
-    window.deleteRoom = async function(name) {
+    async function deleteRoom(name) {
       const out = await apiFetch("/api/admin/rooms", { method: "DELETE", body: JSON.stringify({ name }) });
       if (!out) return;
       if (out.res.ok && out.data.ok) {
@@ -3516,7 +5747,7 @@ function renderAdminPortalHtml() {
       } else {
         notify(out.data.error || "Nie udało się usunąć sali.", true);
       }
-    };
+    }
 
     async function loadFleet() {
       const out = await apiFetch("/api/admin/devices");
@@ -3535,24 +5766,26 @@ function renderAdminPortalHtml() {
         $("fleetTable").innerHTML = '<div class="empty">Brak aktywnych komputerów we flocie.</div>';
         return;
       }
-      $("fleetTable").innerHTML = '<table><thead><tr><th>Stanowisko</th><th>Sala</th><th>Uczeń</th><th>Wersja</th><th>Status</th><th>Ostatni sygnał</th><th>Akcje</th></tr></thead><tbody>' +
+      $("fleetTable").innerHTML = '<table><thead><tr><th>Stanowisko</th><th>Sala</th><th>Uczeń</th><th>Wersja / Auth</th><th>Status</th><th>Ostatni start / sygnał</th><th>Akcje</th></tr></thead><tbody>' +
         devs.map((d) => {
           const st = d.online ? '<span class="badge badge-ok">ONLINE</span>' : '<span class="badge badge-muted">OFFLINE</span>';
+          const authBadge = d.deviceAuthVerified ? '<span class="badge badge-ok">HMAC</span>' : '<span class="badge badge-muted">Legacy</span>';
           const last = d.lastSeenUtc ? new Date(d.lastSeenUtc).toLocaleTimeString("pl-PL") : "—";
+          const boot = d.lastBootUtc ? fmtDateTime(d.lastBootUtc) : "—";
           return '<tr>' +
             '<td><strong>' + esc(d.hostName || d.deviceId) + '</strong><div class="mono sub">' + esc(d.deviceId) + '</div></td>' +
             '<td>' + esc(d.room || "—") + '</td>' +
             '<td>' + esc(d.studentName || "—") + '<div class="sub">' + esc(d.activeWindow || d.activeApp || "") + '</div></td>' +
-            '<td class="mono">' + esc(d.version || "?") + '</td>' +
+            '<td class="mono">' + esc(d.version || "?") + ' ' + authBadge + '</td>' +
             '<td>' + st + '</td>' +
-            '<td class="mono">' + esc(last) + '</td>' +
-            '<td><button class="btn-warn btn-sm" type="button" onclick="sendAdminCommand(' + esc(JSON.stringify(d.deviceId)) + ',\\'admin_ota_update\\',{})">Wymuś aktualizację OTA</button></td>' +
+            '<td class="mono"><div>Start: ' + esc(boot) + '</div><div class="sub">Ping: ' + esc(last) + '</div></td>' +
+            '<td><button class="btn-warn btn-sm" type="button" data-action="ota-dev" data-dev="' + esc(d.deviceId) + '">Wymuś OTA</button></td>' +
           '</tr>';
         }).join("") +
         '</tbody></table>';
     }
 
-    window.sendAdminCommand = async function(targetDeviceId, commandType, payload) {
+    async function sendAdminCommand(targetDeviceId, commandType, payload) {
       const out = await apiFetch("/api/admin/command", {
         method: "POST",
         body: JSON.stringify({ targetDeviceId, commandType, payload: payload || {} })
@@ -3563,7 +5796,7 @@ function renderAdminPortalHtml() {
       } else {
         notify(out.data.error || "Błąd wysyłania komendy.", true);
       }
-    };
+    }
 
     async function loadReports() {
       const [brOut, zcOut] = await Promise.all([
@@ -3576,11 +5809,11 @@ function renderAdminPortalHtml() {
         $("blockReportsTable").innerHTML = list.length === 0
           ? '<div class="empty">Brak zgłoszeń bloklisty.</div>'
           : '<table><thead><tr><th>Data</th><th>Kategoria</th><th>Domena / URL</th><th>Opis</th><th>Urządzenie</th></tr></thead><tbody>' +
-            list.map((r) => '<tr><td class="mono">' + esc(r.createdAtUtc ? new Date(r.createdAtUtc).toLocaleString("pl-PL") : "—") + '</td>' +
+            list.map((r) => '<tr><td class="mono">' + esc(fmtDateTime(r.createdAtUtc)) + '</td>' +
               '<td><span class="badge">' + esc(r.category || "OTHER") + '</span></td>' +
-              '<td class="mono">' + esc(r.domain || r.url || "—") + '</td>' +
+              '<td class="mono">' + esc(r.domain || r.url || r.serviceName || "—") + '</td>' +
               '<td>' + esc(r.note || r.reason || "—") + '</td>' +
-              '<td class="mono sub">' + esc(r.deviceId || r.ip || "—") + '</td></tr>').join("") +
+              '<td class="mono sub">' + esc(r.deviceId || r.reporterStation || r.ip || "—") + '</td></tr>').join("") +
             '</tbody></table>';
       }
       if (zcOut && zcOut.res.ok && zcOut.data.ok) {
@@ -3589,7 +5822,7 @@ function renderAdminPortalHtml() {
         $("zcordReportsTable").innerHTML = list.length === 0
           ? '<div class="empty">Brak zgłoszeń ZCord.</div>'
           : '<table><thead><tr><th>Data</th><th>Kanał</th><th>Zgłaszający</th><th>Powód</th><th>ID wiadomości</th></tr></thead><tbody>' +
-            list.map((r) => '<tr><td class="mono">' + esc(r.createdAtUtc ? new Date(r.createdAtUtc).toLocaleString("pl-PL") : "—") + '</td>' +
+            list.map((r) => '<tr><td class="mono">' + esc(fmtDateTime(r.createdAtUtc)) + '</td>' +
               '<td class="mono">' + esc(r.channelId || "—") + '</td>' +
               '<td>' + esc(r.reporterNick || "—") + '</td>' +
               '<td>' + esc(r.reason || "—") + '</td>' +
@@ -3598,9 +5831,91 @@ function renderAdminPortalHtml() {
       }
     }
 
+    function renderAuditTable() {
+      let list = lastAuditEntries;
+      if (auditFilter === "critical") {
+        list = list.filter((e) => e.severity === "critical" || String(e.action || "").includes("TAMPER") || String(e.action || "").includes("SUSPICIOUS"));
+      } else if (auditFilter === "auth") {
+        list = list.filter((e) => String(e.action || "").includes("LOGIN") || String(e.action || "").includes("LOGOUT"));
+      } else if (auditFilter === "admin") {
+        list = list.filter((e) => ["APPEAL_APPROVED", "APPEAL_REJECTED", "WHITELIST_REVOKED", "ROOM_ADDED", "ROOM_DELETED", "ADMIN_COMMAND", "ADMIN_GRANT"].includes(String(e.action || "")));
+      } else if (auditFilter === "exams_fleet") {
+        list = list.filter((e) => String(e.action || "").includes("EXAM") || String(e.action || "").includes("DEVICE"));
+      }
+
+      if (list.length === 0) {
+        $("auditTable").innerHTML = '<div class="empty">Brak wpisów w dzienniku audytu dla wybranego filtra.</div>';
+        return;
+      }
+
+      $("auditTable").innerHTML = '<table><thead><tr><th>Czas UTC/Lokalny</th><th>Poziom</th><th>Akcja</th><th>Aktor</th><th>Cel</th><th>IP</th><th>Szczegóły</th></tr></thead><tbody>' +
+        list.map((e) => {
+          const isTamper = String(e.action || "").includes("TAMPER");
+          const sev = String(e.severity || "info").toLowerCase();
+          const rowCls = (sev === "critical" || isTamper) ? "row-critical" : (sev === "warn" ? "row-warn" : "");
+          const sevBadge = (sev === "critical" || isTamper)
+            ? '<span class="badge badge-danger">' + (isTamper ? "TAMPER" : "CRITICAL") + '</span>'
+            : (sev === "warn" ? '<span class="badge badge-warn">WARN</span>' : '<span class="badge badge-ok">INFO</span>');
+          return '<tr class="' + rowCls + '">' +
+            '<td class="mono" style="white-space:nowrap;">' + esc(fmtDateTime(e.timestampUtc)) + '</td>' +
+            '<td>' + sevBadge + '</td>' +
+            '<td class="mono"><strong>' + esc(e.action || "EVENT") + '</strong></td>' +
+            '<td>' + esc(e.actor || "system") + '</td>' +
+            '<td class="mono">' + esc(e.target || "—") + '</td>' +
+            '<td class="mono sub">' + esc(e.ip || "—") + '</td>' +
+            '<td>' + esc(e.detail || "") + '</td>' +
+          '</tr>';
+        }).join("") +
+        '</tbody></table>';
+    }
+
+    async function loadAuditLog() {
+      const out = await apiFetch("/api/admin/audit-log");
+      if (!out) return;
+      if (!out.res.ok || !out.data.ok) { notify(out.data.error || "Błąd ładowania dziennika audytu.", true); return; }
+      const encLabel = String(out.data.encryption || "AES-256-GCM (ENC1)");
+      const isEnc = Boolean(out.data.dbEncryptedAtRest);
+      $("encBadge").textContent = "D1 " + encLabel;
+      $("encBadge").className = "badge " + (isEnc ? "badge-ok" : "badge-warn");
+      $("auditEncBadge").textContent = "D1 " + encLabel;
+      $("auditEncBadge").className = "badge " + (isEnc ? "badge-ok" : "badge-warn");
+      $("auditKpiEnc").textContent = encLabel;
+
+      const entries = Array.isArray(out.data.entries) ? out.data.entries : [];
+      lastAuditEntries = entries;
+      $("auditKpiTotal").textContent = String(entries.length);
+      $("auditKpiTamper").textContent = String(entries.filter((e) => String(e.action || "").includes("TAMPER")).length);
+      $("auditKpiFails").textContent = String(entries.filter((e) => String(e.action || "").includes("FAIL") || String(e.action || "").includes("BLOCKED") || String(e.action || "").includes("REPLAY")).length);
+      renderAuditTable();
+    }
+
+    // Delegated click handler (zero inline onclick XSS/escaping issues)
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-action]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-action");
+      if (act === "decide-appeal") {
+        decideAppeal(btn.getAttribute("data-id") || "", btn.getAttribute("data-decision") || "reject");
+      } else if (act === "revoke-wl") {
+        revokeWhitelist(btn.getAttribute("data-key") || "");
+      } else if (act === "delete-room") {
+        deleteRoom(btn.getAttribute("data-room") || "");
+      } else if (act === "ota-dev") {
+        sendAdminCommand(btn.getAttribute("data-dev") || "", "admin_ota_update", {});
+      }
+    });
+
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));
     });
+    document.querySelectorAll("#auditFilterPills .pill-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        auditFilter = b.getAttribute("data-audit-filter") || "all";
+        document.querySelectorAll("#auditFilterPills .pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+        renderAuditTable();
+      });
+    });
+
     $("loginBtn").addEventListener("click", doLogin);
     $("totpInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
     $("logoutBtn").addEventListener("click", () => doLogout());
@@ -3609,16 +5924,17 @@ function renderAdminPortalHtml() {
     $("addRoomBtn").addEventListener("click", addRoom);
     $("newRoomInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addRoom(); });
     $("refreshFleetBtn").addEventListener("click", loadFleet);
-    $("otaAllBtn").addEventListener("click", () => window.sendAdminCommand("ALL", "admin_ota_update", {}));
+    $("otaAllBtn").addEventListener("click", () => sendAdminCommand("ALL", "admin_ota_update", {}));
     $("sendCmdBtn").addEventListener("click", () => {
       const target = $("cmdTargetSelect").value || "ALL";
       const type = $("cmdTypeSelect").value;
       const text = $("cmdTextInput").value.trim();
       const payload = type === "admin_open" ? { url: text } : (type === "admin_message" ? { message: text, title: "Administrator ZSA" } : {});
-      window.sendAdminCommand(target, type, payload);
+      sendAdminCommand(target, type, payload);
       $("cmdTextInput").value = "";
     });
     $("refreshReportsBtn").addEventListener("click", loadReports);
+    $("refreshAuditBtn").addEventListener("click", loadAuditLog);
   </script>
 </body>
 </html>`;
@@ -4760,7 +7076,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.3.0</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.4.0</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -6671,7 +8987,8 @@ async function handleZcordAuth(request, env) {
       deviceId
     });
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
+    console.error("ZCord auth token sign error:", err?.message || err);
+    return jsonResponse({ ok: false, error: "Błąd generowania sesji ZCord." }, 500);
   }
 
   return jsonResponse({
@@ -7719,7 +10036,12 @@ async function routeRequest(request, env) {
 
   // Health, Admin Portal, Teacher Web Dashboard, ZET Web UI & ISP Info
   if (request.method === "GET" && path === "/health") {
-    return jsonResponse({ ok: true, service: "zsa-os-billing-v8", version: "9.3.0" });
+    return jsonResponse({
+      ok: true,
+      service: "zsa-os-billing-v8",
+      version: "9.4.0",
+      dbEncryption: Boolean(env?.ZSA_KV?.encryptionActive || isDbEncryptionActive(env))
+    });
   }
   if (request.method === "GET" && path === "/admin") {
     return htmlResponse(renderAdminPortalHtml());
@@ -7732,6 +10054,35 @@ async function routeRequest(request, env) {
   }
   if (request.method === "GET" && path === "/api/net/info") {
     return handleNetInfo(request);
+  }
+
+  // 12. Security Audit Log, Device Enrollment, Boot Events & Teacher Exams (9.4.0)
+  if (request.method === "GET" && path === "/api/admin/audit-log") {
+    return await handleAdminAuditLogGet(request, env);
+  }
+  if (request.method === "POST" && path === "/api/fleet/enroll") {
+    return await handleFleetEnroll(request, env);
+  }
+  if (request.method === "POST" && path === "/api/fleet/boot-event") {
+    return await handleFleetBootEvent(request, env);
+  }
+  if (request.method === "POST" && path === "/api/teacher/login") {
+    return await handleTeacherLogin(request, env);
+  }
+  if (request.method === "POST" && path === "/api/teacher/logout") {
+    return await handleTeacherLogout(request, env);
+  }
+  if (request.method === "POST" && path === "/api/teacher/exams/create") {
+    return await handleTeacherExamsCreate(request, env);
+  }
+  if (request.method === "GET" && path === "/api/teacher/exams") {
+    return await handleTeacherExamsGet(request, url, env);
+  }
+  if (request.method === "POST" && path === "/api/exams/progress") {
+    return await handleExamsProgress(request, env);
+  }
+  if (request.method === "POST" && path === "/api/exams/result") {
+    return await handleExamsResult(request, env);
   }
 
   // 10. Download Security Whitelist (SHA-256 Anti-Tamper) & Student Appeals
@@ -7935,24 +10286,77 @@ async function routeRequest(request, env) {
   return jsonResponse({ ok: false, error: "Nie znaleziono zasobu." }, 404);
 }
 
+const LARGE_POST_EXEMPT_PATHS = new Set([
+  "/api/zsend/create",
+  "/api/account/avatar",
+  "/webhook/stripe"
+]);
+
 export default {
   async fetch(request, env) {
+    let path = "/";
     try {
+      const url = new URL(request.url);
+      path = url.pathname;
+
       if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: corsHeaders() });
+        const allowOrigin = resolveCorsOrigin(request, path);
+        return new Response(null, { status: 204, headers: corsHeaders({}, allowOrigin) });
+      }
+
+      if (request.method === "POST") {
+        const rl = checkPublicPostRateLimit(request, path);
+        if (!rl.allowed) {
+          return applyResponseSecurityHeaders(
+            request,
+            jsonResponse(
+              { ok: false, error: `Zbyt wiele żądań. Spróbuj ponownie za ${rl.retryAfterSec}s.`, retryAfterSec: rl.retryAfterSec },
+              429
+            ),
+            path
+          );
+        }
+      }
+
+      let rawBody;
+      if (request.method === "POST" && !LARGE_POST_EXEMPT_PATHS.has(path)) {
+        const clHeader = request.headers.get("Content-Length");
+        if (clHeader !== null && Number.isFinite(Number(clHeader)) && Number(clHeader) > MAX_JSON_BODY_BYTES) {
+          return applyResponseSecurityHeaders(
+            request,
+            jsonResponse({ ok: false, error: "Żądanie przekracza maksymalny rozmiar 64 KB." }, 413),
+            path
+          );
+        }
+        try {
+          rawBody = await request.clone().text();
+          if (new TextEncoder().encode(rawBody).byteLength > MAX_JSON_BODY_BYTES) {
+            return applyResponseSecurityHeaders(
+              request,
+              jsonResponse({ ok: false, error: "Żądanie przekracza maksymalny rozmiar 64 KB." }, 413),
+              path
+            );
+          }
+        } catch {
+          rawBody = undefined;
+        }
       }
 
       const store = createStore(env);
       const envWithStore = Object.assign(Object.create(null), env || {}, {
         ZSA_KV: store,
-        _RAW_KV: env ? env.ZSA_KV : undefined
+        _RAW_KV: env ? env.ZSA_KV : undefined,
+        ...(typeof rawBody === "string" ? { _rawBody: rawBody } : {})
       });
 
-      return await routeRequest(request, envWithStore);
+      const response = await routeRequest(request, envWithStore);
+      return applyResponseSecurityHeaders(request, response, path);
     } catch (err) {
-      return jsonResponse(
-        { ok: false, error: "Błąd wewnętrzny serwera ZSA: " + (err?.message || "unknown") },
-        500
+      console.error("ZSA Worker unhandled error:", path, err?.stack || err?.message || err);
+      return applyResponseSecurityHeaders(
+        request,
+        jsonResponse({ ok: false, error: "Błąd wewnętrzny serwera ZSA." }, 500),
+        path
       );
     }
   }

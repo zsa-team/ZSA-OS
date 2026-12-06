@@ -20,7 +20,16 @@ public static class ZsaEdition
 #else
             try
             {
-                return File.Exists(Path.Combine(AppContext.BaseDirectory, DemoFlagFileName));
+                if (File.Exists(Path.Combine(AppContext.BaseDirectory, DemoFlagFileName)))
+                {
+                    return true;
+                }
+
+                var installFlag = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ZSA_OS",
+                    DemoFlagFileName);
+                return File.Exists(installFlag);
             }
             catch
             {

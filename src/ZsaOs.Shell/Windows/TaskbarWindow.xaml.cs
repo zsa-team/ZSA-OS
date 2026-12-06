@@ -23,10 +23,13 @@ public partial class TaskbarWindow : Window
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _netAnimTimer;
 
+    private Func<IntPtr, bool>? _isWindowOnActiveDesktop;
+    private IReadOnlyList<TrackedWindowItem> _lastTrackedWindows = Array.Empty<TrackedWindowItem>();
     private int _aiPassRemainingSec;
     private int _gamesPassRemainingSec;
     private bool _isPremium;
     private bool _allowClose;
+    private bool _isFullscreenHidden;
     private NetworkStatusSnapshot? _latestNetwork;
     private int _netAnimStep;
     private bool _limitedPulseRunning;
@@ -37,7 +40,8 @@ public partial class TaskbarWindow : Window
         Action<string> onToggleTrayFlyout,
         Action? onToggleNetworkFlyout = null,
         WindowTrackerService? windowTracker = null,
-        Action? onNetworkClick = null)
+        Action? onNetworkClick = null,
+        Func<IntPtr, bool>? isWindowOnActiveDesktop = null)
     {
         InitializeComponent();
         _onToggleStartMenu = onToggleStartMenu;
@@ -45,6 +49,7 @@ public partial class TaskbarWindow : Window
         _onToggleTrayFlyout = onToggleTrayFlyout;
         _onNetworkClick = onNetworkClick ?? onToggleNetworkFlyout ?? (() => _onToggleTrayFlyout("network"));
         _windowTracker = windowTracker ?? throw new ArgumentNullException(nameof(windowTracker));
+        _isWindowOnActiveDesktop = isWindowOnActiveDesktop;
         ZsaOs.Indeks.WindowMotion.TaskbarButton = TaskbarAnchor;
 
         _windowTracker.WindowsChanged += OnTrackedWindowsChanged;
@@ -64,7 +69,7 @@ public partial class TaskbarWindow : Window
 
         _netAnimTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(180)
+            Interval = TimeSpan.FromMilliseconds(600)
         };
         _netAnimTimer.Tick += (_, _) => OnNetworkAnimTick();
         _netAnimTimer.Start();
@@ -103,10 +108,133 @@ public partial class TaskbarWindow : Window
 
     public void DockToBottom()
     {
+        BeginAnimation(TopProperty, null);
+        BeginAnimation(OpacityProperty, null);
         Width = SystemParameters.PrimaryScreenWidth;
         Height = 48;
         Left = 0;
-        Top = SystemParameters.PrimaryScreenHeight - Height;
+        Top = _isFullscreenHidden
+            ? SystemParameters.PrimaryScreenHeight + 4
+            : SystemParameters.PrimaryScreenHeight - Height;
+    }
+
+    public void SetActiveDesktopFilter(Func<IntPtr, bool>? isWindowOnActiveDesktop)
+    {
+        _isWindowOnActiveDesktop = isWindowOnActiveDesktop;
+        RefreshFilteredWindows();
+    }
+
+    public void RefreshFilteredWindows()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(RefreshFilteredWindows);
+            return;
+        }
+
+        if (_isWindowOnActiveDesktop is null)
+        {
+            OpenWindowsItems.ItemsSource = _lastTrackedWindows;
+        }
+        else
+        {
+            OpenWindowsItems.ItemsSource = _lastTrackedWindows
+                .Where(w => _isWindowOnActiveDesktop(w.Handle))
+                .ToList();
+        }
+    }
+
+    /// <summary>
+    /// Smoothly hides ZsaBar off-screen when a fullscreen app or HTML5 fullscreen video is active,
+    /// and glides it back up on exit. Pauses the network animation timer while hidden.
+    /// </summary>
+    public void SetFullscreenHidden(bool hidden)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => SetFullscreenHidden(hidden));
+            return;
+        }
+
+        if (_isFullscreenHidden == hidden) return;
+        _isFullscreenHidden = hidden;
+
+        double visibleTop = SystemParameters.PrimaryScreenHeight - Height;
+        double hiddenTop = SystemParameters.PrimaryScreenHeight + 4;
+        var duration = TimeSpan.FromMilliseconds(220);
+
+        if (hidden)
+        {
+            _netAnimTimer.Stop();
+            PluginsPopup.IsOpen = false;
+            Topmost = false;
+
+            var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
+            var slideDown = new DoubleAnimation(Top, hiddenTop, duration) { EasingFunction = easeIn };
+            var fadeOut = new DoubleAnimation(Opacity, 0.0, duration) { EasingFunction = easeIn };
+            fadeOut.Completed += (_, _) =>
+            {
+                if (_isFullscreenHidden)
+                {
+                    IsHitTestVisible = false;
+                }
+            };
+
+            BeginAnimation(TopProperty, slideDown);
+            BeginAnimation(OpacityProperty, fadeOut);
+        }
+        else
+        {
+            IsHitTestVisible = true;
+            Topmost = true;
+
+            var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var slideUp = new DoubleAnimation(Top, visibleTop, duration) { EasingFunction = easeOut };
+            var fadeIn = new DoubleAnimation(Opacity, 1.0, duration) { EasingFunction = easeOut };
+
+            BeginAnimation(TopProperty, slideUp);
+            BeginAnimation(OpacityProperty, fadeIn);
+
+            if (_latestNetwork?.State != "Offline" && !_netAnimTimer.IsEnabled)
+            {
+                UpdateNetworkAnimInterval(_latestNetwork);
+                _netAnimTimer.Start();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Plays the signature ZSA OS 9.4.0 desktop reveal glide-up animation for ZsaBar.
+    /// </summary>
+    public void PlayEntryGlideUpAnimation()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(PlayEntryGlideUpAnimation);
+            return;
+        }
+
+        if (_isFullscreenHidden) return;
+
+        double targetTop = SystemParameters.PrimaryScreenHeight - Height;
+        double startTop = SystemParameters.PrimaryScreenHeight + 6;
+
+        BeginAnimation(TopProperty, null);
+        BeginAnimation(OpacityProperty, null);
+        Top = startTop;
+        Opacity = 0.0;
+
+        var slideUp = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(340))
+        {
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
+        };
+        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        BeginAnimation(TopProperty, slideUp);
+        BeginAnimation(OpacityProperty, fadeIn);
     }
 
     public void UpdateUnreadNotifications(int unreadCount)
@@ -199,13 +327,26 @@ public partial class TaskbarWindow : Window
             ApplyWifiSignalBars(snap.SignalPercent, trafficActive: snap.DownloadKbps + snap.UploadKbps >= 1.5, waveStep: _netAnimStep);
         }
 
-        if (state == "Offline")
+        UpdateNetworkAnimInterval(snap);
+
+        if (state == "Offline" || _isFullscreenHidden)
         {
             _netAnimTimer.Stop();
         }
         else if (!_netAnimTimer.IsEnabled)
         {
             _netAnimTimer.Start();
+        }
+    }
+
+    private void UpdateNetworkAnimInterval(NetworkStatusSnapshot? snap)
+    {
+        bool active = snap is not null &&
+                      (snap.State == "Connecting" || (snap.DownloadKbps + snap.UploadKbps) >= 1.5);
+        var desired = TimeSpan.FromMilliseconds(active ? 180 : 600);
+        if (_netAnimTimer.Interval != desired)
+        {
+            _netAnimTimer.Interval = desired;
         }
     }
 
@@ -380,11 +521,12 @@ public partial class TaskbarWindow : Window
     {
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => OpenWindowsItems.ItemsSource = windows);
+            Dispatcher.BeginInvoke(() => OnTrackedWindowsChanged(windows));
             return;
         }
 
-        OpenWindowsItems.ItemsSource = windows;
+        _lastTrackedWindows = windows;
+        RefreshFilteredWindows();
     }
 
     private void OnSecondTick()

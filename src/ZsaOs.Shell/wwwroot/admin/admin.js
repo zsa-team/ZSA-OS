@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.3.0 — Admin Panel 2FA, Panel Awaryjny & Fleet Control Controller (admin.js)
+ * ZSA OS 9.4.0 — Admin Panel 2FA, Panel Awaryjny, Vault/Optimizer, Test Launcher & Fleet Control Controller (admin.js)
  * Zero embedded secrets or QR codes for Admin.
  * Communicates strictly with C# WebView2 host via window.ZsaBridge.
  */
@@ -59,19 +59,43 @@
     }
   }
 
+  const DEMO_HIDDEN_ACTIONS = new Set([
+    'coinflip',
+    'update_prank',
+    'hacker_ad',
+    'secret_event',
+    'spawn_ad',
+    'contract',
+    'bsod'
+  ]);
+
   const state = {
     isAdminSessionActive: false,
+    isDemoPresentation: false,
     adminSessionExpiresAt: null,
     devices: [],
     blockReports: [],
     selectedDeviceId: 'ALL',
     activeTab: 'fleet',
     isSubmittingLogin: false,
+    vaultIntegrity: {
+      isEncrypted: true,
+      algorithm: 'AES-256-GCM + DPAPI-HKDF',
+      epoch: 0,
+      tamperDetected: false,
+      lastTamperReason: '',
+      aclHardened: true,
+      vaultPath: ''
+    },
     settings: {
       billingServerUrl: DEFAULT_BILLING_URL,
       gitHubRepo: '',
       veyonApprovalKeyword: 'Wszystko OK',
-      teacherWebhookUrl: ''
+      teacherWebhookUrl: '',
+      weakPcPerformanceMode: false,
+      autoOptimizeWindowsBloat: true,
+      optimizeKillOneDrive: false,
+      allowSystemProxyForCloud: false
     },
     logs: []
   };
@@ -155,6 +179,7 @@
     el.fleetLastUpdated = document.getElementById('fleet-last-updated');
     el.fleetTbody = document.getElementById('fleet-devices-tbody');
 
+    el.cardFleetTroll = document.getElementById('card-fleet-troll');
     el.cmdTrollSelect = document.getElementById('cmd-troll-select');
     el.btnCmdTroll = document.getElementById('btn-cmd-troll');
     el.cmdMsgText = document.getElementById('cmd-msg-text');
@@ -180,12 +205,33 @@
     el.btnUninstaller = document.getElementById('btn-sys-uninstaller');
     el.btnCheckOta = document.getElementById('btn-sys-check-ota');
     el.btnOpenTeacher = document.getElementById('btn-sys-open-teacher');
+    el.btnOpenAdmin = document.getElementById('btn-sys-open-admin');
+    el.btnSysGotoTest = document.getElementById('btn-sys-goto-test');
+    el.vaultAlgoVal = document.getElementById('vault-algo-val');
+    el.vaultEpochVal = document.getElementById('vault-epoch-val');
+    el.vaultAclVal = document.getElementById('vault-acl-val');
+    el.vaultTamperVal = document.getElementById('vault-tamper-val');
+    el.btnInspectVault = document.getElementById('btn-admin-inspect-vault');
+    el.btnOptimizePc = document.getElementById('btn-admin-optimize-pc');
+    el.vaultModal = document.getElementById('admin-vault-modal');
+    el.vaultModalBody = document.getElementById('admin-vault-modal-body');
+    el.btnVaultModalClose = document.getElementById('btn-vault-modal-close');
+    el.btnVaultModalOk = document.getElementById('btn-vault-modal-ok');
+
     el.settingsForm = document.getElementById('admin-settings-form');
     el.setGithubRepo = document.getElementById('set-github-repo');
     el.setVeyonKeyword = document.getElementById('set-veyon-keyword');
     el.setTeacherWebhook = document.getElementById('set-teacher-webhook');
+    el.setWeakPcMode = document.getElementById('set-weak-pc-mode');
+    el.setAutoOptimizeBloat = document.getElementById('set-auto-optimize-bloat');
+    el.setOptimizeKillOneDrive = document.getElementById('set-optimize-kill-onedrive');
+    el.setAllowSystemProxy = document.getElementById('set-allow-system-proxy');
 
-    // Testy / Demo & Blocklist Reports (v9.3.0)
+    // Testy / Demo, Test Launcher & Blocklist Reports (v9.4.0)
+    el.testLauncherForm = document.getElementById('admin-test-launcher-form');
+    el.adminTestSubject = document.getElementById('admin-test-subject');
+    el.adminTestQcount = document.getElementById('admin-test-qcount');
+    el.adminTestTimer = document.getElementById('admin-test-timer');
     el.adminReportsPill = document.getElementById('admin-reports-pill');
     el.adminReportsUpdated = document.getElementById('admin-reports-updated');
     el.btnAdminRefreshReports = document.getElementById('btn-admin-refresh-reports');
@@ -193,6 +239,7 @@
     el.btnAdminDemoList = document.querySelectorAll('.btn-admin-demo');
 
     // Panel Awaryjny (2FA-only)
+    el.cardEmgCloseAds = document.getElementById('card-emg-close-ads');
     el.btnEmgExitWindows = document.getElementById('btn-emg-exit-windows');
     el.btnEmgUninstaller = document.getElementById('btn-emg-uninstaller');
     el.btnEmgCloseAds = document.getElementById('btn-emg-close-ads');
@@ -222,15 +269,60 @@
     el.authFeedback.style.display = 'block';
   }
 
+  function applyDemoPresentationCleanup() {
+    const isDemo = Boolean(state.isDemoPresentation);
+    if (el.cardFleetTroll) el.cardFleetTroll.style.display = isDemo ? 'none' : '';
+    if (el.btnCmdAd) el.btnCmdAd.style.display = isDemo ? 'none' : '';
+    if (el.cardEmgCloseAds) el.cardEmgCloseAds.style.display = isDemo ? 'none' : '';
+
+    if (el.grantTypeSelect) {
+      const opts = el.grantTypeSelect.querySelectorAll('option');
+      opts.forEach(opt => {
+        if (opt.value === 'troll_one' || opt.value === 'troll_all') {
+          opt.hidden = isDemo;
+          opt.disabled = isDemo;
+          opt.style.display = isDemo ? 'none' : '';
+        }
+      });
+      if (isDemo && (el.grantTypeSelect.value === 'troll_one' || el.grantTypeSelect.value === 'troll_all')) {
+        el.grantTypeSelect.value = 'monthly';
+      }
+    }
+
+    if (el.btnAdminDemoList) {
+      el.btnAdminDemoList.forEach(btn => {
+        const action = (btn.getAttribute('data-demo-action') || '').trim().toLowerCase();
+        if (DEMO_HIDDEN_ACTIONS.has(action)) {
+          btn.style.display = isDemo ? 'none' : '';
+        }
+      });
+    }
+  }
+
+  function renderVaultIntegrity() {
+    const v = state.vaultIntegrity || {};
+    if (el.vaultAlgoVal) el.vaultAlgoVal.textContent = v.algorithm || 'AES-256-GCM + DPAPI-HKDF';
+    if (el.vaultEpochVal) el.vaultEpochVal.textContent = String(v.epoch ?? 0);
+    if (el.vaultAclVal) el.vaultAclVal.textContent = v.aclHardened ? 'Utwardzone' : 'Standardowe';
+    if (el.vaultTamperVal) {
+      el.vaultTamperVal.textContent = v.tamperDetected
+        ? `ALERT: ${v.lastTamperReason || 'Wykryto manipulację'}`
+        : 'OK (Brak manipulacji)';
+      el.vaultTamperVal.style.color = v.tamperDetected ? 'var(--zsa-danger)' : '';
+    }
+  }
+
   function renderViewMode() {
     const active = Boolean(state.isAdminSessionActive);
     if (el.loginView) el.loginView.style.display = active ? 'none' : 'flex';
     if (el.panelView) el.panelView.style.display = active ? 'flex' : 'none';
 
+    applyDemoPresentationCleanup();
     if (active) {
       updateCountdown();
       renderDevices();
       renderSettingsInputs();
+      renderVaultIntegrity();
     } else if (el.totpInput) {
       el.totpInput.focus();
     }
@@ -434,10 +526,17 @@
     if (el.setTeacherWebhook && document.activeElement !== el.setTeacherWebhook) {
       el.setTeacherWebhook.value = s.teacherWebhookUrl || '';
     }
+    if (el.setWeakPcMode) el.setWeakPcMode.checked = Boolean(s.weakPcPerformanceMode);
+    if (el.setAutoOptimizeBloat) el.setAutoOptimizeBloat.checked = Boolean(s.autoOptimizeWindowsBloat);
+    if (el.setOptimizeKillOneDrive) el.setOptimizeKillOneDrive.checked = Boolean(s.optimizeKillOneDrive);
+    if (el.setAllowSystemProxy) el.setAllowSystemProxy.checked = Boolean(s.allowSystemProxyForCloud);
   }
 
   function applyStateSnapshot(snapshot) {
     if (!snapshot) return;
+    if (typeof snapshot.isDemoPresentation === 'boolean') {
+      state.isDemoPresentation = snapshot.isDemoPresentation;
+    }
     if (typeof snapshot.isAdminSessionActive === 'boolean') {
       const wasActive = state.isAdminSessionActive;
       state.isAdminSessionActive = snapshot.isAdminSessionActive;
@@ -447,6 +546,9 @@
     }
     if (snapshot.adminSessionExpiresAt !== undefined) {
       state.adminSessionExpiresAt = snapshot.adminSessionExpiresAt;
+    }
+    if (snapshot.vaultIntegrity && typeof snapshot.vaultIntegrity === 'object') {
+      state.vaultIntegrity = Object.assign({}, state.vaultIntegrity, snapshot.vaultIntegrity);
     }
     if (snapshot.settings) {
       const s = snapshot.settings;
@@ -459,6 +561,18 @@
       }
       if (s.teacherWebhookUrl !== undefined || s.TeacherWebhookUrl !== undefined) {
         state.settings.teacherWebhookUrl = s.teacherWebhookUrl ?? s.TeacherWebhookUrl ?? '';
+      }
+      if (s.weakPcPerformanceMode !== undefined || s.WeakPcPerformanceMode !== undefined) {
+        state.settings.weakPcPerformanceMode = Boolean(s.weakPcPerformanceMode ?? s.WeakPcPerformanceMode);
+      }
+      if (s.autoOptimizeWindowsBloat !== undefined || s.AutoOptimizeWindowsBloat !== undefined) {
+        state.settings.autoOptimizeWindowsBloat = Boolean(s.autoOptimizeWindowsBloat ?? s.AutoOptimizeWindowsBloat);
+      }
+      if (s.optimizeKillOneDrive !== undefined || s.OptimizeKillOneDrive !== undefined) {
+        state.settings.optimizeKillOneDrive = Boolean(s.optimizeKillOneDrive ?? s.OptimizeKillOneDrive);
+      }
+      if (s.allowSystemProxyForCloud !== undefined || s.AllowSystemProxyForCloud !== undefined) {
+        state.settings.allowSystemProxyForCloud = Boolean(s.allowSystemProxyForCloud ?? s.AllowSystemProxyForCloud);
       }
     }
     renderViewMode();
@@ -664,22 +778,77 @@
       };
     }
 
+    if (el.btnOpenAdmin) {
+      el.btnOpenAdmin.onclick = () => {
+        const base = (state.settings.billingServerUrl || DEFAULT_BILLING_URL).replace(/\/+$/, '');
+        window.ZsaBridge.send('open_external_url', { url: `${base}/admin` });
+        showToast('Otwieranie Portalu Administratora (/admin)...', false);
+      };
+    }
+
+    if (el.btnSysGotoTest) {
+      el.btnSysGotoTest.onclick = () => {
+        switchTab('demo');
+      };
+    }
+
+    if (el.btnInspectVault) {
+      el.btnInspectVault.onclick = () => {
+        window.ZsaBridge.send('admin_inspect_vault', {});
+        addLog('Zlecono inspekcję zaszyfrowanej bazy (2FA).', true);
+      };
+    }
+
+    if (el.btnOptimizePc) {
+      el.btnOptimizePc.onclick = () => {
+        window.ZsaBridge.send('admin_optimize_pc', {});
+        addLog('Uruchomiono Optymalizator PC ZSA OS 9.4.0.', true);
+        showToast('Optymalizowanie systemu Windows...', false);
+      };
+    }
+
+    const closeVaultModal = () => {
+      if (el.vaultModal) el.vaultModal.style.display = 'none';
+    };
+    if (el.btnVaultModalClose) el.btnVaultModalClose.onclick = closeVaultModal;
+    if (el.btnVaultModalOk) el.btnVaultModalOk.onclick = closeVaultModal;
+
     if (el.settingsForm) {
       el.settingsForm.onsubmit = (e) => {
         e.preventDefault();
         const payload = {
           gitHubRepo: el.setGithubRepo ? el.setGithubRepo.value.trim() : '',
           veyonApprovalKeyword: el.setVeyonKeyword ? el.setVeyonKeyword.value.trim() : 'Wszystko OK',
-          teacherWebhookUrl: el.setTeacherWebhook ? el.setTeacherWebhook.value.trim() : ''
+          teacherWebhookUrl: el.setTeacherWebhook ? el.setTeacherWebhook.value.trim() : '',
+          weakPcPerformanceMode: el.setWeakPcMode ? Boolean(el.setWeakPcMode.checked) : false,
+          autoOptimizeWindowsBloat: el.setAutoOptimizeBloat ? Boolean(el.setAutoOptimizeBloat.checked) : true,
+          optimizeKillOneDrive: el.setOptimizeKillOneDrive ? Boolean(el.setOptimizeKillOneDrive.checked) : false,
+          allowSystemProxyForCloud: el.setAllowSystemProxy ? Boolean(el.setAllowSystemProxy.checked) : false
         };
         Object.assign(state.settings, payload);
         window.ZsaBridge.send('admin_save_settings', payload);
-        addLog('Zapisano ustawienia OTA & Cichego Panelu Nauczyciela.', true);
-        showToast('Ustawienia bezpieczeństwa zapisane.', false);
+        addLog('Zapisano ustawienia OTA, Optymalizacji PC & Bezpieczeństwa.', true);
+        showToast('Ustawienia bezpieczeństwa i wydajności zapisane.', false);
       };
     }
 
-    // Testy / Demo & Blocklist Reports bindings (v9.3.0)
+    if (el.testLauncherForm) {
+      el.testLauncherForm.onsubmit = (e) => {
+        e.preventDefault();
+        const subject = el.adminTestSubject ? el.adminTestSubject.value : 'INF.03';
+        const questionCount = Math.max(3, Math.min(30, parseInt(el.adminTestQcount ? el.adminTestQcount.value : '5', 10) || 5));
+        const timerSecondsPerQuestion = Math.max(0, parseInt(el.adminTestTimer ? el.adminTestTimer.value : '0', 10) || 0);
+        window.ZsaBridge.send('admin_start_test', {
+          subject: subject,
+          questionCount: questionCount,
+          timerSecondsPerQuestion: timerSecondsPerQuestion
+        });
+        addLog(`Uruchomiono test: ${subject} (${questionCount} pyt., timer: ${timerSecondsPerQuestion > 0 ? timerSecondsPerQuestion + 's' : 'brak'})`, true);
+        showToast('Uruchamianie testu ZSA OS 9.4.0...', false);
+      };
+    }
+
+    // Testy / Demo & Blocklist Reports bindings (v9.4.0)
     if (el.btnAdminDemoList) {
       el.btnAdminDemoList.forEach(btn => {
         btn.onclick = () => {
@@ -735,7 +904,7 @@
       el.btnEmgRestartShell.onclick = () => {
         window.ZsaBridge.send('admin_restart_shell', {});
         addLog('Panel Awaryjny: Restart powłoki ZSA OS.', true);
-        showToast('Restartowanie powłoki ZSA OS 9.3.0...', false);
+        showToast('Restartowanie powłoki ZSA OS 9.4.0...', false);
       };
     }
 
@@ -820,6 +989,22 @@
         el.adminReportsUpdated.textContent = `Odświeżono: ${new Date().toLocaleTimeString('pl-PL')}`;
       }
       renderBlockReports();
+    });
+
+    window.ZsaBridge.on('admin_vault_inspect_result', (payload) => {
+      if (!payload) return;
+      if (el.vaultModalBody) {
+        el.vaultModalBody.textContent = String(payload.summary || 'Brak danych bazy.');
+      }
+      if (el.vaultModal) {
+        el.vaultModal.style.display = 'flex';
+      }
+    });
+
+    window.ZsaBridge.on('admin_optimize_pc_result', (payload) => {
+      if (!payload) return;
+      const msg = String(payload.summary || 'Optymalizacja komputera zakończona.');
+      addLog(`Optymalizator PC: ${msg}`, true);
     });
 
     window.ZsaBridge.on('toast', (payload) => {

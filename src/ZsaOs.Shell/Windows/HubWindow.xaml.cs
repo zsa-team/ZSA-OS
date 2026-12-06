@@ -310,7 +310,7 @@ public partial class HubWindow : Window
         var label = TabTitles.TryGetValue(tab, out var friendly) ? friendly : "Centrum Aplikacji";
         TxtWindowTitle.Text = label;
         Title = ZsaEdition.IsDemoPresentation
-            ? $"{label} — ZSA OS 9.3.0 Demo"
+            ? $"{label} — ZSA OS 9.4.0 Demo"
             : $"{label} — ZSA OS";
     }
 

@@ -11,7 +11,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Windows;
 
 /// <summary>
-/// ZSA OS 9.3.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Block Reports + Demo/Test Triggers + Emergency Panel).
+/// ZSA OS 9.4.0 Admin Panel (2FA + Full Fleet Control + ECDSA Grants + Vault/Optimizer + Test Launcher + Emergency Panel).
 /// Hosts wwwroot/admin/index.html inside WebView2.
 /// Admin Bearer token is strictly RAM-only (managed via delegates to ShellCoordinator),
 /// never written to disk, and automatically wiped on logout, 15-min timeout, screen lock, or shutdown.
@@ -39,6 +39,9 @@ public partial class AdminPanelWindow : Window
     private readonly Action _onOpenBackupFolder;
     private readonly Action _onOpenLogs;
     private readonly Action<string> _onTriggerDemo;
+    private readonly Action<TeacherExamCommandPayload>? _onStartAdminTest;
+    private readonly Func<string>? _onInspectVault;
+    private readonly Func<string>? _onOptimizePcNow;
 
     private bool _ready;
     private bool _initializing;
@@ -59,7 +62,10 @@ public partial class AdminPanelWindow : Window
         Action onRestartShell,
         Action onOpenBackupFolder,
         Action onOpenLogs,
-        Action<string> onTriggerDemo)
+        Action<string> onTriggerDemo,
+        Action<TeacherExamCommandPayload>? onStartAdminTest = null,
+        Func<string>? onInspectVault = null,
+        Func<string>? onOptimizePcNow = null)
     {
         InitializeComponent();
         ZsaOs.Indeks.WindowMotion.Attach(this);
@@ -80,6 +86,9 @@ public partial class AdminPanelWindow : Window
         _onOpenBackupFolder = onOpenBackupFolder;
         _onOpenLogs = onOpenLogs;
         _onTriggerDemo = onTriggerDemo;
+        _onStartAdminTest = onStartAdminTest;
+        _onInspectVault = onInspectVault;
+        _onOptimizePcNow = onOptimizePcNow;
 
         // Allowed to close normally via close button or Esc
         WindowLockHelper.AttachAltF4Blocker(this, allowCloseCheck: () => true);
@@ -293,6 +302,86 @@ public partial class AdminPanelWindow : Window
                                 PushToast($"Uruchomiono akcję testową: {action}");
                             });
                         }
+                    }
+                    break;
+                }
+
+                case "admin_start_test":
+                {
+                    if (EnsureAdminAuthorized("Uruchomienie testu kwalifikacyjnego"))
+                    {
+                        string rawSubject = WebViewHostHelper.GetString(msg.Payload, "subject", "").Trim();
+                        string subject = string.Equals(rawSubject, "Losowy", StringComparison.OrdinalIgnoreCase) ? string.Empty : rawSubject;
+                        int qCount = Math.Clamp(WebViewHostHelper.GetInt(msg.Payload, "questionCount", 5), 3, 30);
+                        int timerSec = Math.Clamp(WebViewHostHelper.GetInt(msg.Payload, "timerSecondsPerQuestion", 0), 0, 300);
+                        bool timerEnabled = timerSec > 0;
+
+                        var cmd = new TeacherExamCommandPayload
+                        {
+                            ExamId = $"admin-{Guid.NewGuid():N}"[..14],
+                            Title = string.IsNullOrWhiteSpace(subject)
+                                ? "Test Administratora ZSA OS 9.4"
+                                : $"Test Administratora ZSA OS 9.4 • {subject}",
+                            Subject = subject,
+                            QuestionCount = qCount,
+                            TimerEnabled = timerEnabled,
+                            TimerSecondsPerQuestion = timerSec,
+                            IssuedBy = "Administrator 2FA"
+                        };
+
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            if (_onStartAdminTest is not null)
+                            {
+                                _onStartAdminTest(cmd);
+                                PushToast($"Uruchomiono test: {(string.IsNullOrWhiteSpace(subject) ? "Losowy" : subject)} ({qCount} pytań{(timerEnabled ? $", {timerSec}s/pyt." : "")}).");
+                            }
+                            else
+                            {
+                                _onTriggerDemo("periodic_exam");
+                                PushToast("Uruchomiono test kwalifikacyjny.");
+                            }
+                        });
+                    }
+                    break;
+                }
+
+                case "admin_inspect_vault":
+                {
+                    if (EnsureAdminAuthorized("Inspekcja zaszyfrowanej bazy (2FA)"))
+                    {
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            string summary;
+                            if (_onInspectVault is not null)
+                            {
+                                summary = _onInspectVault();
+                            }
+                            else
+                            {
+                                var v = _getSnapshot().VaultIntegrity;
+                                summary = $"Algorytm: {v.Algorithm}\nZaszyfrowana: {(v.IsEncrypted ? "TAK" : "NIE")}\nEpoch (Anti-Rollback): {v.Epoch}\nACL Utwardzone: {(v.AclHardened ? "TAK" : "NIE")}\nWykryto manipulację: {(v.TamperDetected ? $"TAK ({v.LastTamperReason})" : "NIE")}\nŚcieżka: {v.VaultPath}";
+                            }
+                            WebViewHostHelper.PostMessage(WebView, "admin_vault_inspect_result", new { summary });
+                        });
+                    }
+                    break;
+                }
+
+                case "admin_optimize_pc":
+                {
+                    if (EnsureAdminAuthorized("Optymalizacja komputera"))
+                    {
+                        string result = await Task.Run(() =>
+                            _onOptimizePcNow is not null
+                                ? _onOptimizePcNow()
+                                : "Optymalizator PC zakończył działanie.");
+
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            WebViewHostHelper.PostMessage(WebView, "admin_optimize_pc_result", new { summary = result });
+                            PushToast(result);
+                        });
                     }
                     break;
                 }

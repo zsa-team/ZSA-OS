@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -16,21 +17,38 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.3.0 Fleet Heartbeat + Activity History Batcher + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
-/// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands (incl. download_decision).
+/// ZSA OS 9.4.0 Fleet Heartbeat + HMAC-SHA256 Signed Cloud Sync + Activity History Batcher + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// - Auto-enrolls workstation via POST /api/fleet/enroll and signs cloud requests with HMAC-SHA256.
+/// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands (incl. teacher_exam, download_decision).
+/// - Sends boot events, live exam progress, exam results, and security tamper alerts.
 /// - Batches activity history (tab/search/download/app) every 20s to POST /api/fleet/history (automatically suppressed in Incognito Desktop mode).
-/// - Reports violations silently to /api/teacher/alert (+ optional TeacherWebhookUrl + veyon_alerts.log) with ZERO student popup,
-///   and stays 100% silent on ZSA ULTRA.
-/// - Watches visible Veyon worker message windows for teacher approval keywords (ZSA-OK / ZSA-ALLOW &lt;minutes&gt;).
 /// </summary>
 public sealed partial class FleetAndVeyonService : IDisposable
 {
-    private static readonly HttpClient SharedHttp = new()
+    private static readonly HttpClient DirectHttp = BuildHardenedHttpClient(allowProxy: false);
+    private static readonly HttpClient ProxyHttp = BuildHardenedHttpClient(allowProxy: true);
+
+    private static HttpClient BuildHardenedHttpClient(bool allowProxy)
     {
-        Timeout = TimeSpan.FromSeconds(10)
-    };
+        var handler = new SocketsHttpHandler
+        {
+            UseProxy = allowProxy,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            ConnectTimeout = TimeSpan.FromSeconds(8)
+        };
+        return new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+    }
+
+    private static HttpClient GetCloudHttpClient(ZsaStateSnapshot snapshot) =>
+        snapshot.Settings.AllowSystemProxyForCloud ? ProxyHttp : DirectHttp;
 
     private static readonly object VeyonLogLock = new();
+    private readonly SemaphoreSlim _enrollLock = new(1, 1);
+    private DateTimeOffset _lastEnrollAttemptUtc = DateTimeOffset.MinValue;
+    private string _lastRecordedWindowKey = string.Empty;
 
     private delegate bool EnumChildProc(IntPtr hwnd, IntPtr lParam);
 
@@ -50,6 +68,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
     private readonly Action _onStateChanged;
     private readonly Func<bool>? _isIncognitoActive;
     private readonly Action<string, string, string>? _onDownloadDecision;
+    private readonly Action<TeacherExamCommandPayload>? _onTeacherExam;
 
     private readonly DispatcherTimer _heartbeatTimer;
     private readonly DispatcherTimer _veyonWatcherTimer;
@@ -80,7 +99,8 @@ public sealed partial class FleetAndVeyonService : IDisposable
         Action<string, string> onNotification,
         Action onStateChanged,
         Func<bool>? isIncognitoActive = null,
-        Action<string, string, string>? onDownloadDecision = null)
+        Action<string, string, string>? onDownloadDecision = null,
+        Action<TeacherExamCommandPayload>? onTeacherExam = null)
     {
         _economy = economy;
         _onAdminTroll = onAdminTroll;
@@ -92,6 +112,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         _onStateChanged = onStateChanged;
         _isIncognitoActive = isIncognitoActive;
         _onDownloadDecision = onDownloadDecision;
+        _onTeacherExam = onTeacherExam;
 
         _heartbeatTimer = new DispatcherTimer
         {
@@ -140,6 +161,387 @@ public sealed partial class FleetAndVeyonService : IDisposable
         _heartbeatTimer.Stop();
         _veyonWatcherTimer.Stop();
         _historyFlushTimer.Stop();
+    }
+
+    public void RecordWindowActivity(string processName, string title)
+    {
+        if (_disposed) return;
+        if (_isIncognitoActive?.Invoke() == true) return;
+
+        string proc = (processName ?? string.Empty).Trim();
+        string cleanTitle = (title ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(proc) && string.IsNullOrWhiteSpace(cleanTitle)) return;
+
+        string dedupKey = $"{proc}|{cleanTitle}";
+        if (string.Equals(dedupKey, _lastRecordedWindowKey, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        _lastRecordedWindowKey = dedupKey;
+
+        if (TryExtractSearchQuery(cleanTitle, out string searchQuery, out string engine))
+        {
+            RecordActivity("search", searchQuery, $"{engine} ({proc})");
+        }
+        else
+        {
+            RecordActivity("app", string.IsNullOrWhiteSpace(proc) ? "App" : proc, cleanTitle);
+        }
+    }
+
+    private static bool TryExtractSearchQuery(string title, out string query, out string engine)
+    {
+        query = string.Empty;
+        engine = string.Empty;
+        if (string.IsNullOrWhiteSpace(title)) return false;
+
+        string[] suffixes =
+        {
+            " - Szukaj w Google",
+            " - Google Search",
+            " — Google Search",
+            " - Bing",
+            " - Search",
+            " at DuckDuckGo",
+            " — DuckDuckGo",
+            " - YouTube"
+        };
+
+        foreach (var suffix in suffixes)
+        {
+            int idx = title.IndexOf(suffix, StringComparison.OrdinalIgnoreCase);
+            if (idx > 1)
+            {
+                string raw = title[..idx].Trim();
+                // Strip leading notification count like "(2) "
+                if (raw.StartsWith('('))
+                {
+                    int close = raw.IndexOf(')');
+                    if (close > 0 && close < 6)
+                    {
+                        raw = raw[(close + 1)..].Trim();
+                    }
+                }
+                if (raw.Length >= 2 && !string.Equals(raw, "YouTube", StringComparison.OrdinalIgnoreCase))
+                {
+                    query = raw;
+                    engine = suffix.Contains("Google", StringComparison.OrdinalIgnoreCase) ? "Google"
+                        : suffix.Contains("Bing", StringComparison.OrdinalIgnoreCase) || suffix.Contains("Search", StringComparison.OrdinalIgnoreCase) ? "Bing"
+                        : suffix.Contains("DuckDuckGo", StringComparison.OrdinalIgnoreCase) ? "DuckDuckGo"
+                        : "YouTube";
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static HttpRequestMessage CreateSignedCloudRequest(
+        HttpMethod method,
+        string serverUrl,
+        string path,
+        string bodyJson,
+        string deviceId,
+        string deviceToken,
+        string deviceSecret)
+    {
+        string normalizedPath = path.StartsWith('/') ? path : "/" + path;
+        string ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+        string nonce = Guid.NewGuid().ToString("N");
+        string bodyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bodyJson ?? string.Empty))).ToLowerInvariant();
+        string canonical = $"{method.Method.ToUpperInvariant()}\n{normalizedPath}\n{ts}\n{nonce}\n{bodyHash}";
+
+        var req = new HttpRequestMessage(method, $"{serverUrl.TrimEnd('/')}{normalizedPath}")
+        {
+            Content = new StringContent(bodyJson ?? "{}", Encoding.UTF8, "application/json")
+        };
+
+        req.Headers.TryAddWithoutValidation("X-ZSA-Device-Id", deviceId);
+        req.Headers.TryAddWithoutValidation("X-ZSA-Timestamp", ts);
+        req.Headers.TryAddWithoutValidation("X-ZSA-Nonce", nonce);
+
+        if (!string.IsNullOrWhiteSpace(deviceToken))
+        {
+            req.Headers.TryAddWithoutValidation("X-ZSA-Device-Token", deviceToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(deviceSecret))
+        {
+            byte[] keyBytes = Encoding.UTF8.GetBytes(deviceSecret);
+            byte[] msgBytes = Encoding.UTF8.GetBytes(canonical);
+            string sig = Convert.ToHexString(HMACSHA256.HashData(keyBytes, msgBytes)).ToLowerInvariant();
+            req.Headers.TryAddWithoutValidation("X-ZSA-Signature", sig);
+        }
+
+        return req;
+    }
+
+    private async Task<(string Token, string Secret)> EnsureDeviceEnrolledAsync(ZsaStateSnapshot snapshot, string serverUrl)
+    {
+        string token = snapshot.Settings.DeviceAuthToken ?? string.Empty;
+        string secret = snapshot.Settings.DeviceAuthSecret ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(token) && !string.IsNullOrWhiteSpace(secret))
+        {
+            return (token, secret);
+        }
+
+        if (DateTimeOffset.UtcNow - _lastEnrollAttemptUtc < TimeSpan.FromMinutes(3))
+        {
+            return (token, secret);
+        }
+
+        await _enrollLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var latest = _economy.GetSnapshot();
+            if (!string.IsNullOrWhiteSpace(latest.Settings.DeviceAuthToken) &&
+                !string.IsNullOrWhiteSpace(latest.Settings.DeviceAuthSecret))
+            {
+                return (latest.Settings.DeviceAuthToken, latest.Settings.DeviceAuthSecret);
+            }
+
+            if (DateTimeOffset.UtcNow - _lastEnrollAttemptUtc < TimeSpan.FromMinutes(3))
+            {
+                return (latest.Settings.DeviceAuthToken ?? string.Empty, latest.Settings.DeviceAuthSecret ?? string.Empty);
+            }
+
+            _lastEnrollAttemptUtc = DateTimeOffset.UtcNow;
+
+            string deviceId = Environment.MachineName;
+            string stationDisplayName = !string.IsNullOrWhiteSpace(latest.StationDisplayName)
+                ? latest.StationDisplayName
+                : Environment.MachineName;
+
+            var enrollPayload = new
+            {
+                deviceId,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                room = latest.RoomNumber ?? string.Empty,
+                version = ZsaVersionInfo.AppVersion
+            };
+
+            string json = JsonSerializer.Serialize(enrollPayload, ZsaJsonOptions.Default);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var resp = await GetCloudHttpClient(latest).PostAsync($"{serverUrl}/api/fleet/enroll", content).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Auto-enroll /api/fleet/enroll zwrócił HTTP {(int)resp.StatusCode}.");
+                return (string.Empty, string.Empty);
+            }
+
+            string respText = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(respText) ? "{}" : respText);
+            var root = doc.RootElement;
+
+            string newToken = FirstNonEmpty(GetStringProp(root, "deviceToken"), GetStringProp(root, "token"));
+            string newSecret = FirstNonEmpty(GetStringProp(root, "deviceSecret"), GetStringProp(root, "secret"));
+
+            if (!string.IsNullOrWhiteSpace(newToken) && !string.IsNullOrWhiteSpace(newSecret))
+            {
+                var updatedSettings = latest.Settings;
+                updatedSettings.DeviceAuthToken = newToken;
+                updatedSettings.DeviceAuthSecret = newSecret;
+                _economy.UpdateSettings(updatedSettings);
+                ZsaLogger.LogInfo("FleetVeyon", $"Zarejestrowano stanowisko '{deviceId}' w chmurze ZSA OS 9.4 (HMAC-SHA256 aktywny).");
+                return (newToken, newSecret);
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Błąd auto-rejestracji urządzenia /api/fleet/enroll: {ex.Message}");
+        }
+        finally
+        {
+            _enrollLock.Release();
+        }
+
+        return (token, secret);
+    }
+
+    private async Task<HttpResponseMessage?> SendSignedCloudPostAsync(string path, object payload, ZsaStateSnapshot? explicitSnapshot = null)
+    {
+        var snapshot = explicitSnapshot ?? _economy.GetSnapshot();
+        var serverUrl = (snapshot.Settings.BillingServerUrl ?? string.Empty).Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(serverUrl)) return null;
+
+        var (token, secret) = await EnsureDeviceEnrolledAsync(snapshot, serverUrl).ConfigureAwait(false);
+        string json = JsonSerializer.Serialize(payload, ZsaJsonOptions.Default);
+        using var req = CreateSignedCloudRequest(HttpMethod.Post, serverUrl, path, json, Environment.MachineName, token, secret);
+        return await GetCloudHttpClient(snapshot).SendAsync(req).ConfigureAwait(false);
+    }
+
+    public async Task SendBootEventAsync()
+    {
+        if (_disposed) return;
+        try
+        {
+            var snapshot = _economy.GetSnapshot();
+            string deviceId = Environment.MachineName;
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+
+            var payload = new
+            {
+                deviceId,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                room = snapshot.RoomNumber ?? string.Empty,
+                roomNumber = snapshot.RoomNumber ?? string.Empty,
+                studentName = snapshot.UserName ?? string.Empty,
+                version = ZsaVersionInfo.AppVersion,
+                weakPcMode = snapshot.Settings.WeakPcPerformanceMode,
+                timestamp = DateTimeOffset.UtcNow.ToString("O")
+            };
+
+            using var resp = await SendSignedCloudPostAsync("/api/fleet/boot-event", payload, snapshot).ConfigureAwait(false);
+            if (resp is not null && !resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka /api/fleet/boot-event zwróciła HTTP {(int)resp.StatusCode}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Nie udało się wysłać zdarzenia startu /api/fleet/boot-event: {ex.Message}");
+        }
+    }
+
+    public async Task SendExamProgressAsync(
+        string examId,
+        string subject,
+        int currentQuestion,
+        int totalQuestions,
+        int currentScore,
+        string status)
+    {
+        if (_disposed) return;
+        try
+        {
+            var snapshot = _economy.GetSnapshot();
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+
+            var payload = new
+            {
+                deviceId = Environment.MachineName,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                room = snapshot.RoomNumber ?? string.Empty,
+                studentName = snapshot.UserName ?? string.Empty,
+                examId = examId ?? string.Empty,
+                subject = subject ?? "INF.03",
+                currentQuestion,
+                totalQuestions,
+                currentScore,
+                status = string.IsNullOrWhiteSpace(status) ? "in_progress" : status,
+                timestamp = DateTimeOffset.UtcNow.ToString("O")
+            };
+
+            using var resp = await SendSignedCloudPostAsync("/api/exams/progress", payload, snapshot).ConfigureAwait(false);
+            if (resp is not null && !resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka /api/exams/progress zwróciła HTTP {(int)resp.StatusCode}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Nie udało się wysłać postępu egzaminu: {ex.Message}");
+        }
+    }
+
+    public async Task SendExamResultAsync(
+        string examId,
+        string kind,
+        string subject,
+        int score,
+        int total,
+        bool passed,
+        int durationSec,
+        int attemptNumber)
+    {
+        if (_disposed) return;
+        try
+        {
+            var snapshot = _economy.GetSnapshot();
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+            int percent = total > 0 ? (int)Math.Round((score / (double)total) * 100.0) : 0;
+
+            var payload = new
+            {
+                deviceId = Environment.MachineName,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                room = snapshot.RoomNumber ?? string.Empty,
+                studentName = snapshot.UserName ?? string.Empty,
+                examId = examId ?? string.Empty,
+                kind = string.IsNullOrWhiteSpace(kind) ? "boot_exam" : kind,
+                subject = subject ?? "INF.03",
+                score,
+                total,
+                percent,
+                passed,
+                durationSec = Math.Max(0, durationSec),
+                attemptNumber = Math.Max(1, attemptNumber),
+                version = ZsaVersionInfo.AppVersion,
+                timestamp = DateTimeOffset.UtcNow.ToString("O")
+            };
+
+            using var resp = await SendSignedCloudPostAsync("/api/exams/result", payload, snapshot).ConfigureAwait(false);
+            if (resp is not null && !resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka /api/exams/result zwróciła HTTP {(int)resp.StatusCode}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Nie udało się wysłać wyniku egzaminu: {ex.Message}");
+        }
+    }
+
+    public async Task SendSecurityTamperAlertAsync(string reason)
+    {
+        if (_disposed) return;
+        try
+        {
+            var snapshot = _economy.GetSnapshot();
+            string deviceId = Environment.MachineName;
+            string stationDisplayName = !string.IsNullOrWhiteSpace(snapshot.StationDisplayName)
+                ? snapshot.StationDisplayName
+                : Environment.MachineName;
+            var nowUtc = DateTimeOffset.UtcNow;
+            string cleanReason = string.IsNullOrWhiteSpace(reason) ? "Wykryto manipulację zaszyfrowaną bazą ZSA OS." : reason.Trim();
+
+            AppendSilentVeyonLog(nowUtc, deviceId, stationDisplayName, snapshot.UserName, "SECURITY_TAMPER", cleanReason);
+
+            var payload = new
+            {
+                deviceId,
+                hostName = stationDisplayName,
+                stationDisplayName,
+                roomNumber = snapshot.RoomNumber ?? string.Empty,
+                studentName = snapshot.UserName,
+                violationType = "SECURITY_TAMPER",
+                targetName = cleanReason,
+                isUltra = snapshot.IsUltra,
+                isMaxOrUltra = snapshot.IsMaxOrUltra,
+                timestamp = nowUtc
+            };
+
+            using var resp = await SendSignedCloudPostAsync("/api/teacher/alert", payload, snapshot).ConfigureAwait(false);
+            if (resp is not null && !resp.IsSuccessStatusCode)
+            {
+                ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka SECURITY_TAMPER zwróciła HTTP {(int)resp.StatusCode}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("FleetVeyon", $"Nie udało się wysłać alertu SECURITY_TAMPER: {ex.Message}");
+        }
     }
 
     public void RecordActivity(string kind, string title, string detail = "")
@@ -204,10 +606,8 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 entries = batch
             };
 
-            var json = JsonSerializer.Serialize(payload, ZsaJsonOptions.Default);
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var resp = await SharedHttp.PostAsync($"{serverUrl}/api/fleet/history", content).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode)
+            using var resp = await SendSignedCloudPostAsync("/api/fleet/history", payload, snapshot).ConfigureAwait(false);
+            if (resp is not null && !resp.IsSuccessStatusCode)
             {
                 ZsaLogger.LogWarn("FleetVeyon", $"Wysyłka /api/fleet/history zwróciła HTTP {(int)resp.StatusCode}.");
             }
@@ -261,11 +661,9 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 librusHash = snapshot.LibrusAccountHash ?? string.Empty
             };
 
-            var json = JsonSerializer.Serialize(payload, ZsaJsonOptions.Default);
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var resp = await SharedHttp.PostAsync($"{serverUrl}/api/fleet/heartbeat", content).ConfigureAwait(false);
+            using var resp = await SendSignedCloudPostAsync("/api/fleet/heartbeat", payload, snapshot).ConfigureAwait(false);
 
-            if (!resp.IsSuccessStatusCode)
+            if (resp is null || !resp.IsSuccessStatusCode)
             {
                 return;
             }
@@ -436,6 +834,36 @@ public sealed partial class FleetAndVeyonService : IDisposable
                         break;
                     }
 
+                    case "teacher_exam":
+                    {
+                        string examId = hasPayload ? GetStringProp(payload, "examId") : string.Empty;
+                        if (string.IsNullOrWhiteSpace(examId))
+                        {
+                            examId = !string.IsNullOrWhiteSpace(cmdId) ? cmdId : $"teach-{Guid.NewGuid():N}"[..14];
+                        }
+                        string subject = hasPayload ? GetStringProp(payload, "subject") : string.Empty;
+                        string title = hasPayload ? GetStringProp(payload, "title") : string.Empty;
+                        int qCount = Math.Clamp(hasPayload ? GetIntProp(payload, "questionCount", 5) : 5, 1, 30);
+                        int timerSec = Math.Clamp(hasPayload ? GetIntProp(payload, "timerSecondsPerQuestion", 0) : 0, 0, 300);
+                        bool timerEnabled = (hasPayload && GetBoolProp(payload, "timerEnabled", timerSec > 0)) || timerSec > 0;
+                        string issuedBy = hasPayload ? GetStringProp(payload, "issuedBy", "Nauczyciel") : "Nauczyciel";
+
+                        var examCmd = new TeacherExamCommandPayload
+                        {
+                            ExamId = examId,
+                            Title = string.IsNullOrWhiteSpace(title) ? $"Sprawdzian Nauczyciela • {(string.IsNullOrWhiteSpace(subject) ? "Losowy" : subject)}" : title,
+                            Subject = subject,
+                            QuestionCount = qCount,
+                            TimerEnabled = timerEnabled,
+                            TimerSecondsPerQuestion = timerEnabled ? Math.Max(10, timerSec) : 0,
+                            IssuedBy = issuedBy
+                        };
+
+                        _onTeacherExam?.Invoke(examCmd);
+                        _onNotification("SPRAWDZIAN NAUCZYCIELA", $"Uruchomiono test: {examCmd.Title} ({examCmd.QuestionCount} pytań).");
+                        break;
+                    }
+
                     case "admin_ota_update":
                     {
                         _onAdminOtaUpdate();
@@ -517,9 +945,8 @@ public sealed partial class FleetAndVeyonService : IDisposable
         {
             try
             {
-                using var content = new StringContent(json, Encoding.UTF8, "application/json");
-                using var resp = await SharedHttp.PostAsync($"{serverUrl}/api/teacher/alert", content).ConfigureAwait(false);
-                if (!resp.IsSuccessStatusCode)
+                using var resp = await SendSignedCloudPostAsync("/api/teacher/alert", alertPayload, snapshot).ConfigureAwait(false);
+                if (resp is not null && !resp.IsSuccessStatusCode)
                 {
                     ZsaLogger.LogWarn("FleetVeyon", $"Cichy raport /api/teacher/alert zwrócił HTTP {(int)resp.StatusCode}.");
                 }
@@ -540,7 +967,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.3.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.4.0] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
                     hostName = stationDisplayName,
                     stationDisplayName,
@@ -552,7 +979,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
                 };
                 var whJson = JsonSerializer.Serialize(webhookPayload, ZsaJsonOptions.Default);
                 using var whContent = new StringContent(whJson, Encoding.UTF8, "application/json");
-                using var _ = await SharedHttp.PostAsync(uri, whContent).ConfigureAwait(false);
+                using var _ = await GetCloudHttpClient(snapshot).PostAsync(uri, whContent).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -705,7 +1132,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.3.0";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.4.0";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -737,7 +1164,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.3.0";
+            return "ZSA OS 9.4.0";
         }
     }
 
@@ -811,6 +1238,17 @@ public sealed partial class FleetAndVeyonService : IDisposable
             prop.TryGetInt32(out int val))
         {
             return val;
+        }
+        return fallback;
+    }
+
+    private static bool GetBoolProp(JsonElement el, string name, bool fallback = false)
+    {
+        if (el.ValueKind == JsonValueKind.Object &&
+            el.TryGetProperty(name, out var prop))
+        {
+            if (prop.ValueKind == JsonValueKind.True) return true;
+            if (prop.ValueKind == JsonValueKind.False) return false;
         }
         return fallback;
     }
