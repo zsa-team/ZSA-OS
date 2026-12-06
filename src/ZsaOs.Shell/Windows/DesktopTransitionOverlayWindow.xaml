@@ -14,118 +14,194 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
     <Grid x:Name="RootLayer">
-        <!-- Architectural Curtain Scrim -->
-        <Grid x:Name="ScrimBackdrop" Opacity="0" Background="#DDF5F2E8">
-            <Grid.RenderTransform>
-                <TranslateTransform x:Name="ScrimTranslate" X="0" Y="0" />
-            </Grid.RenderTransform>
-            <Border x:Name="WipeLeadingAccent"
-                    Width="4"
-                    HorizontalAlignment="Left"
-                    Background="#2648C7"
-                    Opacity="0.92" />
-            <Border x:Name="WipeTrailingAccent"
-                    Width="4"
-                    HorizontalAlignment="Right"
-                    Background="#2648C7"
-                    Opacity="0.92" />
+        <!-- LAYER 1: VIRTUAL DESKTOP / INCOGNITO SWITCH TRANSITION -->
+        <Grid x:Name="DesktopSwitchLayer" Visibility="Collapsed">
+            <!-- Architectural Curtain Scrim -->
+            <Grid x:Name="ScrimBackdrop" Opacity="0" Background="#DCF5F2E8">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="ScrimTranslate" X="0" Y="0" />
+                </Grid.RenderTransform>
+                <Border x:Name="WipeLeadingAccent"
+                        Width="4"
+                        HorizontalAlignment="Left"
+                        Background="#2648C7"
+                        Opacity="0.95" />
+                <Border x:Name="WipeTrailingAccent"
+                        Width="4"
+                        HorizontalAlignment="Right"
+                        Background="#2648C7"
+                        Opacity="0.95" />
+            </Grid>
+
+            <!-- Minimal Centered Indeks Transition Card -->
+            <Border x:Name="TransitionCard"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MinWidth="320"
+                    Padding="28,22"
+                    Background="#FCFAF3"
+                    BorderBrush="#222421"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Opacity="0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="CardTranslate" X="0" Y="0" />
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect Color="#14161A" BlurRadius="28" ShadowDepth="6" Opacity="0.22" />
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="3" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Cobalt Top Accent Bar -->
+                    <Border x:Name="CardTopAccent"
+                            Grid.Row="0"
+                            Background="#2648C7"
+                            Margin="-28,-22,-28,0"
+                            VerticalAlignment="Top"
+                            Height="3" />
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Desktop / Incognito Shield Emblem -->
+                        <Border x:Name="EmblemBox"
+                                Width="44"
+                                Height="44"
+                                Background="#E6EAF7"
+                                BorderBrush="#2648C7"
+                                BorderThickness="1"
+                                CornerRadius="0"
+                                Margin="0,0,18,0"
+                                VerticalAlignment="Center">
+                            <Grid>
+                                <Path x:Name="DesktopGlyph"
+                                      Data="M3,4 H21 V16 H3 Z M8,20 H16 M12,16 V20"
+                                      Stroke="#2648C7"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Square"
+                                      StrokeEndLineCap="Square"
+                                      Width="22"
+                                      Height="22"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+
+                                <Path x:Name="IncognitoShieldGlyph"
+                                      Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
+                                      Fill="#2648C7"
+                                      Stroke="#FCFAF3"
+                                      StrokeThickness="1.3"
+                                      Width="22"
+                                      Height="22"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Minimal Eyebrow + Bold Desktop Title -->
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtEyebrow"
+                                       Text="PULPIT WIRTUALNY"
+                                       FontFamily="Consolas, Cascadia Mono"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#2648C7"
+                                       Margin="0,0,0,3" />
+                            <TextBlock x:Name="TxtDesktopTitle"
+                                       Text="PULPIT 1"
+                                       FontSize="22"
+                                       FontWeight="Bold"
+                                       Foreground="#222421" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- Centered Indeks Transition Card -->
-        <Border x:Name="TransitionCard"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                MinWidth="380"
-                Padding="30,22"
-                Background="#FCFAF3"
-                BorderBrush="#222421"
-                BorderThickness="1"
-                CornerRadius="0"
-                Opacity="0">
-            <Border.RenderTransform>
-                <TranslateTransform x:Name="CardTranslate" X="0" Y="0" />
-            </Border.RenderTransform>
-            <Border.Effect>
-                <DropShadowEffect Color="#222421" BlurRadius="28" ShadowDepth="6" Opacity="0.22" />
-            </Border.Effect>
+        <!-- LAYER 2: NATIVE WPF DESKTOP ENTRY REVEAL PORTAL CUTSCENE -->
+        <Grid x:Name="EntryRevealLayer"
+              Visibility="Collapsed"
+              Opacity="1"
+              Background="#0A0D16"
+              RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="EntryRevealScale" ScaleX="1" ScaleY="1" />
+            </Grid.RenderTransform>
 
+            <!-- Split Portal Curtains (subtle vertical parting during reveal) -->
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="3" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Cobalt Top Accent Bar -->
-                <Border x:Name="CardTopAccent"
-                        Grid.Row="0"
-                        Background="#2648C7"
-                        Margin="-30,-22,-30,0"
-                        VerticalAlignment="Top"
-                        Height="4" />
-
-                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Desktop / Incognito Shield Emblem -->
-                    <Border x:Name="EmblemBox"
-                            Width="46"
-                            Height="46"
-                            Background="#E6EAF7"
-                            BorderBrush="#2648C7"
-                            BorderThickness="1"
-                            CornerRadius="0"
-                            Margin="0,0,18,0"
-                            VerticalAlignment="Center">
-                        <Grid>
-                            <!-- Normal Desktop Architectural Emblem -->
-                            <Path x:Name="DesktopGlyph"
-                                  Data="M3,4 H21 V16 H3 Z M8,20 H16 M12,16 V20"
-                                  Stroke="#2648C7"
-                                  StrokeThickness="1.8"
-                                  StrokeStartLineCap="Square"
-                                  StrokeEndLineCap="Square"
-                                  Width="22"
-                                  Height="22"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center" />
-
-                            <!-- Incognito Obsidian-Cobalt Shield Emblem -->
-                            <Path x:Name="IncognitoShieldGlyph"
-                                  Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
-                                  Fill="#2648C7"
-                                  Stroke="#FCFAF3"
-                                  StrokeThickness="1.3"
-                                  Width="22"
-                                  Height="22"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Label & Subtitle -->
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtEyebrow"
-                                   Text="ZSA OS 9.4.0 • PULPIT WIRTUALNY"
-                                   FontFamily="Consolas, Cascadia Mono"
-                                   FontSize="10"
-                                   FontWeight="Bold"
-                                   Foreground="#2648C7"
-                                   Margin="0,0,0,4" />
-                        <TextBlock x:Name="TxtDesktopTitle"
-                                   Text="PULPIT 1"
-                                   FontSize="22"
-                                   FontWeight="Bold"
-                                   Foreground="#222421" />
-                        <TextBlock x:Name="TxtDesktopSubtitle"
-                                   Text="Przestrzeń robocza Indeks"
-                                   FontFamily="Consolas, Cascadia Mono"
-                                   FontSize="10.5"
-                                   Foreground="#595C55"
-                                   Margin="0,4,0,0" />
-                    </StackPanel>
-                </StackPanel>
+                <Border x:Name="EntryTopCurtain" Grid.Row="0" Background="#0A0D16">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="EntryTopCurtainTranslate" Y="0" />
+                    </Border.RenderTransform>
+                </Border>
+                <Border x:Name="EntryBottomCurtain" Grid.Row="1" Background="#0A0D16">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="EntryBottomCurtainTranslate" Y="0" />
+                    </Border.RenderTransform>
+                </Border>
             </Grid>
-        </Border>
+
+            <!-- Crisp Glowing Horizontal Cobalt Energy Line -->
+            <Border x:Name="EntryEnergyLine"
+                    Height="2"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Stretch"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="EntryEnergyLineScale" ScaleX="1" ScaleY="1" />
+                </Border.RenderTransform>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                        <GradientStop Color="#002648C7" Offset="0.0" />
+                        <GradientStop Color="#CC2648C7" Offset="0.22" />
+                        <GradientStop Color="#FF6D96FF" Offset="0.50" />
+                        <GradientStop Color="#CC2648C7" Offset="0.78" />
+                        <GradientStop Color="#002648C7" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.Effect>
+                    <DropShadowEffect Color="#3B66FF" BlurRadius="22" ShadowDepth="0" Opacity="0.95" />
+                </Border.Effect>
+            </Border>
+
+            <!-- Centered Welcome Caption + ZSA OS 9.4.1 Badge -->
+            <StackPanel x:Name="EntryCaptionStack"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Margin="0,0,0,92">
+                <Border HorizontalAlignment="Center"
+                        Background="#172347"
+                        BorderBrush="#3B66FF"
+                        BorderThickness="1"
+                        CornerRadius="0"
+                        Padding="12,4"
+                        Margin="0,0,0,14">
+                    <TextBlock x:Name="TxtEntryVersionBadge"
+                               Text="ZSA OS 9.4.1"
+                               FontFamily="Consolas, Cascadia Mono"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="#9EB8FF" />
+                </Border>
+
+                <TextBlock x:Name="TxtEntryWelcome"
+                           Text="WITAJ"
+                           FontSize="30"
+                           FontWeight="Bold"
+                           Foreground="#FCFAF3"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

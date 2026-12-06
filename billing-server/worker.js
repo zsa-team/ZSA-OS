@@ -1,7 +1,7 @@
 import { bookmark, zetMark, pageStyle } from "./indeks-web.mjs";
 
 /**
- * ZSA OS 9.4.0 — Billing, Fleet Admin, Teacher Panel 3.0 (Test Builder & Live Tracking), Admin Portal 2.0 (Audit Log), Cloud D1 AES-256-GCM Encryption at Rest, Device HMAC-SHA256 Signing, Download Security Whitelist (SHA-256 Anti-Tamper) & Appeals, Classrooms & Activity History, ISP Net Info, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
+ * ZSA OS 9.4.1 — Billing, Fleet Admin, Teacher Panel 3.0 (Test Builder & Live Tracking), Admin Portal 2.0 (Audit Log), Cloud D1 AES-256-GCM Encryption at Rest, Device HMAC-SHA256 Signing, Download Security Whitelist (SHA-256 Anti-Tamper) & Appeals, Classrooms & Activity History, ISP Net Info, Cloud Accounts, 2FA, ZET, Store Reviews, Block Reports, ZAS AI Proxy & ZCord Messenger Worker
  *
  * Magazyn danych: Cloudflare D1 (ZSA_DB, tabela kv_store — 100 000 zapisów/dzień Free, szyfrowanie AES-256-GCM at rest `ENC1:`) + ZSA_KV dla dużych plików binarnych ZET (> 500 KB).
  *
@@ -1514,7 +1514,7 @@ async function handleAdminAuditLogGet(request, env) {
 }
 
 // ============================================================================
-// Device Enrollment & HMAC-SHA256 Request Signing + Anti-Replay (ZSA OS 9.4.0)
+// Device Enrollment & HMAC-SHA256 Request Signing + Anti-Replay (ZSA OS 9.4.1)
 // ============================================================================
 
 function getDeviceNonceMem() {
@@ -1592,7 +1592,7 @@ async function handleFleetEnroll(request, env) {
 
   const hostName = sanitizeCleanText(body?.hostName, 80);
   const room = sanitizeCleanText(body?.room, 48);
-  const version = sanitizeCleanText(body?.version || "9.4.0", 32) || "9.4.0";
+  const version = sanitizeCleanText(body?.version || "9.4.1", 32) || "9.4.1";
   const strictMode = Boolean(body?.strictMode);
   const rotate = Boolean(body?.rotate);
   const ip = getClientIp(request);
@@ -2435,7 +2435,7 @@ async function handleFleetHeartbeat(request, env) {
         isDemo: Boolean(body.isDemo),
         points: Number(body.points || 0),
         strikes: Number(body.strikes || 0),
-        version: String(body.version || "9.4.0").trim(),
+        version: String(body.version || "9.4.1").trim(),
         librusHash: String(body.librusHash || "").trim(),
         deviceAuthVerified: Boolean(sigCheck.verified),
         ...(lastBootUtc ? { lastBootUtc } : {}),
@@ -3114,7 +3114,7 @@ async function handleTeacherHistoryGet(request, url, env) {
 }
 
 // ============================================================================
-// 3C. Boot Events, Teacher Test Builder & Live Exam Tracking (ZSA OS 9.4.0)
+// 3C. Boot Events, Teacher Test Builder & Live Exam Tracking (ZSA OS 9.4.1)
 // ============================================================================
 
 function normalizeExamSubject(raw) {
@@ -3158,7 +3158,7 @@ async function handleFleetBootEvent(request, env) {
   const hostName = sanitizeCleanText(body?.hostName, 80);
   const room = sanitizeCleanText(body?.room, 48);
   const studentName = sanitizeCleanText(body?.studentName, 64);
-  const version = sanitizeCleanText(body?.version || "9.4.0", 32) || "9.4.0";
+  const version = sanitizeCleanText(body?.version || "9.4.1", 32) || "9.4.1";
   const isDemo = Boolean(body?.isDemo);
   const parsedTs = Date.parse(String(body?.timestamp || ""));
   const bootUtc = Number.isFinite(parsedTs) ? new Date(parsedTs).toISOString() : nowIso;
@@ -4118,7 +4118,7 @@ function renderTeacherDashboardHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel nauczyciela — ZSA OS 9.4.0</title>
+  <title>Panel nauczyciela — ZSA OS 9.4.1</title>
   <style>
     :root {
       color-scheme: light;
@@ -4281,7 +4281,7 @@ function renderTeacherDashboardHtml() {
         <span class="indeks-symbol">${bookmark}</span>
         <div>
           <h1>Panel nauczyciela</h1>
-          <div class="sub">ZSA OS 9.4.0 · Nadzór sali, testy na żywo i pełna aktywność stanowisk</div>
+          <div class="sub">ZSA OS 9.4.1 · Nadzór sali, testy na żywo i pełna aktywność stanowisk</div>
         </div>
       </div>
       <div class="row">
@@ -5226,7 +5226,7 @@ function renderAdminPortalHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel administratora — ZSA OS 9.4.0</title>
+  <title>Panel administratora — ZSA OS 9.4.1</title>
   <style>
     :root {
       color-scheme: light;
@@ -5354,7 +5354,7 @@ function renderAdminPortalHtml() {
         <span class="indeks-symbol">${bookmark}</span>
         <div>
           <h1>Panel administratora</h1>
-          <div class="sub">ZSA OS 9.4.0 · Portal 2.0 · D1 AES-256-GCM, Apelacje SHA-256, Sale, Flota OTA i Audyt</div>
+          <div class="sub">ZSA OS 9.4.1 · Portal 2.0 · D1 AES-256-GCM, Apelacje SHA-256, Sale, Flota OTA i Audyt</div>
         </div>
       </div>
       <div class="row">
@@ -7076,7 +7076,7 @@ function renderZsendPageHtml() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>ZET — Przesyłanie plików ZSA OS 9.4.0</title>
+  <title>ZET — Przesyłanie plików ZSA OS 9.4.1</title>
   <style>
     :root {
       --bg: #090d1a;
@@ -10039,7 +10039,7 @@ async function routeRequest(request, env) {
     return jsonResponse({
       ok: true,
       service: "zsa-os-billing-v8",
-      version: "9.4.0",
+      version: "9.4.1",
       dbEncryption: Boolean(env?.ZSA_KV?.encryptionActive || isDbEncryptionActive(env))
     });
   }
@@ -10056,7 +10056,7 @@ async function routeRequest(request, env) {
     return handleNetInfo(request);
   }
 
-  // 12. Security Audit Log, Device Enrollment, Boot Events & Teacher Exams (9.4.0)
+  // 12. Security Audit Log, Device Enrollment, Boot Events & Teacher Exams (9.4.1)
   if (request.method === "GET" && path === "/api/admin/audit-log") {
     return await handleAdminAuditLogGet(request, env);
   }

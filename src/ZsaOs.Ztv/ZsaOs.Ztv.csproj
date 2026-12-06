@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ZTV</AssemblyName>
     <RootNamespace>ZsaOs.Ztv</RootNamespace>
-    <Version>9.4.0</Version>
+    <Version>9.4.1</Version>
     <Product>ZTV</Product>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\icons\ztv.ico</ApplicationIcon>

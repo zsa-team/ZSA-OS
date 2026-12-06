@@ -10,7 +10,7 @@ using System.Windows.Threading;
 namespace ZsaOs.Indeks;
 
 /// <summary>
-/// Hardware-accelerated WPF window motion for ZSA OS 9.4.0.
+/// Hardware-accelerated WPF window motion for ZSA OS 9.4.1.
 /// Animates the actual window/root content directly (no floating ghost outline windows)
 /// and resets transforms on completion so hit-testing and WebView2 stay pixel-exact.
 /// </summary>

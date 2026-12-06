@@ -177,6 +177,27 @@ public partial class TvWallpaperWindow : Window
         }
 
         if (_isClosed) return;
+
+        // If wallpaper was pre-warmed behind BootExamWindow, ensure canvas is active and window is visible
+        if (_canvasPaused)
+        {
+            _canvasPaused = false;
+            if (_ready)
+            {
+                PushWallpaperPerf();
+            }
+        }
+
+        if (!IsVisible && !_isWindowsDesktopMode)
+        {
+            Show();
+        }
+
+        if (_isBorderlessActive && IsVisible)
+        {
+            SendToBottom();
+        }
+
         if (!_ready)
         {
             _pendingDesktopReveal = true;
@@ -186,7 +207,8 @@ public partial class TvWallpaperWindow : Window
         _pendingDesktopReveal = false;
         WebViewHostHelper.PostMessage(_activeWebView, "desktop_reveal", new
         {
-            timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            replay = true
         });
     }
 
@@ -774,7 +796,7 @@ public partial class TvWallpaperWindow : Window
         _isBorderlessActive = true;
         SendToBottom();
         _bottomKeepTimer.Start();
-        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.4.0 (HWND_BOTTOM, {Width:0}x{Height:0}).");
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.4.1 (HWND_BOTTOM, {Width:0}x{Height:0}).");
     }
 
     private void ApplyFloatingWindowMode(IntPtr hwnd)

@@ -5,7 +5,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.4.0 Recurring 10-Minute 33.3% Reboot Coin-Flip &amp; Very Important Update Scheduler.
+/// ZSA OS 9.4.1 Recurring 10-Minute 33.3% Reboot Coin-Flip &amp; Very Important Update Scheduler.
 /// Triggers CoinFlipRebootWindow every Settings.CoinFlipIntervalMinutes (default 10 min)
 /// ONLY on the Free plan (disabled automatically on Monthly / Annual / ULTRA Premium).
 /// </summary>
@@ -73,7 +73,7 @@ public sealed class SessionUpdatePrankService : IDisposable
     {
         if (_disposed || _isBusy()) return false;
         _lastCoinFlipAt = DateTimeOffset.Now;
-        ZsaLogger.LogInfo("CoinFlipReboot", $"Uruchamiam losowanie restartu ZSA OS 9.4.0 (doubleFlip={doubleFlip}).");
+        ZsaLogger.LogInfo("CoinFlipReboot", $"Uruchamiam losowanie restartu ZSA OS 9.4.1 (doubleFlip={doubleFlip}).");
         _onTriggerCoinFlip(doubleFlip);
         return true;
     }
@@ -82,7 +82,7 @@ public sealed class SessionUpdatePrankService : IDisposable
     {
         if (_disposed || _isBusy()) return false;
         _lastCoinFlipAt = DateTimeOffset.Now;
-        ZsaLogger.LogInfo("UpdatePrank", "Ręczne wywołanie Bardzo Ważnej Aktualizacji ZSA OS 9.4.0.");
+        ZsaLogger.LogInfo("UpdatePrank", "Ręczne wywołanie Bardzo Ważnej Aktualizacji ZSA OS 9.4.1.");
         _onTriggerUpdatePrank();
         return true;
     }

@@ -8,7 +8,7 @@ namespace ZsaOs.Shell.Services;
 
 /// <summary>
 /// Manages Windows primary monitor WorkArea reservation (reserving bottom 48px DPI-scaled for ZsaBar)
-/// and real-time fullscreen / wallpaper occlusion detection for ZSA OS 9.4.0.
+/// and real-time fullscreen / wallpaper occlusion detection for ZSA OS 9.4.1.
 /// </summary>
 public sealed class WorkAreaAndFullscreenService : IDisposable
 {

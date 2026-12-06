@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.4.0 — Admin Panel 2FA, Panel Awaryjny & Fleet Control (admin.css)
+   ZSA OS 9.4.1 — Admin Panel 2FA, Panel Awaryjny & Fleet Control (admin.css)
    Unified Indeks design language: 0px corners, 1px hairlines, cobalt accents.
    ========================================================================== */
 
@@ -921,7 +921,7 @@
   color: var(--zsa-danger);
 }
 
-/* ZSA OS 9.4.0 — Testy / Demo Grid */
+/* ZSA OS 9.4.1 — Testy / Demo Grid */
 .admin-demo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

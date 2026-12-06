@@ -1,17 +1,11 @@
 /**
- * ZSA OS 9.4.0 — BRAMKA EGZAMINACYJNA, BOOT SPLASH & EXAM TROLLING ENGINE (exam.js)
- * Features:
- * - Free-tier Exam Trolling Engine (100% disabled on Premium/MAX/ULTRA):
- *   1. Podmianka Odpowiedzi (Swap Troll, ~40% on correct click, max 1x/question)
- *   2. Uciekający Przycisk (Dodge Troll, swaps DOM order up to 2x on hover)
- *   3. Fałszywa Bomba 5s (5.0 -> 1.0 -> 0.9 -> 0.89 -> 0.889...)
- *   4. Przesłuchanie Guardiana (swapped button colors modal)
- *   5. Krzywa Karta (3deg tilt + "Wyprostuj w ZSA Premium")
- *   6. Uciekający przycisk "Pomiń test (tylko ULTRA)" + cheeky top ticker + dramatic wrong-answer stamp flash
- * - 5s Fake 2G Ad Buffering overlay for 50/50 & Skip Question (25s ads)
+ * ZSA OS 9.4.1 — Obsidian Cinema Boot Cutscene, Desktop Entry Portal,
+ * Flagship Exam / Test Menu & Free-Tier Trolling Engine (exam.js)
  */
 (function () {
   'use strict';
+
+  const APP_VERSION = '9.4.1';
 
   function icon(name, size) {
     if (window.ZsaIcons && typeof window.ZsaIcons.get === 'function') {
@@ -35,7 +29,7 @@
       },
       trigger(type, payload) {
         if (this._handlers[type]) {
-          this._handlers[type].forEach(fn => fn(payload));
+          this._handlers[type].forEach((fn) => fn(payload));
         }
       },
       playSound(name) {
@@ -123,7 +117,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.4 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.4.1 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -136,6 +130,10 @@
   const WRONG_STAMP_LABELS = ['BŁĄD!', 'PUDŁO!', 'DO POPRAWY!'];
 
   const state = {
+    version: APP_VERSION,
+    playBootCutscene: null,
+    examInitReceived: false,
+    bootSequenceStarted: false,
     examId: '',
     examKind: 'boot_exam',
     isBootGate: true,
@@ -163,6 +161,7 @@
     title: 'Egzamin wstępny',
     passThreshold: 0.6,
     questions: cloneQuestions(FALLBACK_QUESTIONS),
+    questionStatuses: [],
     currentIndex: 0,
     score: 0,
     isAnswered: false,
@@ -186,9 +185,20 @@
 
   const dom = {
     bootSplash: document.getElementById('boot-splash'),
+    bootCinemaCanvas: document.getElementById('boot-cinema-canvas'),
+    bootVerTag: document.getElementById('boot-ver-tag'),
     bootProgressBar: document.getElementById('boot-progress-bar'),
+    bootProgressPct: document.getElementById('boot-progress-pct'),
+    bootTelemetryLive: document.getElementById('boot-telemetry-live'),
+    bootTerminalToggle: document.getElementById('boot-terminal-toggle'),
+    bootTerminalPanel: document.getElementById('boot-terminal-panel'),
     bootTerminalLog: document.getElementById('boot-terminal-log'),
     welcomeScreen: document.getElementById('welcome-screen'),
+    welcomeVersionTag: document.getElementById('welcome-version-tag'),
+    welcomeHeading: document.getElementById('welcome-heading'),
+    welcomeSubjectBadge: document.getElementById('welcome-subject-badge'),
+    welcomeSubjectIcon: document.getElementById('welcome-subject-icon'),
+    welcomeSubjectBadgeText: document.getElementById('welcome-subject-badge-text'),
     welcomeTierPill: document.getElementById('welcome-tier-pill'),
     welcomeGreeting: document.getElementById('welcome-greeting'),
     welcomeSubject: document.getElementById('welcome-subject'),
@@ -198,7 +208,11 @@
     btnWelcomeStart: document.getElementById('btn-welcome-start'),
     btnWelcomeSkip: document.getElementById('btn-welcome-skip'),
     welcomeCurtain: document.getElementById('welcome-curtain'),
+    entryPortalCanvas: document.getElementById('entry-portal-canvas'),
+    welcomeCurtainKicker: document.getElementById('welcome-curtain-kicker'),
     welcomeCurtainTitle: document.getElementById('welcome-curtain-title'),
+    welcomeCurtainSub: document.getElementById('welcome-curtain-sub'),
+    curtainSyncFill: document.getElementById('curtain-sync-fill'),
     examContainer: document.getElementById('exam-container'),
     examTitle: document.getElementById('exam-title'),
     subjectBadge: document.getElementById('subject-badge'),
@@ -207,6 +221,7 @@
     questionTimerText: document.getElementById('question-timer-text'),
     questionTimerTrack: document.getElementById('question-timer-track'),
     questionTimerFill: document.getElementById('question-timer-fill'),
+    questionStepper: document.getElementById('question-stepper'),
     passThresholdVal: document.getElementById('pass-threshold-val'),
     currentScoreText: document.getElementById('current-score-text'),
     questionProgressText: document.getElementById('question-progress-text'),
@@ -267,12 +282,38 @@
     }));
   }
 
+  function resetQuestionStatuses() {
+    state.questionStatuses = state.questions.map(() => 'pending');
+  }
+
   function isCleanExamMode() {
     return Boolean(state.isDemoPresentation || state.isTeacherExam || state.isAdminTest);
   }
 
   function isFreeTier() {
     return !state.isPremium && !state.isMaxOrUltra && !isCleanExamMode();
+  }
+
+  function getDisplayVersion() {
+    return state.version || APP_VERSION;
+  }
+
+  function syncVersionBranding() {
+    const ver = getDisplayVersion();
+    if (dom.bootVerTag) {
+      dom.bootVerTag.textContent = state.isDemoPresentation ? `DEMO ${ver}` : ver;
+    }
+    if (dom.welcomeVersionTag) {
+      dom.welcomeVersionTag.textContent = state.isDemoPresentation ? `ZSA OS DEMO ${ver}` : `ZSA OS ${ver}`;
+    }
+    if (dom.welcomeCurtainKicker) {
+      dom.welcomeCurtainKicker.textContent = state.isDemoPresentation
+        ? `ZSA OS DEMO ${ver} • PORTAL PULPITU`
+        : `ZSA OS ${ver} • PORTAL PULPITU`;
+    }
+    if (dom.welcomeCurtainSub) {
+      dom.welcomeCurtainSub.textContent = `OTWIERANIE PULPITU ZSA OS ${ver}`;
+    }
   }
 
   function detectPremiumFlag(payload) {
@@ -330,7 +371,7 @@
     if (dom.lifelineStatus && clean) {
       dom.lifelineStatus.textContent = state.isTeacherExam
         ? 'Tryb sprawdzianu nauczyciela (bez reklam i podpowiedzi)'
-        : (state.isAdminTest ? 'Tryb testu administratora' : 'Tryb prezentacji ZSA OS 9.4');
+        : (state.isAdminTest ? 'Tryb testu administratora' : `Tryb prezentacji ZSA OS ${getDisplayVersion()}`);
     }
   }
 
@@ -343,7 +384,7 @@
       } else if (state.isAdminTest) {
         dom.tierStatusBadge.textContent = 'TEST ADMINISTRATORA';
       } else if (state.isDemoPresentation) {
-        dom.tierStatusBadge.textContent = 'ZSA OS 9.4 DEMO';
+        dom.tierStatusBadge.textContent = `ZSA OS ${getDisplayVersion()} DEMO`;
       } else {
         dom.tierStatusBadge.textContent = isFreeTier() ? 'TRYB FREE' : 'ZSA PREMIUM • ZERO TROLLINGU';
       }
@@ -356,22 +397,321 @@
   }
 
   // ==========================================================================
-  // PHASE 1: WOW ARCHITECTURAL BOOT CUTSCENE (~3.2s) + LIVE OTA STATUS
+  // ACT I: 60FPS OBSIDIAN CINEMA CANVAS (PERSPECTIVE GRID, BEAM, RINGS, 42 PARTICLES)
+  // ==========================================================================
+
+  let bootCanvasRaf = null;
+  let bootCanvasStartMs = 0;
+  let bootParticles = [];
+
+  function initBootParticles(w, h) {
+    const maxParticles = 42;
+    bootParticles = [];
+    for (let i = 0; i < maxParticles; i++) {
+      bootParticles.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: -(0.18 + Math.random() * 0.42),
+        size: Math.random() < 0.35 ? 2.4 : 1.5,
+        alpha: 0.2 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        cobalt: i % 3 === 0
+      });
+    }
+  }
+
+  function startBootCinemaCanvas() {
+    const canvas = dom.bootCinemaCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    stopBootCinemaCanvas();
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = window.innerWidth || 1280;
+    let h = window.innerHeight || 720;
+
+    function resize() {
+      w = window.innerWidth || 1280;
+      h = window.innerHeight || 720;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (bootParticles.length === 0) initBootParticles(w, h);
+    }
+
+    resize();
+    bootCanvasStartMs = performance.now();
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function renderFrame(nowMs) {
+      if (state.bootCompleted) {
+        bootCanvasRaf = null;
+        return;
+      }
+
+      const elapsed = (nowMs - bootCanvasStartMs) * 0.001;
+      const cx = w * 0.5;
+      const horizonY = h * 0.52;
+
+      // 1. Deep Obsidian Base
+      ctx.fillStyle = '#0A0D16';
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Soft Volumetric Radial Bloom
+      const pulse = 0.88 + 0.12 * Math.sin(elapsed * 2.2);
+      const bloomRadius = Math.max(w, h) * 0.46;
+      const bloom = ctx.createRadialGradient(cx, horizonY - 26, 8, cx, horizonY - 26, bloomRadius);
+      bloom.addColorStop(0, `rgba(38, 72, 199, ${(0.28 * pulse).toFixed(3)})`);
+      bloom.addColorStop(0.38, `rgba(96, 165, 250, ${(0.09 * pulse).toFixed(3)})`);
+      bloom.addColorStop(1, 'rgba(10, 13, 22, 0)');
+      ctx.fillStyle = bloom;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Animated Perspective Architectural Blueprint Grid (lower + subtle upper plane)
+      const gridSpeed = (elapsed * 0.55) % 1;
+      ctx.lineWidth = 1;
+
+      // Horizontal perspective lines receding toward center horizon
+      const rows = 13;
+      for (let i = 0; i < rows; i++) {
+        const rawT = (i + gridSpeed) / rows;
+        const depth = rawT * rawT * rawT;
+        const yBottom = horizonY + depth * (h - horizonY + 40);
+        const yTop = horizonY - depth * (horizonY + 40);
+        const alpha = Math.min(0.32, depth * 0.42);
+
+        ctx.strokeStyle = `rgba(38, 72, 199, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, yBottom);
+        ctx.lineTo(w, yBottom);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(96, 165, 250, ${(alpha * 0.42).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, yTop);
+        ctx.lineTo(w, yTop);
+        ctx.stroke();
+      }
+
+      // Radial perspective meridians fanning from vanishing point
+      const spokes = 14;
+      for (let s = -spokes; s <= spokes; s++) {
+        const spread = s / spokes;
+        const farX = cx + spread * w * 1.45;
+        const edgeFade = 1 - Math.min(0.75, Math.abs(spread) * 0.72);
+        ctx.strokeStyle = `rgba(38, 72, 199, ${(0.22 * edgeFade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(cx, horizonY);
+        ctx.lineTo(farX, h + 10);
+        ctx.moveTo(cx, horizonY);
+        ctx.lineTo(farX, -10);
+        ctx.stroke();
+      }
+
+      // 4. Scanning Horizon Light Beam (Cobalt + Electric Blue)
+      const beamProgress = (elapsed * 0.42) % 1.25;
+      const beamY = h * 0.14 + Math.min(1, beamProgress) * (h * 0.72);
+      const beamAlpha = beamProgress > 1 ? Math.max(0, 1 - (beamProgress - 1) * 4) : Math.sin(beamProgress * Math.PI);
+
+      if (beamAlpha > 0.01) {
+        const beamGrad = ctx.createLinearGradient(0, beamY - 26, 0, beamY + 26);
+        beamGrad.addColorStop(0, 'rgba(38, 72, 199, 0)');
+        beamGrad.addColorStop(0.5, `rgba(96, 165, 250, ${(0.18 * beamAlpha).toFixed(3)})`);
+        beamGrad.addColorStop(1, 'rgba(38, 72, 199, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, beamY - 26, w, 52);
+
+        const coreGrad = ctx.createLinearGradient(0, 0, w, 0);
+        coreGrad.addColorStop(0, 'rgba(38, 72, 199, 0)');
+        coreGrad.addColorStop(0.2, `rgba(38, 72, 199, ${(0.55 * beamAlpha).toFixed(3)})`);
+        coreGrad.addColorStop(0.5, `rgba(147, 197, 253, ${(0.88 * beamAlpha).toFixed(3)})`);
+        coreGrad.addColorStop(0.8, `rgba(38, 72, 199, ${(0.55 * beamAlpha).toFixed(3)})`);
+        coreGrad.addColorStop(1, 'rgba(38, 72, 199, 0)');
+        ctx.fillStyle = coreGrad;
+        ctx.fillRect(0, beamY - 1, w, 2);
+      }
+
+      // 5. Dual Counter-Rotating Orbital Precision Rings behind the crest
+      const ringCenterY = Math.max(150, h * 0.5 - 78);
+      const outerR = Math.min(w, h) * 0.21;
+      const innerR = outerR * 0.74;
+
+      ctx.save();
+      ctx.translate(cx, ringCenterY);
+
+      // Outer ring (clockwise)
+      ctx.save();
+      ctx.rotate(elapsed * 0.24);
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.24)';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([18, 12, 4, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Degree ticks
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.36)';
+      for (let t = 0; t < 24; t++) {
+        const ang = (t / 24) * Math.PI * 2;
+        const len = t % 6 === 0 ? 9 : 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * (outerR + 3), Math.sin(ang) * (outerR + 3));
+        ctx.lineTo(Math.cos(ang) * (outerR + 3 + len), Math.sin(ang) * (outerR + 3 + len));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Inner ring (counter-clockwise)
+      ctx.save();
+      ctx.rotate(-elapsed * 0.38);
+      ctx.strokeStyle = 'rgba(38, 72, 199, 0.52)';
+      ctx.lineWidth = 1.6;
+      for (let seg = 0; seg < 4; seg++) {
+        const a0 = seg * (Math.PI * 0.5) + 0.16;
+        const a1 = a0 + Math.PI * 0.3;
+        ctx.beginPath();
+        ctx.arc(0, 0, innerR, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+
+      // 6. Subtle Drifting Precision Light Particles (capped at 42)
+      for (let i = 0; i < bootParticles.length; i++) {
+        const p = bootParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -8) {
+          p.y = h + 8;
+          p.x = Math.random() * w;
+        }
+        if (p.x < -8) p.x = w + 8;
+        if (p.x > w + 8) p.x = -8;
+
+        const twinkle = 0.55 + 0.45 * Math.sin(elapsed * 2.4 + p.phase);
+        const a = (p.alpha * twinkle).toFixed(3);
+        ctx.fillStyle = p.cobalt ? `rgba(38, 72, 199, ${a})` : `rgba(147, 197, 253, ${a})`;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+
+      if (!reducedMotion) {
+        bootCanvasRaf = requestAnimationFrame(renderFrame);
+      }
+    }
+
+    bootCanvasRaf = requestAnimationFrame(renderFrame);
+  }
+
+  function stopBootCinemaCanvas() {
+    if (bootCanvasRaf !== null) {
+      cancelAnimationFrame(bootCanvasRaf);
+      bootCanvasRaf = null;
+    }
+  }
+
+  // ==========================================================================
+  // ACT III: 60FPS DESKTOP ENTRY PORTAL CANVAS
+  // ==========================================================================
+
+  let portalCanvasRaf = null;
+
+  function startEntryPortalCanvas() {
+    const canvas = dom.entryPortalCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    stopEntryPortalCanvas();
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = window.innerWidth || 1280;
+    const h = window.innerHeight || 720;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const startMs = performance.now();
+
+    function drawPortal(nowMs) {
+      const t = Math.min(1.5, (nowMs - startMs) * 0.001);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+
+      ctx.fillStyle = '#0A0D16';
+      ctx.fillRect(0, 0, w, h);
+
+      // Expanding radial cobalt portal glow
+      const glowR = Math.max(w, h) * (0.28 + t * 0.32);
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowR);
+      grad.addColorStop(0, `rgba(96, 165, 250, ${Math.min(0.36, 0.14 + t * 0.16).toFixed(3)})`);
+      grad.addColorStop(0.45, 'rgba(38, 72, 199, 0.18)');
+      grad.addColorStop(1, 'rgba(10, 13, 22, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Zooming architectural rectangular portal frames
+      const frameCount = 9;
+      const speed = t * 1.65;
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < frameCount; i++) {
+        const phase = (i / frameCount + speed) % 1;
+        const scale = Math.pow(phase, 2.15) * 1.45;
+        const rw = w * scale;
+        const rh = h * scale;
+        const alpha = Math.sin(phase * Math.PI) * 0.45;
+        ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+        ctx.strokeRect(cx - rw * 0.5, cy - rh * 0.5, rw, rh);
+      }
+
+      // Perspective convergence rays
+      const rays = 12;
+      ctx.strokeStyle = 'rgba(38, 72, 199, 0.22)';
+      for (let r = 0; r < rays; r++) {
+        const ang = (r / rays) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 44, cy + Math.sin(ang) * 44);
+        ctx.lineTo(cx + Math.cos(ang) * Math.max(w, h), cy + Math.sin(ang) * Math.max(w, h));
+        ctx.stroke();
+      }
+
+      portalCanvasRaf = requestAnimationFrame(drawPortal);
+    }
+
+    portalCanvasRaf = requestAnimationFrame(drawPortal);
+  }
+
+  function stopEntryPortalCanvas() {
+    if (portalCanvasRaf !== null) {
+      cancelAnimationFrame(portalCanvasRaf);
+      portalCanvasRaf = null;
+    }
+  }
+
+  // ==========================================================================
+  // ACT I & II: BOOT SEQUENCE TIMELINE (~3.8s) + LIVE OTA STATUS + SHUTTER SPLIT
   // ==========================================================================
 
   const BOOT_LOG_LINES = [
-    '[OK] Szyfrowana Baza AES-256-GCM: OK',
-    '[OK] ZSA Guardian 9.4: AKTYWNY',
-    '[OK] Chmura AT MANS: POŁĄCZONO',
-    '[OK] Optymalizator PC: GOTOWY',
-    '[OK] Kalibracja interfejsu Indeks 9.4 (Build 9400)...',
+    '[OK] Szyfrowana Baza AES-256-GCM: AKTYWNA',
+    '[OK] ZSA Guardian 9.4.1: GOTOWY',
+    '[OK] Telemetria ZSA Cloud: POŁĄCZONO',
+    '[OK] Optymalizator Wydajności PC: AKTYWNY',
+    '[OK] Kalibracja interfejsu Indeks 9.4.1 (Build 9401)...',
     '[OK] Gotowość systemu do autoryzacji ucznia.'
   ];
 
   let bootProgressInterval = null;
   let bootLogInterval = null;
   let bootFinishTimeout = null;
+  let bootShutterTimeout = null;
   let bootOtaCheckTimeout = null;
+  let bootInitFallbackTimeout = null;
   let bootOtaDownloadLineEl = null;
   let bootOtaLastStage = '';
 
@@ -379,12 +719,33 @@
     if (bootProgressInterval) { clearInterval(bootProgressInterval); bootProgressInterval = null; }
     if (bootLogInterval) { clearInterval(bootLogInterval); bootLogInterval = null; }
     if (bootFinishTimeout) { clearTimeout(bootFinishTimeout); bootFinishTimeout = null; }
+    if (bootShutterTimeout) { clearTimeout(bootShutterTimeout); bootShutterTimeout = null; }
     if (bootOtaCheckTimeout) { clearTimeout(bootOtaCheckTimeout); bootOtaCheckTimeout = null; }
   }
 
+  function setBootProgress(pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (dom.bootProgressBar) dom.bootProgressBar.style.width = `${clamped}%`;
+    if (dom.bootProgressPct) dom.bootProgressPct.textContent = `${clamped}%`;
+  }
+
+  function setLiveTelemetryHtml(html) {
+    if (dom.bootTelemetryLive) {
+      dom.bootTelemetryLive.innerHTML = html;
+    }
+  }
+
+  function setTerminalExpanded(expanded) {
+    if (!dom.bootTerminalPanel || !dom.bootTerminalToggle) return;
+    dom.bootTerminalPanel.classList.toggle('collapsed', !expanded);
+    dom.bootTerminalToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  }
+
   function appendBootOtaLine(prefixTag, tagClass, message, reuseDownloadLine) {
-    if (!dom.bootTerminalLog) return;
     const html = `<span class="${tagClass}">${escapeHtml(prefixTag)}</span>${escapeHtml(message)}`;
+    setLiveTelemetryHtml(html);
+
+    if (!dom.bootTerminalLog) return;
 
     if (reuseDownloadLine && bootOtaDownloadLineEl && bootOtaDownloadLineEl.parentNode === dom.bootTerminalLog) {
       bootOtaDownloadLineEl.innerHTML = html;
@@ -436,6 +797,7 @@
         clearInterval(bootProgressInterval);
         bootProgressInterval = null;
       }
+      setTerminalExpanded(true);
       bootOtaLastStage = 'downloading';
       appendBootOtaLine(
         '[!!]',
@@ -443,8 +805,8 @@
         message || `Wykryto aktualizację ZSA OS — pobieranie (${percent >= 0 ? percent : 0}%)...`,
         true
       );
-      if (dom.bootProgressBar && percent >= 0) {
-        dom.bootProgressBar.style.width = Math.max(2, percent) + '%';
+      if (percent >= 0) {
+        setBootProgress(Math.max(2, percent));
       }
       return;
     }
@@ -458,6 +820,7 @@
         clearInterval(bootProgressInterval);
         bootProgressInterval = null;
       }
+      setTerminalExpanded(true);
       bootOtaLastStage = 'installing';
       bootOtaDownloadLineEl = null;
       appendBootOtaLine(
@@ -466,9 +829,7 @@
         message || 'Aktualizacja ZSA OS gotowa — instalowanie i ponowne uruchomienie...',
         false
       );
-      if (dom.bootProgressBar) {
-        dom.bootProgressBar.style.width = '100%';
-      }
+      setBootProgress(100);
       return;
     }
 
@@ -482,7 +843,7 @@
     if (stage === 'up_to_date') {
       if (bootOtaLastStage !== 'up_to_date') {
         bootOtaLastStage = 'up_to_date';
-        appendBootOtaLine('[OK]', 'term-ok', message || 'System aktualny (9.4.0)', false);
+        appendBootOtaLine('[OK]', 'term-ok', message || `System aktualny (${getDisplayVersion()})`, false);
       }
     } else if (stage === 'offline' || stage === 'error') {
       if (bootOtaLastStage !== stage) {
@@ -495,7 +856,7 @@
       if (bootFinishTimeout) clearTimeout(bootFinishTimeout);
       bootFinishTimeout = setTimeout(() => {
         tryFinishBootSplash();
-      }, 350);
+      }, 320);
     }
   }
 
@@ -517,7 +878,7 @@
         bootOtaCheckTimeout = setTimeout(() => {
           bootOtaCheckTimeout = null;
           if (state.bootOtaState === 'checking' && !state.bootCompleted && !state.bootFinishing) {
-            appendBootOtaLine('[--]', 'term-dim', 'Limit czasu sprawdzania aktualizacji — przechodzenie do egzaminu...', false);
+            appendBootOtaLine('[--]', 'term-dim', 'Limit czasu sprawdzania aktualizacji — przechodzenie do menu...', false);
             state.bootOtaState = 'offline';
             finishBootSplash();
           }
@@ -529,8 +890,32 @@
     finishBootSplash();
   }
 
+  function shouldPlayBootCutsceneNow() {
+    if (typeof state.playBootCutscene === 'boolean') {
+      return state.playBootCutscene;
+    }
+    return !state.skipSplash && (state.isBootGate || state.allowSkipToDesktop);
+  }
+
+  function scheduleBootCutsceneAfterDoubleRaf() {
+    if (state.bootSequenceStarted) return;
+    state.bootSequenceStarted = true;
+
+    if (!shouldPlayBootCutsceneNow()) {
+      skipBootSequence();
+      return;
+    }
+
+    // Guarantee Frame 0 is painted visibly before kicking off Act I animations & timeline
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        runBootSequence();
+      });
+    });
+  }
+
   function runBootSequence() {
-    if ((!state.isBootGate && !state.allowSkipToDesktop) || state.skipSplash) {
+    if (!shouldPlayBootCutsceneNow()) {
       skipBootSequence();
       return;
     }
@@ -538,12 +923,24 @@
     clearBootTimers();
     state.bootLogsFinished = false;
     state.bootFinishing = false;
+    syncVersionBranding();
+
+    if (dom.bootSplash) {
+      dom.bootSplash.style.display = 'flex';
+      dom.bootSplash.classList.remove('shutter-seam-flash', 'shutter-open');
+      void dom.bootSplash.offsetWidth;
+      dom.bootSplash.classList.add('cinema-playing');
+    }
+
+    startBootCinemaCanvas();
     window.ZsaBridge.playSound('startup');
 
     let currentLine = 0;
-    const totalDuration = 2850;
-    const intervalTime = totalDuration / BOOT_LOG_LINES.length;
+    const totalDuration = 3350;
+    const intervalTime = Math.round(totalDuration / BOOT_LOG_LINES.length);
     const startTime = Date.now();
+
+    setBootProgress(2);
 
     bootProgressInterval = setInterval(() => {
       if (state.bootOtaState === 'downloading' || state.bootOtaState === 'installing') {
@@ -553,23 +950,31 @@
       }
 
       const elapsed = Date.now() - startTime;
-      const progress = Math.min(100, Math.floor((elapsed / totalDuration) * 100));
-      if (dom.bootProgressBar) dom.bootProgressBar.style.width = progress + '%';
+      const ratio = Math.min(1, elapsed / totalDuration);
+      // Smooth ease-out curve for progress feel
+      const eased = 1 - Math.pow(1 - ratio, 1.55);
+      setBootProgress(Math.max(2, Math.round(eased * 100)));
 
       if (elapsed >= totalDuration) {
+        setBootProgress(100);
         clearInterval(bootProgressInterval);
         bootProgressInterval = null;
       }
     }, 30);
 
-    bootLogInterval = setInterval(() => {
+    function pushNextBootLog() {
       if (currentLine < BOOT_LOG_LINES.length) {
-        const lineDiv = document.createElement('div');
-        lineDiv.className = 'term-line';
         const text = BOOT_LOG_LINES[currentLine];
-        lineDiv.innerHTML = text.replace('[OK]', '<span class="term-ok">[OK]</span>');
-        dom.bootTerminalLog.appendChild(lineDiv);
-        dom.bootTerminalLog.scrollTop = dom.bootTerminalLog.scrollHeight;
+        const html = text.replace('[OK]', '<span class="term-ok">[OK]</span>');
+        setLiveTelemetryHtml(html);
+
+        if (dom.bootTerminalLog) {
+          const lineDiv = document.createElement('div');
+          lineDiv.className = 'term-line';
+          lineDiv.innerHTML = html;
+          dom.bootTerminalLog.appendChild(lineDiv);
+          dom.bootTerminalLog.scrollTop = dom.bootTerminalLog.scrollHeight;
+        }
         currentLine++;
       } else {
         clearInterval(bootLogInterval);
@@ -579,94 +984,28 @@
           tryFinishBootSplash();
         }, 420);
       }
-    }, intervalTime);
-  }
-
-  function syncWelcomeScreen() {
-    if (dom.welcomeSubject) dom.welcomeSubject.textContent = state.subject || 'INF.03';
-    if (dom.welcomeQcount) {
-      const n = state.questions.length;
-      dom.welcomeQcount.textContent = n === 1 ? '1 pytanie' : (n >= 2 && n <= 4 ? `${n} pytania` : `${n} pytań`);
-    }
-    if (dom.welcomeThreshold) dom.welcomeThreshold.textContent = `min. ${Math.round(state.passThreshold * 100)}%`;
-    if (dom.welcomeTimerInfo) {
-      dom.welcomeTimerInfo.textContent = (state.timerEnabled && state.timerSecondsPerQuestion > 0)
-        ? `${state.timerSecondsPerQuestion}s / pytanie`
-        : 'Bez limitu';
-    }
-    if (dom.welcomeTierPill) {
-      dom.welcomeTierPill.textContent = state.isDemoPresentation
-        ? 'DEMO 9.4'
-        : (state.isUltra ? 'ZSA ULTRA' : (state.isMaxOrUltra ? 'ZSA MAX' : (state.isPremium ? 'ZSA PREMIUM' : 'STANDARD')));
-    }
-    if (dom.welcomeGreeting) {
-      const name = (state.studentName || '').trim();
-      const who = name ? `${name}, system` : 'System';
-      dom.welcomeGreeting.textContent = state.allowSkipToDesktop
-        ? `${who} jest gotowy do pracy. Możesz rozwiązać test albo wejść od razu na pulpit.`
-        : `${who} jest gotowy do pracy. Rozwiąż krótki test kwalifikacyjny, aby odblokować pulpit.`;
-    }
-    if (dom.btnWelcomeSkip) {
-      dom.btnWelcomeSkip.classList.toggle('hidden', !state.allowSkipToDesktop);
-    }
-  }
-
-  function showWelcomeScreen() {
-    state.inWelcomeScreen = true;
-    syncWelcomeScreen();
-    if (dom.examContainer) dom.examContainer.classList.add('hidden');
-    if (dom.welcomeScreen) dom.welcomeScreen.classList.remove('hidden');
-  }
-
-  function beginExamFromWelcome() {
-    state.inWelcomeScreen = false;
-    state.examStartedAtMs = Date.now();
-    if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
-    if (dom.examContainer) dom.examContainer.classList.remove('hidden');
-    sendExamProgress('started');
-    renderCurrentQuestion();
-  }
-
-  function triggerEnterOsCurtain() {
-    if (state.enteringOs) return;
-    state.enteringOs = true;
-    stopQuestionTimer();
-    stopFakeBomb();
-    stopConfetti();
-
-    const name = (state.studentName || '').trim() || 'Uczniu';
-    if (dom.welcomeCurtainTitle) {
-      dom.welcomeCurtainTitle.textContent = `Witaj, ${name}`;
-    }
-    if (dom.welcomeCurtain) {
-      dom.welcomeCurtain.classList.remove('hidden', 'exiting');
-      void dom.welcomeCurtain.offsetWidth;
-      dom.welcomeCurtain.classList.add('visible');
     }
 
-    setTimeout(() => {
-      if (dom.welcomeCurtain) {
-        dom.welcomeCurtain.classList.add('exiting');
-      }
-      setTimeout(() => {
-        window.ZsaBridge.send('enter_os_confirmed', { examId: state.examId });
-      }, 300);
-    }, 260);
+    pushNextBootLog();
+    bootLogInterval = setInterval(pushNextBootLog, intervalTime);
   }
 
   function skipBootSequence() {
     clearBootTimers();
+    stopBootCinemaCanvas();
     if (dom.bootSplash) dom.bootSplash.style.display = 'none';
     if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
     if (dom.examContainer) dom.examContainer.classList.remove('hidden');
+    state.bootSequenceStarted = true;
     state.bootCompleted = true;
     state.bootLogsFinished = true;
     state.inWelcomeScreen = false;
     state.examStartedAtMs = Date.now();
+    resetQuestionStatuses();
     window.ZsaBridge.send('boot_cutscene_done', {});
     window.ZsaBridge.send('boot_splash_finished', {});
     sendExamProgress('started');
-    renderCurrentQuestion();
+    renderCurrentQuestion(false);
   }
 
   function finishBootSplash() {
@@ -681,17 +1020,183 @@
 
     window.ZsaBridge.send('boot_cutscene_done', {});
     window.ZsaBridge.send('boot_splash_finished', {});
-    if (dom.bootSplash) dom.bootSplash.classList.add('fade-out');
-    bootFinishTimeout = setTimeout(() => {
-      if (dom.bootSplash) dom.bootSplash.style.display = 'none';
-      state.bootCompleted = true;
-      state.bootFinishing = false;
-      if (state.skipSplash) {
-        beginExamFromWelcome();
-      } else {
-        showWelcomeScreen();
+
+    // Prepare destination screen underneath the shutters BEFORE they split open
+    if (state.skipSplash) {
+      beginExamFromWelcome();
+    } else {
+      showWelcomeScreen(true);
+    }
+
+    // ACT II — Phase 1: Flash razor-thin horizontal cobalt energy seam (180ms)
+    if (dom.bootSplash) {
+      dom.bootSplash.classList.add('shutter-seam-flash');
+    }
+
+    bootShutterTimeout = setTimeout(() => {
+      // ACT II — Phase 2: Split top & bottom obsidian shutters apart (470ms cubic-bezier(0.76, 0, 0.24, 1))
+      if (dom.bootSplash) {
+        dom.bootSplash.classList.add('shutter-open');
       }
-    }, 520);
+
+      bootFinishTimeout = setTimeout(() => {
+        stopBootCinemaCanvas();
+        if (dom.bootSplash) {
+          dom.bootSplash.style.display = 'none';
+        }
+        state.bootCompleted = true;
+        state.bootFinishing = false;
+      }, 480);
+    }, 180);
+  }
+
+  // ==========================================================================
+  // PHASE 2: REDESIGNED WELCOME / TEST MENU
+  // ==========================================================================
+
+  function resolveSubjectVisual(subjectRaw) {
+    const upper = String(subjectRaw || 'INF.03').trim().toUpperCase();
+    if (upper.includes('INF.04') || upper.includes('INF04')) {
+      return { theme: 'inf04', iconName: 'cpu', label: upper };
+    }
+    if (upper.includes('MATEM')) {
+      return { theme: 'math', iconName: 'calculator', label: upper };
+    }
+    if (upper.includes('POLSK')) {
+      return { theme: 'polish', iconName: 'book', label: upper };
+    }
+    if (upper.includes('ANGIEL') || upper.includes('ENGL')) {
+      return { theme: 'english', iconName: 'globe', label: upper };
+    }
+    return { theme: 'inf03', iconName: 'code', label: upper || 'INF.03' };
+  }
+
+  function syncWelcomeScreen() {
+    syncVersionBranding();
+
+    const ver = getDisplayVersion();
+    const subjectStr = state.subject || 'INF.03';
+    const subjVis = resolveSubjectVisual(subjectStr);
+
+    if (dom.welcomeSubject) dom.welcomeSubject.textContent = subjectStr;
+    if (dom.welcomeSubjectBadge) {
+      dom.welcomeSubjectBadge.setAttribute('data-subject-theme', subjVis.theme);
+    }
+    if (dom.welcomeSubjectIcon) {
+      dom.welcomeSubjectIcon.innerHTML = icon(subjVis.iconName, 16);
+    }
+    if (dom.welcomeSubjectBadgeText) {
+      dom.welcomeSubjectBadgeText.textContent = subjVis.label;
+    }
+
+    if (dom.welcomeQcount) {
+      const n = state.questions.length;
+      dom.welcomeQcount.textContent = n === 1 ? '1 pytanie' : (n >= 2 && n <= 4 ? `${n} pytania` : `${n} pytań`);
+    }
+    if (dom.welcomeThreshold) dom.welcomeThreshold.textContent = `min. ${Math.round(state.passThreshold * 100)}%`;
+    if (dom.welcomeTimerInfo) {
+      dom.welcomeTimerInfo.textContent = (state.timerEnabled && state.timerSecondsPerQuestion > 0)
+        ? `${state.timerSecondsPerQuestion}s / pytanie`
+        : 'Bez limitu';
+    }
+    if (dom.welcomeTierPill) {
+      dom.welcomeTierPill.textContent = state.isDemoPresentation
+        ? `DEMO ${ver}`
+        : (state.isUltra ? 'ZSA ULTRA' : (state.isMaxOrUltra ? 'ZSA MAX' : (state.isPremium ? 'ZSA PREMIUM' : 'STANDARD')));
+    }
+
+    const name = (state.studentName || '').trim();
+    const hasCustomName = Boolean(name && name.toLowerCase() !== 'uczniu' && name.toLowerCase() !== 'uczeń');
+    if (dom.welcomeHeading) {
+      dom.welcomeHeading.textContent = hasCustomName ? `Witaj, ${name}` : `Witaj w ZSA OS ${ver}`;
+    }
+    if (dom.welcomeGreeting) {
+      dom.welcomeGreeting.textContent = state.allowSkipToDesktop
+        ? 'System jest gotowy do pracy. Możesz rozwiązać test kwalifikacyjny albo przejść bezpośrednio na pulpit.'
+        : 'System jest gotowy do pracy. Rozwiąż krótki test kwalifikacyjny, aby odblokować pełny dostęp do pulpitu.';
+    }
+    if (dom.btnWelcomeSkip) {
+      dom.btnWelcomeSkip.classList.toggle('hidden', !state.allowSkipToDesktop);
+    }
+  }
+
+  function showWelcomeScreen(withStagger) {
+    state.inWelcomeScreen = true;
+    syncWelcomeScreen();
+    if (dom.examContainer) dom.examContainer.classList.add('hidden');
+    if (dom.welcomeScreen) {
+      dom.welcomeScreen.classList.remove('hidden', 'welcome-stagger-enter');
+      if (withStagger) {
+        void dom.welcomeScreen.offsetWidth;
+        dom.welcomeScreen.classList.add('welcome-stagger-enter');
+      }
+    }
+  }
+
+  function beginExamFromWelcome() {
+    state.inWelcomeScreen = false;
+    state.examStartedAtMs = Date.now();
+    resetQuestionStatuses();
+    if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+    if (dom.examContainer) dom.examContainer.classList.remove('hidden');
+    sendExamProgress('started');
+    renderCurrentQuestion(false);
+  }
+
+  // ==========================================================================
+  // ACT III: WOW DESKTOP ENTRY CUTSCENE (~1.35s)
+  // ==========================================================================
+
+  function triggerEnterOsCurtain() {
+    if (state.enteringOs) return;
+    state.enteringOs = true;
+    stopQuestionTimer();
+    stopFakeBomb();
+    stopConfetti();
+    stopBootCinemaCanvas();
+
+    // Immediately notify ShellCoordinator to pre-warm wallpaper + taskbar invisibly behind BootExamWindow
+    window.ZsaBridge.send('prepare_desktop_behind', { examId: state.examId || '' });
+
+    syncVersionBranding();
+    const name = (state.studentName || '').trim() || 'Uczniu';
+    if (dom.welcomeCurtainTitle) {
+      dom.welcomeCurtainTitle.textContent = `WITAJ, ${name.toUpperCase()}`;
+    }
+
+    if (dom.curtainSyncFill) {
+      dom.curtainSyncFill.style.transition = 'none';
+      dom.curtainSyncFill.style.width = '0%';
+    }
+
+    if (dom.welcomeCurtain) {
+      dom.welcomeCurtain.classList.remove('hidden', 'visible', 'glow-peak');
+      void dom.welcomeCurtain.offsetWidth;
+      dom.welcomeCurtain.classList.add('visible');
+    }
+
+    startEntryPortalCanvas();
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (dom.curtainSyncFill) {
+          dom.curtainSyncFill.style.transition = 'width 1120ms cubic-bezier(0.22, 1, 0.36, 1)';
+          dom.curtainSyncFill.style.width = '100%';
+        }
+      });
+    });
+
+    // Smooth radial glow peak right before handing off to ShellCoordinator native reveal
+    setTimeout(() => {
+      if (dom.welcomeCurtain) {
+        dom.welcomeCurtain.classList.add('glow-peak');
+      }
+    }, 1070);
+
+    setTimeout(() => {
+      stopEntryPortalCanvas();
+      window.ZsaBridge.send('enter_os_confirmed', { examId: state.examId || '' });
+    }, 1350);
   }
 
   // ==========================================================================
@@ -760,7 +1265,7 @@
   }
 
   // ==========================================================================
-  // EXAM TROLLING ENGINE (FREE TIER ONLY — DISABLED FOR PREMIUM/ULTRA)
+  // EXAM TROLLING ENGINE (FREE TIER ONLY — DISABLED FOR PREMIUM/MAX/ULTRA/DEMO/TEACHER/ADMIN)
   // ==========================================================================
 
   let fakeBombInterval = null;
@@ -1015,8 +1520,41 @@
   }
 
   // ==========================================================================
-  // PHASE B: EXAM LOGIC
+  // PHASE B: EXAM LOGIC + SEGMENTED STEPPER + SMOOTH QUESTION TRANSITIONS
   // ==========================================================================
+
+  let questionTransitionTimeout = null;
+  let questionEnterCleanupTimeout = null;
+
+  function renderQuestionStepper() {
+    if (!dom.questionStepper) return;
+    const total = state.questions.length;
+    dom.questionStepper.classList.toggle('hidden', total <= 0);
+    if (total <= 0) return;
+
+    if (state.questionStatuses.length !== total) {
+      resetQuestionStatuses();
+    }
+
+    const showNumbers = total <= 14;
+    dom.questionStepper.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement('div');
+      const status = state.questionStatuses[i] || 'pending';
+      let cls = 'stepper-seg';
+      if (status === 'correct') cls += ' correct';
+      else if (status === 'wrong') cls += ' wrong';
+      else if (i === state.currentIndex) cls += ' active';
+      else cls += ' pending';
+
+      seg.className = cls;
+      seg.title = `Pytanie ${i + 1}`;
+      seg.innerHTML = showNumbers
+        ? `<span class="stepper-seg-dot"></span><span>${i + 1}</span>`
+        : '<span class="stepper-seg-dot"></span>';
+      dom.questionStepper.appendChild(seg);
+    }
+  }
 
   function updateExamReasonBanner() {
     if (!dom.examReasonBanner || !dom.examReasonText) return;
@@ -1038,8 +1576,9 @@
     if (dom.questionProgressText) dom.questionProgressText.textContent = `${Math.min(state.currentIndex + 1, state.questions.length)} / ${state.questions.length}`;
 
     const progressPercent = state.questions.length > 0 ? (state.currentIndex / state.questions.length) * 100 : 0;
-    if (dom.examProgressFill) dom.examProgressFill.style.width = progressPercent + '%';
+    if (dom.examProgressFill) dom.examProgressFill.style.width = `${progressPercent}%`;
     updateExamReasonBanner();
+    renderQuestionStepper();
   }
 
   function updateLifelineButtons() {
@@ -1047,7 +1586,7 @@
     if (dom.btnLifeline) dom.btnLifeline.disabled = !state.hintAvailable || state.hintUsedForCurrent || busy;
     if (dom.btnSkipQuestion) dom.btnSkipQuestion.disabled = !state.skipAvailable || busy;
 
-    if (dom.lifelineStatus) {
+    if (dom.lifelineStatus && !isCleanExamMode()) {
       if (state.hintAvailable && state.skipAvailable) {
         dom.lifelineStatus.textContent = 'Koła ratunkowe dostępne (50/50 oraz Pomiń pytanie)';
       } else if (state.hintAvailable) {
@@ -1060,7 +1599,33 @@
     }
   }
 
-  function renderCurrentQuestion() {
+  function advanceToNextQuestion() {
+    if (questionTransitionTimeout) {
+      clearTimeout(questionTransitionTimeout);
+      questionTransitionTimeout = null;
+    }
+
+    const nextIndex = state.currentIndex + 1;
+    if (nextIndex >= state.questions.length) {
+      state.currentIndex = nextIndex;
+      renderCurrentQuestion(false);
+      return;
+    }
+
+    if (dom.questionCard) {
+      dom.questionCard.classList.remove('question-enter-right', 'prank-wrong-shake');
+      void dom.questionCard.offsetWidth;
+      dom.questionCard.classList.add('question-exit-left');
+    }
+
+    questionTransitionTimeout = setTimeout(() => {
+      questionTransitionTimeout = null;
+      state.currentIndex = nextIndex;
+      renderCurrentQuestion(true);
+    }, 145);
+  }
+
+  function renderCurrentQuestion(animateEnter) {
     if (state.currentIndex >= state.questions.length) {
       stopQuestionTimer();
       stopFakeBomb();
@@ -1069,10 +1634,19 @@
       return;
     }
 
+    if (questionEnterCleanupTimeout) {
+      clearTimeout(questionEnterCleanupTimeout);
+      questionEnterCleanupTimeout = null;
+    }
+
     state.isAnswered = false;
     state.isVerifyingTroll = false;
     state.hintUsedForCurrent = false;
     if (dom.reactionBanner) dom.reactionBanner.className = 'reaction-banner hidden';
+
+    if (dom.questionCard) {
+      dom.questionCard.classList.remove('question-exit-left', 'question-enter-right', 'prank-wrong-shake');
+    }
 
     updateHeaderMeta();
     updateLifelineButtons();
@@ -1092,6 +1666,7 @@
       card.innerHTML = `
         <div class="option-letter">${letters[index] || index + 1}</div>
         <div class="option-text">${escapeHtml(optText)}</div>
+        <span class="option-state-icon" aria-hidden="true"></span>
       `;
 
       card.addEventListener('mouseenter', () => tryDodgeCorrectCard(card));
@@ -1105,6 +1680,15 @@
 
       dom.optionsGrid.appendChild(card);
     });
+
+    if (animateEnter && dom.questionCard) {
+      void dom.questionCard.offsetWidth;
+      dom.questionCard.classList.add('question-enter-right');
+      questionEnterCleanupTimeout = setTimeout(() => {
+        questionEnterCleanupTimeout = null;
+        if (dom.questionCard) dom.questionCard.classList.remove('question-enter-right');
+      }, 280);
+    }
 
     armTrollsForCurrentQuestion();
     startQuestionTimer();
@@ -1130,15 +1714,19 @@
     updateLifelineButtons();
 
     const isCorrect = !isTimeout && selectedIndex === q.correctIndex;
+    state.questionStatuses[state.currentIndex] = isCorrect ? 'correct' : 'wrong';
 
     const cards = dom.optionsGrid.querySelectorAll('.option-card');
     cards.forEach((card) => {
       const idx = Number(card.dataset.index);
+      const stateIcon = card.querySelector('.option-state-icon');
       card.classList.add('disabled');
       if (idx === q.correctIndex) {
         card.classList.add('correct');
+        if (stateIcon) stateIcon.innerHTML = icon('check-circle', 18);
       } else if (!isTimeout && idx === selectedIndex) {
         card.classList.add('wrong');
+        if (stateIcon) stateIcon.innerHTML = icon('x-circle', 18);
       }
     });
 
@@ -1156,9 +1744,8 @@
     sendExamProgress('in_progress');
 
     setTimeout(() => {
-      state.currentIndex++;
-      renderCurrentQuestion();
-    }, 1050);
+      advanceToNextQuestion();
+    }, 980);
   }
 
   function showReaction(isCorrect, customText) {
@@ -1209,7 +1796,6 @@
     bufferAnimInterval = setInterval(() => {
       const elapsed = Date.now() - startedAt;
       const ratio = Math.min(1, elapsed / totalMs);
-      // Stall dramatically around 99% near the end
       let pct;
       if (ratio < 0.3) pct = Math.round(4 + (ratio / 0.3) * 38);
       else if (ratio < 0.7) pct = Math.round(42 + ((ratio - 0.3) / 0.4) * 47);
@@ -1269,7 +1855,7 @@
         card.classList.add('eliminated');
         const textElem = card.querySelector('.option-text');
         if (textElem) {
-          textElem.innerHTML += ' <span style="color:#EF4444;font-size:0.74rem;font-weight:700;">[ODRZUCONE 50/50]</span>';
+          textElem.innerHTML += ' <span style="color:#9F3541;font-size:0.74rem;font-weight:700;">[ODRZUCONE 50/50]</span>';
         }
       }
     });
@@ -1283,6 +1869,7 @@
 
     state.isAnswered = true;
     state.skipAvailable = false;
+    state.questionStatuses[state.currentIndex] = 'correct';
     stopQuestionTimer();
     stopFakeBomb();
     hideTrollBanner();
@@ -1294,6 +1881,8 @@
       card.classList.add('disabled');
       if (q && Number(card.dataset.index) === q.correctIndex) {
         card.classList.add('correct');
+        const stateIcon = card.querySelector('.option-state-icon');
+        if (stateIcon) stateIcon.innerHTML = icon('check-circle', 18);
       }
     });
 
@@ -1304,14 +1893,42 @@
     sendExamProgress('in_progress');
 
     setTimeout(() => {
-      state.currentIndex++;
-      renderCurrentQuestion();
-    }, 1050);
+      advanceToNextQuestion();
+    }, 980);
   }
 
   // ==========================================================================
-  // RESULT SCREEN & CONFETTI
+  // RESULT SCREEN — ANIMATED SCORE RING, COUNTER & CONFETTI
   // ==========================================================================
+
+  let scoreCounterRaf = null;
+
+  function animateScoreCounter(targetPercent, durationMs) {
+    if (scoreCounterRaf !== null) {
+      cancelAnimationFrame(scoreCounterRaf);
+      scoreCounterRaf = null;
+    }
+    if (!dom.resultScoreLarge) return;
+
+    const start = performance.now();
+    const target = Math.max(0, Math.min(100, Math.round(targetPercent)));
+    dom.resultScoreLarge.textContent = '0%';
+
+    function step(now) {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(target * eased);
+      dom.resultScoreLarge.textContent = `${current}%`;
+      if (progress < 1) {
+        scoreCounterRaf = requestAnimationFrame(step);
+      } else {
+        dom.resultScoreLarge.textContent = `${target}%`;
+        scoreCounterRaf = null;
+      }
+    }
+
+    scoreCounterRaf = requestAnimationFrame(step);
+  }
 
   function computeExamRewardPreview(score, total, passed) {
     if (!passed) {
@@ -1355,6 +1972,7 @@
     dom.examProgressFill.style.width = '100%';
     if (dom.questionTimerPill) dom.questionTimerPill.classList.add('hidden');
     if (dom.questionTimerTrack) dom.questionTimerTrack.classList.add('hidden');
+    renderQuestionStepper();
 
     const total = state.questions.length;
     const ratio = total > 0 ? (state.score / total) : 0;
@@ -1367,16 +1985,25 @@
     const isMandatoryBootGate = Boolean(state.isBootGate && !state.allowSkipToDesktop);
     const canEnterOs = passed || !isMandatoryBootGate;
 
-    dom.resultScoreLarge.textContent = `${percent}%`;
+    if (dom.resultCard) {
+      dom.resultCard.classList.remove('result-passed', 'result-failed');
+      dom.resultCard.classList.add(passed ? 'result-passed' : 'result-failed');
+    }
+
     dom.resultStats.textContent = `Poprawnych odpowiedzi: ${state.score} z ${total} (Wymagano min. ${Math.round(state.passThreshold * 100)}%) • Próba #${state.attemptNumber}`;
+    animateScoreCounter(percent, 860);
 
     if (dom.resultRingFill) {
       const circumference = 2 * Math.PI * 52;
       dom.resultRingFill.classList.remove('passed', 'failed');
       dom.resultRingFill.classList.add(passed ? 'passed' : 'failed');
+      dom.resultRingFill.style.transition = 'none';
       dom.resultRingFill.style.strokeDashoffset = String(circumference);
       requestAnimationFrame(() => {
-        dom.resultRingFill.style.strokeDashoffset = String(circumference * (1 - Math.max(0, Math.min(1, ratio))));
+        requestAnimationFrame(() => {
+          dom.resultRingFill.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease';
+          dom.resultRingFill.style.strokeDashoffset = String(circumference * (1 - Math.max(0, Math.min(1, ratio))));
+        });
       });
     }
 
@@ -1404,7 +2031,7 @@
 
       dom.resultHeading.textContent = 'EGZAMIN ZDANY';
       renderRewardPill(true, preview.coinsDelta, preview.pointsDelta);
-      dom.resultMessage.textContent = 'Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS 9.4.';
+      dom.resultMessage.textContent = `Znakomicie! Zezwolono na pełny dostęp do środowiska ZSA OS ${getDisplayVersion()}.`;
     } else {
       window.ZsaBridge.playSound('fail');
 
@@ -1434,6 +2061,7 @@
 
     if (dom.btnResultEnter) {
       dom.btnResultEnter.disabled = !canEnterOs;
+      dom.btnResultEnter.classList.toggle('enter-ready-glow', Boolean(passed && canEnterOs));
       dom.btnResultEnter.onclick = () => {
         if (!canEnterOs) return;
         triggerEnterOsCurtain();
@@ -1445,6 +2073,7 @@
     clearBufferTimers();
     stopQuestionTimer();
     if (trollVerifyTimeout) { clearTimeout(trollVerifyTimeout); trollVerifyTimeout = null; }
+    if (questionTransitionTimeout) { clearTimeout(questionTransitionTimeout); questionTransitionTimeout = null; }
     state.currentIndex = 0;
     state.score = 0;
     state.isAnswered = false;
@@ -1455,6 +2084,7 @@
     state.guardianInterrogated = false;
     state.examResultSubmitted = false;
     state.examStartedAtMs = Date.now();
+    resetQuestionStatuses();
 
     stopConfetti();
     if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
@@ -1462,7 +2092,7 @@
     dom.resultView.classList.add('hidden');
     dom.questionView.classList.remove('hidden');
     sendExamProgress('started');
-    renderCurrentQuestion();
+    renderCurrentQuestion(false);
   }
 
   // ==========================================================================
@@ -1477,6 +2107,7 @@
     if (prem !== null) {
       setPremiumMode(prem);
     }
+    syncVersionBranding();
     if (state.inWelcomeScreen) {
       syncWelcomeScreen();
     }
@@ -1484,6 +2115,21 @@
 
   window.ZsaBridge.on('exam_init', (payload) => {
     if (!payload) return;
+
+    if (bootInitFallbackTimeout) {
+      clearTimeout(bootInitFallbackTimeout);
+      bootInitFallbackTimeout = null;
+    }
+    state.examInitReceived = true;
+
+    if (typeof payload.version === 'string' && payload.version.trim()) {
+      state.version = payload.version.trim();
+    }
+    if (typeof payload.playBootCutscene === 'boolean') {
+      state.playBootCutscene = payload.playBootCutscene;
+    } else {
+      state.playBootCutscene = null;
+    }
 
     if (typeof payload.examId === 'string' && payload.examId) state.examId = payload.examId;
     if (typeof payload.examKind === 'string' && payload.examKind) state.examKind = payload.examKind;
@@ -1522,8 +2168,17 @@
     state.hintUsedForCurrent = false;
     state.guardianInterrogated = false;
     state.examResultSubmitted = false;
+    resetQuestionStatuses();
+    syncVersionBranding();
 
-    if (state.skipSplash || (!state.isBootGate && !state.allowSkipToDesktop)) {
+    if (!state.bootSequenceStarted) {
+      updateExamReasonBanner();
+      syncWelcomeScreen();
+      scheduleBootCutsceneAfterDoubleRaf();
+      return;
+    }
+
+    if (!shouldPlayBootCutsceneNow()) {
       skipBootSequence();
     } else if (state.bootCompleted) {
       if (state.inWelcomeScreen) {
@@ -1596,7 +2251,7 @@
     canvas.height = window.innerHeight;
 
     particles.length = 0;
-    const colors = ['#F97316', '#EAB308', '#38BDF8', '#22C55E', '#F1F5F9'];
+    const colors = ['#2648C7', '#60A5FA', '#16A34A', '#EAB308', '#FCFAF3'];
 
     for (let i = 0; i < 80; i++) {
       particles.push({
@@ -1613,7 +2268,7 @@
 
     function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach(p => {
+      particles.forEach((p) => {
         p.y += p.speedY;
         p.x += p.speedX;
         p.angle += p.spin;
@@ -1654,6 +2309,9 @@
       dom.confettiCanvas.width = window.innerWidth;
       dom.confettiCanvas.height = window.innerHeight;
     }
+    if (!state.bootCompleted && dom.bootCinemaCanvas && bootCanvasRaf !== null) {
+      startBootCinemaCanvas();
+    }
   });
 
   function escapeHtml(str) {
@@ -1675,6 +2333,16 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (window.ZsaIcons) window.ZsaIcons.hydrate(document);
+    resetQuestionStatuses();
+    syncVersionBranding();
+
+    if (dom.bootTerminalToggle && dom.bootTerminalPanel) {
+      dom.bootTerminalToggle.addEventListener('click', () => {
+        const isCollapsed = dom.bootTerminalPanel.classList.contains('collapsed');
+        setTerminalExpanded(isCollapsed);
+      });
+    }
+
     if (dom.btnWelcomeStart) dom.btnWelcomeStart.addEventListener('click', () => beginExamFromWelcome());
     if (dom.btnWelcomeSkip) dom.btnWelcomeSkip.addEventListener('click', () => triggerEnterOsCurtain());
     if (dom.btnLifeline) dom.btnLifeline.addEventListener('click', () => startSlowAdBuffer('hint'));
@@ -1704,7 +2372,21 @@
     if (dom.btnGuardianConfess) {
       dom.btnGuardianConfess.addEventListener('click', () => closeGuardianInterrogation(true));
     }
+
+    // Paint initial obsidian frame immediately so WebView2 never flashes empty canvas
+    startBootCinemaCanvas();
+
+    // Signal native WPF BootExamWindow to fade out NativePreloader & request state
+    window.ZsaBridge.send('boot_ready', { version: getDisplayVersion() });
     window.ZsaBridge.send('get_state', {});
-    runBootSequence();
+
+    // Wait for exam_init from C# host, with 600ms safety fallback for standalone browser preview
+    bootInitFallbackTimeout = setTimeout(() => {
+      bootInitFallbackTimeout = null;
+      if (!state.examInitReceived && !state.bootSequenceStarted) {
+        syncWelcomeScreen();
+        scheduleBootCutsceneAfterDoubleRaf();
+      }
+    }, 600);
   });
 })();

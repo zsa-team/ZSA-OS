@@ -9,9 +9,9 @@
     <RootNamespace>ZsaOs.Zas</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\zas.ico</ApplicationIcon>
-    <Version>9.4.0</Version>
-    <Product>ZAS — ZSA Asystent 9.4.0</Product>
-    <Company>ZSA OS AT MANS Łomża</Company>
+    <Version>9.4.1</Version>
+    <Product>ZAS — ZSA Asystent 9.4.1</Product>
+    <Company>ZSA OS</Company>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />

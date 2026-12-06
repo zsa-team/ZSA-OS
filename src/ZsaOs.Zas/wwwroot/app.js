@@ -1,4 +1,4 @@
-/* ZAS — ZSA Asystent 9.4.0 (Pure Indeks Light Editorial, 100% Polski) */
+/* ZAS — ZSA Asystent 9.4.1 (Pure Indeks Light Editorial, 100% Polski) */
 (function () {
   "use strict";
 
@@ -235,7 +235,7 @@
     const locative = studyTypeLocativePl(typeLabel);
 
     return (
-      "Wciel się w rolę rzeczowego, przyjaznego korepetytora dla ucznia technikum (AT MANS Łomża).\n" +
+      "Wciel się w rolę rzeczowego, przyjaznego korepetytora dla ucznia technikum (ZSA OS).\n" +
       "Przygotuj ucznia do nadchodzącego wydarzenia z Terminarza Librus:\n" +
       "• Typ: " + typeLabel + "\n" +
       "• Przedmiot: " + subject + "\n" +

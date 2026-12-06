@@ -44,7 +44,7 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.4.0, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.4.1, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
         new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "ZasMark"),
@@ -100,7 +100,7 @@ public partial class StartMenuWindow : Window
 
         if (ZsaEdition.IsDemoPresentation)
         {
-            Title = "Menu Start — ZSA OS 9.4.0 Demo";
+            Title = "Menu Start — ZSA OS 9.4.1 Demo";
             TxtDemoBadge.Visibility = Visibility.Visible;
         }
 

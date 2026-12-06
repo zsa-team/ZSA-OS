@@ -47,7 +47,7 @@ public sealed record DownloadPipelineResult(
     QuarantineEntry? Entry);
 
 /// <summary>
-/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.4.0).
+/// ZSA Download Scanner &amp; Quarantine Service (ZSA OS 9.4.1).
 /// Watches %USERPROFILE%\Downloads and runs the 3-stage download security pipeline:
 /// 1) Cloud SHA-256 Whitelist + Anti-Tamper (/api/security/file-check),
 /// 2) ZSA Guard heuristics (torrent / bypass / game installers / crack / keygen),
@@ -133,7 +133,7 @@ public sealed class DownloadScannerService : IDisposable
             _watcher.Renamed += OnFileEvent;
             _watcher.Changed += OnFileEvent;
 
-            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.4.0 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
+            ZsaLogger.LogInfo("DownloadScanner", $"Skaner Pobranych ZSA OS 9.4.1 monitoruje: {DownloadsDirectory} (kwarantanna: {QuarantineDirectory}).");
         }
         catch (Exception ex)
         {
@@ -484,7 +484,7 @@ public sealed class DownloadScannerService : IDisposable
     }
 
     /// <summary>
-    /// Runs the full ZSA OS 9.4.0 3-stage download verification pipeline:
+    /// Runs the full ZSA OS 9.4.1 3-stage download verification pipeline:
     /// 1) Cloud SHA-256 Whitelist (with anti-tamper detection),
     /// 2) ZSA Guard (torrent / bypass / game / crack),
     /// 3) Windows Defender CLI antivirus.

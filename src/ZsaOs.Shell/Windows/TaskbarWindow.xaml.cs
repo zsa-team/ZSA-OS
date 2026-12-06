@@ -204,7 +204,8 @@ public partial class TaskbarWindow : Window
     }
 
     /// <summary>
-    /// Plays the signature ZSA OS 9.4.0 desktop reveal glide-up animation for ZsaBar.
+    /// Plays the signature ZSA OS 9.4.1 desktop reveal glide-up animation for ZsaBar.
+    /// Safe to replay even when TaskbarWindow was pre-warmed behind BootExamWindow.
     /// </summary>
     public void PlayEntryGlideUpAnimation()
     {
@@ -216,21 +217,51 @@ public partial class TaskbarWindow : Window
 
         if (_isFullscreenHidden) return;
 
-        double targetTop = SystemParameters.PrimaryScreenHeight - Height;
-        double startTop = SystemParameters.PrimaryScreenHeight + 6;
+        double barHeight = Height > 0 ? Height : 48.0;
+        Width = SystemParameters.PrimaryScreenWidth;
+        Height = barHeight;
+        Left = 0;
+
+        double targetTop = SystemParameters.PrimaryScreenHeight - barHeight;
+        double startTop = targetTop + 48.0;
 
         BeginAnimation(TopProperty, null);
         BeginAnimation(OpacityProperty, null);
+        IsHitTestVisible = true;
+        Topmost = true;
         Top = startTop;
         Opacity = 0.0;
 
-        var slideUp = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(340))
+        if (!IsVisible)
         {
-            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
+            Show();
+        }
+
+        var easeOut = new QuarticEase { EasingMode = EasingMode.EaseOut };
+        var slideUp = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(420))
+        {
+            EasingFunction = easeOut
         };
-        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(260))
+        var fadeIn = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(340))
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            EasingFunction = easeOut
+        };
+
+        slideUp.Completed += (_, _) =>
+        {
+            if (!_isFullscreenHidden)
+            {
+                BeginAnimation(TopProperty, null);
+                Top = targetTop;
+            }
+        };
+        fadeIn.Completed += (_, _) =>
+        {
+            if (!_isFullscreenHidden)
+            {
+                BeginAnimation(OpacityProperty, null);
+                Opacity = 1.0;
+            }
         };
 
         BeginAnimation(TopProperty, slideUp);

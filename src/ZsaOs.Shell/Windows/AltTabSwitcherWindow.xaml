@@ -17,11 +17,47 @@
         PreviewKeyDown="OnWindowPreviewKeyDown">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Subtle architectural dot-grid fallback backdrop -->
+        <DrawingBrush x:Key="LightSlateGridBrush" TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#EBE8DD">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,16,16" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#D8D5C8">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,1,1" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <DrawingBrush x:Key="DarkSlateGridBrush" TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#1E2020">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,16,16" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#2C3036">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,1,1" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
         <Style x:Key="TileCloseButton" TargetType="Button">
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource IndeksMuted}" />
+            <Setter Property="Foreground" Value="#6D7068" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -43,105 +79,78 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="RootCard"
-            Background="#F5F2E8"
-            BorderBrush="#222421"
-            BorderThickness="1"
-            CornerRadius="0"
-            Padding="18,14,18,16"
-            MinWidth="460"
-            MaxWidth="1120"
-            MaxHeight="620"
-            RenderTransformOrigin="0.5,0.5">
-        <Border.RenderTransform>
-            <TransformGroup>
-                <ScaleTransform x:Name="CardScale" ScaleX="0.96" ScaleY="0.96" />
-                <TranslateTransform x:Name="CardTranslate" Y="12" />
-            </TransformGroup>
-        </Border.RenderTransform>
-        <Border.Effect>
-            <DropShadowEffect Color="#222421" BlurRadius="24" ShadowDepth="5" Opacity="0.18" />
-        </Border.Effect>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+    <!-- Outer margin preserves crisp unclipped drop shadow -->
+    <Grid Margin="26">
+        <Border x:Name="RootCard"
+                Background="#F2FCFAF3"
+                BorderBrush="#222421"
+                BorderThickness="1"
+                CornerRadius="0"
+                Padding="18,16,18,14"
+                MinWidth="296"
+                MaxWidth="1236"
+                MaxHeight="640"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="CardScale" ScaleX="0.94" ScaleY="0.94" />
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect x:Name="RootShadow" Color="#111316" BlurRadius="28" ShadowDepth="8" Opacity="0.24" />
+            </Border.Effect>
 
-            <!-- Cobalt Top Accent Strip -->
-            <Border Grid.Row="0"
-                    Height="3"
-                    Background="#2648C7"
-                    Margin="-18,-14,-18,0"
-                    VerticalAlignment="Top" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <DockPanel Grid.Row="0" Margin="0,4,0,12">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="4" Height="16" Background="#2648C7" Margin="0,0,10,0" />
-                    <TextBlock Text="PRZEŁĄCZNIK OKIEN"
-                               FontSize="12"
-                               FontWeight="Bold"
-                               Foreground="#222421"
-                               VerticalAlignment="Center" />
-                    <Border x:Name="ActiveDesktopPill"
-                            Background="#E6EAF7"
-                            BorderBrush="#2648C7"
-                            BorderThickness="1"
-                            Margin="10,0,0,0"
-                            Padding="8,2"
-                            CornerRadius="0"
-                            VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path x:Name="IncognitoPillShield"
-                                  Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
-                                  Fill="#2648C7"
-                                  Stroke="#FCFAF3"
-                                  StrokeThickness="1.2"
-                                  Width="11"
-                                  Height="11"
-                                  Stretch="Uniform"
-                                  Margin="0,0,6,0"
-                                  VerticalAlignment="Center"
-                                  Visibility="Collapsed" />
-                            <TextBlock x:Name="TxtActiveDesktopPill"
-                                       Text="PULPIT 1"
-                                       FontFamily="Consolas, Cascadia Mono"
-                                       FontSize="10.5"
-                                       FontWeight="Bold"
-                                       Foreground="#2648C7"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#FCFAF3" BorderBrush="#C8C8BC" BorderThickness="1"
-                            Margin="6,0,0,0" Padding="6,2" CornerRadius="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtWindowCount"
-                                   Text="0"
+                <!-- 3px Cobalt Architectural Top Accent -->
+                <Border x:Name="TopCobaltAccent"
+                        Grid.Row="0"
+                        Height="3"
+                        Background="#2648C7"
+                        Margin="-18,-16,-18,0"
+                        VerticalAlignment="Top" />
+
+                <!-- Optional Minimal Top-Left Desktop Pill (visible for Incognito or secondary desktops) -->
+                <Border x:Name="ActiveDesktopPill"
+                        Grid.Row="0"
+                        HorizontalAlignment="Left"
+                        Margin="0,2,0,10"
+                        Padding="8,3"
+                        Background="#E6EAF7"
+                        BorderBrush="#2648C7"
+                        BorderThickness="1"
+                        CornerRadius="0"
+                        Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path x:Name="IncognitoPillShield"
+                              Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
+                              Fill="#2648C7"
+                              Stroke="#FCFAF3"
+                              StrokeThickness="1.2"
+                              Width="11"
+                              Height="11"
+                              Stretch="Uniform"
+                              Margin="0,0,6,0"
+                              VerticalAlignment="Center"
+                              Visibility="Collapsed" />
+                        <TextBlock x:Name="TxtActiveDesktopPill"
+                                   Text="PULPIT 1"
                                    FontFamily="Consolas, Cascadia Mono"
-                                   FontSize="10.5"
+                                   FontSize="10"
                                    FontWeight="Bold"
-                                   Foreground="#222421" />
-                    </Border>
-                </StackPanel>
-                <TextBlock DockPanel.Dock="Right"
-                           Text="Tab / Strzałki • Puść Alt lub Enter aby przełączyć • Esc anuluj"
-                           FontSize="11"
-                           Foreground="#595C55"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center" />
-            </DockPanel>
+                                   Foreground="#2648C7"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
 
-            <!-- Divider -->
-            <Border Grid.Row="0" VerticalAlignment="Bottom" Height="1" Background="#C8C8BC" Margin="0,0,0,-4" />
-
-            <!-- Window Tiles -->
-            <ScrollViewer Grid.Row="1"
-                          Margin="0,10,0,8"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-                <Grid>
-                    <ItemsControl x:Name="WindowsItems">
+                <!-- Live Window & Desktop Preview Cards -->
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="WindowsItems" Margin="4,4,4,0">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel Orientation="Horizontal" />
@@ -150,153 +159,261 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border x:Name="TileBorder"
-                                        Width="204"
-                                        Height="116"
-                                        Margin="0,0,10,10"
-                                        Background="#FCFAF3"
-                                        BorderBrush="#C8C8BC"
-                                        BorderThickness="1"
+                                        Width="232"
+                                        Height="168"
+                                        Margin="0,0,12,12"
                                         CornerRadius="0"
                                         Cursor="Hand"
                                         MouseLeftButtonUp="OnTileMouseLeftButtonUp"
                                         MouseEnter="OnTileMouseEnter">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="TileTranslate" Y="0" />
+                                    </Border.RenderTransform>
                                     <Border.Style>
                                         <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#FCFAF3" />
+                                            <Setter Property="BorderBrush" Value="#C8C8BC" />
+                                            <Setter Property="BorderThickness" Value="1" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsIncognitoTheme}" Value="True">
+                                                    <Setter Property="Background" Value="#202322" />
+                                                    <Setter Property="BorderBrush" Value="#363B3A" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="Background" Value="#E6EAF7" />
                                                     <Setter Property="BorderBrush" Value="#2648C7" />
                                                     <Setter Property="BorderThickness" Value="2" />
+                                                    <Setter Property="Effect">
+                                                        <Setter.Value>
+                                                            <DropShadowEffect Color="#2648C7" BlurRadius="16" ShadowDepth="0" Opacity="0.34" />
+                                                        </Setter.Value>
+                                                    </Setter>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
+
                                     <Grid>
                                         <Grid.RowDefinitions>
-                                            <RowDefinition Height="3" />
+                                            <RowDefinition Height="28" />
                                             <RowDefinition Height="*" />
-                                            <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <!-- Cobalt active bar -->
-                                        <Border Grid.Row="0">
+                                        <!-- Compact 28px Top Header -->
+                                        <Border Grid.Row="0" Padding="8,0,4,0">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="Background" Value="#FCFAF3" />
+                                                    <Setter Property="BorderBrush" Value="#E2DFD3" />
+                                                    <Setter Property="BorderThickness" Value="0,0,0,1" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                            <Setter Property="Background" Value="#2648C7" />
+                                                        <DataTrigger Binding="{Binding IsIncognitoTheme}" Value="True">
+                                                            <Setter Property="Background" Value="#1B1E1D" />
+                                                            <Setter Property="BorderBrush" Value="#2E3333" />
                                                         </DataTrigger>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding IsSelected}" Value="True" />
+                                                                <Condition Binding="{Binding IsIncognitoTheme}" Value="False" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Background" Value="#EBF0FA" />
+                                                        </MultiDataTrigger>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding IsSelected}" Value="True" />
+                                                                <Condition Binding="{Binding IsIncognitoTheme}" Value="True" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Background" Value="#1E2740" />
+                                                        </MultiDataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
+
+                                            <DockPanel VerticalAlignment="Center">
+                                                <!-- Hover-Only Close Button (hidden on Desktop tile) -->
+                                                <Button x:Name="BtnCloseTile"
+                                                        DockPanel.Dock="Right"
+                                                        Tag="{Binding Handle}"
+                                                        ToolTip="Zamknij okno"
+                                                        Click="OnTileCloseClick">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource TileCloseButton}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding IsMouseOver, ElementName=TileBorder}" Value="True" />
+                                                                        <Condition Binding="{Binding IsDesktopTile}" Value="False" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <!-- 16x16 App Icon / Desktop Glyph / Monochrome Initial -->
+                                                    <Grid Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                        <!-- App Icon -->
+                                                        <Image Source="{Binding Icon}"
+                                                               Width="16"
+                                                               Height="16"
+                                                               Stretch="Uniform"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
+
+                                                        <!-- Desktop Monitor Glyph -->
+                                                        <Path Data="M2,3 H22 V16 H2 Z M8,21 H16 M12,16 V21"
+                                                              Stroke="#2648C7"
+                                                              StrokeThickness="2"
+                                                              Width="14"
+                                                              Height="14"
+                                                              Stretch="Uniform"
+                                                              HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"
+                                                              Visibility="{Binding IsDesktopTile, Converter={StaticResource BoolToVis}}" />
+
+                                                        <!-- Monochrome Initial Fallback -->
+                                                        <Border Width="16" Height="16" Background="#222421" CornerRadius="0">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding HasIcon}" Value="False" />
+                                                                                <Condition Binding="{Binding IsDesktopTile}" Value="False" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding FallbackGlyph}"
+                                                                       FontSize="9.5"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="#FCFAF3"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <!-- Single-line trimmed title -->
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxWidth="172"
+                                                               VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#222421" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsIncognitoTheme}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#F2F0E6" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
                                         </Border>
 
-                                        <!-- Close button -->
-                                        <Button Grid.Row="1"
-                                                Style="{StaticResource TileCloseButton}"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Top"
-                                                Margin="0,4,4,0"
-                                                Tag="{Binding Handle}"
-                                                ToolTip="Zamknij okno"
-                                                Click="OnTileCloseClick" />
+                                        <!-- Main Body: Real Live Window / Desktop Preview -->
+                                        <Grid Grid.Row="1" ClipToBounds="True">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Setter Property="Background" Value="{StaticResource LightSlateGridBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsIncognitoTheme}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource DarkSlateGridBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
 
-                                        <!-- Icon & Title -->
-                                        <StackPanel Grid.Row="1" Margin="12,10,28,4" VerticalAlignment="Center">
-                                            <Grid Width="32" Height="32" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                            <!-- Live Preview Bitmap -->
+                                            <Image Source="{Binding Thumbnail}"
+                                                   Stretch="UniformToFill"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVis}}" />
+
+                                            <!-- Clean Fallback Card (ONLY when HasThumbnail == false) -->
+                                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasThumbnail}" Value="False">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+
                                                 <Image Source="{Binding Icon}"
-                                                       Width="32"
-                                                       Height="32"
+                                                       Width="36"
+                                                       Height="36"
                                                        Stretch="Uniform"
                                                        RenderOptions.BitmapScalingMode="HighQuality"
                                                        Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}" />
-                                                <Border Background="#222421" Width="32" Height="32" CornerRadius="0">
+
+                                                <Path Data="M2,3 H22 V16 H2 Z M8,21 H16 M12,16 V21"
+                                                      Stroke="#2648C7"
+                                                      StrokeThickness="1.8"
+                                                      Width="34"
+                                                      Height="34"
+                                                      Stretch="Uniform"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Visibility="{Binding IsDesktopTile, Converter={StaticResource BoolToVis}}" />
+
+                                                <Border Width="36" Height="36" Background="#222421" CornerRadius="0">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HasIcon}" Value="False">
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding HasIcon}" Value="False" />
+                                                                        <Condition Binding="{Binding IsDesktopTile}" Value="False" />
+                                                                    </MultiDataTrigger.Conditions>
                                                                     <Setter Property="Visibility" Value="Visible" />
-                                                                </DataTrigger>
+                                                                </MultiDataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </Border.Style>
                                                     <TextBlock Text="{Binding FallbackGlyph}"
-                                                               FontSize="15"
+                                                               FontSize="17"
                                                                FontWeight="Bold"
                                                                Foreground="#FCFAF3"
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center" />
                                                 </Border>
                                             </Grid>
-
-                                            <TextBlock Text="{Binding Title}"
-                                                       FontSize="12.5"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#222421"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxHeight="34"
-                                                       TextWrapping="Wrap" />
-                                        </StackPanel>
-
-                                        <!-- Process Tag Footer -->
-                                        <Border Grid.Row="2"
-                                                BorderBrush="#C8C8BC"
-                                                BorderThickness="0,1,0,0"
-                                                Padding="10,4">
-                                            <DockPanel>
-                                                <TextBlock Text="{Binding ProcessTag}"
-                                                           FontFamily="Consolas, Cascadia Mono"
-                                                           FontSize="10"
-                                                           FontWeight="Bold"
-                                                           Foreground="#595C55"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock DockPanel.Dock="Right"
-                                                           Text="{Binding StateTag}"
-                                                           FontFamily="Consolas, Cascadia Mono"
-                                                           FontSize="9.5"
-                                                           Foreground="#2648C7"
-                                                           HorizontalAlignment="Right"
-                                                           Margin="6,0,0,0" />
-                                            </DockPanel>
-                                        </Border>
+                                        </Grid>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </ScrollViewer>
 
-                    <TextBlock x:Name="TxtEmptyState"
-                               Text="Brak otwartych okien aplikacji do przełączenia."
-                               FontSize="13"
-                               Foreground="#595C55"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Margin="0,28"
-                               Visibility="Collapsed" />
-                </Grid>
-            </ScrollViewer>
-
-            <!-- Selected Window Preview Footer -->
-            <Border Grid.Row="2" BorderBrush="#C8C8BC" BorderThickness="0,1,0,0" Padding="0,8,0,0">
-                <DockPanel>
-                    <TextBlock x:Name="TxtSelectedTitle"
-                               Text="—"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="#222421"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" />
-                    <TextBlock DockPanel.Dock="Right"
-                               Text="ZSA OS 9.4.0 • INDEKS"
-                               FontFamily="Consolas, Cascadia Mono"
-                               FontSize="10"
-                               Foreground="#595C55"
-                               Margin="16,0,0,0"
-                               VerticalAlignment="Center" />
-                </DockPanel>
-            </Border>
-        </Grid>
-    </Border>
+                <!-- Sleek Centered Selected Window Title Caption -->
+                <TextBlock x:Name="TxtSelectedTitle"
+                           Grid.Row="2"
+                           Text=""
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#222421"
+                           HorizontalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="720"
+                           Margin="12,4,12,0" />
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

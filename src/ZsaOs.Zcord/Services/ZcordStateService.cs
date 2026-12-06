@@ -298,7 +298,7 @@ public sealed partial class ZcordStateService
         var billingUrls = ReadBillingUrls();
 
         return new ZcordInitState(
-            Version: "9.4.0",
+            Version: "9.4.1",
             LibrusAccountHash: librusAccountHash,
             UserName: string.IsNullOrWhiteSpace(userName) ? "Uczeń ZSA" : userName,
             ProfileAvatarDataUrl: avatarDataUrl,

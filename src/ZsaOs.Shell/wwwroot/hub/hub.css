@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.4.0 — Application Hub Stylesheet (hub.css)
+   ZSA OS 9.4.1 — Application Hub Stylesheet (hub.css)
    Modern OS surface hierarchy, hairline borders, intentional accents,
    generous layout rhythm, and crisp typography.
    ========================================================================== */
@@ -3023,7 +3023,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 
 /* ==========================================================================
-   ZSA OS 9.4.0 ADDITIONS — Sidebar Profile Class, Game Control Bar,
+   ZSA OS 9.4.1 ADDITIONS — Sidebar Profile Class, Game Control Bar,
    Librus Unlinked/Terminarz, Event Gablotka, Wymówki, Fiszkownik 3D, Settings v7
    ========================================================================== */
 
@@ -4221,7 +4221,7 @@ canvas.game-canvas {
 }
 
 /* ==========================================================================
-   ZSA OS 9.4.0 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
+   ZSA OS 9.4.1 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
    Eksplorator Plików, Menedżer Zadań, Urządzenia, Kwarantanna, HellSchedule
    ========================================================================== */
 
@@ -4456,13 +4456,22 @@ canvas.game-canvas {
 .tiers-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
+  align-items: stretch;
+  padding-top: 6px;
   margin-bottom: 24px;
+  overflow: visible;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1080px) {
   .tiers-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tiers-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -4470,10 +4479,12 @@ canvas.game-canvas {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 20px 16px 16px;
+  height: 100%;
+  padding: 0;
   background: var(--zsa-bg-card);
   border: 1px solid var(--zsa-border);
   border-radius: var(--radius-md);
+  overflow: visible;
   transition: transform 0.18s var(--zsa-ease), border-color 0.18s var(--zsa-ease), box-shadow 0.18s var(--zsa-ease);
 }
 
@@ -6018,7 +6029,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   TAB 0: PROFIL (KONTO ZSA OS 9.4.0 — AVATAR, 2FA, SUBSKRYPCJA)
+   TAB 0: PROFIL (KONTO ZSA OS 9.4.1 — AVATAR, 2FA, SUBSKRYPCJA)
    ========================================================================== */
 .profile-avatar img {
   width: 100%;
@@ -6598,7 +6609,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   ZSA OS 9.4.0 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
+   ZSA OS 9.4.1 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
    ========================================================================== */
 .tier-ribbon-max {
   background: #7c3aed;

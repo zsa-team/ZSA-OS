@@ -50,22 +50,22 @@ public sealed class V940SecurityAndFeaturesTests : IDisposable
     }
 
     [Fact]
-    public void VersionInfo_OtaUserAgent_And_DemoEdition_AreV940_Build9400()
+    public void VersionInfo_OtaUserAgent_And_DemoEdition_AreV941_Build9401()
     {
-        Assert.Equal("9.4.0", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.4.0", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9400, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.4.0", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.4.1", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.4.1", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9401, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.4.1", OtaUpdateService.UpdaterUserAgent);
 
         try
         {
             ZsaEdition.TestDemoOverride = false;
-            Assert.Equal("9.4.0", ZsaEdition.EffectiveVersion);
-            Assert.Equal("ZSA OS 9.4.0", ZsaEdition.EffectiveDisplayName);
+            Assert.Equal("9.4.1", ZsaEdition.EffectiveVersion);
+            Assert.Equal("ZSA OS 9.4.1", ZsaEdition.EffectiveDisplayName);
 
             ZsaEdition.TestDemoOverride = true;
-            Assert.Equal("9.4.0-demo", ZsaEdition.EffectiveVersion);
-            Assert.Equal("ZSA OS 9.4.0 Demo (Prezentacja)", ZsaEdition.EffectiveDisplayName);
+            Assert.Equal("9.4.1-demo", ZsaEdition.EffectiveVersion);
+            Assert.Equal("ZSA OS 9.4.1 Demo (Prezentacja)", ZsaEdition.EffectiveDisplayName);
         }
         finally
         {

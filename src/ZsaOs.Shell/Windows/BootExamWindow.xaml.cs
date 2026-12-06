@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ZsaOs.Core.Content;
 using ZsaOs.Core.Models;
@@ -31,6 +32,9 @@ public sealed record ExamProgressPayload(
 
 public partial class BootExamWindow : Window
 {
+    private static readonly System.Drawing.Color ObsidianCinemaColor = System.Drawing.Color.FromArgb(255, 10, 13, 22);
+    private const string UiVersion = "9.4.1";
+
     private readonly int _questionCount;
     private readonly string? _forcedSubject;
     private readonly bool _isBootGate;
@@ -51,14 +55,18 @@ public partial class BootExamWindow : Window
     private readonly Action<string>? _onOpenApp;
     private readonly Action<ExamProgressPayload>? _onExamProgress;
     private readonly Action? _onEnterOsRequested;
+    private readonly Action? _onPrepareDesktopBehind;
 
     private List<ExamQuestion>? _preselectedQuestions;
     private DispatcherTimer? _closeFallbackTimer;
+    private DispatcherTimer? _preloaderFallbackTimer;
     private bool _allowClose;
     private bool _webViewReady;
     private bool _bootSplashActive;
     private bool _closed;
     private bool _enterOsDispatched;
+    private bool _desktopPreparedBehind;
+    private bool _preloaderDismissed;
     private (string Stage, string Message, int Percent)? _pendingBootOtaStatus;
 
     public bool IsBootSplashActive => _bootSplashActive;
@@ -84,7 +92,8 @@ public partial class BootExamWindow : Window
         int timerSecondsPerQuestion = 0,
         bool allowSkipToDesktop = false,
         Action<ExamProgressPayload>? onExamProgress = null,
-        Action? onEnterOsRequested = null)
+        Action? onEnterOsRequested = null,
+        Action? onPrepareDesktopBehind = null)
     {
         InitializeComponent();
         _questionCount = Math.Clamp(questionCount, 1, 30);
@@ -109,7 +118,9 @@ public partial class BootExamWindow : Window
         _onOpenApp = onOpenApp;
         _onExamProgress = onExamProgress;
         _onEnterOsRequested = onEnterOsRequested;
+        _onPrepareDesktopBehind = onPrepareDesktopBehind;
 
+        WebView.DefaultBackgroundColor = ObsidianCinemaColor;
         WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
 
         Loaded += async (_, _) => await InitWebViewAsync();
@@ -119,6 +130,8 @@ public partial class BootExamWindow : Window
             _closed = true;
             _closeFallbackTimer?.Stop();
             _closeFallbackTimer = null;
+            _preloaderFallbackTimer?.Stop();
+            _preloaderFallbackTimer = null;
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -134,13 +147,19 @@ public partial class BootExamWindow : Window
     {
         try
         {
+            WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+
+            // Use transparentBackground: true during InitializeAsync so WebViewHostHelper never paints beige (#F5F2E8),
+            // then immediately lock DefaultBackgroundColor to Obsidian Cinema (#0A0D16).
             await WebViewHostHelper.InitializeAsync(
                 WebView,
                 "exam/index.html",
                 HandleMessage,
-                transparentBackground: false,
+                transparentBackground: true,
                 onNavigationCompleted: () =>
                 {
+                    if (_closed) return;
+                    WebView.DefaultBackgroundColor = ObsidianCinemaColor;
                     _webViewReady = true;
                     PushState(_getSnapshot());
                     SendFreshExam();
@@ -153,13 +172,73 @@ public partial class BootExamWindow : Window
                             percent = pending.Percent
                         });
                     }
+
+                    StartPreloaderFallbackTimer();
                 });
+
+            if (!_closed)
+            {
+                WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+            }
         }
         catch
         {
             // Never trap user if WebView2 fails to initialize
             ForceClose();
         }
+    }
+
+    private void StartPreloaderFallbackTimer()
+    {
+        if (_preloaderDismissed || _closed) return;
+        _preloaderFallbackTimer?.Stop();
+        _preloaderFallbackTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(400)
+        };
+        _preloaderFallbackTimer.Tick += (_, _) =>
+        {
+            _preloaderFallbackTimer?.Stop();
+            _preloaderFallbackTimer = null;
+            DismissNativePreloader();
+        };
+        _preloaderFallbackTimer.Start();
+    }
+
+    private void DismissNativePreloader()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(DismissNativePreloader);
+            return;
+        }
+
+        if (_preloaderDismissed || _closed) return;
+        _preloaderDismissed = true;
+        _preloaderFallbackTimer?.Stop();
+        _preloaderFallbackTimer = null;
+
+        if (NativePreloader is null || NativePreloader.Visibility == Visibility.Collapsed)
+        {
+            return;
+        }
+
+        NativePreloader.IsHitTestVisible = false;
+        var fadeOut = new DoubleAnimation(NativePreloader.Opacity, 0.0, TimeSpan.FromMilliseconds(220))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (NativePreloader is not null)
+            {
+                PreloaderPulseStoryboard?.Storyboard?.Stop(NativePreloader);
+                NativePreloader.Visibility = Visibility.Collapsed;
+                NativePreloader.BeginAnimation(OpacityProperty, null);
+                NativePreloader.Opacity = 0.0;
+            }
+        };
+        NativePreloader.BeginAnimation(OpacityProperty, fadeOut);
     }
 
     public void SendFreshExam()
@@ -187,22 +266,26 @@ public partial class BootExamWindow : Window
         }
         else if (_isBootGate)
         {
-            title = $"BRAMKA STARTOWA ZSA OS {ZsaVersionInfo.AppVersion}";
+            title = $"BRAMKA STARTOWA ZSA OS {UiVersion}";
         }
         else if (!string.IsNullOrWhiteSpace(_examReason))
         {
-            title = $"TEST OKRESOWY ZSA OS {ZsaVersionInfo.AppVersion} • {subject}";
+            title = $"TEST OKRESOWY ZSA OS {UiVersion} • {subject}";
         }
         else
         {
-            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS {ZsaVersionInfo.AppVersion} • {subject}";
+            title = $"EGZAMIN KWALIFIKACYJNY ZSA OS {UiVersion} • {subject}";
         }
 
         var snapshot = _getSnapshot();
         bool isTeacherExam = string.Equals(_examKind, "teacher_exam", StringComparison.OrdinalIgnoreCase);
         bool isAdminTest = string.Equals(_examKind, "admin_test", StringComparison.OrdinalIgnoreCase);
+        bool playBootCutscene = !_skipSplash && (_isBootGate || _allowSkipToDesktop);
+
         WebViewHostHelper.PostMessage(WebView, "exam_init", new
         {
+            version = UiVersion,
+            playBootCutscene,
             examId = _examId,
             examKind = _examKind,
             subject,
@@ -309,6 +392,18 @@ public partial class BootExamWindow : Window
     {
         switch (msg.Type)
         {
+            case "boot_ready":
+                DismissNativePreloader();
+                break;
+
+            case "prepare_desktop_behind":
+                if (!_desktopPreparedBehind)
+                {
+                    _desktopPreparedBehind = true;
+                    _onPrepareDesktopBehind?.Invoke();
+                }
+                break;
+
             case "get_state":
                 PushState(_getSnapshot());
                 break;

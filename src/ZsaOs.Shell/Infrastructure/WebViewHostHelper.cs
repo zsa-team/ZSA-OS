@@ -62,7 +62,7 @@ public static class WebViewHostHelper
                         browserExecutableFolder: null,
                         userDataFolder: UserDataFolder,
                         options: options);
-                    ZsaLogger.LogInfo("WebView2", $"Utworzono współdzielone środowisko WebView2 ZSA OS 9.4.0 ({UserDataFolder}).");
+                    ZsaLogger.LogInfo("WebView2", $"Utworzono współdzielone środowisko WebView2 ZSA OS 9.4.1 ({UserDataFolder}).");
                 }
                 catch (Exception firstEx)
                 {
@@ -327,7 +327,7 @@ public static class WebViewHostHelper
         var node = JsonSerializer.SerializeToNode(snapshot, ZsaJsonOptions.Default) as JsonObject
                    ?? new JsonObject();
 
-        // Ensure v4.1 & v9.4.0 state fields are always present
+        // Ensure v4.1 & v9.4.1 state fields are always present
         node["appVersion"] = ZsaVersionInfo.AppVersion;
         node["buildNumber"] = ZsaVersionInfo.BuildNumber;
         node["isDemoPresentation"] = ZsaEdition.IsDemoPresentation;
@@ -344,7 +344,7 @@ public static class WebViewHostHelper
             demoSettings["multiplayerTrollingOptIn"] = false;
         }
 
-        // Explicit v9.4.0 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
+        // Explicit v9.4.1 Subscription Gating, ZCord Tiers, Economy Caps/Prices, Exam Suppression, Station Identity & Admin RAM Session fields
         node["canAccessThemeSettings"] = snapshot.CanAccessThemeSettings;
         node["canAccessSecuritySettings"] = snapshot.CanAccessSecuritySettings;
         node["shouldSuppressAutoExams"] = snapshot.ShouldSuppressAutoExams;

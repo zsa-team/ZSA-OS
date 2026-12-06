@@ -34,10 +34,10 @@ public sealed class V920FeaturesAndSecurityTests : IDisposable
     [Fact]
     public void VersionInfo_And_OtaUserAgent_AreV930_Build9300()
     {
-        Assert.Equal("9.4.0", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.4.0", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9400, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.4.0", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.4.1", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.4.1", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9401, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.4.1", OtaUpdateService.UpdaterUserAgent);
     }
 
     [Fact]

@@ -1,11 +1,11 @@
 /**
- * ZSA OS 9.4.0 — Application Hub Controller (hub.js)
+ * ZSA OS 9.4.1 — Application Hub Controller (hub.js)
  * Implements 4-tier subscription store (Free / ZSA Premium / ZSA MAX / ZSA ULTRA All-in-One),
  * ZCord Plus/Pro/Max & ZET PRO ecosystem add-ons, architectural Indeks Coins Shop,
  * ZSA Store 2.0 (ZET, ZTV, ZAS, ZCord + Reviews), Offline 2FA QR (zsa-qr.js),
  * Terminarz -> ZAS Study Prep modal, ZSA Pay modal (Stripe / License Key ECDSA / ZSA Coins),
  * Centrum Trollingu ZSA, Eksplorator Plików, Menedżer Zadań, Librus/Terminarz, 5 games,
- * terminal zsa-sh v9.4.0, and pure SVG icons (ZERO emojis).
+ * terminal zsa-sh v9.4.1, and pure SVG icons (ZERO emojis).
  */
 (function () {
   'use strict';
@@ -293,7 +293,7 @@
     { id: 'high_rank', icon: 'code', title: 'Technik Programista', description: 'Osiągnij 400 punktów w Dzienniku ZSA.' },
     { id: 'director', icon: 'award', title: 'Dyrektor Generalny ZSA', description: 'Osiągnij najwyższą rangę 1500 punktów!' },
     { id: 'gold_theme', icon: 'crown', title: 'Złoty Standard', description: 'Przełącz wygląd ZSA OS na motyw Gold VIP.' },
-    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.4.0 na pendrive ze znajomym!' },
+    { id: 'ambasador_usb', icon: 'usb', title: 'Ambasador ZSA', description: 'Podzieliłeś się instalatorem ZSA OS 9.4.1 na pendrive ze znajomym!' },
     { id: 'wheel_winner', icon: 'wheel', title: 'Szczęściarz z Przerwy', description: 'Zakręciłeś Kołem Fortuny ZSA!' }
   ];
 
@@ -309,7 +309,7 @@
       id: 'architekt_zsa',
       code: 'ZAKOŃCZENIE #2',
       title: 'Architekt Nowego ZSA',
-      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.4.0.',
+      desc: 'Wygrałeś finałowe starcie z Mister W. i przejąłeś uprawnienia architekta rdzenia ZSA OS 9.4.1.',
       icon: 'crown'
     },
     {
@@ -364,28 +364,28 @@
       zet: {
         appId: 'zet',
         name: 'ZET',
-        version: '9.4.0',
+        version: '9.4.1',
         installed: false,
         installing: false
       },
       ztv: {
         appId: 'ztv',
         name: 'ZTV',
-        version: '9.4.0',
+        version: '9.4.1',
         installed: false,
         installing: false
       },
       zas: {
         appId: 'zas',
         name: 'ZAS',
-        version: '9.4.0',
+        version: '9.4.1',
         installed: false,
         installing: false
       },
       zcord: {
         appId: 'zcord',
         name: 'ZCord',
-        version: '9.4.0',
+        version: '9.4.1',
         installed: false,
         installing: false
       }
@@ -527,8 +527,8 @@
         { id: 'pluszak_pingwin_zsa', name: 'Pluszak Pingwin ZSA', description: 'Oficjalna maskotka pracowni sieciowej. Przytul, gdy MySQL rzuci błędem składni #1064.', priceCoins: 160, iconType: 'plush', isConsumable: false },
         { id: 'zloty_dlugopis_zsa', name: 'Złoty Długopis ZSA', description: 'Idealny do podpisywania kartkówek oraz 7-stronicowych Kontraktów Lojalnościowych ZSA.', priceCoins: 130, iconType: 'pen', isConsumable: false },
         { id: 'tarcza_anty_kontraktowa', name: 'Tarcza Anty-Kontraktowa', description: 'JEDNORAZOWA! Pochłania jedno wykroczenie ZSA Guardian bez utraty punktów i bez ostrzeżenia.', priceCoins: 150, iconType: 'shield', isConsumable: true },
-        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.4.0.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
-        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.4.0 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
+        { id: 'dyplom_niewolnika_zsa', name: 'Dyplom Honorowego Niewolnika ZSA', description: 'Elegancka ramka z woskową pieczęcią potwierdzająca 100% oddania ekosystemowi ZSA OS 9.4.1.', priceCoins: 280, iconType: 'diploma', isConsumable: false },
+        { id: 'naklejka_zsa_os', name: 'Naklejka ZSA OS 9.4.1 Hologram', description: 'Wodoodporna wlepka na laptopa — natychmiast podnosi taktowanie procesora o +200 MHz (psychicznie).', priceCoins: 45, iconType: 'sticker', isConsumable: false },
         { id: 'plecak_zsa_pro', name: 'Plecak ZSA Pro 17"', description: 'Mieści laptopa, zasilacz, 3 kable RJ-45, kanapkę ze sklepiku oraz godność po niezdanym próbnym.', priceCoins: 310, iconType: 'backpack', isConsumable: false },
         { id: 'podkladka_inf03', name: 'Podkładka pod mysz INF.03 XXL', description: 'Z nadrukowaną ściągą z JOIN-ów SQL, flexboxa i kodów błędów HTTP. 100% legalna w domu.', priceCoins: 115, iconType: 'mousepad', isConsumable: false },
         { id: 'zwolnienie_egzamin', name: 'Zwolnienie z 1 Egzaminu Startowego', description: 'JEDNORAZOWE! Pozwala pominąć 1 poranny egzamin startowy INF.03 bez utraty punktów.', priceCoins: 180, iconType: 'ticket', isConsumable: true },
@@ -703,25 +703,25 @@
     el.trollUsePaidCredit = document.getElementById('troll-use-paid-credit');
     el.trollCardsGrid = document.getElementById('troll-cards-grid');
 
-    // Trial-Ended Modal (9.4.0)
+    // Trial-Ended Modal (9.4.1)
     el.trialEndedModal = document.getElementById('zsa-trial-ended-modal');
     el.btnCloseTrialEndedModal = document.getElementById('btn-close-trial-ended-modal');
     el.btnTrialEndedMonthly = document.getElementById('btn-trial-ended-monthly');
     el.btnTrialEndedAnnual = document.getElementById('btn-trial-ended-annual');
     el.btnTrialEndedMarket = document.getElementById('btn-trial-ended-market');
 
-    // ZAS Required Modal (Terminarz -> ZAS Study Prep, 9.4.0)
+    // ZAS Required Modal (Terminarz -> ZAS Study Prep, 9.4.1)
     el.zasRequiredModal = document.getElementById('zsa-zas-required-modal');
     el.zasRequiredContext = document.getElementById('zas-required-context');
     el.btnCloseZasRequiredModal = document.getElementById('btn-close-zas-required-modal');
     el.btnZasRequiredOpenStore = document.getElementById('btn-zas-required-open-store');
     el.btnZasRequiredDismiss = document.getElementById('btn-zas-required-dismiss');
 
-    // ZCord Market Showcase (9.4.0)
+    // ZCord Market Showcase (9.4.1)
     el.zcordMarketStatusPill = document.getElementById('zcord-market-status-pill');
     el.btnMarketOpenZcordStore = document.getElementById('btn-market-open-zcord-store');
 
-    // Profile Nickname Editor & Trial Status (9.4.0)
+    // Profile Nickname Editor & Trial Status (9.4.1)
     el.btnProfilEditNick = document.getElementById('btn-profil-edit-nick');
     el.profilNickEditRow = document.getElementById('profil-nick-edit-row');
     el.profilNickInput = document.getElementById('profil-nick-input');
@@ -729,7 +729,7 @@
     el.btnProfilNickCancel = document.getElementById('btn-profil-nick-cancel');
     el.profilTrialStatus = document.getElementById('profil-trial-status');
 
-    // Store Reviews Enhanced (9.4.0)
+    // Store Reviews Enhanced (9.4.1)
     el.storeMyReviewBox = document.getElementById('store-my-review-box');
     el.storeReviewAnonRow = document.getElementById('store-review-anon-row');
     el.storeReviewAnon = document.getElementById('store-review-anon');
@@ -834,7 +834,7 @@
     el.gstatUsb = document.getElementById('gstat-usb');
     el.themeOptions = document.querySelectorAll('.theme-card-option');
 
-    // Settings Gating & Report Form (v9.4.0)
+    // Settings Gating & Report Form (v9.4.1)
     el.settingsQuarantineCard = document.getElementById('settings-quarantine-card');
     el.settingsQuarantineLock = document.getElementById('settings-quarantine-lock');
     el.settingsThemeCard = document.getElementById('settings-theme-card');
@@ -909,7 +909,7 @@
     el.toggleSound = document.getElementById('toggle-sound');
     el.toggleAutostart = document.getElementById('toggle-autostart');
 
-    // Profil (Konto ZSA OS 9.4.0)
+    // Profil (Konto ZSA OS 9.4.1)
     el.profilGuestView = document.getElementById('profil-guest-view');
     el.profilConnectedView = document.getElementById('profil-connected-view');
     el.btnProfilConnectLibrus = document.getElementById('btn-profil-connect-librus');
@@ -1092,7 +1092,7 @@
     state.isDemoPresentation = Boolean(snapshot.isDemoPresentation);
     const verEl = document.getElementById('indeks-version');
     if (verEl) {
-      const ver = snapshot.appVersion || '9.4.0';
+      const ver = snapshot.appVersion || '9.4.1';
       verEl.textContent = state.isDemoPresentation ? `ZSA OS ${ver} Demo` : `ZSA OS ${ver}`;
     }
     if (Array.isArray(snapshot.weeklySchedule)) state.weeklySchedule = snapshot.weeklySchedule;
@@ -1294,7 +1294,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // TAB 0: PROFIL (KONTO ZSA OS 9.4.0 — AVATAR, 2FA, SUBSKRYPCJA, ZSA SYNCHRONIZACJA)
+  // TAB 0: PROFIL (KONTO ZSA OS 9.4.1 — AVATAR, 2FA, SUBSKRYPCJA, ZSA SYNCHRONIZACJA)
   // ------------------------------------------------------------------------
   function makeSvgDataUrl(svg) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1671,13 +1671,21 @@
 
     // Dynamic 4-tier cards + ZET PRO + ZCord Plus/Pro/Max bound to Monthly / Annual (-40%) toggle
     const isAnnual = (selectedBillingCycle === 'annual');
+    const toggleSavingsRow = (id, show) => {
+      const row = document.getElementById(id);
+      if (row) row.classList.toggle('is-hidden', !show);
+    };
+
     const premPlanId = isAnnual ? 'annual' : 'monthly';
     const premPriceEl = document.getElementById('premium-tier-price');
     const premCapEl = document.getElementById('premium-tier-caption');
     const premBtnEl = document.getElementById('btn-open-pay-premium');
     if (premPriceEl) premPriceEl.textContent = isAnnual ? '11,99 zł' : '19,99 zł';
-    if (premCapEl) premCapEl.textContent = isAnnual ? '143,88 zł / rok (-40%) • 3 PC • kod ZSA2026' : `19,99 zł / mies. • 2 PC • lub ${formatIntPL(getCoinTierPrice('premium'))} Coins`;
+    if (premCapEl) premCapEl.textContent = isAnnual
+      ? 'Rozliczane rocznie: 143,88 zł / rok • 3 PC • kod ZSA2026'
+      : `Rozliczane co miesiąc • 2 PC • lub ${formatIntPL(getCoinTierPrice('premium'))} Coins`;
     if (premBtnEl) premBtnEl.dataset.plan = premPlanId;
+    toggleSavingsRow('premium-tier-savings-row', isAnnual);
 
     for (const tier of ['max', 'ultra']) {
       const planId = tier + (isAnnual ? '_annual' : '_monthly');
@@ -1688,10 +1696,11 @@
       if (priceEl) priceEl.textContent = meta.priceLabel.split(' (')[0].replace('/mies.', '');
       if (capEl) {
         capEl.textContent = isAnnual
-          ? (tier === 'max' ? '287,88 zł / rok (-40%) • 5 PC • kod ZSA2026' : '431,88 zł / rok (-40%) • taniej niż osobno!')
-          : (tier === 'max' ? `39,99 zł / mies. • 5 PC • lub ${formatIntPL(getCoinTierPrice('max'))} Coins` : `59,99 zł / mies. • 10 PC • lub ${formatIntPL(getCoinTierPrice('ultra'))} Coins`);
+          ? (tier === 'max' ? 'Rozliczane rocznie: 287,88 zł / rok • 5 PC • kod ZSA2026' : 'Rozliczane rocznie: 431,88 zł / rok • taniej niż osobno!')
+          : (tier === 'max' ? `Rozliczane co miesiąc • 5 PC • lub ${formatIntPL(getCoinTierPrice('max'))} Coins` : `Rozliczane co miesiąc • 10 PC • lub ${formatIntPL(getCoinTierPrice('ultra'))} Coins`);
       }
       if (btnEl) btnEl.dataset.plan = planId;
+      toggleSavingsRow(tier + '-tier-savings-row', isAnnual);
     }
 
     const zsendPlanId = isAnnual ? 'zsend_pro_annual' : 'zsend_pro_monthly';
@@ -1700,15 +1709,16 @@
     const zsendBtnEl = document.getElementById('btn-open-pay-zsend');
     if (zsendPriceEl) zsendPriceEl.textContent = isAnnual ? '5,99 zł / mies.' : '9,99 zł / mies.';
     if (zsendCapEl) zsendCapEl.textContent = isAnnual
-      ? `71,88 zł / rok (-40%) • ${formatIntPL(getCoinTierPrice('zet_pro'))} Coins (30 dni)`
-      : `9,99 zł / mies. • ${formatIntPL(getCoinTierPrice('zet_pro'))} Coins (30 dni)`;
+      ? `Rozliczane rocznie: 71,88 zł / rok • ${formatIntPL(getCoinTierPrice('zet_pro'))} Coins (30 dni)`
+      : `Rozliczane co miesiąc • ${formatIntPL(getCoinTierPrice('zet_pro'))} Coins (30 dni)`;
     if (zsendBtnEl) zsendBtnEl.dataset.plan = zsendPlanId;
+    toggleSavingsRow('zsend-tier-savings-row', isAnnual);
 
     // ZCord Plus / Pro / Max pricing & active state
     const zcordDefs = [
-      { key: 'plus', monthly: '7,99 zł', annual: '4,79 zł', annualTotal: '57,48 zł / rok (-40%) • 7,99 zł/m', monthlyCap: '7,99 zł / mies. • lub 950 Coins (30 dni)' },
-      { key: 'pro',  monthly: '14,99 zł', annual: '8,99 zł', annualTotal: '107,88 zł / rok (-40%) • 14,99 zł/m', monthlyCap: '14,99 zł / mies. • lub 1 800 Coins (30 dni)' },
-      { key: 'max',  monthly: '24,99 zł', annual: '14,99 zł', annualTotal: '179,88 zł / rok (-40%) • 24,99 zł/m', monthlyCap: '24,99 zł / mies. • lub 3 000 Coins (30 dni)' }
+      { key: 'plus', monthly: '7,99 zł', annual: '4,79 zł', annualTotal: 'Rozliczane rocznie: 57,48 zł / rok', monthlyCap: 'Rozliczane co miesiąc • lub 950 Coins (30 dni)' },
+      { key: 'pro',  monthly: '14,99 zł', annual: '8,99 zł', annualTotal: 'Rozliczane rocznie: 107,88 zł / rok', monthlyCap: 'Rozliczane co miesiąc • lub 1 800 Coins (30 dni)' },
+      { key: 'max',  monthly: '24,99 zł', annual: '14,99 zł', annualTotal: 'Rozliczane rocznie: 179,88 zł / rok', monthlyCap: 'Rozliczane co miesiąc • lub 3 000 Coins (30 dni)' }
     ];
     zcordDefs.forEach(z => {
       const pEl = document.getElementById(`zcord-${z.key}-price`);
@@ -1717,6 +1727,7 @@
       if (pEl) pEl.textContent = isAnnual ? z.annual : z.monthly;
       if (cEl) cEl.textContent = isAnnual ? z.annualTotal : z.monthlyCap;
       if (bEl) bEl.dataset.plan = `zcord_${z.key}_${isAnnual ? 'annual' : 'monthly'}`;
+      toggleSavingsRow(`zcord-${z.key}-savings-row`, isAnnual);
     });
     if (el.zcordMarketStatusPill) {
       const label = effectiveZcordTier === 'max'
@@ -1910,7 +1921,7 @@
       screenshots: [
         {
           caption: 'Wysyłanie kodem 6-cyfrowym',
-          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text-dim)"><span>ZET v9.4.0</span><span>TRANSFER</span></div><div style="text-align:center;font-family:var(--zsa-font-mono);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--zsa-orange);border:1px solid var(--zsa-border);padding:8px 0;background:var(--zsa-surface)">482 917</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--zsa-text-muted)"><span>projekt_inf03.zip</span><span>14,2 MB</span></div>'
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-text-dim)"><span>ZET v9.4.1</span><span>TRANSFER</span></div><div style="text-align:center;font-family:var(--zsa-font-mono);font-size:22px;font-weight:800;letter-spacing:4px;color:var(--zsa-orange);border:1px solid var(--zsa-border);padding:8px 0;background:var(--zsa-surface)">482 917</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--zsa-text-muted)"><span>projekt_inf03.zip</span><span>14,2 MB</span></div>'
         },
         {
           caption: 'Odbiór przez QR z telefonu',
@@ -1942,7 +1953,7 @@
       screenshots: [
         {
           caption: 'Studio ZSA 24 Na Żywo',
-          html: '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#B91C1C;color:#FFF;font-size:9px;font-weight:800;padding:2px 5px;font-family:var(--zsa-font-mono)">NA ŻYWO</span><span style="font-size:10px;font-family:var(--zsa-font-mono);color:var(--zsa-text-dim)">ZTV · 9.4.0</span></div><div style="font-size:12px;font-weight:700;color:var(--zsa-text);line-height:1.3">PILNE: Nowy rekord punktów INF.03 w sali 603!</div><div style="background:var(--zsa-orange);color:#FFF;padding:3px 6px;font-size:9.5px;font-family:var(--zsa-font-mono)">ZSA NEWS · AKADEMICKIE TECHNIKUM MANS</div>'
+          html: '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#B91C1C;color:#FFF;font-size:9px;font-weight:800;padding:2px 5px;font-family:var(--zsa-font-mono)">NA ŻYWO</span><span style="font-size:10px;font-family:var(--zsa-font-mono);color:var(--zsa-text-dim)">ZTV · 9.4.1</span></div><div style="font-size:12px;font-weight:700;color:var(--zsa-text);line-height:1.3">PILNE: Nowy rekord punktów INF.03 w sali 603!</div><div style="background:var(--zsa-orange);color:#FFF;padding:3px 6px;font-size:9.5px;font-family:var(--zsa-font-mono)">ZSA NEWS · AKADEMICKIE TECHNIKUM MANS</div>'
         },
         {
           caption: 'Kanał RSS + Komunikaty',
@@ -1964,7 +1975,7 @@
       size: '~16 MB',
       defaultRating: 4.9,
       logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><polygon fill="currentColor" points="4,45 27,3 35,3 16,45"/><polygon fill="currentColor" points="37,3 60,45 48,45 33,16"/><polygon fill="currentColor" points="26,30 41,30 37,38 22,38"/></svg>',
-      description: 'Inteligentny asystent szkolny ZSA OS 9.4.0 w architekturze Indeks. Działa błyskawicznie w trybie Offline (baza INF.03 / INF.04, szybkie komendy systemowe) oraz w trybie AI Online — teraz z bezpośrednim przygotowaniem do kartkówek i sprawdzianów z Terminarza!',
+      description: 'Inteligentny asystent szkolny ZSA OS 9.4.1 w architekturze Indeks. Działa błyskawicznie w trybie Offline (baza INF.03 / INF.04, szybkie komendy systemowe) oraz w trybie AI Online — teraz z bezpośrednim przygotowaniem do kartkówek i sprawdzianów z Terminarza!',
       highlights: [
         'Dwa tryby pracy: 100% Offline (zawsze dostępny) + AI Online',
         'Integracja z Terminarzem: „Przygotuj z ZAS” generuje ściągawkę i 5 pytań do kartkówki',
@@ -1996,7 +2007,7 @@
       size: '~18 MB',
       defaultRating: 4.9,
       logoSvg: '<svg class="indeks-logo-svg" viewBox="0 0 64 48" width="44" height="33" focusable="false"><polygon fill="currentColor" points="2,2 53,2 45,10 10,10 10,23 2,31"/><polygon fill="currentColor" points="62,9 62,37 28,37 12,47 12,37 20,29 54,29 54,17"/><polygon fill="currentColor" points="36,14 48,14 28,25 16,25"/></svg>',
-      description: 'Oficjalny szkolny komunikator ZSA OS 9.4.0 w architekturze Indeks. Kanały klasowe i przedmiotowe, szyfrowane prywatne pokoje E2EE (AES-256-GCM), wspólna Tablica Klasy z przypiętymi notatkami, asystent /zas AI prosto w czacie oraz zsynchronizowany Pokój Nauki Pomodoro.',
+      description: 'Oficjalny szkolny komunikator ZSA OS 9.4.1 w architekturze Indeks. Kanały klasowe i przedmiotowe, szyfrowane prywatne pokoje E2EE (AES-256-GCM), wspólna Tablica Klasy z przypiętymi notatkami, asystent /zas AI prosto w czacie oraz zsynchronizowany Pokój Nauki Pomodoro.',
       highlights: [
         'Kanały klasowe, przedmiotowe i prywatne pokoje z zaproszeniami',
         'Plan Free z kanałem #zsa-oferty — brak reklam, 0s slowmode i ankiety w ZCord Plus / Pro / Max',
@@ -2007,7 +2018,7 @@
       screenshots: [
         {
           caption: 'Kanały klasowe i /zas AI w czacie',
-          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-orange)"><span>#INF03-KLASA</span><span>ZCORD 9.4.0</span></div><div style="padding:5px 7px;border:1px solid var(--zsa-border);background:var(--zsa-surface);font-size:10px"><strong>@uczen:</strong> /zas wyjaśnij LEFT JOIN</div><div style="padding:5px 7px;border-left:3px solid var(--zsa-orange);background:var(--zsa-surface);font-size:10px;color:var(--zsa-text-muted)"><strong>ZAS AI:</strong> Zwraca wszystkie wiersze z lewej tabeli...</div>'
+          html: '<div style="display:flex;justify-content:space-between;font-family:var(--zsa-font-mono);font-size:10px;color:var(--zsa-orange)"><span>#INF03-KLASA</span><span>ZCORD 9.4.1</span></div><div style="padding:5px 7px;border:1px solid var(--zsa-border);background:var(--zsa-surface);font-size:10px"><strong>@uczen:</strong> /zas wyjaśnij LEFT JOIN</div><div style="padding:5px 7px;border-left:3px solid var(--zsa-orange);background:var(--zsa-surface);font-size:10px;color:var(--zsa-text-muted)"><strong>ZAS AI:</strong> Zwraca wszystkie wiersze z lewej tabeli...</div>'
         },
         {
           caption: 'Szyfrowanie E2EE AES-256-GCM + Tablica Klasy',
@@ -2029,7 +2040,7 @@
   function getStoreRuntime(appId) {
     const id = normalizeStoreAppId(appId);
     if (!state.storeCatalog[id]) {
-      state.storeCatalog[id] = { appId: id, name: id.toUpperCase(), version: '9.4.0', installed: false, installing: false };
+      state.storeCatalog[id] = { appId: id, name: id.toUpperCase(), version: '9.4.1', installed: false, installing: false };
     }
     return state.storeCatalog[id];
   }
@@ -2353,7 +2364,7 @@
     if (el.storeDetailSource) el.storeDetailSource.textContent = meta.source;
     if (el.storeDetailLogo) el.storeDetailLogo.innerHTML = meta.logoSvg;
     if (el.storeDetailName) el.storeDetailName.textContent = meta.name;
-    if (el.storeDetailVersion) el.storeDetailVersion.textContent = `v${runtime.version || '9.4.0'}`;
+    if (el.storeDetailVersion) el.storeDetailVersion.textContent = `v${runtime.version || '9.4.1'}`;
     if (el.storeDetailCategory) el.storeDetailCategory.textContent = meta.categoryLabel;
     if (el.storeDetailTagline) el.storeDetailTagline.textContent = meta.tagline;
     if (el.storeDetailSize) el.storeDetailSize.textContent = `Rozmiar: ${meta.size}`;
@@ -2455,7 +2466,7 @@
               <div class="indeks-store-card-head">
                 <div class="indeks-store-title-row">
                   <h3 class="indeks-store-app-name">${escapeHtml(meta.name)}</h3>
-                  <span class="store-version-pill tabular-nums">v${escapeHtml(runtime.version || '9.4.0')}</span>
+                  <span class="store-version-pill tabular-nums">v${escapeHtml(runtime.version || '9.4.1')}</span>
                 </div>
                 <p class="indeks-store-app-sub">${escapeHtml(meta.tagline)}</p>
                 <div class="store-card-meta-row tabular-nums">
@@ -2981,7 +2992,7 @@
         guardianActive: state.settings.guardianEnabled,
         lastScannedTarget: 'ZsaOs.Shell (OK)',
         processes: [
-          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.4.0 — Hub' },
+          { pid: 4120, name: 'ZsaOs.Shell.exe', ramMb: 184, windowTitle: 'ZSA OS 9.4.1 — Hub' },
           { pid: 3892, name: 'msedgewebview2.exe', ramMb: 245, windowTitle: 'ZSA 24 TV Wallpaper' },
           { pid: 1044, name: 'explorer.exe', ramMb: 92, windowTitle: 'Pulpit Windows' }
         ]
@@ -3301,7 +3312,7 @@
               <div class="device-card-icon">${icon('monitor', 16)}</div>
               <div>
                 <div class="device-name-row">
-                  <span>Ten komputer (ZSA OS 9.4.0)</span>
+                  <span>Ten komputer (ZSA OS 9.4.1)</span>
                   <span class="device-current-pill">TO URZĄDZENIE</span>
                 </div>
                 <div class="device-meta">Aktywna sesja lokalna • Limit planu: ${maxDev}</div>
@@ -3878,7 +3889,7 @@
     if (!el.terminalForm || !el.terminalInput || !el.terminalOutput) return;
 
     printTerminalLine('system', '==========================================================');
-    printTerminalLine('system', '  ZSA OS 9.4.0 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
+    printTerminalLine('system', '  ZSA OS 9.4.1 Terminal (zsa-sh v5.0) — AT MANS Łomża       ');
     printTerminalLine('system', '  Wpisz "help", aby zobaczyć listę dostępnych poleceń.    ');
     printTerminalLine('system', '==========================================================');
 
@@ -3936,8 +3947,8 @@
       case 'help':
         printTerminalLine('system', 'Dostępne polecenia zsa-sh v5.0:');
         printTerminalLine('system', '  help         — wyświetla niniejszą pomoc');
-        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.4.0');
-        printTerminalLine('system', '  status       — stan ZSA Guardian 9.4.0, subskrypcji i kontraktów');
+        printTerminalLine('system', '  neofetch     — specyfikacja systemu i logo ASCII ZSA OS 9.4.1');
+        printTerminalLine('system', '  status       — stan ZSA Guardian 9.4.1, subskrypcji i kontraktów');
         printTerminalLine('system', '  terminarz    — nadchodzące sprawdziany i kartkówki z Librusa');
         printTerminalLine('system', '  wymowka      — szybka wymówka dla nauczyciela (Chaos ZSA)');
         printTerminalLine('system', '  haker        — przechwycony sygnał Hakera M.');
@@ -3959,8 +3970,8 @@
         printTerminalLine('gold', `
        /\\_    _/\\      uczen@zsa-os
       /  \\___/  \\     ------------
-     (   Z S A   )    OS: ZSA OS 9.4.0 x86_64
-      \\ 9.4.0 /      Kernel: ZSA-NT 9.4.0-mans-release
+     (   Z S A   )    OS: ZSA OS 9.4.1 x86_64
+      \\ 9.4.1 /      Kernel: ZSA-NT 9.4.1-mans-release
        \\_______/      Shell: zsa-sh 5.0.0
        /       \\      Moduły: 18 (Market 8.0, Trolling, Eksplorator, TaskMgr)
       / AT MANS \\     Motyw: ${state.activeTheme.toUpperCase()}
@@ -3971,7 +3982,7 @@
       }
 
       case 'status':
-        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.4.0 (ZSA OS 9.4.0) ===');
+        printTerminalLine('system', '=== STATUS ZSA GUARDIAN 9.4.1 (ZSA OS 9.4.1) ===');
         printTerminalLine('system', `Guardian aktywny: ${state.settings.guardianEnabled ? 'TAK' : 'NIE'}`);
         printTerminalLine('system', `Librus połączony: ${state.librus && state.librus.isConnected ? `TAK (${state.librus.className})` : 'NIE'}`);
         printTerminalLine('system', `Tryb tapety TV: ${state.settings.wallpaperMode || 'borderless'}`);
@@ -4232,7 +4243,7 @@
         if (found) {
           state.storeCatalog[appId] = Object.assign({}, getStoreRuntime(appId), {
             appId: appId,
-            version: found.version || '9.4.0',
+            version: found.version || '9.4.1',
             installed: Boolean(found.installed ?? found.isInstalled),
             installing: false
           });
@@ -4311,7 +4322,7 @@
       showToast(msg, ok ? 'check-circle' : 'alert');
     });
 
-    // Profil (Konto ZSA OS 9.4.0) bridge events
+    // Profil (Konto ZSA OS 9.4.1) bridge events
     window.ZsaBridge.on('profile_2fa_setup_result', function (payload) {
       if (!payload) return;
       if (!payload.success) {
@@ -4449,7 +4460,7 @@
       el.btnProfilGoMarket.onclick = () => switchTab('market');
     }
 
-    // Profile inline nickname editing (9.4.0)
+    // Profile inline nickname editing (9.4.1)
     const submitProfileNickname = () => {
       if (!el.profilNickInput) return;
       const nick = el.profilNickInput.value.trim();
@@ -4738,7 +4749,7 @@
       }
     });
 
-    // ZAS Required Modal controls (Terminarz -> ZAS Study Prep, 9.4.0)
+    // ZAS Required Modal controls (Terminarz -> ZAS Study Prep, 9.4.1)
     if (el.btnCloseZasRequiredModal) {
       el.btnCloseZasRequiredModal.onclick = closeZasRequiredModal;
     }
@@ -4758,7 +4769,7 @@
       };
     }
 
-    // Trial-Ended Modal controls (9.4.0)
+    // Trial-Ended Modal controls (9.4.1)
     if (el.btnCloseTrialEndedModal) {
       el.btnCloseTrialEndedModal.onclick = () => closeTrialEndedModal(true);
     }

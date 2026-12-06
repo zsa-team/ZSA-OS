@@ -1,4 +1,4 @@
-/* ZCord — ZSA OS 9.4.0 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
+/* ZCord — ZSA OS 9.4.1 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
 (function () {
   "use strict";
 
@@ -37,7 +37,7 @@
 
   const DEFAULT_OFFLINE_CHANNELS = [
     { id: "zsa-oferty", name: "zsa-oferty", topic: "Oficjalne promocje ZSA OS, ZCord Plus/Pro/Max, ZSA ULTRA i kody rabatowe", official: true, mandatory: true, lockedAdChannel: true, readOnly: true },
-    { id: "ogolny", name: "ogólny", topic: "Główny korytarz szkolny ZSA OS — rozmowy uczniów AT MANS Łomża", official: true },
+    { id: "ogolny", name: "ogólny", topic: "Główny korytarz szkolny ZSA OS — rozmowy uczniów", official: true },
     { id: "inf03-pomoc", name: "inf03-pomoc", topic: "SQL, PHP, HTML/CSS/JS i przygotowanie do egzaminu INF.03", official: true },
     { id: "inf04-projekty", name: "inf04-projekty", topic: "C#, WPF, aplikacje mobilne, algorytmy i testy INF.04", official: true },
     { id: "notatki-i-bazy", name: "notatki-i-bazy", topic: "Wspólne notatki z lekcji, wzory i bazy danych", official: true },
@@ -1414,7 +1414,7 @@
     const html = [
       '<div class="promo-feed-header">' +
       '<span class="eyebrow-tag tag-ad">KANAŁ OBOWIĄZKOWY · PLAN ZCORD FREE</span>' +
-      "<h2>Oficjalne oferty ZSA OS 9.4.0</h2>" +
+      "<h2>Oficjalne oferty ZSA OS 9.4.1</h2>" +
       "<p>Ten kanał finansuje darmowe serwery szkolnego komunikatora ZCord. Przejdź na <strong>ZCord Plus (7,99 zł/m)</strong>, aby natychmiast go ukryć i zyskać 0s slowmode, ankiety oraz 2 000 znaków.</p>" +
       "</div>"
     ];

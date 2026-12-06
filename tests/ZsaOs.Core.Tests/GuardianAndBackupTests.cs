@@ -81,7 +81,7 @@ public sealed class GuardianAndBackupTests
         Assert.True(NewsBank.SatiricalBroadcasts.Count(b => b.SceneHint == "room603") >= 25);
         Assert.True(NewsBank.SatiricalBroadcasts.Count(b => b.SceneHint == "schedule_live") >= 15);
 
-        // Real AT MANS Łomża rooms covered
+        // Real ZSA rooms covered
         string allText = string.Join(" ", NewsBank.SatiricalBroadcasts.Select(b => b.Title + " " + b.LocationTag));
         Assert.Contains("603", allText);
         Assert.Contains("606", allText);

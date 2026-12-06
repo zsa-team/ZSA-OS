@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.0 — 100% Offline Standalone QR Code Generator (zsa-qr.js)
+ * ZSA OS 9.4.1 — 100% Offline Standalone QR Code Generator (zsa-qr.js)
  * ISO/IEC 18004 compliant: Byte mode, ECC Level M, Versions 1–10 (up to 213 UTF-8 bytes),
  * Reed-Solomon GF(256) error correction, Version Info (V7–V10), 8-mask penalty scoring,
  * and crisp single-path SVG / data:image/svg+xml output (ZERO network requests).

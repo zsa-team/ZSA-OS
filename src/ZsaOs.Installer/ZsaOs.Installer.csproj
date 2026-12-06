@@ -11,9 +11,9 @@
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <Version>9.4.0</Version>
-    <AssemblyVersion>9.4.0.0</AssemblyVersion>
-    <FileVersion>9.4.0.0</FileVersion>
+    <Version>9.4.1</Version>
+    <AssemblyVersion>9.4.1.0</AssemblyVersion>
+    <FileVersion>9.4.1.0</FileVersion>
     <DefineConstants Condition="'$(ZsaEdition)' == 'demo'">$(DefineConstants);ZSA_DEMO_MODE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>

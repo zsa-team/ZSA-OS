@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.0 — Interactive Indeks Pulpit & Architectural Wallpaper (wallpaper.js)
+ * ZSA OS 9.4.1 — Interactive Indeks Pulpit & Architectural Wallpaper (wallpaper.js)
  * - 60fps Canvas blueprint hairline grid, magnetic cobalt crosshairs & cursor trails
  * - Occlusion pause (wallpaper_perf: paused) + Weak-PC DPR 1.0 cap + WOW staggered desktop_reveal
  * - Real interactive desktop icons snapped to a clean Indeks grid
@@ -969,7 +969,7 @@
       const isWinMode = Boolean(payload && payload.active);
       document.body.classList.toggle('windows-desktop-mode', isWinMode);
       if (versionEl) {
-        versionEl.textContent = isWinMode ? 'ZSA OS 9.4.0 • TRYB WINDOWS' : 'ZSA OS 9.4.0';
+        versionEl.textContent = isWinMode ? 'ZSA OS 9.4.1 • TRYB WINDOWS' : 'ZSA OS 9.4.1';
       }
     });
 

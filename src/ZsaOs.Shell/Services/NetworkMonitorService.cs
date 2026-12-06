@@ -48,7 +48,7 @@ public sealed record NetworkStatusSnapshot(
     string IspName = "—");
 
 /// <summary>
-/// Live ZSA OS 9.4.0 network telemetry &amp; Wi-Fi management service.
+/// Live ZSA OS 9.4.1 network telemetry &amp; Wi-Fi management service.
 /// Probes the real OS default route (UDP 1.1.1.1:53) to prevent virtual LAN mesh adapters
 /// (Radmin VPN, Hamachi, ZeroTier, Hyper-V, WSL) from falsely showing as primary internet.
 /// Tracks active Ethernet / Wi-Fi / VPN adapters, underlying physical link, ISP via /api/net/info,
@@ -159,7 +159,7 @@ public sealed partial class NetworkMonitorService : IDisposable
             _workerTask = Task.Run(() => WorkerLoopAsync(token), token);
         }
 
-        ZsaLogger.LogInfo("NetworkMonitor", "Uruchomiono monitor sieci ZSA OS 9.4.0 (routing OS + 1.5s telemetria + ISP + ICMP + WLAN).");
+        ZsaLogger.LogInfo("NetworkMonitor", "Uruchomiono monitor sieci ZSA OS 9.4.1 (routing OS + 1.5s telemetria + ISP + ICMP + WLAN).");
     }
 
     public void Stop()

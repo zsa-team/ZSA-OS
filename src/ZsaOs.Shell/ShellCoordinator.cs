@@ -48,6 +48,7 @@ public sealed class ShellCoordinator : IDisposable
     private readonly WorkAreaAndFullscreenService _workAreaFullscreen;
     private readonly IncognitoDesktopService _incognitoDesktop;
     private readonly DesktopIconsService _desktopIcons;
+    private readonly WindowThumbnailCaptureService _thumbnailCapture = new();
     private readonly UsbShareService _usbShare;
     private readonly ShellWatchdogService _watchdog;
     private readonly DispatcherTimer _freeWasteTimer;
@@ -62,6 +63,7 @@ public sealed class ShellCoordinator : IDisposable
     private bool _otaInFlight;
     private string _lastRecordedAppKey = string.Empty;
     private DateTimeOffset _lastRecordedAppUtc = DateTimeOffset.MinValue;
+    private IReadOnlyList<TrackedWindowItem> _lastTrackedWindows = Array.Empty<TrackedWindowItem>();
 
     private TaskbarWindow? _taskbar;
     private StartMenuWindow? _startMenu;
@@ -69,6 +71,7 @@ public sealed class ShellCoordinator : IDisposable
     private NetworkFlyoutWindow? _networkFlyout;
     private AltTabSwitcherWindow? _altTabSwitcher;
     private TaskViewWindow? _taskViewWindow;
+    private DesktopTransitionOverlayWindow? _entryTransitionOverlay;
     private WindowsModeControlWindow? _windowsModeControl;
     private TvWallpaperWindow? _tvWallpaper;
     private HubWindow? _hubWindow;
@@ -96,6 +99,7 @@ public sealed class ShellCoordinator : IDisposable
     private bool _isWindowsWallpaperMode;
     private string _savedWallpaperModeBeforeWindows = "borderless";
     private bool _desktopRevealed;
+    private bool _desktopPreWarmed;
     private bool _tamperAlertSent;
     private bool _isShuttingDown;
     private bool _disposed;
@@ -197,7 +201,7 @@ public sealed class ShellCoordinator : IDisposable
             },
             onForceContract: () => OpenContractWindow(
                 isPreviewMode: false,
-                reason: "Centrum Trollingu ZSA OS 9.4.0: wymuszony Kontrakt Lojalnościowy!",
+                reason: "Centrum Trollingu ZSA OS 9.4.1: wymuszony Kontrakt Lojalnościowy!",
                 isSecurityContract: false),
             onLaunchCoinFlip: doubleFlip => StartCoinFlipReboot(doubleFlip),
             onPushBreakingNews: news => _news.PushLiveEvent(news),
@@ -419,7 +423,8 @@ public sealed class ShellCoordinator : IDisposable
                 skipSplash: false,
                 examKind: "boot_exam",
                 allowSkipToDesktop: allowSkipToDesktop,
-                onEnterOsRequested: () => RevealDesktopShell(playEntryCutscene: true));
+                onEnterOsRequested: () => RevealDesktopShell(playEntryCutscene: true),
+                onPrepareDesktopBehind: PrepareDesktopBehindExam);
 
             if (snapshot.Settings.OtaAutoUpdateEnabled)
             {
@@ -452,6 +457,50 @@ public sealed class ShellCoordinator : IDisposable
         _taskbar?.RefreshFilteredWindows();
     }
 
+    private void PrepareDesktopBehindExam()
+    {
+        if (_desktopRevealed || _desktopPreWarmed || _isShuttingDown) return;
+        _desktopPreWarmed = true;
+
+        try
+        {
+            _customization.HideWindowsTaskbar();
+            _workAreaFullscreen.ReserveTaskbarWorkArea(48);
+            RecreateTvWallpaperWindow();
+            RecreateTaskbarWindow();
+
+            if (_activeExamWindow is not null)
+            {
+                WebViewHostHelper.ForceBringToFront(_activeExamWindow);
+            }
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("Shell", "Nie udało się wstępnie przygotować pulpitu w tle katsceny.", ex);
+        }
+    }
+
+    private void ShowDesktopFromSwitcher()
+    {
+        try
+        {
+            foreach (var w in _lastTrackedWindows)
+            {
+                if (w.Handle == IntPtr.Zero || w.IsMinimized) continue;
+                if (!IsWindowOnActiveDesktop(w.Handle)) continue;
+                Win32Native.ShowWindow(w.Handle, Win32Native.SW_MINIMIZE);
+            }
+            _windowTracker.RequestRefresh();
+            _startMenu?.HideAnimated();
+            _trayFlyout?.Hide();
+            _networkFlyout?.HideFlyout();
+        }
+        catch (Exception ex)
+        {
+            ZsaLogger.LogWarn("Shell", "Nie udało się zminimalizować okien dla widoku pulpitu.", ex);
+        }
+    }
+
     private void RevealDesktopShell(bool playEntryCutscene = false)
     {
         if (_desktopRevealed || _isShuttingDown) return;
@@ -460,17 +509,27 @@ public sealed class ShellCoordinator : IDisposable
         _economy.RegisterCurrentDevice(Environment.MachineName, Environment.MachineName);
         var snapshot = _economy.GetSnapshot();
 
-        // Hide Windows taskbar cleanly, reserve 48px bottom work area for ZsaBar 9.4.0, and show Shell
-        _customization.HideWindowsTaskbar();
-        _workAreaFullscreen.ReserveTaskbarWorkArea(48);
+        // Hide Windows taskbar cleanly, reserve 48px bottom work area for ZsaBar 9.4.1, and show Shell
+        if (!_desktopPreWarmed)
+        {
+            _customization.HideWindowsTaskbar();
+            _workAreaFullscreen.ReserveTaskbarWorkArea(48);
 
-        RecreateTvWallpaperWindow();
-        RecreateTaskbarWindow();
+            RecreateTvWallpaperWindow();
+            RecreateTaskbarWindow();
+        }
 
         if (playEntryCutscene)
         {
-            _tvWallpaper?.PlayDesktopRevealAnimation();
-            _taskbar?.PlayEntryGlideUpAnimation();
+            _entryTransitionOverlay ??= new DesktopTransitionOverlayWindow();
+            _entryTransitionOverlay.PlayDesktopEntryReveal(
+                userName: snapshot.UserName,
+                isDemo: ZsaEdition.IsDemoPresentation,
+                onRevealStarted: () =>
+                {
+                    _tvWallpaper?.PlayDesktopRevealAnimation();
+                    _taskbar?.PlayEntryGlideUpAnimation();
+                });
         }
 
         _startMenu = new StartMenuWindow(
@@ -516,14 +575,17 @@ public sealed class ShellCoordinator : IDisposable
             onCloseWindow: _windowTracker.CloseWindow,
             onCancelled: () => _adminKioskHook.ResetAltTabState(),
             isWindowOnActiveDesktop: IsWindowOnActiveDesktop,
-            getActiveDesktopInfo: GetActiveDesktopInfo);
+            getActiveDesktopInfo: GetActiveDesktopInfo,
+            thumbnailCapture: _thumbnailCapture,
+            onShowDesktop: ShowDesktopFromSwitcher);
 
         _taskViewWindow = new TaskViewWindow(
             incognitoService: _incognitoDesktop,
             getWindows: null,
             onActivateWindow: _windowTracker.ActivateWindow,
             onCloseWindow: _windowTracker.CloseWindow,
-            onReleaseModifiers: () => _adminKioskHook.ForceReleaseStuckWinKeys());
+            onReleaseModifiers: () => _adminKioskHook.ForceReleaseStuckWinKeys(),
+            thumbnailCapture: _thumbnailCapture);
         _taskViewWindow.ActiveDesktopChanged += OnActiveDesktopChanged;
 
         bool isDemo = ZsaEdition.IsDemoPresentation;
@@ -554,11 +616,11 @@ public sealed class ShellCoordinator : IDisposable
             ? $"Plan klasy {snapshot.Librus.ClassName}"
             : "Zaloguj się przez Librus, aby podpiąć swój plan";
 
-        string shellBrand = isDemo ? "ZSA OS 9.4.0 Demo" : "ZSA OS 9.4.0";
+        string shellBrand = isDemo ? "ZSA OS 9.4.1 Demo" : "ZSA OS 9.4.1";
         RecordNotification(
             "SYSTEM",
             $"{shellBrand} gotowy do pracy",
-            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.4.0, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.4.0 są aktywne.");
+            $"Witaj, {snapshot.UserName}. Powłoka ZsaBar 9.4.1, Przeglądarka ZSA Net, Skaner Pobranych, {classHint} i Guardian 9.4.1 są aktywne.");
 
         _audio.Play("startup");
 
@@ -571,7 +633,7 @@ public sealed class ShellCoordinator : IDisposable
                 var changelogNews = NewsBank.CreateUpdateChangelogNews(pendingChangelog);
                 _news.PushLiveEvent(changelogNews);
                 RecordNotification(
-                    "AKTUALIZACJA 9.4.0",
+                    "AKTUALIZACJA 9.4.1",
                     $"Zakończono aktualizację {pendingChangelog.Version}",
                     $"{pendingChangelog.Title}: {string.Join(" • ", pendingChangelog.Highlights.Take(2))}");
                 MascotSay($"Witaj po Bardzo Ważnej Aktualizacji {pendingChangelog.Version}! ZSA 24 TV już nadaje raport zmian!", "happy");
@@ -580,7 +642,7 @@ public sealed class ShellCoordinator : IDisposable
 
         BroadcastState();
 
-        ZsaLogger.LogInfo("Shell", $"Pulpit {shellBrand} uruchomiony (ZsaBar 9.4.0, Pulpit 9.4.0, ZSA Net, DownloadScanner, IncognitoDesktop 2.0, Guardian 9.4.0, WeakPc={IsEffectiveWeakPc(snapshot)}).");
+        ZsaLogger.LogInfo("Shell", $"Pulpit {shellBrand} uruchomiony (ZsaBar 9.4.1, Pulpit 9.4.1, ZSA Net, DownloadScanner, IncognitoDesktop 2.0, Guardian 9.4.1, WeakPc={IsEffectiveWeakPc(snapshot)}).");
 
         // Resume contract lockout if left pending (suppressed in Demo)
         if (!isDemo && snapshot.ContractLockActive)
@@ -874,7 +936,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.UpdateSettings(snapshot.Settings);
         RecordNotification(
             "GUARDIAN",
-            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.4.0 włączony" : "ZSA Guardian 9.4.0 wstrzymany",
+            snapshot.Settings.GuardianEnabled ? "ZSA Guardian 9.4.1 włączony" : "ZSA Guardian 9.4.1 wstrzymany",
             snapshot.Settings.GuardianEnabled
                 ? "Ochrona przed AI, grami, instalatorami i klientami Torrent została aktywowana."
                 : "Ochrona ZSA Guardian została tymczasowo wyłączona w szybkich ustawieniach.");
@@ -998,7 +1060,9 @@ public sealed class ShellCoordinator : IDisposable
             onCloseWindow: _windowTracker.CloseWindow,
             onCancelled: () => _adminKioskHook.ResetAltTabState(),
             isWindowOnActiveDesktop: IsWindowOnActiveDesktop,
-            getActiveDesktopInfo: GetActiveDesktopInfo);
+            getActiveDesktopInfo: GetActiveDesktopInfo,
+            thumbnailCapture: _thumbnailCapture,
+            onShowDesktop: ShowDesktopFromSwitcher);
         _altTabSwitcher.StepSelection(reverse);
     }
 
@@ -1022,7 +1086,8 @@ public sealed class ShellCoordinator : IDisposable
                 getWindows: null,
                 onActivateWindow: _windowTracker.ActivateWindow,
                 onCloseWindow: _windowTracker.CloseWindow,
-                onReleaseModifiers: () => _adminKioskHook.ForceReleaseStuckWinKeys());
+                onReleaseModifiers: () => _adminKioskHook.ForceReleaseStuckWinKeys(),
+                thumbnailCapture: _thumbnailCapture);
             _taskViewWindow.ActiveDesktopChanged += OnActiveDesktopChanged;
         }
         _taskViewWindow.ToggleTaskView();
@@ -1031,6 +1096,7 @@ public sealed class ShellCoordinator : IDisposable
     private void OnTrackedWindowsChanged(IReadOnlyList<TrackedWindowItem> windows)
     {
         if (_isShuttingDown) return;
+        _lastTrackedWindows = windows;
 
         // While Incognito Desktop is active, never log activity history — instead auto-track any external app PID for wipe on exit
         if (_incognitoDesktop.IsIncognitoActive)
@@ -1133,7 +1199,7 @@ public sealed class ShellCoordinator : IDisposable
 
     public void ShowEmergencyMenu()
     {
-        // ZSA OS 9.4.0: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
+        // ZSA OS 9.4.1: Emergency Panel is strictly 2FA-protected inside AdminPanelWindow.
         // Students can NEVER open an unauthenticated EmergencyMenuWindow.
         OpenAdminPanelWindow();
     }
@@ -1551,7 +1617,7 @@ public sealed class ShellCoordinator : IDisposable
             ? cmd.Title.Trim()
             : (string.Equals(kind, "teacher_exam", StringComparison.OrdinalIgnoreCase)
                 ? $"SPRAWDZIAN NAUCZYCIELA ({(string.IsNullOrWhiteSpace(cmd.IssuedBy) ? "Nauczyciel" : cmd.IssuedBy)})"
-                : "TEST ADMINISTRATORA ZSA OS 9.4.0");
+                : "TEST ADMINISTRATORA ZSA OS 9.4.1");
 
         OpenExamWindow(
             questionCount: qCount,
@@ -1582,7 +1648,8 @@ public sealed class ShellCoordinator : IDisposable
         bool timerEnabled = false,
         int timerSecondsPerQuestion = 0,
         bool allowSkipToDesktop = false,
-        Action? onEnterOsRequested = null)
+        Action? onEnterOsRequested = null,
+        Action? onPrepareDesktopBehind = null)
     {
         if (_activeExamWindow is not null)
         {
@@ -1643,7 +1710,8 @@ public sealed class ShellCoordinator : IDisposable
                 p.TotalQuestions,
                 p.CurrentScore,
                 p.Status),
-            onEnterOsRequested: onEnterOsRequested);
+            onEnterOsRequested: onEnterOsRequested,
+            onPrepareDesktopBehind: onPrepareDesktopBehind);
 
         _activeExamWindow.Closed += (_, _) =>
         {
@@ -1890,7 +1958,7 @@ public sealed class ShellCoordinator : IDisposable
         _economy.SetPendingUpdateChangelog(changelog);
 
         string cleanVersion = string.IsNullOrWhiteSpace(changelog.Version)
-            ? "9.4.0"
+            ? "9.4.1"
             : changelog.Version.Trim().TrimStart('v', 'V');
 
         var options = new BsodLaunchOptions(
@@ -1913,7 +1981,7 @@ public sealed class ShellCoordinator : IDisposable
             try
             {
                 ZsaLogger.LogInfo("UpdatePrank", "Uruchamiam prawdziwy restart systemu Windows (shutdown /r /t 3).");
-                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.4.0: Bardzo wazna aktualizacja\"")
+                Process.Start(new ProcessStartInfo("shutdown", "/r /t 3 /c \"ZSA OS 9.4.1: Bardzo wazna aktualizacja\"")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -1942,7 +2010,7 @@ public sealed class ShellCoordinator : IDisposable
         _news.PushLiveEvent(changelogNews);
 
         RecordNotification(
-            "AKTUALIZACJA 9.4.0",
+            "AKTUALIZACJA 9.4.1",
             $"Ukończono aktualizację {changelog.Version} ({changelog.Title})",
             string.Join(" • ", changelog.Highlights.Take(2)));
 
@@ -2221,9 +2289,9 @@ public sealed class ShellCoordinator : IDisposable
                 _news.PushLiveEvent(news);
                 RecordNotification(
                     "USB",
-                    "Udostępniono pakiet ZSA OS 9.4.0",
+                    "Udostępniono pakiet ZSA OS 9.4.1",
                     $"Utworzono pakiet instalacyjny na dysku {completedDrive} (+12 ZSA Coins).");
-                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.4.0 zapisany na {completedDrive} (+12 Coins)!", "happy");
+                MascotSay($"Brawo! Zostałeś Ambasadorem ZSA! Pakiet ZSA OS 9.4.1 zapisany na {completedDrive} (+12 Coins)!", "happy");
                 BroadcastState();
             },
             onPlaySound: sound => _audio.Play(sound));
@@ -2254,7 +2322,7 @@ public sealed class ShellCoordinator : IDisposable
                 _audio.Play(WebViewHostHelper.GetString(msg.Payload, "name"));
                 break;
 
-            // ==================== ZSA OS 9.4.0 BILLING, SUBSCRIPTIONS & DEVICES ====================
+            // ==================== ZSA OS 9.4.1 BILLING, SUBSCRIPTIONS & DEVICES ====================
             case "subscription_buy_stripe":
             case "open_stripe_checkout":
             {
@@ -2380,7 +2448,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.4.0 TROLLING CENTER ====================
+            // ==================== ZSA OS 9.4.1 TROLLING CENTER ====================
             case "troll_launch":
             {
                 if (ZsaEdition.IsDemoPresentation) break;
@@ -2431,7 +2499,7 @@ public sealed class ShellCoordinator : IDisposable
                 }
                 break;
 
-            // ==================== ZSA OS 9.4.0 EXPLORER, QUARANTINE & TASK MANAGER ====================
+            // ==================== ZSA OS 9.4.1 EXPLORER, QUARANTINE & TASK MANAGER ====================
             case "explorer_list_dir":
             {
                 var requestedPath = WebViewHostHelper.GetString(msg.Payload, "path");
@@ -3053,7 +3121,7 @@ public sealed class ShellCoordinator : IDisposable
                 break;
             }
 
-            // ==================== ZSA OS 9.4.0 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
+            // ==================== ZSA OS 9.4.1 ZSA STORE 2.0 (APPS, REVIEWS & BLOCK REPORTS) ====================
             case "store_get_catalog":
             {
                 PushStoreCatalog();
@@ -3225,7 +3293,7 @@ public sealed class ShellCoordinator : IDisposable
         if (res.Success)
         {
             SyncServicesAfterPlanChange();
-            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.4.0", res.Message);
+            RecordNotification("ZSA PAY", "Aktywowano subskrypcję ZSA OS 9.4.1", res.Message);
             MascotSay($"Gratulacje! {res.Message}", "happy");
         }
 
@@ -3913,7 +3981,7 @@ public sealed class ShellCoordinator : IDisposable
     {
         if (!_isWindowsWallpaperMode || _isShuttingDown) return;
 
-        ZsaLogger.LogInfo("Shell", "Powrót z Trybu Windows do pełnej powłoki ZSA OS 9.4.0.");
+        ZsaLogger.LogInfo("Shell", "Powrót z Trybu Windows do pełnej powłoki ZSA OS 9.4.1.");
         _isWindowsWallpaperMode = false;
 
         CloseWindowSafely(() => _windowsModeControl?.Close());
@@ -3965,7 +4033,7 @@ public sealed class ShellCoordinator : IDisposable
         _freeWasteTimer.Start();
 
         _audio.Play("pass");
-        RecordNotification("SYSTEM", "Powrót do ZSA OS 9.4.0", "Pełna powłoka ZsaBar 9.4.0 została przywrócona.");
+        RecordNotification("SYSTEM", "Powrót do ZSA OS 9.4.1", "Pełna powłoka ZsaBar 9.4.1 została przywrócona.");
         BroadcastState();
     }
 
@@ -3992,8 +4060,8 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         var confirm = MessageBox.Show(
-            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.4.0?",
-            "ZSA OS 9.4.0 — Przywróć zwykły Windows",
+            "Czy na pewno chcesz przywrócić standardowe ustawienia systemu Windows (tapetę, ikony, kursory, dźwięki, pasek zadań) i zamknąć ZSA OS 9.4.1?",
+            "ZSA OS 9.4.1 — Przywróć zwykły Windows",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -4006,7 +4074,7 @@ public sealed class ShellCoordinator : IDisposable
             _customization.RestoreWindowsFromBackup(backupDir);
             MessageBox.Show(
                 "Przywrócono standardowe ustawienia systemu Windows! Do zobaczenia na kolejnej lekcji INF.03!",
-                "ZSA OS 9.4.0 — Przywrócono Windows",
+                "ZSA OS 9.4.1 — Przywrócono Windows",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             ExitShellGracefully();
@@ -4108,6 +4176,8 @@ public sealed class ShellCoordinator : IDisposable
         }
         CloseWindowSafely(() => _altTabSwitcher?.ForceClose());
         CloseWindowSafely(() => _taskViewWindow?.ForceClose());
+        CloseWindowSafely(() => _entryTransitionOverlay?.ForceClose());
+        _thumbnailCapture.ClearCache();
         CloseWindowSafely(() => _adminPanelWindow?.Close());
         CloseWindowSafely(() => _activeThrottleWindow?.ForceClose());
         CloseWindowSafely(() => _activeCoinFlipWindow?.ForceClose());
@@ -4233,7 +4303,7 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
-    // ==================== ZSA OS 9.4.0 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
+    // ==================== ZSA OS 9.4.1 ZSA STORE 2.0 (GITHUB APP STORE + REVIEWS + BLOCK REPORTS) ====================
 
     private sealed record StoreAppSpec(
         string CanonicalId,
@@ -4456,7 +4526,7 @@ public sealed class ShellCoordinator : IDisposable
             isUltra = snap.IsUltra,
             includedInUltra = true,
             freeBadge = "Bezpłatna (Offline + AI)",
-            proBadge = "Asystent ZSA OS 9.4.0"
+            proBadge = "Asystent ZSA OS 9.4.1"
         });
 
         storeApps.Add(new

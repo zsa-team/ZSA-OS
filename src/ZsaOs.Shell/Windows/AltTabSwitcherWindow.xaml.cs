@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using ZsaOs.Core.Windows;
 using ZsaOs.Shell.Infrastructure;
 using ZsaOs.Shell.Services;
@@ -17,6 +18,7 @@ namespace ZsaOs.Shell.Windows;
 public sealed class SwitcherWindowTile : INotifyPropertyChanged
 {
     private bool _isSelected;
+    private ImageSource? _thumbnail;
 
     public IntPtr Handle { get; init; }
     public string Title { get; init; } = string.Empty;
@@ -24,10 +26,26 @@ public sealed class SwitcherWindowTile : INotifyPropertyChanged
     public string ProcessTag => string.IsNullOrWhiteSpace(ProcessName) ? "OKNO" : ProcessName.ToUpperInvariant();
     public bool IsMinimized { get; init; }
     public bool IsActive { get; init; }
+    public bool IsDesktopTile { get; init; }
+    public bool IsIncognitoTheme { get; init; }
     public string StateTag => IsMinimized ? "MIN" : (IsActive ? "AKTYWNE" : string.Empty);
     public ImageSource? Icon { get; init; }
     public bool HasIcon => Icon is not null;
     public string FallbackGlyph => string.IsNullOrWhiteSpace(Title) ? "A" : char.ToUpperInvariant(Title[0]).ToString();
+
+    public ImageSource? Thumbnail
+    {
+        get => _thumbnail;
+        set
+        {
+            if (ReferenceEquals(_thumbnail, value)) return;
+            _thumbnail = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasThumbnail)));
+        }
+    }
+
+    public bool HasThumbnail => _thumbnail is not null;
 
     public bool IsSelected
     {
@@ -46,6 +64,7 @@ public sealed class SwitcherWindowTile : INotifyPropertyChanged
 public partial class AltTabSwitcherWindow : Window
 {
     private const uint QueryTimeoutMs = 40;
+    private const int MaxLiveThumbnailsPerOpen = 12;
 
     private static readonly HashSet<string> ExcludedClassNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -79,8 +98,15 @@ public partial class AltTabSwitcherWindow : Window
         "Microsoft Text Input Application"
     };
 
+    private static readonly SolidColorBrush NormalDockBg = Freeze(new SolidColorBrush(Color.FromArgb(0xF2, 0xFC, 0xFA, 0xF3)));
+    private static readonly SolidColorBrush NormalDockBorder = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0x24, 0x21)));
+    private static readonly SolidColorBrush NormalCaptionFg = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0x24, 0x21)));
     private static readonly SolidColorBrush NormalPillBg = Freeze(new SolidColorBrush(Color.FromRgb(0xE6, 0xEA, 0xF7)));
     private static readonly SolidColorBrush NormalPillFg = Freeze(new SolidColorBrush(Color.FromRgb(0x26, 0x48, 0xC7)));
+
+    private static readonly SolidColorBrush IncognitoDockBg = Freeze(new SolidColorBrush(Color.FromArgb(0xF2, 0x16, 0x18, 0x16)));
+    private static readonly SolidColorBrush IncognitoDockBorder = Freeze(new SolidColorBrush(Color.FromRgb(0x26, 0x48, 0xC7)));
+    private static readonly SolidColorBrush IncognitoCaptionFg = Freeze(new SolidColorBrush(Color.FromRgb(0xFC, 0xFA, 0xF3)));
     private static readonly SolidColorBrush IncognitoPillBg = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0x24, 0x21)));
     private static readonly SolidColorBrush IncognitoPillFg = Freeze(new SolidColorBrush(Color.FromRgb(0xFC, 0xFA, 0xF3)));
 
@@ -90,12 +116,17 @@ public partial class AltTabSwitcherWindow : Window
     private readonly Action? _onCancelled;
     private readonly Func<IntPtr, bool>? _isWindowOnActiveDesktop;
     private readonly Func<(string Name, bool IsIncognito)>? _getActiveDesktopInfo;
+    private readonly WindowThumbnailCaptureService _thumbnailCapture;
+    private readonly Action? _onShowDesktop;
     private readonly ObservableCollection<SwitcherWindowTile> _tiles = new();
 
     private int _selectedIndex = -1;
+    private int _animGeneration;
+    private int _captureGeneration;
+    private bool _isSwitcherOpen;
     private bool _allowClose;
 
-    public bool IsSwitcherActive => IsVisible;
+    public bool IsSwitcherActive => _isSwitcherOpen && IsVisible;
 
     public AltTabSwitcherWindow(
         Func<IReadOnlyList<TrackedWindowItem>>? getWindows = null,
@@ -103,7 +134,9 @@ public partial class AltTabSwitcherWindow : Window
         Action<IntPtr>? onCloseWindow = null,
         Action? onCancelled = null,
         Func<IntPtr, bool>? isWindowOnActiveDesktop = null,
-        Func<(string Name, bool IsIncognito)>? getActiveDesktopInfo = null)
+        Func<(string Name, bool IsIncognito)>? getActiveDesktopInfo = null,
+        WindowThumbnailCaptureService? thumbnailCapture = null,
+        Action? onShowDesktop = null)
     {
         InitializeComponent();
         _externalWindowsProvider = getWindows;
@@ -112,6 +145,8 @@ public partial class AltTabSwitcherWindow : Window
         _onCancelled = onCancelled;
         _isWindowOnActiveDesktop = isWindowOnActiveDesktop;
         _getActiveDesktopInfo = getActiveDesktopInfo;
+        _thumbnailCapture = thumbnailCapture ?? new WindowThumbnailCaptureService();
+        _onShowDesktop = onShowDesktop;
 
         WindowsItems.ItemsSource = _tiles;
         Closing += (_, e) =>
@@ -127,27 +162,27 @@ public partial class AltTabSwitcherWindow : Window
     public void ForceClose()
     {
         _allowClose = true;
+        _isSwitcherOpen = false;
         Close();
     }
 
     public void StepSelection(bool reverse)
     {
-        if (!IsVisible)
+        if (!_isSwitcherOpen || !IsVisible)
         {
             RefreshWindows();
             if (_tiles.Count == 0)
             {
-                TxtEmptyState.Visibility = Visibility.Visible;
                 ShowAnimated();
                 return;
             }
 
-            TxtEmptyState.Visibility = Visibility.Collapsed;
             int initialIndex = _tiles.Count > 1
                 ? (reverse ? _tiles.Count - 1 : 1)
                 : 0;
             SetSelectedIndex(initialIndex);
             ShowAnimated();
+            ScheduleLiveThumbnailRefresh();
             return;
         }
 
@@ -161,56 +196,104 @@ public partial class AltTabSwitcherWindow : Window
 
     public void CommitSelection()
     {
-        if (!IsVisible) return;
+        if (!_isSwitcherOpen && !IsVisible) return;
 
-        IntPtr targetHwnd = (_selectedIndex >= 0 && _selectedIndex < _tiles.Count)
-            ? _tiles[_selectedIndex].Handle
-            : IntPtr.Zero;
+        SwitcherWindowTile? chosen = (_selectedIndex >= 0 && _selectedIndex < _tiles.Count)
+            ? _tiles[_selectedIndex]
+            : null;
 
-        Hide();
+        List<IntPtr>? handlesToMinimize = null;
+        if (chosen is { IsDesktopTile: true } && _onShowDesktop is null)
+        {
+            handlesToMinimize = _tiles
+                .Where(t => !t.IsDesktopTile && t.Handle != IntPtr.Zero)
+                .Select(t => t.Handle)
+                .ToList();
+        }
+
+        HideAnimated();
         _onCancelled?.Invoke();
 
-        if (targetHwnd != IntPtr.Zero)
+        if (chosen is null) return;
+
+        if (chosen.IsDesktopTile)
         {
-            ActivateTargetWindow(targetHwnd);
+            ShowDesktop(handlesToMinimize);
+        }
+        else if (chosen.Handle != IntPtr.Zero)
+        {
+            ActivateTargetWindow(chosen.Handle);
         }
     }
 
     public void CancelSelection()
     {
-        if (IsVisible)
+        if (_isSwitcherOpen || IsVisible)
         {
-            Hide();
+            HideAnimated();
         }
         _onCancelled?.Invoke();
     }
 
     private void ShowAnimated()
     {
+        _isSwitcherOpen = true;
+        int gen = ++_animGeneration;
+
         RootCard.BeginAnimation(OpacityProperty, null);
         CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        CardTranslate.BeginAnimation(TranslateTransform.YProperty, null);
 
         RootCard.Opacity = 0;
-        CardScale.ScaleX = 0.96;
-        CardScale.ScaleY = 0.96;
-        CardTranslate.Y = 12;
+        CardScale.ScaleX = 0.94;
+        CardScale.ScaleY = 0.94;
 
         Show();
         CenterOnPrimaryScreen();
         Activate();
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fadeAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145)) { EasingFunction = ease };
-        var scaleXAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(155)) { EasingFunction = ease };
-        var scaleYAnim = new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(155)) { EasingFunction = ease };
-        var slideYAnim = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
+        var dur = TimeSpan.FromMilliseconds(145);
+
+        var fadeAnim = new DoubleAnimation(0, 1, dur) { EasingFunction = ease };
+        var scaleXAnim = new DoubleAnimation(0.94, 1.0, dur) { EasingFunction = ease };
+        var scaleYAnim = new DoubleAnimation(0.94, 1.0, dur) { EasingFunction = ease };
 
         RootCard.BeginAnimation(OpacityProperty, fadeAnim);
         CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnim);
         CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
-        CardTranslate.BeginAnimation(TranslateTransform.YProperty, slideYAnim);
+
+        _ = gen;
+    }
+
+    private void HideAnimated()
+    {
+        _isSwitcherOpen = false;
+        _captureGeneration++;
+        int gen = ++_animGeneration;
+
+        if (!IsVisible) return;
+
+        RootCard.BeginAnimation(OpacityProperty, null);
+        CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseIn };
+        var dur = TimeSpan.FromMilliseconds(85);
+
+        var fadeOut = new DoubleAnimation(RootCard.Opacity, 0, dur) { EasingFunction = ease };
+        var scaleXOut = new DoubleAnimation(CardScale.ScaleX, 0.96, dur) { EasingFunction = ease };
+        var scaleYOut = new DoubleAnimation(CardScale.ScaleY, 0.96, dur) { EasingFunction = ease };
+
+        fadeOut.Completed += (_, _) =>
+        {
+            if (gen != _animGeneration) return;
+            Hide();
+        };
+
+        RootCard.BeginAnimation(OpacityProperty, fadeOut);
+        CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXOut);
+        CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYOut);
     }
 
     private void CenterOnPrimaryScreen()
@@ -218,8 +301,8 @@ public partial class AltTabSwitcherWindow : Window
         UpdateLayout();
         double w = ActualWidth > 0 ? ActualWidth : 640;
         double h = ActualHeight > 0 ? ActualHeight : 240;
-        Left = Math.Max(16, (SystemParameters.PrimaryScreenWidth - w) / 2);
-        Top = Math.Max(16, (SystemParameters.PrimaryScreenHeight - h - 48) / 2);
+        Left = Math.Max(8, (SystemParameters.PrimaryScreenWidth - w) / 2);
+        Top = Math.Max(8, (SystemParameters.PrimaryScreenHeight - h - 44) / 2);
     }
 
     private void RefreshWindows()
@@ -227,14 +310,19 @@ public partial class AltTabSwitcherWindow : Window
         _tiles.Clear();
         _selectedIndex = -1;
 
-        UpdateDesktopBadge();
+        // Capture live desktop snapshot RIGHT BEFORE showing switcher so overlay is never captured
+        ImageSource? liveDesktopSnapshot = !IsVisible
+            ? _thumbnailCapture.CaptureDesktopSnapshot(320, 180)
+            : _thumbnailCapture.LastDesktopSnapshot;
+
+        bool isIncognito = ApplyDesktopThemeAndPill();
 
         var items = _externalWindowsProvider is not null
             ? _externalWindowsProvider()
             : EnumerateUserWindowsLive();
 
         // Filter strictly to windows belonging to the active virtual desktop,
-        // and put currently active window first so Alt+Tab naturally jumps to index 1
+        // active window first so Alt+Tab naturally highlights index 1
         var ordered = items
             .Where(w => w.Handle != IntPtr.Zero &&
                         ShellWin32.IsWindow(w.Handle) &&
@@ -252,15 +340,58 @@ public partial class AltTabSwitcherWindow : Window
                 ProcessName = item.ProcessName,
                 IsActive = item.IsActive,
                 IsMinimized = item.IsMinimized,
-                Icon = item.Icon
+                Icon = item.Icon,
+                IsDesktopTile = false,
+                IsIncognitoTheme = isIncognito,
+                Thumbnail = _thumbnailCapture.TryGetCached(item.Handle)
             });
         }
 
-        TxtWindowCount.Text = _tiles.Count.ToString();
-        TxtSelectedTitle.Text = _tiles.Count == 0 ? "Brak otwartych okien na aktywnym pulpicie" : _tiles[0].Title;
+        // Always append Live Desktop ("Pulpit") tile at the end
+        _tiles.Add(new SwitcherWindowTile
+        {
+            Handle = IntPtr.Zero,
+            Title = "Pulpit",
+            ProcessName = string.Empty,
+            IsActive = false,
+            IsMinimized = false,
+            Icon = null,
+            IsDesktopTile = true,
+            IsIncognitoTheme = isIncognito,
+            Thumbnail = liveDesktopSnapshot
+        });
+
+        TxtSelectedTitle.Text = _tiles[0].Title;
     }
 
-    private void UpdateDesktopBadge()
+    private void ScheduleLiveThumbnailRefresh()
+    {
+        int gen = ++_captureGeneration;
+        var targets = _tiles
+            .Where(t => !t.IsDesktopTile && t.Handle != IntPtr.Zero)
+            .Take(MaxLiveThumbnailsPerOpen)
+            .ToList();
+
+        if (targets.Count == 0) return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (gen != _captureGeneration || !_isSwitcherOpen) return;
+
+            foreach (var tile in targets)
+            {
+                if (gen != _captureGeneration || !_isSwitcherOpen) break;
+
+                ImageSource? captured = _thumbnailCapture.CaptureWindowThumbnail(tile.Handle, 320, 200);
+                if (captured is not null)
+                {
+                    tile.Thumbnail = captured;
+                }
+            }
+        });
+    }
+
+    private bool ApplyDesktopThemeAndPill()
     {
         var (name, isIncognito) = _getActiveDesktopInfo is not null
             ? _getActiveDesktopInfo()
@@ -268,18 +399,37 @@ public partial class AltTabSwitcherWindow : Window
 
         if (isIncognito)
         {
-            TxtActiveDesktopPill.Text = "PULPIT INCOGNITO";
+            RootCard.Background = IncognitoDockBg;
+            RootCard.BorderBrush = IncognitoDockBorder;
+            TxtSelectedTitle.Foreground = IncognitoCaptionFg;
+
+            TxtActiveDesktopPill.Text = "INCOGNITO";
             TxtActiveDesktopPill.Foreground = IncognitoPillFg;
             ActiveDesktopPill.Background = IncognitoPillBg;
             IncognitoPillShield.Visibility = Visibility.Visible;
+            ActiveDesktopPill.Visibility = Visibility.Visible;
+            return true;
+        }
+
+        RootCard.Background = NormalDockBg;
+        RootCard.BorderBrush = NormalDockBorder;
+        TxtSelectedTitle.Foreground = NormalCaptionFg;
+        IncognitoPillShield.Visibility = Visibility.Collapsed;
+
+        string normalized = string.IsNullOrWhiteSpace(name) ? "Pulpit 1" : name.Trim();
+        if (!string.Equals(normalized, "Pulpit 1", StringComparison.OrdinalIgnoreCase))
+        {
+            TxtActiveDesktopPill.Text = normalized.ToUpperInvariant();
+            TxtActiveDesktopPill.Foreground = NormalPillFg;
+            ActiveDesktopPill.Background = NormalPillBg;
+            ActiveDesktopPill.Visibility = Visibility.Visible;
         }
         else
         {
-            TxtActiveDesktopPill.Text = string.IsNullOrWhiteSpace(name) ? "PULPIT 1" : name.Trim().ToUpperInvariant();
-            TxtActiveDesktopPill.Foreground = NormalPillFg;
-            ActiveDesktopPill.Background = NormalPillBg;
-            IncognitoPillShield.Visibility = Visibility.Collapsed;
+            ActiveDesktopPill.Visibility = Visibility.Collapsed;
         }
+
+        return false;
     }
 
     private static SolidColorBrush Freeze(SolidColorBrush brush)
@@ -293,7 +443,7 @@ public partial class AltTabSwitcherWindow : Window
         if (_tiles.Count == 0)
         {
             _selectedIndex = -1;
-            TxtSelectedTitle.Text = "Brak otwartych okien";
+            TxtSelectedTitle.Text = string.Empty;
             return;
         }
 
@@ -304,7 +454,39 @@ public partial class AltTabSwitcherWindow : Window
         }
 
         _selectedIndex = index;
-        TxtSelectedTitle.Text = $"{_tiles[index].Title}  [{_tiles[index].ProcessTag}]";
+        TxtSelectedTitle.Text = _tiles[index].Title;
+    }
+
+    private void ShowDesktop(List<IntPtr>? fallbackHandles)
+    {
+        if (_onShowDesktop is not null)
+        {
+            try
+            {
+                _onShowDesktop();
+            }
+            catch (Exception ex)
+            {
+                ZsaLogger.LogWarn("AltTab", "Błąd podczas pokazywania pulpitu.", ex);
+            }
+            return;
+        }
+
+        if (fallbackHandles is null) return;
+        foreach (var hwnd in fallbackHandles)
+        {
+            try
+            {
+                if (ShellWin32.IsWindow(hwnd) && !Win32Native.IsIconic(hwnd))
+                {
+                    Win32Native.ShowWindow(hwnd, ShellWin32.SW_MINIMIZE);
+                }
+            }
+            catch
+            {
+                // Non-fatal
+            }
+        }
     }
 
     private void ActivateTargetWindow(IntPtr hwnd)
@@ -345,17 +527,17 @@ public partial class AltTabSwitcherWindow : Window
             Win32Native.PostMessage(hwnd, Win32Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
         }
 
-        var existing = _tiles.FirstOrDefault(t => t.Handle == hwnd);
+        _thumbnailCapture.RemoveFromCache(hwnd);
+
+        var existing = _tiles.FirstOrDefault(t => !t.IsDesktopTile && t.Handle == hwnd);
         if (existing is not null)
         {
             int removedIdx = _tiles.IndexOf(existing);
             _tiles.RemoveAt(removedIdx);
-            TxtWindowCount.Text = _tiles.Count.ToString();
             if (_tiles.Count == 0)
             {
-                TxtEmptyState.Visibility = Visibility.Visible;
                 _selectedIndex = -1;
-                TxtSelectedTitle.Text = "Brak otwartych okien";
+                TxtSelectedTitle.Text = string.Empty;
             }
             else
             {
@@ -391,7 +573,7 @@ public partial class AltTabSwitcherWindow : Window
     private void OnTileCloseClick(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is Button { Tag: IntPtr hwnd })
+        if (sender is Button { Tag: IntPtr hwnd } && hwnd != IntPtr.Zero)
         {
             CloseTargetWindow(hwnd);
         }
@@ -427,7 +609,11 @@ public partial class AltTabSwitcherWindow : Window
                 e.Handled = true;
                 if (_selectedIndex >= 0 && _selectedIndex < _tiles.Count)
                 {
-                    CloseTargetWindow(_tiles[_selectedIndex].Handle);
+                    var selected = _tiles[_selectedIndex];
+                    if (!selected.IsDesktopTile && selected.Handle != IntPtr.Zero)
+                    {
+                        CloseTargetWindow(selected.Handle);
+                    }
                 }
                 break;
         }

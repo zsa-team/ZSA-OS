@@ -10,9 +10,9 @@
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('..\..\assets\icons\zcord.ico')">..\..\assets\icons\zcord.ico</ApplicationIcon>
     <ApplicationIcon Condition="!Exists('..\..\assets\icons\zcord.ico')">Assets\zcord.ico</ApplicationIcon>
-    <Version>9.4.0</Version>
-    <Product>ZCord — ZSA OS 9.4.0</Product>
-    <Company>ZSA OS AT MANS Łomża</Company>
+    <Version>9.4.1</Version>
+    <Product>ZCord — ZSA OS 9.4.1</Product>
+    <Company>ZSA OS</Company>
     <DefineConstants Condition="'$(ZsaEdition)' == 'demo'">$(DefineConstants);ZSA_DEMO_MODE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
