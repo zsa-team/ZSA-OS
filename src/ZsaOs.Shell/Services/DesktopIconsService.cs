@@ -32,7 +32,7 @@ public sealed class DesktopGridCoord
 }
 
 /// <summary>
-/// Manages real interactive desktop icons on Pulpit for ZSA OS 9.4.1.
+/// Manages real interactive desktop icons on Pulpit for ZSA OS 9.4.2.
 /// Reads %USERPROFILE%\Desktop + Public Desktop (or IncognitoDesktopPath when Incognito is active),
 /// maps extensions to assets/icons/*.ico (encoded as PNG/ICO data URLs with Icon.ExtractAssociatedIcon fallback),
 /// watches live via FileSystemWatcher, persists grid coordinates in %LocalAppData%\ZSA_OS\desktop_layout.json,

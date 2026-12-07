@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.1 — Safe Parody ZSA Guardian Installer Intercept Screen
+ * ZSA OS 9.4.2 — Safe Parody ZSA Guardian Installer Intercept Screen
  */
 (function () {
   'use strict';

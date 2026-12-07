@@ -796,7 +796,7 @@ public partial class TvWallpaperWindow : Window
         _isBorderlessActive = true;
         SendToBottom();
         _bottomKeepTimer.Start();
-        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.4.1 (HWND_BOTTOM, {Width:0}x{Height:0}).");
+        ZsaLogger.LogInfo("TvWallpaper", $"Uruchomiono interaktywną tapetę i Pulpit ZSA OS 9.4.2 (HWND_BOTTOM, {Width:0}x{Height:0}).");
     }
 
     private void ApplyFloatingWindowMode(IntPtr hwnd)

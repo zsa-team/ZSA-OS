@@ -25,7 +25,7 @@ public partial class App : Application
             _instanceMutex = new Mutex(initiallyOwned: true, StudyWatcherMutexName, out var createdNew);
             _ownsInstanceMutex = createdNew;
 
-            // If ZAS 9.4.1 is already running, its FileSystemWatcher will pick up
+            // If ZAS 9.4.2 is already running, its FileSystemWatcher will pick up
             // %LocalAppData%\ZSA_OS\zas_study_request.json and bring itself to front.
             if (hasStudyPrepArg && !createdNew)
             {

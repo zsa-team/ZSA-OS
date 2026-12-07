@@ -71,6 +71,8 @@ public partial class TrayFlyoutWindow : Window
     private bool _netActionBusy;
     private bool _isMasterMuted;
     private bool _brightnessProbed;
+    private int _animGen;
+    private bool _isHiding;
 
     private int _renderedCalendarDay = -1;
     private int _renderedCalendarMonth = -1;
@@ -80,6 +82,7 @@ public partial class TrayFlyoutWindow : Window
 
     public string ActiveMode => _activeMode;
     public DateTime LastHiddenUtc { get; private set; } = DateTime.MinValue;
+    public bool IsHiding => _isHiding;
 
     public TrayFlyoutWindow(
         Action onToggleSound,
@@ -166,10 +169,7 @@ public partial class TrayFlyoutWindow : Window
         Deactivated += (_, _) =>
         {
             if (_suppressAutoClose) return;
-            LastHiddenUtc = DateTime.UtcNow;
-            _liveTimer.Stop();
-            _networkMonitor?.SetFlyoutVisible(false);
-            Hide();
+            HideAnimated();
         };
 
         Closed += (_, _) =>
@@ -247,9 +247,20 @@ public partial class TrayFlyoutWindow : Window
         UpdateLayout();
         PositionBottomRight();
 
-        if (!IsVisible)
+        bool wasHiding = _isHiding;
+        _isHiding = false;
+        _animGen++;
+        BeginAnimation(OpacityProperty, null);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Opacity = 1;
+        FlyoutSlideTransform.Y = 0;
+
+        if (!IsVisible || wasHiding)
         {
-            Show();
+            if (!IsVisible)
+            {
+                Show();
+            }
             PlayShowAnimation();
         }
         else
@@ -455,15 +466,63 @@ public partial class TrayFlyoutWindow : Window
         Topmost = true;
     }
 
-    private void PlayShowAnimation()
+    public void HideAnimated()
     {
+        if (!IsVisible || _isHiding) return;
+        LastHiddenUtc = DateTime.UtcNow;
+        _liveTimer.Stop();
+        _networkMonitor?.SetFlyoutVisible(false);
+
+        int gen = ++_animGen;
+        if (!ZsaOs.Indeks.WindowMotion.Enabled)
+        {
+            BeginAnimation(OpacityProperty, null);
+            FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            FlyoutSlideTransform.Y = 0;
+            Hide();
+            return;
+        }
+
+        _isHiding = true;
         BeginAnimation(OpacityProperty, null);
         FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
-        if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
-        var slide = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease };
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(130);
+        var fadeOut = new DoubleAnimation(Opacity, 0, duration) { EasingFunction = ease };
+        var slideDown = new DoubleAnimation(FlyoutSlideTransform.Y, 10, duration) { EasingFunction = ease };
+
+        fadeOut.Completed += (_, _) =>
+        {
+            if (gen != _animGen) return;
+            _isHiding = false;
+            BeginAnimation(OpacityProperty, null);
+            FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            FlyoutSlideTransform.Y = 0;
+            Hide();
+        };
+
+        BeginAnimation(OpacityProperty, fadeOut);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, slideDown);
+    }
+
+    private void PlayShowAnimation()
+    {
+        _isHiding = false;
+        _animGen++;
+        BeginAnimation(OpacityProperty, null);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Opacity = 1;
+        FlyoutSlideTransform.Y = 0;
+        if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
+
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(190);
+
+        var fade = new DoubleAnimation(0, 1, duration) { EasingFunction = ease };
+        var slide = new DoubleAnimation(12, 0, duration) { EasingFunction = ease };
 
         BeginAnimation(OpacityProperty, fade);
         FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, slide);
@@ -1172,7 +1231,7 @@ public partial class TrayFlyoutWindow : Window
 
         bool isWeekend = dayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         TxtScheduleHeader.Text = isWeekend
-            ? $"DZWONKI AT MANS ({classUpper} • WEEKEND)"
+            ? $"DZWONKI ZSA OS ({classUpper} • WEEKEND)"
             : $"PLAN {classUpper} • DZIŚ ({dayLessons.Count} LEKCJI)";
 
         foreach (var slot in bellSlots)
@@ -1457,7 +1516,7 @@ public partial class TrayFlyoutWindow : Window
         {
             if (_onRequestGuardianTeacherAccess is not null)
             {
-                Hide();
+                HideAnimated();
                 _onRequestGuardianTeacherAccess();
             }
             else
@@ -1472,7 +1531,7 @@ public partial class TrayFlyoutWindow : Window
 
     private void OnOpenAllSettingsClick(object sender, RoutedEventArgs e)
     {
-        Hide();
+        HideAnimated();
         _onOpenAllSettings();
     }
 }

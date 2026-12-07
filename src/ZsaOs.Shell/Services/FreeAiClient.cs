@@ -27,7 +27,7 @@ public sealed class FreeAiClient
     };
 
     private const string SystemPrompt = """
-        Jesteś ZAS — oficjalny asystent AI w systemie ZSA OS 9.4.1 (Zespół Szkół Akademickich MANS w Łomży).
+        Jesteś ZAS — oficjalny asystent AI w systemie ZSA OS 9.4.2 (Zespół Szkół Akademickich MANS w Łomży).
         Znasz klimat szkoły: pracownia 606 (kodowanie), sala 603 (legendarny rygor Mister E. i plotki o Tajnym Kulcie Agenta P.), egzamin INF.03, mZSA Legitymacja, Terminarz i synchronizacja Librus Synergia.
         ZASADY:
         1. Odpowiadaj WYŁĄCZNIE po polsku, krótko, przyjaźnie i z lekkim szkolnym humorem.
@@ -53,7 +53,7 @@ public sealed class FreeAiClient
 
     static FreeAiClient()
     {
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("ZsaOs/9.4.1 ZAS");
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("ZsaOs/9.4.2 ZAS");
     }
 
     public static string GetDefaultModel(string? provider) => NormalizeProvider(provider) switch
@@ -195,7 +195,7 @@ public sealed class FreeAiClient
             var headers = new Dictionary<string, string>
             {
                 ["HTTP-Referer"] = "https://zsa.local",
-                ["X-Title"] = "ZSA OS 9.4.1 ZAS"
+                ["X-Title"] = "ZSA OS 9.4.2 ZAS"
             };
             rawContent = await CallOpenAiCompatibleAsync(
                 "https://openrouter.ai/api/v1/chat/completions",
@@ -490,7 +490,7 @@ public sealed class FreeAiClient
         var plain = StripEmojis(cleaned);
         if (string.IsNullOrWhiteSpace(plain))
         {
-            plain = "Gotowe! Jak jeszcze mogę pomóc w ZSA OS 9.4.1?";
+            plain = "Gotowe! Jak jeszcze mogę pomóc w ZSA OS 9.4.2?";
         }
 
         return new AiAssistantResponse(plain, "happy", new List<AiAction>(), UsedFallback: false, ProviderLabel: providerLabel);
@@ -540,7 +540,7 @@ public sealed class FreeAiClient
         else if (ContainsAny(lower, "utwórz notatk", "stwórz notatk", "zapisz notatk", "nowa notatk", "zrób notatk", "notatka:", "создай заметк", "заметка:"))
         {
             var noteText = ExtractAfterKeywords(text, "notatkę", "notatke", "notatka", "notatki", "заметку", "заметка");
-            if (string.IsNullOrWhiteSpace(noteText)) noteText = "Notatka z lekcji w AT MANS Łomża (ZSA OS 9.4.1).";
+            if (string.IsNullOrWhiteSpace(noteText)) noteText = "Notatka z lekcji w AT MANS Łomża (ZSA OS 9.4.2).";
             actions.Add(new AiAction("create_note", noteText));
             reply = "Zapisuję Twoją notatkę na Pulpicie i otwieram ją w Notatniku!";
             mood = "working";
@@ -570,7 +570,7 @@ public sealed class FreeAiClient
         else if (ContainsAny(lower, "zminimalizuj wszystko", "minimalizuj wszystko", "pokaż pulpit", "pokaz pulpit", "сверни все"))
         {
             actions.Add(new AiAction("minimize_all", string.Empty));
-            reply = "Minimalizuję otwarte okna — oto czysty pulpit ZSA OS 9.4.1!";
+            reply = "Minimalizuję otwarte okna — oto czysty pulpit ZSA OS 9.4.2!";
             mood = "working";
         }
         // 9. Lock / Boot exam
@@ -644,7 +644,7 @@ public sealed class FreeAiClient
         }
         else if (ContainsAny(lower, "cześć", "czesc", "hej", "siema", "dzień dobry", "dzien dobry", "hello", "hi", "привет"))
         {
-            reply = "Cześć! Jestem ZAS — Twój osobisty asystent ZSA OS 9.4.1. Mogę odpalać programy, robić zrzuty ekranu, pilnować dzwonków i ostrzegać przed salą 603!";
+            reply = "Cześć! Jestem ZAS — Twój osobisty asystent ZSA OS 9.4.2. Mogę odpalać programy, robić zrzuty ekranu, pilnować dzwonków i ostrzegać przed salą 603!";
             mood = "happy";
         }
         else if (ContainsAny(lower, "pomoc", "help", "co umiesz", "komendy", "помощь"))
@@ -691,7 +691,7 @@ public sealed class FreeAiClient
             (new[] { "terminarz", "sprawdzian" }, "terminarz", "Terminarz Sprawdzianów i Kartkówek"),
             (new[] { "wymówk", "wymowk" }, "wymowki", "Generator Wymówek ZSA"),
             (new[] { "fiszk" }, "fiszki", "Fiszkownik INF.03"),
-            (new[] { "ustawieni", "opcje", "settings" }, "ustawienia", "Ustawienia ZSA OS 9.4.1"),
+            (new[] { "ustawieni", "opcje", "settings" }, "ustawienia", "Ustawienia ZSA OS 9.4.2"),
             (new[] { "egzamin", "kartkówk", "kartkowk", "test inf" }, "exam", "Egzamin INF.03"),
             (new[] { "kontrakt" }, "contract_preview", "Podgląd Kontraktu ZSA"),
             (new[] { "zsa 24", "telewizj", "tapeta tv" }, "tv", "ZSA 24 TV")

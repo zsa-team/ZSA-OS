@@ -9,8 +9,8 @@
     <RootNamespace>ZsaOs.Zet</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\icons\zet.ico</ApplicationIcon>
-    <Version>9.4.1</Version>
-    <Product>ZET — ZSA OS 9.4.1</Product>
+    <Version>9.4.2</Version>
+    <Product>ZET — ZSA OS 9.4.2</Product>
     <Company>ZSA OS</Company>
     <DefineConstants Condition="'$(ZsaEdition)' == 'demo'">$(DefineConstants);ZSA_DEMO_MODE</DefineConstants>
   </PropertyGroup>

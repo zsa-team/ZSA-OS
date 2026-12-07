@@ -330,7 +330,7 @@ public sealed class ZasOfflineEngine
 
         if (ContainsAny(norm, "zsa os", "sala 603", "zet", "ztv", "zcord", "mans"))
         {
-            return "**Ekosystem ZSA OS 9.4.1:**\n" +
+            return "**Ekosystem ZSA OS 9.4.2:**\n" +
                    "• **ZSA OS** — główna powłoka szkolna (Plan lekcji Librus, Terminarz, ZSA Store, Strażnik).\n" +
                    "• **ZET** — szybkie przesyłanie plików kodem 6-cyfrowym, QR i LAN Turbo Direct.\n" +
                    "• **ZTV** — telewizja szkolna i wiadomości ZSA.\n" +

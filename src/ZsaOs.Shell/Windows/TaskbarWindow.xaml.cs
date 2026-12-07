@@ -204,7 +204,7 @@ public partial class TaskbarWindow : Window
     }
 
     /// <summary>
-    /// Plays the signature ZSA OS 9.4.1 desktop reveal glide-up animation for ZsaBar.
+    /// Plays the signature ZSA OS 9.4.2 desktop reveal glide-up animation for ZsaBar.
     /// Safe to replay even when TaskbarWindow was pre-warmed behind BootExamWindow.
     /// </summary>
     public void PlayEntryGlideUpAnimation()

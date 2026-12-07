@@ -32,7 +32,7 @@ public partial class StartMenuWindow : Window
         new("store", "ZSA Store", "Sklep aplikacji (ZET, ZTV, ZAS, ZCord)", "store sklep aplikacje github zsendanywhere zet ztv zas zcord pobierz", "IconMarket"),
         new("games", "Gry ZSA", "5 legalnych gier HTML5", "gry games runner flappy snake clicker bugblaster", "IconGames"),
         new("legitymacja", "mZSA Legitymacja", "Cyfrowa legitymacja 3D", "mzsa legitymacja karta uczen hologram", "IconIdCard"),
-        new("plan", "Plan lekcji", "Twój plan zajęć • AT MANS", "plan lekcji dzwonki 603 mister e librus", "IconCalendar"),
+        new("plan", "Plan lekcji", "Twój plan zajęć • ZSA OS", "plan lekcji dzwonki 603 mister e librus", "IconCalendar"),
         new("terminarz", "Terminarz ZSA", "Sprawdziany i kartkówki", "terminarz sprawdzian kartkowka zadanie librus", "IconClock"),
         new("librus", "Oficjalny Librus", "Bezpieczna synchronizacja Synergia", "librus synergia portal oceny dziennik oficjalny", "IconExternalLink"),
         new("dziennik", "Dziennik", "Ranga, Uwagi, Zakończenia", "dziennik punkty ranga uwagi kontrakty odznaki event", "IconJournal"),
@@ -44,7 +44,7 @@ public partial class StartMenuWindow : Window
         new("ruletka", "Koło Fortuny", "Ruletka przerw i nagród", "ruletka kolo koło fortuny losowanie nagrody spin", "IconWheel"),
         new("radio", "ZSA Radio", "Synth Lo-Fi i Soundboard", "radio muzyka soundboard dzwonki lofi audio", "IconRadio"),
         new("terminal", "ZSA Terminal", "Konsola retro zsa-sh", "terminal konsola cmd shell zsa-sh haker", "IconTerminal"),
-        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.4.1, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
+        new("ustawienia", "Ustawienia", "Tapeta, Guardian 9.4.2, Skany", "ustawienia opcje guardian reklamy tapeta usb demo kwarantanna", "IconSettings"),
         new("ztv", "ZTV", "Telewizja szkolna", "tv telewizja wiadomosci news zsa24 ztv", "ZtvMark"),
         new("zet", "ZET", "Prześlij lub odbierz pliki", "transfer przesyłanie plików qr zsendanywhere zet", "ZetMark"),
         new("zas", "ZAS", "Asystent ZSA — Offline i AI", "zas asystent ai pomoc czat", "ZasMark"),
@@ -70,6 +70,7 @@ public partial class StartMenuWindow : Window
 
     private bool _showAll;
     private bool _isHiding;
+    private int _animGen;
     private string? _pendingPowerAction;
     private static readonly string[] Pinned = ["plan", "dziennik", "explorer", "ustawienia"];
     private List<StartMenuTileItem> _filteredZsa = new();
@@ -100,7 +101,7 @@ public partial class StartMenuWindow : Window
 
         if (ZsaEdition.IsDemoPresentation)
         {
-            Title = "Menu Start — ZSA OS 9.4.1 Demo";
+            Title = "Menu Start — ZSA OS 9.4.2 Demo";
             TxtDemoBadge.Visibility = Visibility.Visible;
         }
 
@@ -160,27 +161,54 @@ public partial class StartMenuWindow : Window
         _onOpenZsaApp("lock_exam");
     }
 
+    public void ShowAnimated()
+    {
+        PositionAboveStartButton();
+        bool wasHiding = _isHiding;
+        _isHiding = false;
+        _animGen++;
+
+        if (!IsVisible)
+        {
+            Show();
+        }
+        else if (wasHiding)
+        {
+            PlayOpenAnimation();
+        }
+
+        Activate();
+    }
+
     public void HideAnimated()
     {
         if (!IsVisible || _isHiding) return;
         LastHiddenUtc = DateTime.UtcNow;
 
+        int gen = ++_animGen;
         if (!ZsaOs.Indeks.WindowMotion.Enabled)
         {
+            BeginAnimation(OpacityProperty, null);
+            MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            MenuSlideTransform.Y = 0;
             Hide();
             return;
         }
 
         _isHiding = true;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
-        var duration = TimeSpan.FromMilliseconds(180);
+        BeginAnimation(OpacityProperty, null);
+        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(130);
 
         var fadeOut = new DoubleAnimation(Opacity, 0, duration) { EasingFunction = ease };
-        var slideDown = new DoubleAnimation(0, 14, duration) { EasingFunction = ease };
+        var slideDown = new DoubleAnimation(MenuSlideTransform.Y, 12, duration) { EasingFunction = ease };
 
         fadeOut.Completed += (_, _) =>
         {
-            if (!_isHiding) return;
+            if (gen != _animGen) return;
             _isHiding = false;
             BeginAnimation(OpacityProperty, null);
             MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
@@ -196,16 +224,17 @@ public partial class StartMenuWindow : Window
     private void PlayOpenAnimation()
     {
         _isHiding = false;
+        _animGen++;
         BeginAnimation(OpacityProperty, null);
         MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
         Opacity = 1;
         MenuSlideTransform.Y = 0;
         if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
         var duration = TimeSpan.FromMilliseconds(180);
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
-        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, duration) { EasingFunction = ease });
+        MenuSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, duration) { EasingFunction = ease });
     }
 
     private void ApplyFilter(string rawQuery)

@@ -9,7 +9,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Maximum-Protection Incognito 2.0 Desktop Service for ZSA OS 9.4.1.
+/// Maximum-Protection Incognito 2.0 Desktop Service for ZSA OS 9.4.2.
 /// Creates an ephemeral RAM-tracked sandbox in %TEMP%\zsa_incognito_&lt;guid&gt;\,
 /// isolates launched executables via redirected TEMP/TMP/APPDATA/LOCALAPPDATA + Win32 Job Object
 /// (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE), monitors user directories for newly created files,

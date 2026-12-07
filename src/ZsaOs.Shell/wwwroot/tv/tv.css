@@ -2475,7 +2475,7 @@ html, body {
 }
 
 /* ==========================================================================
-   SCENE 11 (v9.4.1): RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI (update_changelog)
+   SCENE 11 (v9.4.2): RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI (update_changelog)
    ========================================================================== */
 .upd-bg-grid {
   position: absolute;
@@ -2692,7 +2692,7 @@ html, body {
 }
 
 /* ==========================================================================
-   SCENE 12 (v9.4.1): PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M. (secret_breach)
+   SCENE 12 (v9.4.2): PRZEŁAMANIE SYSTEMU • SYGNAŁ HAKERA M. (secret_breach)
    ========================================================================== */
 .breach-canvas {
   z-index: 1;

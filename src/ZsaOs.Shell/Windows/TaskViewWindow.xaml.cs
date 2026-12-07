@@ -328,11 +328,11 @@ public partial class TaskViewWindow : Window
             return;
         }
 
-        var ease = new QuarticEase { EasingMode = EasingMode.EaseIn };
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
         var dur = TimeSpan.FromMilliseconds(110);
         var fadeOut = new DoubleAnimation(RootOverlay.Opacity, 0, dur) { EasingFunction = ease };
-        var scaleXOut = new DoubleAnimation(OverlayScale.ScaleX, 0.97, dur) { EasingFunction = ease };
-        var scaleYOut = new DoubleAnimation(OverlayScale.ScaleY, 0.97, dur) { EasingFunction = ease };
+        var scaleXOut = new DoubleAnimation(OverlayScale.ScaleX, 0.975, dur) { EasingFunction = ease };
+        var scaleYOut = new DoubleAnimation(OverlayScale.ScaleY, 0.975, dur) { EasingFunction = ease };
 
         fadeOut.Completed += (_, _) =>
         {
@@ -482,6 +482,7 @@ public partial class TaskViewWindow : Window
         ActiveDesktopBadge.BorderBrush = isIncognito ? IncognitoBadgeBorder : NormalBadgeBorder;
         TxtActiveDesktopBadge.Foreground = isIncognito ? IncognitoBadgeFg : NormalBadgeFg;
         TxtActiveDesktopBadge.Text = isIncognito ? "Pulpit Incognito" : activeDesktop.Name;
+        ActivePillZsaLogo.Visibility = isIncognito ? Visibility.Collapsed : Visibility.Visible;
         ActivePillShield.Visibility = isIncognito ? Visibility.Visible : Visibility.Collapsed;
 
         BtnCloseTaskView.Background = isIncognito ? IncognitoBadgeBg : NormalBadgeBg;

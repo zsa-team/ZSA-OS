@@ -271,6 +271,19 @@
                     VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border x:Name="ActivePillBar" Width="3" Height="15" Background="#2648C7" Margin="0,0,10,0" />
+                    <Viewbox x:Name="ActivePillZsaLogo"
+                             Width="20"
+                             Height="14"
+                             Stretch="Uniform"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center">
+                        <Canvas Width="100" Height="70">
+                            <Path Data="M 23,12 L 68,12 L 78,1 L 100,1 L 100,18 L 93,25 L 23,39 Z"
+                                  Fill="#2648C7" />
+                            <Path Data="M 0,59 L 16,59 L 26,48 L 90,32 L 90,51 L 74,69 L 0,69 Z"
+                                  Fill="#2648C7" />
+                        </Canvas>
+                    </Viewbox>
                     <Path x:Name="ActivePillShield"
                           Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
                           Fill="#2648C7"

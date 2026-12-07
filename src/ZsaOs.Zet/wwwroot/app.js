@@ -1,4 +1,4 @@
-/* ZET — ZSA OS 9.4.1 (Indeks Edition, 100% Polski) */
+/* ZET — ZSA OS 9.4.2 (Indeks Edition, 100% Polski) */
 (function () {
   "use strict";
 
@@ -29,7 +29,8 @@
     pendingDecryptId: "",
     pendingDecryptCode: "",
     lanStatus: null,
-    expiryTimer: null
+    expiryTimer: null,
+    billingCycle: "annual"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -117,51 +118,66 @@
 
   function renderPlans() {
     const sub = state.sub;
-    const activeCol = sub.isUltra ? "ultra" : sub.hasPro ? "pro" : "free";
+    const annual = state.billingCycle === "annual";
+    const activePlan = sub.isUltra ? "ultra" : sub.hasPro ? "pro" : "free";
 
-    document.querySelectorAll("#plansTable [data-plan-col]").forEach((cell) => {
-      cell.classList.toggle("is-current-col", cell.dataset.planCol === activeCol);
+    document.querySelectorAll("[data-billing-cycle]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.billingCycle === state.billingCycle);
     });
+
+    const proMeta = $("zetProPriceMeta");
+    const proPrice = $("zetProPrice");
+    const proCaption = $("zetProCaption");
+    if (proMeta) proMeta.classList.toggle("is-hidden", !annual);
+    if (proPrice) proPrice.textContent = annual ? "5,99 zł" : "9,99 zł";
+    if (proCaption) proCaption.textContent = annual ? "Rozliczane rocznie: 71,88 zł / rok" : "Rozliczane co miesiąc";
+
+    const ultraMeta = $("zetUltraPriceMeta");
+    const ultraPrice = $("zetUltraPrice");
+    const ultraCaption = $("zetUltraCaption");
+    if (ultraMeta) ultraMeta.classList.toggle("is-hidden", !annual);
+    if (ultraPrice) ultraPrice.textContent = annual ? "35,99 zł" : "59,99 zł";
+    if (ultraCaption) ultraCaption.textContent = annual ? "Rozliczane rocznie: 431,88 zł / rok" : "Rozliczane co miesiąc";
+
+    document.querySelectorAll("[data-plan-card]").forEach((card) => {
+      card.classList.toggle("is-current-plan", card.dataset.planCard === activePlan);
+    });
+
+    const freeBtn = $("btnPlanFree");
+    if (freeBtn) {
+      freeBtn.disabled = true;
+      freeBtn.textContent = activePlan === "free" ? "Twój domyślny plan" : "W ramach planu";
+    }
 
     let anyUnavailable = false;
     document.querySelectorAll("[data-checkout]").forEach((button) => {
       const product = button.dataset.checkout;
-      const cycle = button.dataset.cycle || "monthly";
+      button.dataset.cycle = state.billingCycle;
+      const cycle = state.billingCycle;
       const isUltraBtn = product === "ultra";
       const isIncluded = !isUltraBtn && sub.isUltra;
       const isAlreadyPro = !isUltraBtn && sub.hasPro && !sub.isUltra;
       const isAlreadyUltra = isUltraBtn && sub.isUltra;
       const url = checkoutLink(product, cycle);
+      const defaultLabel = isUltraBtn ? "Wybierz ZSA ULTRA" : "Wybierz ZET PRO";
 
-      if (isAlreadyUltra) {
+      if (isAlreadyUltra || isAlreadyPro) {
         button.disabled = true;
-        button.textContent = "Aktywny: ZSA ULTRA All-in-One";
+        button.textContent = "Aktywny plan";
         button.title = "";
       } else if (isIncluded) {
         button.disabled = true;
         button.textContent = "W pakiecie ZSA ULTRA";
         button.title = "";
-      } else if (isAlreadyPro) {
-        button.disabled = true;
-        button.textContent = cycle === "annual" ? "ZET PRO aktywny" : "ZET PRO aktywny";
-        button.title = "";
       } else if (!url) {
         anyUnavailable = true;
         button.disabled = true;
         button.title = "Płatności Stripe (Karta / Przelewy24) wymagają aktywnego adresu bramki";
-        button.textContent = isUltraBtn
-          ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
-          : cycle === "annual"
-            ? "Kup ZET PRO — Rocznie -40% (Stripe)"
-            : "Kup ZET PRO — Miesięcznie (Stripe)";
+        button.textContent = defaultLabel;
       } else {
         button.disabled = false;
         button.title = "Płatność Stripe: Karta · Przelewy24";
-        button.textContent = isUltraBtn
-          ? "Przejdź na ZSA ULTRA — Rocznie (Stripe)"
-          : cycle === "annual"
-            ? "Kup ZET PRO — Rocznie -40% (Stripe)"
-            : "Kup ZET PRO — Miesięcznie (Stripe)";
+        button.textContent = defaultLabel;
       }
     });
 
@@ -1011,10 +1027,20 @@
     // History
     $("btnClearHistory").addEventListener("click", () => postBridge("clear_history"));
 
-    // Profile checkout & license activation
+    // Profile billing cycle toggle, checkout & license activation
+    document.querySelectorAll("[data-billing-cycle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const next = button.dataset.billingCycle;
+        if (next === "monthly" || next === "annual") {
+          state.billingCycle = next;
+          renderPlans();
+        }
+      });
+    });
+
     document.querySelectorAll("[data-checkout]").forEach((button) => {
       button.addEventListener("click", () => {
-        const cycle = button.dataset.cycle || "monthly";
+        const cycle = button.dataset.cycle || state.billingCycle || "annual";
         const url = checkoutLink(button.dataset.checkout, cycle);
         if (url) postBridge("open_url", { url });
       });

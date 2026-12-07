@@ -9,7 +9,7 @@
                 <ResourceDictionary Source="Resources/ZsaIcons.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- Modern OS 9.4.1 Restrained Obsidian Surfaces -->
+            <!-- Modern OS 9.4.2 Restrained Obsidian Surfaces -->
             <SolidColorBrush x:Key="ZsaSurfaceBaseBrush" Color="#F5F2E8" />
             <SolidColorBrush x:Key="ZsaSurfaceElevatedBrush" Color="#FCFAF3" />
             <SolidColorBrush x:Key="ZsaSurfaceCardBrush" Color="#FCFAF3" />

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZSA OS 9.4.1 — Bramka Egzaminacyjna i Menu Startowe</title>
+  <title>ZSA OS 9.4.2 — Bramka Egzaminacyjna i Menu Startowe</title>
   <link rel="stylesheet" href="../shared/zsa-theme.css">
   <link rel="stylesheet" href="../shared/indeks.css">
   <link rel="stylesheet" href="../shared/indeks-surfaces.css">
@@ -13,80 +13,22 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- ACT I & II: FULLSCREEN OBSIDIAN WOW BOOT CUTSCENE (~3.8s) + SHUTTER SPLIT (~650ms) -->
+  <!-- MINIMALIST SIGNATURE BOOT CUTSCENE (~2.8s) ON WARM INDEKS PAPER -->
   <div id="boot-splash" class="boot-splash" aria-live="polite">
-    <!-- Top & Bottom Obsidian Shutter Panels (Act II split reveal) -->
-    <div class="boot-shutter boot-shutter-top" aria-hidden="true"></div>
-    <div class="boot-shutter boot-shutter-bottom" aria-hidden="true"></div>
-    <div class="boot-energy-seam" aria-hidden="true"></div>
-
-    <!-- 60fps Obsidian Perspective Grid, Scanning Beam, Orbital Rings & Particles -->
-    <canvas id="boot-cinema-canvas" class="boot-cinema-canvas" aria-hidden="true"></canvas>
-
-    <!-- Architectural Corner Crosshairs -->
-    <div class="boot-crosshair boot-crosshair-tl" aria-hidden="true"></div>
-    <div class="boot-crosshair boot-crosshair-tr" aria-hidden="true"></div>
-    <div class="boot-crosshair boot-crosshair-bl" aria-hidden="true"></div>
-    <div class="boot-crosshair boot-crosshair-br" aria-hidden="true"></div>
-
     <div class="boot-content">
-      <div class="boot-crest-stage" aria-hidden="true">
-        <div class="boot-shockwave-ring"></div>
-        <div class="boot-logo-wrap">
-          <svg class="boot-logo-svg" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <filter id="zsa-cobalt-glow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="2.8" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-            <!-- Outer Hexagon Frame -->
-            <polygon class="boot-draw-hex"
-                     points="70,10 122,40 122,100 70,130 18,100 18,40"
-                     stroke="#2648C7"
-                     stroke-width="2"
-                     fill="rgba(15, 23, 42, 0.58)" />
-            <!-- Inner Architectural Frame -->
-            <polygon class="boot-draw-inner"
-                     points="70,22 111,46 111,94 70,118 29,94 29,46"
-                     stroke="#60A5FA"
-                     stroke-width="1.35"
-                     stroke-opacity="0.85" />
-            <!-- Laser-Drawn Geometric Z Monolith -->
-            <path class="boot-draw-z"
-                  d="M47 49H93L47 91H93"
-                  stroke="#F8FAFC"
-                  stroke-width="6"
-                  stroke-linecap="square"
-                  stroke-linejoin="miter"
-                  filter="url(#zsa-cobalt-glow)" />
-            <!-- Precision Axis Ticks -->
-            <path class="boot-draw-ticks"
-                  d="M70 2V13M70 127V138M7 70H18M122 70H133"
-                  stroke="#60A5FA"
-                  stroke-width="1.8" />
-            <!-- Corner Vertex Nodes -->
-            <g class="boot-draw-nodes" fill="#60A5FA">
-              <rect x="68" y="8" width="4" height="4" />
-              <rect x="120" y="38" width="4" height="4" />
-              <rect x="120" y="98" width="4" height="4" />
-              <rect x="68" y="128" width="4" height="4" />
-              <rect x="16" y="98" width="4" height="4" />
-              <rect x="16" y="38" width="4" height="4" />
-            </g>
-          </svg>
-        </div>
+      <div class="boot-signature-logo" aria-hidden="true">
+        <svg class="boot-signature-svg" viewBox="0 0 100 70" fill="#2648C7" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ZSA OS">
+          <polygon class="zsa-logo-upper" points="23,12 68,12 78,1 100,1 100,18 93,25 23,39" />
+          <polygon class="zsa-logo-lower" points="0,59 16,59 26,48 90,32 90,51 74,69 0,69" />
+        </svg>
       </div>
 
-      <div class="boot-eyebrow">INDEKS ARCHITECTURAL KERNEL • BUILD 9401</div>
+      <div class="boot-divider" aria-hidden="true"></div>
+
       <div class="boot-title-row">
         <h1 class="boot-title"><b>ZSA</b> OS</h1>
-        <span class="boot-ver-tag" id="boot-ver-tag">9.4.1</span>
+        <span class="boot-ver-tag" id="boot-ver-tag">9.4.2</span>
       </div>
-      <p class="boot-subtitle">SYSTEM OPERACYJNY PRACOWNI • ARCHITEKTURA INDEKS</p>
 
       <div class="boot-progress-row">
         <div class="boot-progress-wrap">
@@ -95,13 +37,12 @@
         <span class="boot-progress-pct tabular-nums" id="boot-progress-pct">0%</span>
       </div>
 
-      <!-- Compact Single-Focus Live Telemetry + Expandable Terminal Feed -->
-      <div class="boot-telemetry-bar">
+      <div class="boot-status-row">
         <div class="boot-telemetry-live" id="boot-telemetry-live">
-          <span class="term-info">[..]</span>Inicjalizacja jądra ZSA OS 9.4.1...
+          <span class="term-info">[..]</span>Uruchamianie systemu ZSA OS 9.4.2...
         </div>
         <button type="button" class="boot-terminal-toggle" id="boot-terminal-toggle" aria-expanded="false">
-          <span class="toggle-label">LOGI</span>
+          <span class="toggle-label">Logi</span>
           <span class="toggle-chevron" aria-hidden="true">▾</span>
         </button>
       </div>
@@ -112,76 +53,68 @@
     </div>
   </div>
 
-  <!-- PHASE 2: FLAGSHIP EDITORIAL WELCOME / TEST MENU -->
+  <!-- AUTHENTIC INDEKS WELCOME / TEST MENU -->
   <section id="welcome-screen" class="welcome-screen hidden">
     <div class="welcome-card" id="welcome-card">
-      <!-- Dark Obsidian-Cobalt Architectural Banner -->
-      <div class="welcome-banner">
-        <div class="welcome-banner-left">
-          <span class="welcome-mini-crest" aria-hidden="true">Z</span>
-          <span class="welcome-kicker" id="welcome-version-tag">ZSA OS 9.4.1</span>
+      <div class="welcome-topbar">
+        <div class="welcome-brand-mark">
+          <svg class="welcome-logo-svg" width="28" height="20" viewBox="0 0 100 70" fill="#2648C7" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon class="zsa-logo-upper" points="23,12 68,12 78,1 100,1 100,18 93,25 23,39" />
+            <polygon class="zsa-logo-lower" points="0,59 16,59 26,48 90,32 90,51 74,69 0,69" />
+          </svg>
+          <span class="welcome-kicker" id="welcome-version-tag">ZSA OS 9.4.2</span>
         </div>
-        <div class="welcome-banner-right">
-          <span class="welcome-live-status">
-            <span class="live-status-dot" aria-hidden="true"></span>
-            <span>SYSTEM GOTOWY</span>
-          </span>
-          <span class="welcome-tier-pill" id="welcome-tier-pill">STANDARD</span>
-        </div>
+        <span class="welcome-tier-pill" id="welcome-tier-pill">STANDARD</span>
       </div>
 
       <div class="welcome-body">
         <div class="welcome-head-row">
-          <div class="welcome-head-copy">
-            <div class="welcome-eyebrow">BRAMKA KWALIFIKACYJNA • SESJA UCZNIA</div>
-            <h1 class="welcome-heading" id="welcome-heading">Witaj w ZSA OS 9.4.1</h1>
-          </div>
+          <h1 class="welcome-heading" id="welcome-heading">Witaj w ZSA OS 9.4.2</h1>
           <div class="welcome-subject-badge" id="welcome-subject-badge" data-subject-theme="inf03">
-            <span class="subject-badge-icon" id="welcome-subject-icon"><i data-icon="code" data-size="16"></i></span>
+            <span class="subject-badge-icon" id="welcome-subject-icon"><i data-icon="code" data-size="15"></i></span>
             <span class="subject-badge-code" id="welcome-subject-badge-text">INF.03</span>
           </div>
         </div>
 
         <p class="welcome-sub" id="welcome-greeting">
-          System jest gotowy do pracy. Rozwiąż krótki test kwalifikacyjny, aby odblokować pulpit.
+          Rozwiąż krótki test kwalifikacyjny, aby odblokować pulpit.
         </p>
 
         <div class="welcome-meta-grid tabular-nums">
           <div class="welcome-meta-box" style="--stagger-idx: 0">
             <div class="welcome-meta-icon"><i data-icon="book" data-size="16"></i></div>
             <div class="welcome-meta-copy">
-              <span class="welcome-meta-label">PRZEDMIOT</span>
+              <span class="welcome-meta-label">Przedmiot</span>
               <strong class="welcome-meta-val" id="welcome-subject">INF.03</strong>
             </div>
           </div>
           <div class="welcome-meta-box" style="--stagger-idx: 1">
             <div class="welcome-meta-icon"><i data-icon="file-text" data-size="16"></i></div>
             <div class="welcome-meta-copy">
-              <span class="welcome-meta-label">PYTANIA</span>
+              <span class="welcome-meta-label">Pytania</span>
               <strong class="welcome-meta-val" id="welcome-qcount">3 pytania</strong>
             </div>
           </div>
           <div class="welcome-meta-box" style="--stagger-idx: 2">
             <div class="welcome-meta-icon"><i data-icon="award" data-size="16"></i></div>
             <div class="welcome-meta-copy">
-              <span class="welcome-meta-label">PRÓG ZALICZENIA</span>
+              <span class="welcome-meta-label">Próg</span>
               <strong class="welcome-meta-val" id="welcome-threshold">min. 60%</strong>
             </div>
           </div>
           <div class="welcome-meta-box" id="welcome-timer-box" style="--stagger-idx: 3">
             <div class="welcome-meta-icon"><i data-icon="clock" data-size="16"></i></div>
             <div class="welcome-meta-copy">
-              <span class="welcome-meta-label">LIMIT CZASU</span>
+              <span class="welcome-meta-label">Czas</span>
               <strong class="welcome-meta-val" id="welcome-timer-info">Bez limitu</strong>
             </div>
           </div>
         </div>
 
         <div class="welcome-actions">
-          <button type="button" class="btn-primary-action btn-welcome-cta" id="btn-welcome-start">
-            <span class="btn-sheen" aria-hidden="true"></span>
+          <button type="button" class="btn-primary-action" id="btn-welcome-start">
             <span class="btn-cta-label">Rozpocznij test</span>
-            <span class="btn-cta-chevron"><i data-icon="arrow-right" data-size="17"></i></span>
+            <span class="btn-cta-chevron"><i data-icon="arrow-right" data-size="16"></i></span>
           </button>
           <button type="button" class="btn-secondary-action hidden" id="btn-welcome-skip">
             <i data-icon="monitor" data-size="16"></i>
@@ -192,11 +125,16 @@
     </div>
   </section>
 
-  <!-- PHASE B: HIGH-CONTRAST INDEKS EXAM INTERFACE -->
+  <!-- INDEKS EXAM INTERFACE -->
   <main id="exam-container" class="exam-container hidden">
     <header class="exam-header">
       <div class="exam-brand">
-        <div class="logo-mini">ZSA</div>
+        <div class="exam-brand-logo" aria-hidden="true">
+          <svg width="34" height="24" viewBox="0 0 100 70" fill="#2648C7" xmlns="http://www.w3.org/2000/svg">
+            <polygon class="zsa-logo-upper" points="23,12 68,12 78,1 100,1 100,18 93,25 23,39" />
+            <polygon class="zsa-logo-lower" points="0,59 16,59 26,48 90,32 90,51 74,69 0,69" />
+          </svg>
+        </div>
         <div class="brand-text">
           <h2 class="exam-title-text" id="exam-title">Egzamin wstępny</h2>
           <div class="badge-strip">
@@ -324,7 +262,7 @@
         <div class="result-badge-icon hidden" id="result-badge-icon">
           <i data-icon="award" data-size="32"></i>
         </div>
-        <h2 class="result-heading" id="result-heading">WYNIK EGZAMINU</h2>
+        <h2 class="result-heading" id="result-heading">Wynik egzaminu</h2>
         <p class="result-stats tabular-nums" id="result-stats">Poprawnych odpowiedzi: 4 z 5</p>
 
         <div class="reward-pill" id="reward-pill">
@@ -341,10 +279,9 @@
             <i data-icon="refresh" data-size="16"></i>
             <span>Spróbuj jeszcze raz</span>
           </button>
-          <button type="button" class="btn-primary-action btn-welcome-cta" id="btn-result-enter">
-            <span class="btn-sheen" aria-hidden="true"></span>
-            <span class="btn-cta-label">Wejdź do systemu ZSA OS</span>
-            <span class="btn-cta-chevron"><i data-icon="arrow-right" data-size="17"></i></span>
+          <button type="button" class="btn-primary-action" id="btn-result-enter">
+            <span class="btn-cta-label">Wejdź na pulpit</span>
+            <span class="btn-cta-chevron"><i data-icon="arrow-right" data-size="16"></i></span>
           </button>
         </div>
       </div>
@@ -355,34 +292,19 @@
     </div>
   </main>
 
-  <!-- ACT III: WOW DESKTOP ENTRY CUTSCENE (~1.35s) -->
+  <!-- MINIMALIST SIGNATURE DESKTOP ENTRY CUTSCENE (~1.05s) ON WARM INDEKS PAPER -->
   <div id="welcome-curtain" class="welcome-curtain hidden" aria-live="polite">
-    <canvas id="entry-portal-canvas" class="entry-portal-canvas" aria-hidden="true"></canvas>
-    <div class="curtain-energy-beam" aria-hidden="true"></div>
-    <div class="curtain-glow-peak" aria-hidden="true"></div>
-
     <div class="welcome-curtain-inner">
-      <div class="curtain-crest-wrap" aria-hidden="true">
-        <div class="curtain-pulse-ring"></div>
-        <svg class="curtain-crest-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="60,8 106,34 106,86 60,112 14,86 14,34"
-                   stroke="#2648C7"
-                   stroke-width="2.2"
-                   fill="rgba(10, 13, 22, 0.84)" />
-          <polygon points="60,20 95,40 95,80 60,100 25,80 25,40"
-                   stroke="#60A5FA"
-                   stroke-width="1.2"
-                   stroke-opacity="0.72" />
-          <path d="M40 42H80L40 78H80"
-                stroke="#F8FAFC"
-                stroke-width="5.5"
-                stroke-linecap="square"
-                stroke-linejoin="miter" />
+      <div class="curtain-signature-logo" aria-hidden="true">
+        <svg class="curtain-signature-svg" viewBox="0 0 100 70" fill="#2648C7" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ZSA OS">
+          <polygon class="zsa-logo-upper" points="23,12 68,12 78,1 100,1 100,18 93,25 23,39" />
+          <polygon class="zsa-logo-lower" points="0,59 16,59 26,48 90,32 90,51 74,69 0,69" />
         </svg>
       </div>
-      <div class="welcome-curtain-kicker" id="welcome-curtain-kicker">ZSA OS 9.4.1 • PORTAL PULPITU</div>
-      <h2 class="welcome-curtain-title" id="welcome-curtain-title">WITAJ, UCZNIU</h2>
-      <p class="welcome-curtain-sub" id="welcome-curtain-sub">OTWIERANIE PULPITU ZSA OS 9.4.1</p>
+      <div class="curtain-divider" aria-hidden="true"></div>
+      <div class="welcome-curtain-kicker" id="welcome-curtain-kicker">ZSA OS 9.4.2</div>
+      <h2 class="welcome-curtain-title" id="welcome-curtain-title">Witaj, Uczniu</h2>
+      <p class="welcome-curtain-sub" id="welcome-curtain-sub">Otwieranie pulpitu...</p>
 
       <div class="curtain-sync-track">
         <div class="curtain-sync-fill" id="curtain-sync-fill"></div>
@@ -422,7 +344,7 @@
     <div class="guardian-modal-card">
       <div class="guardian-badge">
         <i data-icon="shield-alert" data-size="18"></i>
-        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.4.1</span>
+        <span>PRZESŁUCHANIE ZSA GUARDIAN 9.4.2</span>
       </div>
       <h3 class="guardian-question">Czy przysięgasz na INF.03, że nie pomagał Ci ChatGPT?</h3>
       <p class="guardian-sub">

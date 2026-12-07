@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.4.1 — Application Hub Stylesheet (hub.css)
+   ZSA OS 9.4.2 — Application Hub Stylesheet (hub.css)
    Modern OS surface hierarchy, hairline borders, intentional accents,
    generous layout rhythm, and crisp typography.
    ========================================================================== */
@@ -198,11 +198,18 @@ body.in-webview #top-bar-actions {
   font-weight: 500;
   font-size: 13px;
   cursor: pointer;
-  transition: background-color 0.16s var(--zsa-ease), color 0.16s var(--zsa-ease);
   border: 1px solid transparent;
   background: transparent;
   text-align: left;
   width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item {
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 .nav-item:hover {
@@ -392,7 +399,12 @@ body.in-webview #top-bar-actions {
 
 .tab-pane.active {
   display: block;
-  animation: zsa-panel-in 0.24s var(--zsa-ease) forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab-pane.active {
+    animation: zsa-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -2016,16 +2028,29 @@ input:checked + .slider:before { transform: translateX(18px); }
   display: flex;
   align-items: center;
   gap: 10px;
-  animation: slideToast 0.24s var(--zsa-ease) forwards;
   pointer-events: auto;
   max-width: 380px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zsa-toast {
+    animation: slideToast 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .zsa-toast.is-leaving {
+    animation: slideToastOut 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
 .zsa-toast svg { color: var(--zsa-orange); flex-shrink: 0; }
 
 @keyframes slideToast {
-  from { transform: translateX(24px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  from { transform: translateX(20px) translateY(4px); opacity: 0; }
+  to { transform: translateX(0) translateY(0); opacity: 1; }
+}
+
+@keyframes slideToastOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(18px); opacity: 0; }
 }
 
 /* ==========================================================================
@@ -3023,7 +3048,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 
 /* ==========================================================================
-   ZSA OS 9.4.1 ADDITIONS — Sidebar Profile Class, Game Control Bar,
+   ZSA OS 9.4.2 ADDITIONS — Sidebar Profile Class, Game Control Bar,
    Librus Unlinked/Terminarz, Event Gablotka, Wymówki, Fiszkownik 3D, Settings v7
    ========================================================================== */
 
@@ -4221,7 +4246,7 @@ canvas.game-canvas {
 }
 
 /* ==========================================================================
-   ZSA OS 9.4.1 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
+   ZSA OS 9.4.2 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
    Eksplorator Plików, Menedżer Zadań, Urządzenia, Kwarantanna, HellSchedule
    ========================================================================== */
 
@@ -4860,7 +4885,12 @@ canvas.game-canvas {
   border-radius: var(--radius-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   overflow: hidden;
-  animation: zsa-panel-in 0.2s var(--zsa-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zsa-pay-dialog {
+    animation: zsa-panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 .zsa-pay-header {
@@ -6029,7 +6059,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   TAB 0: PROFIL (KONTO ZSA OS 9.4.1 — AVATAR, 2FA, SUBSKRYPCJA)
+   TAB 0: PROFIL (KONTO ZSA OS 9.4.2 — AVATAR, 2FA, SUBSKRYPCJA)
    ========================================================================== */
 .profile-avatar img {
   width: 100%;
@@ -6609,7 +6639,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   ZSA OS 9.4.1 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
+   ZSA OS 9.4.2 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
    ========================================================================== */
 .tier-ribbon-max {
   background: #7c3aed;

@@ -1,4 +1,4 @@
-/* ZCord — ZSA OS 9.4.1 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
+/* ZCord — ZSA OS 9.4.2 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
 (function () {
   "use strict";
 
@@ -128,7 +128,8 @@
     isDemoPresentation: false,
     isUltra: false,
     effectiveTier: "free", // "free" | "plus" | "pro" | "max" | "ultra"
-    billingCycle: "monthly", // "monthly" | "annual"
+    billingCycle: "annual", // "monthly" | "annual"
+    lastTierSyncAtMs: 0,
     connected: false,
     authError: "",
 
@@ -1414,7 +1415,7 @@
     const html = [
       '<div class="promo-feed-header">' +
       '<span class="eyebrow-tag tag-ad">KANAŁ OBOWIĄZKOWY · PLAN ZCORD FREE</span>' +
-      "<h2>Oficjalne oferty ZSA OS 9.4.1</h2>" +
+      "<h2>Oficjalne oferty ZSA OS 9.4.2</h2>" +
       "<p>Ten kanał finansuje darmowe serwery szkolnego komunikatora ZCord. Przejdź na <strong>ZCord Plus (7,99 zł/m)</strong>, aby natychmiast go ukryć i zyskać 0s slowmode, ankiety oraz 2 000 znaków.</p>" +
       "</div>"
     ];
@@ -1656,13 +1657,21 @@
 
   /* ==================== SUBSKRYPCJE ZCORD MODAL (ALL 5 TIERS) ==================== */
   function getCheckoutUrlForTier(tierKey, cycleOverride) {
-    const cycle = cycleOverride || state.billingCycle || "monthly";
+    const cycle = cycleOverride || state.billingCycle || "annual";
     const u = state.billingUrls || DEFAULT_BILLING_URLS;
     if (tierKey === "plus") return cycle === "annual" ? u.zcordPlusAnnualUrl : u.zcordPlusMonthlyUrl;
     if (tierKey === "pro") return cycle === "annual" ? u.zcordProAnnualUrl : u.zcordProMonthlyUrl;
     if (tierKey === "max") return cycle === "annual" ? u.zcordMaxAnnualUrl : u.zcordMaxMonthlyUrl;
     if (tierKey === "ultra") return cycle === "annual" ? u.ultraAnnualUrl : u.ultraMonthlyUrl;
     return "";
+  }
+
+  function syncTierAuto(force) {
+    const now = Date.now();
+    if (!force && (now - state.lastTierSyncAtMs) < 15000) return;
+    state.lastTierSyncAtMs = now;
+    postBridge("refresh_tier", {});
+    postBridge("get_init_state", {});
   }
 
   function openStripeModalCheckout(url) {
@@ -1677,17 +1686,21 @@
     const annual = state.billingCycle === "annual";
     $("btnCycleMonthly").classList.toggle("active", !annual);
     $("btnCycleAnnual").classList.toggle("active", annual);
-    $("promoCodeLabel").textContent = state.billingUrls.promoCode || "ZSA2026";
+    const promoCode = state.billingUrls.promoCode || "ZSA2026";
+    $("promoCodeLabel").textContent = promoCode;
 
     const tiers = [
       {
         key: "free",
         name: "ZCord Free",
         badge: "FREE",
+        promoText: "PLAN STARTOWY",
+        promoClass: "promo-free",
+        cardClass: "plan-free",
+        isFree: true,
         price: "0 zł",
-        period: "/ zawsze",
-        alt: "Plan podstawowy dla każdego ucznia",
-        cardClass: "",
+        period: "/ na zawsze",
+        caption: "Dla każdego ucznia ZSA OS",
         features: [
           { text: "Oficjalne kanały szkolne ZSA OS", warn: false },
           { text: "1 własny kanał (maks. 15 osób)", warn: false },
@@ -1699,29 +1712,37 @@
         key: "plus",
         name: "ZCord Plus",
         badge: "PLUS",
-        price: annual ? "57,48 zł" : "7,99 zł",
-        period: annual ? "/ rok" : "/ mies.",
-        alt: annual ? "4,79 zł/mies. · oszczędzasz 40%" : "lub 57,48 zł/rok (-40%)",
-        cardClass: "",
+        promoText: "BEZ REKLAM",
+        promoClass: "promo-plus",
+        cardClass: "plan-plus",
+        isFree: false,
+        oldPrice: "7,99 zł",
+        price: annual ? "4,79 zł" : "7,99 zł",
+        period: "/ mies.",
+        caption: annual ? "Rozliczane rocznie: 57,48 zł / rok" : "Rozliczane co miesiąc • kod " + promoCode,
         features: [
-          { text: "ZERO reklam — ukrywa #zsa-oferty", warn: false },
+          { text: "Zero reklam — ukrywa #zsa-oferty", warn: false },
           { text: "Do 5 własnych kanałów", warn: false },
           { text: "2 000 znaków · 0s slowmode", warn: false },
-          { text: "Reakcje i ankiety w czacie + odznaka PLUS", warn: false }
+          { text: "Reakcje, ankiety i odznaka PLUS", warn: false }
         ]
       },
       {
         key: "pro",
         name: "ZCord Pro",
         badge: "PRO",
-        price: annual ? "107,88 zł" : "14,99 zł",
-        period: annual ? "/ rok" : "/ mies.",
-        alt: annual ? "8,99 zł/mies. · oszczędzasz 40%" : "lub 107,88 zł/rok (-40%)",
-        cardClass: "plan-featured",
+        promoText: "POPULARNY • E2EE",
+        promoClass: "promo-pro",
+        cardClass: "plan-pro",
+        isFree: false,
+        oldPrice: "14,99 zł",
+        price: annual ? "8,99 zł" : "14,99 zł",
+        period: "/ mies.",
+        caption: annual ? "Rozliczane rocznie: 107,88 zł / rok" : "Rozliczane co miesiąc • kod " + promoCode,
         features: [
-          { text: "Wszystko z ZCord Plus + 20 kanałów", warn: false },
+          { text: "Wszystko z Plus + 20 kanałów", warn: false },
           { text: "4 000 znaków w wiadomości", warn: false },
-          { text: "Prywatne pokoje E2EE (AES-256-GCM)", warn: false },
+          { text: "Pokoje szyfrowane E2EE (AES-256)", warn: false },
           { text: "Tablica Klasy, eksport .md, ramka PRO", warn: false }
         ]
       },
@@ -1729,28 +1750,36 @@
         key: "max",
         name: "ZCord Max",
         badge: "MAX",
-        price: annual ? "179,88 zł" : "24,99 zł",
-        period: annual ? "/ rok" : "/ mies.",
-        alt: annual ? "14,99 zł/mies. · oszczędzasz 40%" : "lub 179,88 zł/rok (-40%)",
-        cardClass: "",
+        promoText: "PEŁNY PAKIET",
+        promoClass: "promo-max",
+        cardClass: "plan-max",
+        isFree: false,
+        oldPrice: "24,99 zł",
+        price: annual ? "14,99 zł" : "24,99 zł",
+        period: "/ mies.",
+        caption: annual ? "Rozliczane rocznie: 179,88 zł / rok" : "Rozliczane co miesiąc • kod " + promoCode,
         features: [
           { text: "Wszystko z Pro + nielimitowane kanały", warn: false },
           { text: "8 000 znaków · własne kody zaproszeń", warn: false },
-          { text: "Asystent /zas AI bezpośrednio w czacie", warn: false },
-          { text: "Pokój Nauki Pomodoro 25/5, moderacja, herb MAX", warn: false }
+          { text: "Asystent /zas AI w czacie", warn: false },
+          { text: "Pomodoro 25/5, moderacja, herb MAX", warn: false }
         ]
       },
       {
         key: "ultra",
         name: "ZSA ULTRA",
         badge: "ULTRA",
-        price: annual ? "431,88 zł" : "59,99 zł",
-        period: annual ? "/ rok" : "/ mies.",
-        alt: annual ? "35,99 zł/mies. · pakiet All-in-One" : "lub 431,88 zł/rok All-in-One",
+        promoText: "ALL-IN-ONE • VIP",
+        promoClass: "promo-ultra",
         cardClass: "plan-ultra",
+        isFree: false,
+        oldPrice: "59,99 zł",
+        price: annual ? "35,99 zł" : "59,99 zł",
+        period: "/ mies.",
+        caption: annual ? "Rozliczane rocznie: 431,88 zł / rok" : "Rozliczane co miesiąc • kod " + promoCode,
         features: [
-          { text: "ZCord Max (wszystkie funkcje bez limitu)", warn: false },
-          { text: "ZET Premium (AES-256 + LAN Turbo)", warn: false },
+          { text: "ZCord Max (wszystkie funkcje)", warn: false },
+          { text: "ZET PRO (AES-256 + LAN Turbo)", warn: false },
           { text: "ZSA OS ULTRA na 10 urządzeniach", warn: false },
           { text: "Jedna subskrypcja na cały ekosystem", warn: false }
         ]
@@ -1767,31 +1796,53 @@
       if (isCurrent) {
         ctaHtml = '<button type="button" class="btn-secondary btn-sm btn-full" disabled>Aktywny plan</button>';
       } else if (t.key === "free" || isIncluded) {
-        ctaHtml = '<button type="button" class="btn-secondary btn-sm btn-full" disabled>W ramach Twojego planu</button>';
+        ctaHtml = '<button type="button" class="btn-secondary btn-sm btn-full" disabled>W ramach planu</button>';
       } else {
+        const btnCls = t.key === "ultra"
+          ? "btn-primary btn-ultra-flagship btn-stamp btn-sm btn-full"
+          : "btn-primary btn-stamp btn-sm btn-full";
         ctaHtml =
-          '<button type="button" class="btn-primary btn-stamp btn-sm btn-full" data-buy-tier="' + escapeHtml(t.key) + '">' +
+          '<button type="button" class="' + btnCls + '" data-buy-tier="' + escapeHtml(t.key) + '">' +
           "Wybierz " + escapeHtml(t.name) +
           "</button>";
       }
 
+      let metaRowHtml;
+      if (t.isFree) {
+        metaRowHtml = '<div class="tier-price-meta-row"><span class="tier-price-placeholder">Plan podstawowy</span></div>';
+      } else if (annual) {
+        metaRowHtml =
+          '<div class="tier-price-meta-row">' +
+          '<span class="tier-old-price">' + escapeHtml(t.oldPrice) + "</span>" +
+          '<span class="tier-save-pill">-40% TANIEJ</span>' +
+          "</div>";
+      } else {
+        metaRowHtml = '<div class="tier-price-meta-row is-hidden"></div>';
+      }
+
       return (
         '<article class="plan-card ' + t.cardClass + (isCurrent ? " plan-current" : "") + '">' +
+        '<div class="tier-promo-bar ' + t.promoClass + '"><span>' + escapeHtml(t.promoText) + "</span></div>" +
+        '<div class="plan-card-inner">' +
         '<div class="plan-card-head">' +
         '<h3 class="plan-card-name">' + escapeHtml(t.name) + "</h3>" +
         '<span class="tier-mini ' + tierBadgeClass(t.key) + '">' + escapeHtml(t.badge) + "</span>" +
         "</div>" +
+        '<div class="tier-price-block">' +
+        metaRowHtml +
         '<div class="plan-price-row">' +
         '<span class="plan-price">' + escapeHtml(t.price) + "</span>" +
         '<span class="plan-period">' + escapeHtml(t.period) + "</span>" +
         "</div>" +
-        '<div class="plan-alt-price">' + escapeHtml(t.alt) + "</div>" +
+        '<div class="plan-alt-price">' + escapeHtml(t.caption) + "</div>" +
+        "</div>" +
         '<ul class="plan-features">' +
         t.features.map((f) =>
-          '<li><span class="pf-mark' + (f.warn ? " pf-warn" : "") + '">' + (f.warn ? "!" : "▪") + "</span><span>" + escapeHtml(f.text) + "</span></li>"
+          '<li><span class="pf-mark' + (f.warn ? " pf-warn" : "") + '">' + (f.warn ? "!" : "✓") + "</span><span>" + escapeHtml(f.text) + "</span></li>"
         ).join("") +
         "</ul>" +
-        ctaHtml +
+        '<div class="plan-card-footer">' + ctaHtml + "</div>" +
+        "</div>" +
         "</article>"
       );
     }).join("");
@@ -1805,7 +1856,10 @@
     const el = $(id);
     if (!el) return;
     el.classList.remove("hidden");
-    if (id === "modalPlans") renderPlansModal();
+    if (id === "modalPlans") {
+      renderPlansModal();
+      syncTierAuto(true);
+    }
   }
 
   function closeModal(id) {
@@ -2941,14 +2995,20 @@
       openStripeModalCheckout(url);
     });
 
-    $("btnRefreshTier").addEventListener("click", async () => {
-      postBridge("get_init_state");
-      const ok = await authenticateZcord(false);
-      if (ok) {
-        await loadChannels();
-        renderPlansModal();
-        showToast("Status subskrypcji: " + getTierSpec().label, "success");
-      }
+    if ($("btnRefreshTier")) {
+      $("btnRefreshTier").addEventListener("click", async () => {
+        syncTierAuto(true);
+        const ok = await authenticateZcord(false);
+        if (ok) {
+          await loadChannels();
+          renderPlansModal();
+          showToast("Status subskrypcji: " + getTierSpec().label, "success");
+        }
+      });
+    }
+
+    window.addEventListener("focus", () => {
+      syncTierAuto(false);
     });
 
     $("btnManagePortal").addEventListener("click", () => {

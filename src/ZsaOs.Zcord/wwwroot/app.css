@@ -1,4 +1,4 @@
-/* ZCord — ZSA OS 9.4.1 Messenger (Strict Indeks Editorial Design, 0px corners, 1px hairline rules) */
+/* ZCord — ZSA OS 9.4.2 Messenger (Strict Indeks Editorial Design, 0px corners, 1px hairline rules) */
 :root {
   --paper: #F5F2E8;
   --sheet: #FCFAF3;
@@ -1993,6 +1993,15 @@ select:focus-visible {
 }
 
 /* ==================== MODALS ==================== */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2002,16 +2011,17 @@ select:focus-visible {
   justify-content: center;
   padding: 20px;
   z-index: 100;
+  animation: modalBackdropIn 180ms var(--ease) both;
 }
 
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: scale(0.97) translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: scale(1) translateY(0);
   }
 }
 
@@ -2023,12 +2033,12 @@ select:focus-visible {
   background: var(--paper);
   border: 1px solid var(--ink);
   box-shadow: 0 18px 46px rgba(34, 36, 33, 0.24);
-  animation: modalIn 180ms var(--ease) both;
+  animation: modalIn 200ms var(--ease) both;
 }
 
 .modal-sm { max-width: 460px; }
 .modal-md { max-width: 560px; }
-.modal-xl { max-width: 1100px; }
+.modal-xl { max-width: 1120px; }
 
 .modal-head {
   display: flex;
@@ -2186,39 +2196,62 @@ select:focus-visible {
   padding-top: 6px;
 }
 
-/* ==================== SUBSKRYPCJE ZCORD (5-TIER GRID) ==================== */
+/* ==================== SUBSKRYPCJE ZCORD (5-TIER INDEKS FLAGSHIP GRID) ==================== */
 .billing-toggle {
   display: inline-flex;
-  border: 1px solid var(--rule-strong);
-  background: var(--paper);
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  background: #F5F2E8;
+  border: 1px solid #C8C8BC;
+  overflow: visible;
+  flex-shrink: 0;
 }
 
 .bill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 0;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
   background: transparent;
   font-size: 12px;
   font-weight: 700;
-  color: var(--muted);
+  color: #595C55;
+  white-space: nowrap;
+  overflow: visible;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
 }
 
-.bill-btn + .bill-btn {
-  border-left: 1px solid var(--rule);
+.bill-btn:hover {
+  color: #222421;
+  background: rgba(252, 250, 243, 0.72);
 }
 
 .bill-btn.active {
-  background: var(--blue);
-  color: #FFFFFF;
+  background: #FCFAF3;
+  color: #222421;
+  border-color: #2648C7;
+  box-shadow: inset 0 -2px 0 #2648C7;
 }
 
 .save-tag {
-  padding: 1px 5px;
-  background: var(--forest);
-  color: #FFFFFF;
-  font: 700 10px/1.2 var(--mono);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  background: #DCFCE7;
+  border: 1px solid #15803D;
+  color: #15803D;
+  font: 800 10px/1.15 var(--mono);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.bill-btn.active .save-tag {
+  background: #15803D;
+  border-color: #15803D;
+  color: #FCFAF3;
 }
 
 .promo-strip {
@@ -2229,7 +2262,7 @@ select:focus-visible {
   padding: 10px 12px;
   border: 1px solid var(--tint-border);
   background: var(--tint);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   font-size: 12.5px;
 }
 
@@ -2247,33 +2280,133 @@ select:focus-visible {
 .plans-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  align-items: stretch;
+  padding-top: 4px;
+  overflow: visible;
 }
 
 .plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 13px 12px;
-  border: 1px solid var(--rule);
-  background: var(--sheet);
-  transition: border-color 150ms var(--ease);
+  height: 100%;
+  padding: 0;
+  border: 1px solid #C8C8BC;
+  background: #FCFAF3;
+  overflow: visible;
+  transition: transform 200ms var(--ease), border-color 180ms var(--ease), box-shadow 200ms var(--ease);
 }
 
 .plan-card:hover {
-  border-color: var(--rule-strong);
+  transform: translateY(-3px);
+  border-color: #2648C7;
+  box-shadow: 4px 4px 0 rgba(38, 72, 199, 0.14);
 }
 
-.plan-card.plan-featured {
-  border: 2px solid var(--blue);
+.plan-card.plan-free {
+  background: #F5F2E8;
+  border-color: #C8C8BC;
+}
+
+.plan-card.plan-free:hover {
+  border-color: #595C55;
+  box-shadow: 4px 4px 0 rgba(34, 36, 33, 0.08);
+}
+
+.plan-card.plan-plus {
+  background: #FCFAF3;
+  border-color: #C8C8BC;
+}
+
+.plan-card.plan-pro {
+  background: #FCFAF3;
+  border: 1.5px solid #2648C7;
+  box-shadow: 4px 4px 0 rgba(38, 72, 199, 0.14);
+}
+
+.plan-card.plan-pro:hover {
+  transform: translateY(-4px);
+  border-color: #2648C7;
+  box-shadow: 6px 6px 0 rgba(38, 72, 199, 0.2);
+}
+
+.plan-card.plan-max {
+  background: #FCFAF3;
+  border: 1px solid #2648C7;
+}
+
+.plan-card.plan-max:hover {
+  border-color: #2648C7;
+  box-shadow: 4px 4px 0 rgba(38, 72, 199, 0.18);
 }
 
 .plan-card.plan-ultra {
-  border: 2px solid var(--gold);
-  background: var(--gold-tint);
+  background: #FCFAF3;
+  border: 1.5px solid #222421;
+  box-shadow: 4px 4px 0 rgba(34, 36, 33, 0.16);
+}
+
+.plan-card.plan-ultra:hover {
+  transform: translateY(-4px);
+  border-color: #222421;
+  box-shadow: 6px 6px 0 rgba(34, 36, 33, 0.24);
 }
 
 .plan-card.plan-current {
-  box-shadow: inset 0 3px 0 0 var(--forest);
+  outline: 2px solid #15803D;
+  outline-offset: 2px;
+}
+
+/* Integrated Flush Top Promo Bar */
+.tier-promo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px;
+  font: 800 9.5px/1.2 var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #D6D3C6;
+}
+
+.tier-promo-bar.promo-free {
+  background: #ECE8DA;
+  color: #595C55;
+  border-bottom-color: #D6D3C6;
+}
+
+.tier-promo-bar.promo-plus {
+  background: #E6EAF7;
+  color: #2648C7;
+  border-bottom-color: #C7D2F2;
+}
+
+.tier-promo-bar.promo-pro {
+  background: #2648C7;
+  color: #FCFAF3;
+  border-bottom-color: #1E3A9F;
+}
+
+.tier-promo-bar.promo-max {
+  background: #E6EAF7;
+  color: #222421;
+  border-bottom: 2px solid #2648C7;
+}
+
+.tier-promo-bar.promo-ultra {
+  background: #222421;
+  color: #F5C451;
+  border-bottom: 2px solid #2648C7;
+}
+
+.plan-card-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 13px 13px 14px;
 }
 
 .plan-card-head {
@@ -2281,66 +2414,159 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 6px;
 }
 
 .plan-card-name {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
+  color: #222421;
+  line-height: 1.2;
+}
+
+.tier-price-block {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tier-price-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 21px;
+}
+
+.tier-price-meta-row.is-hidden {
+  display: none;
+}
+
+.tier-price-placeholder {
+  font: 600 10px/1.2 var(--mono);
+  color: #595C55;
+  letter-spacing: 0.03em;
+}
+
+.tier-old-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7A7D74;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.tier-save-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  background: #DCFCE7;
+  border: 1px solid #15803D;
+  color: #15803D;
+  font: 800 9.5px/1.15 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.plan-card.plan-ultra .tier-save-pill {
+  background: #2648C7;
+  border-color: #2648C7;
+  color: #FCFAF3;
 }
 
 .plan-price-row {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  margin: 4px 0 2px;
 }
 
 .plan-price {
-  font: 800 21px/1.1 var(--mono);
-  color: var(--ink);
+  font: 800 22px/1.1 var(--font);
+  letter-spacing: -0.025em;
+  color: #222421;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-card.plan-plus .plan-price,
+.plan-card.plan-pro .plan-price,
+.plan-card.plan-max .plan-price {
+  color: #2648C7;
+}
+
+.plan-card.plan-ultra .plan-price {
+  color: #222421;
 }
 
 .plan-period {
   font-size: 11.5px;
-  color: var(--muted);
+  font-weight: 600;
+  color: #595C55;
 }
 
 .plan-alt-price {
-  font: 600 10.5px/1.2 var(--mono);
-  color: var(--forest);
-  min-height: 15px;
-  margin-bottom: 9px;
+  margin-top: 5px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #E5E3D8;
+  font-size: 11px;
+  line-height: 1.38;
+  color: #595C55;
+  min-height: 36px;
 }
 
 .plan-features {
   list-style: none;
-  margin: 0 0 14px;
-  padding: 9px 0 0;
-  border-top: 1px solid var(--rule);
+  margin: 12px 0 14px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   flex: 1;
-  font-size: 12px;
+  font-size: 11.8px;
+  color: #222421;
+}
+
+.plan-card.plan-free .plan-features {
+  color: #595C55;
 }
 
 .plan-features li {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  line-height: 1.35;
+  line-height: 1.38;
 }
 
 .pf-mark {
-  font: 800 11px/1.3 var(--mono);
-  color: var(--blue);
+  font: 800 12px/1.25 var(--mono);
+  color: #15803D;
   flex: none;
 }
 
+.plan-card.plan-ultra .pf-mark {
+  color: #2648C7;
+}
+
 .pf-warn {
-  color: var(--amber);
+  color: #B83227;
+}
+
+.plan-card-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #E5E3D8;
+}
+
+.btn-ultra-flagship {
+  background: #222421;
+  border: 1px solid #222421;
+  color: #FCFAF3;
+}
+
+.btn-ultra-flagship:hover:not(:disabled) {
+  background: #2648C7;
+  border-color: #2648C7;
+  color: #FCFAF3;
 }
 
 .plans-footer-bar {
@@ -2413,9 +2639,9 @@ select:focus-visible {
 }
 
 /* ==================== RESPONSIVE BREAKPOINTS ==================== */
-@media (max-width: 1060px) {
+@media (max-width: 1080px) {
   .plans-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .drawer-right {
     width: 260px;
@@ -2423,6 +2649,9 @@ select:focus-visible {
 }
 
 @media (max-width: 860px) {
+  .plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .rail-left {
     width: 224px;
   }
@@ -2433,5 +2662,11 @@ select:focus-visible {
     bottom: 0;
     z-index: 50;
     box-shadow: -8px 0 24px rgba(34, 36, 33, 0.18);
+  }
+}
+
+@media (max-width: 560px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
   }
 }

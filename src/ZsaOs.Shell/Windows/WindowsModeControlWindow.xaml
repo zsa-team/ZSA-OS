@@ -13,7 +13,7 @@
         <Button x:Name="BtnCornerTab"
                 Click="OnTabClick"
                 Cursor="Hand"
-                ToolTip="ZSA OS 9.4.1 — Aktywna żywa tapeta Indeks (kliknij, aby wrócić do ZSA OS lub wyłączyć tapetę)">
+                ToolTip="ZSA OS 9.4.2 — Aktywna żywa tapeta Indeks (kliknij, aby wrócić do ZSA OS lub wyłączyć tapetę)">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd"
@@ -72,7 +72,7 @@
                                    FontSize="9.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
-                        <TextBlock Text="9.4.1"
+                        <TextBlock Text="9.4.2"
                                    Foreground="{DynamicResource IndeksBlue}"
                                    FontSize="9.5"
                                    FontWeight="Bold"
@@ -99,7 +99,7 @@
                                                  Height="11"
                                                  Margin="0,0,8,0"
                                                  VerticalAlignment="Center" />
-                                        <TextBlock Text="Wróć do ZSA OS 9.4.1"
+                                        <TextBlock Text="Wróć do ZSA OS 9.4.2"
                                                    Foreground="White"
                                                    FontSize="11.5"
                                                    FontWeight="SemiBold"

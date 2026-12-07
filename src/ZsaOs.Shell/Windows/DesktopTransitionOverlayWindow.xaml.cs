@@ -8,7 +8,7 @@ namespace ZsaOs.Shell.Windows;
 
 /// <summary>
 /// GPU-accelerated Indeks transition overlay for virtual desktop / Incognito switches
-/// (~340ms QuarticEase) and the native WPF Desktop Entry Reveal portal cutscene.
+/// (~310ms QuarticEase) and the warm Indeks paper Desktop Entry Reveal.
 /// </summary>
 public partial class DesktopTransitionOverlayWindow : Window
 {
@@ -51,8 +51,8 @@ public partial class DesktopTransitionOverlayWindow : Window
     }
 
     /// <summary>
-    /// Plays a silky ~340ms GPU-accelerated QuarticEase directional slide/fade transition card,
-    /// invoking onMidpoint halfway through (~160ms) so the desktop switch occurs cleanly behind the card.
+    /// Plays a silky ~310ms GPU-accelerated QuarticEase directional slide/fade transition card,
+    /// invoking onMidpoint halfway through (~145ms) so the desktop switch occurs cleanly behind the card.
     /// </summary>
     public void PlayTransition(string desktopName, bool isIncognito, int direction, Action? onMidpoint = null)
     {
@@ -81,9 +81,9 @@ public partial class DesktopTransitionOverlayWindow : Window
         ApplyVisualTheme(desktopName, isIncognito, direction);
 
         double dirSign = direction >= 0 ? 1.0 : -1.0;
-        double scrimSlideIn = dirSign * 64.0;
-        double cardSlideIn = dirSign * 112.0;
-        double cardSlideOut = -dirSign * 76.0;
+        double scrimSlideIn = dirSign * 56.0;
+        double cardSlideIn = dirSign * 96.0;
+        double cardSlideOut = -dirSign * 68.0;
 
         ScrimBackdrop.Opacity = 0;
         ScrimTranslate.X = scrimSlideIn;
@@ -97,7 +97,7 @@ public partial class DesktopTransitionOverlayWindow : Window
         Topmost = true;
 
         var easeOut = new QuarticEase { EasingMode = EasingMode.EaseOut };
-        var phase1Dur = TimeSpan.FromMilliseconds(160);
+        var phase1Dur = TimeSpan.FromMilliseconds(145);
 
         var scrimFadeIn = new DoubleAnimation(0, 1, phase1Dur) { EasingFunction = easeOut };
         var scrimMoveIn = new DoubleAnimation(scrimSlideIn, 0, phase1Dur) { EasingFunction = easeOut };
@@ -111,7 +111,7 @@ public partial class DesktopTransitionOverlayWindow : Window
             InvokePendingMidpointSafe();
 
             var easeIn = new QuarticEase { EasingMode = EasingMode.EaseIn };
-            var phase2Dur = TimeSpan.FromMilliseconds(180);
+            var phase2Dur = TimeSpan.FromMilliseconds(165);
 
             var scrimFadeOut = new DoubleAnimation(1, 0, phase2Dur) { EasingFunction = easeIn };
             var cardFadeOut = new DoubleAnimation(1, 0, phase2Dur) { EasingFunction = easeIn };
@@ -136,9 +136,10 @@ public partial class DesktopTransitionOverlayWindow : Window
     }
 
     /// <summary>
-    /// Seamless native WPF portal reveal cutscene after BootExamWindow finishes its entry sequence.
-    /// Instantly presents the #0A0D16 obsidian-cobalt portal layer, invokes onRevealStarted so the
-    /// live desktop/taskbar can paint cleanly underneath, holds 140ms, then splits &amp; fades over 460ms.
+    /// Seamless native WPF Indeks paper reveal after BootExamWindow finishes its entry sequence.
+    /// Instantly presents warm #F5F2E8 Indeks paper with the signature cobalt ZSA OS mark, invokes
+    /// onRevealStarted so the live desktop/taskbar can paint cleanly underneath, holds 120ms, then
+    /// smoothly dissolves (Opacity 1 -> 0 + Scale 1.0 -> 1.03, 420ms QuarticEase Out).
     /// </summary>
     public void PlayDesktopEntryReveal(string userName, bool isDemo, Action? onRevealStarted = null)
     {
@@ -163,19 +164,15 @@ public partial class DesktopTransitionOverlayWindow : Window
 
         string cleanUser = string.IsNullOrWhiteSpace(userName)
             ? string.Empty
-            : userName.Trim().ToUpperInvariant();
+            : userName.Trim();
         TxtEntryWelcome.Text = string.IsNullOrEmpty(cleanUser)
-            ? "WITAJ"
-            : $"WITAJ, {cleanUser}";
-        TxtEntryVersionBadge.Text = isDemo ? "ZSA OS 9.4.1 DEMO" : "ZSA OS 9.4.1";
+            ? "Witaj"
+            : $"Witaj, {cleanUser}";
+        TxtEntryVersionBadge.Text = isDemo ? "ZSA OS 9.4.2 Demo" : "ZSA OS 9.4.2";
 
         EntryRevealLayer.Opacity = 1.0;
         EntryRevealScale.ScaleX = 1.0;
         EntryRevealScale.ScaleY = 1.0;
-        EntryTopCurtainTranslate.Y = 0;
-        EntryBottomCurtainTranslate.Y = 0;
-        EntryEnergyLine.Opacity = 1.0;
-        EntryEnergyLineScale.ScaleX = 1.0;
 
         if (!IsVisible)
         {
@@ -195,8 +192,8 @@ public partial class DesktopTransitionOverlayWindow : Window
             }
         }
 
-        var holdDelay = TimeSpan.FromMilliseconds(140);
-        var revealDur = TimeSpan.FromMilliseconds(460);
+        var holdDelay = TimeSpan.FromMilliseconds(120);
+        var revealDur = TimeSpan.FromMilliseconds(420);
         var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
 
         var layerFadeOut = new DoubleAnimation(1.0, 0.0, revealDur)
@@ -204,32 +201,12 @@ public partial class DesktopTransitionOverlayWindow : Window
             BeginTime = holdDelay,
             EasingFunction = ease
         };
-        var scaleXAnim = new DoubleAnimation(1.0, 1.06, revealDur)
+        var scaleXAnim = new DoubleAnimation(1.0, 1.03, revealDur)
         {
             BeginTime = holdDelay,
             EasingFunction = ease
         };
-        var scaleYAnim = new DoubleAnimation(1.0, 1.06, revealDur)
-        {
-            BeginTime = holdDelay,
-            EasingFunction = ease
-        };
-        var topSplitAnim = new DoubleAnimation(0, -48, revealDur)
-        {
-            BeginTime = holdDelay,
-            EasingFunction = ease
-        };
-        var bottomSplitAnim = new DoubleAnimation(0, 48, revealDur)
-        {
-            BeginTime = holdDelay,
-            EasingFunction = ease
-        };
-        var energyExpandAnim = new DoubleAnimation(1.0, 1.35, revealDur)
-        {
-            BeginTime = holdDelay,
-            EasingFunction = ease
-        };
-        var energyFadeAnim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(320))
+        var scaleYAnim = new DoubleAnimation(1.0, 1.03, revealDur)
         {
             BeginTime = holdDelay,
             EasingFunction = ease
@@ -245,10 +222,6 @@ public partial class DesktopTransitionOverlayWindow : Window
         EntryRevealLayer.BeginAnimation(OpacityProperty, layerFadeOut);
         EntryRevealScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnim);
         EntryRevealScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
-        EntryTopCurtainTranslate.BeginAnimation(TranslateTransform.YProperty, topSplitAnim);
-        EntryBottomCurtainTranslate.BeginAnimation(TranslateTransform.YProperty, bottomSplitAnim);
-        EntryEnergyLineScale.BeginAnimation(ScaleTransform.ScaleXProperty, energyExpandAnim);
-        EntryEnergyLine.BeginAnimation(OpacityProperty, energyFadeAnim);
     }
 
     private void CancelAllAnimations()
@@ -261,10 +234,6 @@ public partial class DesktopTransitionOverlayWindow : Window
         EntryRevealLayer.BeginAnimation(OpacityProperty, null);
         EntryRevealScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         EntryRevealScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        EntryTopCurtainTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-        EntryBottomCurtainTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-        EntryEnergyLineScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        EntryEnergyLine.BeginAnimation(OpacityProperty, null);
     }
 
     private void ApplyVisualTheme(string desktopName, bool isIncognito, int direction)

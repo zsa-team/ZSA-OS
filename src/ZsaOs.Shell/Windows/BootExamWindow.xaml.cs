@@ -32,8 +32,8 @@ public sealed record ExamProgressPayload(
 
 public partial class BootExamWindow : Window
 {
-    private static readonly System.Drawing.Color ObsidianCinemaColor = System.Drawing.Color.FromArgb(255, 10, 13, 22);
-    private const string UiVersion = "9.4.1";
+    private static readonly System.Drawing.Color IndeksPaperColor = System.Drawing.Color.FromArgb(255, 245, 242, 232);
+    private const string UiVersion = "9.4.2";
 
     private readonly int _questionCount;
     private readonly string? _forcedSubject;
@@ -120,7 +120,7 @@ public partial class BootExamWindow : Window
         _onEnterOsRequested = onEnterOsRequested;
         _onPrepareDesktopBehind = onPrepareDesktopBehind;
 
-        WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+        WebView.DefaultBackgroundColor = IndeksPaperColor;
         WindowLockHelper.AttachAltF4Blocker(this, () => _allowClose);
 
         Loaded += async (_, _) => await InitWebViewAsync();
@@ -147,19 +147,18 @@ public partial class BootExamWindow : Window
     {
         try
         {
-            WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+            WebView.DefaultBackgroundColor = IndeksPaperColor;
 
-            // Use transparentBackground: true during InitializeAsync so WebViewHostHelper never paints beige (#F5F2E8),
-            // then immediately lock DefaultBackgroundColor to Obsidian Cinema (#0A0D16).
+            // Keep WebView2 locked to warm Indeks paper (#F5F2E8) for zero dark/white flash.
             await WebViewHostHelper.InitializeAsync(
                 WebView,
                 "exam/index.html",
                 HandleMessage,
-                transparentBackground: true,
+                transparentBackground: false,
                 onNavigationCompleted: () =>
                 {
                     if (_closed) return;
-                    WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+                    WebView.DefaultBackgroundColor = IndeksPaperColor;
                     _webViewReady = true;
                     PushState(_getSnapshot());
                     SendFreshExam();
@@ -178,7 +177,7 @@ public partial class BootExamWindow : Window
 
             if (!_closed)
             {
-                WebView.DefaultBackgroundColor = ObsidianCinemaColor;
+                WebView.DefaultBackgroundColor = IndeksPaperColor;
             }
         }
         catch

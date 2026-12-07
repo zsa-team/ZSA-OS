@@ -268,76 +268,112 @@
           </div>
         </dl>
 
-        <div class="section-line">
-          <h2>Porównanie planów</h2>
+        <div class="plans-header-row">
+          <h2>Plany ZET</h2>
+          <div class="billing-toggle-pill" role="group" aria-label="Okres rozliczeniowy">
+            <button type="button" class="billing-toggle-btn" id="btnZetCycleMonthly" data-billing-cycle="monthly">Miesięcznie</button>
+            <button type="button" class="billing-toggle-btn active" id="btnZetCycleAnnual" data-billing-cycle="annual">
+              <span>Rocznie</span>
+              <span class="billing-save-tag">-40% TANIEJ</span>
+            </button>
+          </div>
         </div>
 
-        <div class="comparison-scroll" tabindex="0" role="region" aria-label="Porównanie planów ZET">
-          <table class="plans" id="plansTable">
-            <thead>
-              <tr>
-                <th scope="col">Funkcja</th>
-                <th scope="col" data-plan-col="free">
-                  <span class="plan-th-name">Free</span>
-                  <span class="plan-th-price">0 zł</span>
-                </th>
-                <th scope="col" data-plan-col="pro">
-                  <span class="plan-th-name">ZET PRO</span>
-                  <span class="plan-th-price">9,99 zł/m · 71,88 zł/rok (-40%)</span>
-                </th>
-                <th scope="col" data-plan-col="ultra">
-                  <span class="plan-th-name">ZSA ULTRA All-in-One</span>
-                  <span class="plan-th-price">59,99 zł/m — wszystko w jednej</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Prędkość</th>
-                <td data-plan-col="free">150 KB/s</td>
-                <td data-plan-col="pro">Bez limitu + LAN Turbo</td>
-                <td data-plan-col="ultra">Bez limitu + LAN Turbo</td>
-              </tr>
-              <tr>
-                <th scope="row">Pliki naraz</th>
-                <td data-plan-col="free">1 plik (do 10 MB)</td>
-                <td data-plan-col="pro">Wiele plików (ZIP, 24 MB)</td>
-                <td data-plan-col="ultra">Wiele plików (ZIP, 24 MB)</td>
-              </tr>
-              <tr>
-                <th scope="row">Ważność kodu</th>
-                <td data-plan-col="free">15 min</td>
-                <td data-plan-col="pro">24 godz.</td>
-                <td data-plan-col="ultra">24 godz.</td>
-              </tr>
-              <tr>
-                <th scope="row">Szyfrowanie AES-256</th>
-                <td data-plan-col="free">—</td>
-                <td data-plan-col="pro">Tak</td>
-                <td data-plan-col="ultra">Tak</td>
-              </tr>
-              <tr>
-                <th scope="row">Reklamy</th>
-                <td data-plan-col="free">Banery</td>
-                <td data-plan-col="pro">Brak</td>
-                <td data-plan-col="ultra">Brak</td>
-              </tr>
-              <tr>
-                <th scope="row">Pozostałe aplikacje ZSA OS</th>
-                <td data-plan-col="free">—</td>
-                <td data-plan-col="pro">—</td>
-                <td data-plan-col="ultra">ZSA MAX + wszystkie ZSA Store PRO</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="zet-tiers-grid" id="zetPlansGrid">
+          <!-- FREE -->
+          <article class="tier-card tier-free" data-plan-card="free">
+            <div class="tier-promo-bar promo-free"><span>PLAN STARTOWY</span></div>
+            <div class="tier-card-inner">
+              <div class="tier-card-head">
+                <h3 class="tier-name">Free</h3>
+                <span class="tier-badge tier-badge-free">FREE</span>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-meta-row">
+                  <span class="tier-price-placeholder">Plan podstawowy</span>
+                </div>
+                <div class="tier-price-row">
+                  <span class="tier-price">0 zł</span>
+                  <span class="tier-period">/ na zawsze</span>
+                </div>
+                <div class="tier-sub-caption">Podstawowy transfer w chmurze</div>
+              </div>
+              <ul class="tier-features">
+                <li><span class="tf-mark">✓</span><span>Prędkość do 150 KB/s</span></li>
+                <li><span class="tf-mark">✓</span><span>1 plik naraz (maks. 10 MB)</span></li>
+                <li><span class="tf-mark">✓</span><span>Kod ważny 15 minut</span></li>
+                <li><span class="tf-mark tf-warn">!</span><span>Banery reklamowe</span></li>
+              </ul>
+              <div class="tier-card-footer">
+                <button type="button" class="btn-ghost btn-full" id="btnPlanFree" disabled>Twój domyślny plan</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- ZET PRO -->
+          <article class="tier-card tier-pro" data-plan-card="pro">
+            <div class="tier-promo-bar promo-pro"><span>POPULARNY • BEZ LIMITU</span></div>
+            <div class="tier-card-inner">
+              <div class="tier-card-head">
+                <h3 class="tier-name">ZET PRO</h3>
+                <span class="tier-badge tier-badge-pro">PRO</span>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-meta-row" id="zetProPriceMeta">
+                  <span class="tier-old-price">9,99 zł</span>
+                  <span class="tier-save-pill">-40% TANIEJ</span>
+                </div>
+                <div class="tier-price-row">
+                  <span class="tier-price" id="zetProPrice">5,99 zł</span>
+                  <span class="tier-period">/ mies.</span>
+                </div>
+                <div class="tier-sub-caption" id="zetProCaption">Rozliczane rocznie: 71,88 zł / rok</div>
+              </div>
+              <ul class="tier-features">
+                <li><span class="tf-mark">✓</span><span>Bez limitu prędkości + LAN Turbo</span></li>
+                <li><span class="tf-mark">✓</span><span>Wiele plików naraz (ZIP, do 24 MB)</span></li>
+                <li><span class="tf-mark">✓</span><span>Szyfrowanie AES-256 i ważność 24h</span></li>
+                <li><span class="tf-mark">✓</span><span>Zero reklam</span></li>
+              </ul>
+              <div class="tier-card-footer">
+                <button type="button" class="btn-primary btn-stamp btn-full" id="btnBuyPro" data-checkout="zsend_pro" data-cycle="annual">Wybierz ZET PRO</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- ZSA ULTRA -->
+          <article class="tier-card tier-ultra" data-plan-card="ultra">
+            <div class="tier-promo-bar promo-ultra"><span>ALL-IN-ONE • VIP</span></div>
+            <div class="tier-card-inner">
+              <div class="tier-card-head">
+                <h3 class="tier-name">ZSA ULTRA</h3>
+                <span class="tier-badge tier-badge-ultra">ULTRA</span>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-meta-row" id="zetUltraPriceMeta">
+                  <span class="tier-old-price">59,99 zł</span>
+                  <span class="tier-save-pill">-40% TANIEJ</span>
+                </div>
+                <div class="tier-price-row">
+                  <span class="tier-price" id="zetUltraPrice">35,99 zł</span>
+                  <span class="tier-period">/ mies.</span>
+                </div>
+                <div class="tier-sub-caption" id="zetUltraCaption">Rozliczane rocznie: 431,88 zł / rok</div>
+              </div>
+              <ul class="tier-features">
+                <li><span class="tf-mark">✓</span><span>Wszystko z ZET PRO</span></li>
+                <li><span class="tf-mark">✓</span><span>ZSA OS ULTRA (10 PC) + ZCord MAX</span></li>
+                <li><span class="tf-mark">✓</span><span>Wszystkie aplikacje ZSA Store PRO</span></li>
+                <li><span class="tf-mark">✓</span><span>Jedna subskrypcja na cały ekosystem</span></li>
+              </ul>
+              <div class="tier-card-footer">
+                <button type="button" class="btn-ink btn-stamp btn-full tier-btn-ultra-flagship" id="btnBuyUltra" data-checkout="ultra" data-cycle="annual">Wybierz ZSA ULTRA</button>
+              </div>
+            </div>
+          </article>
         </div>
 
-        <div class="plan-actions">
-          <button type="button" class="btn-ghost" data-checkout="zsend_pro" data-cycle="monthly" id="btnBuyProMonthly">Kup ZET PRO — Miesięcznie (Stripe)</button>
-          <button type="button" class="btn-primary btn-stamp" data-checkout="zsend_pro" data-cycle="annual" id="btnBuyProAnnual">Kup ZET PRO — Rocznie -40% (Stripe)</button>
-          <button type="button" class="btn-ink btn-stamp" data-checkout="ultra" data-cycle="annual" id="btnBuyUltra">Przejdź na ZSA ULTRA — Rocznie (Stripe)</button>
-        </div>
-        <p class="checkout-note">Płatność online realizowana przez <strong>Stripe</strong>: Karta płatnicza · Przelewy24. Po opłaceniu otrzymasz klucz licencyjny ECDSA.</p>
+        <p class="checkout-note">Płatność realizowana przez <strong>Stripe</strong> (Karta · Przelewy24). Po opłaceniu otrzymasz klucz licencyjny ECDSA.</p>
         <p id="checkoutStatus" class="checkout-status" role="status" hidden></p>
 
         <form class="license-box" id="licenseForm">

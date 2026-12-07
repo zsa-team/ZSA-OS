@@ -1,5 +1,5 @@
 /**
- * ZSA 24 — Real Polish 24-Hour Live TV Broadcast Engine (ZSA OS 9.4.1)
+ * ZSA 24 — Real Polish 24-Hour Live TV Broadcast Engine (ZSA OS 9.4.2)
  * AT MANS w Łomży Edition — 12 Auto-Directed Live Broadcast Scenes
  * Zero emojis • Zero chapter tabs • 56px bottom safe zone • Full ZsaBridge compatibility
  */
@@ -26,14 +26,14 @@
     studio: 'ŁOMŻA • STUDIO GŁÓWNE ZSA 24',
     corridor: 'ŁOMŻA • KORYTARZ VI PIĘTRO',
     cafeteria: 'ŁOMŻA • BUFET AT MANS',
-    lab204: 'ŁOMŻA • PRACOWNIA 606 • ZSA OS 9.4.1',
+    lab204: 'ŁOMŻA • PRACOWNIA 606 • ZSA OS 9.4.2',
     interview: 'ŁOMŻA • AT MANS • ANONIMOWO',
     cctv: 'CAM-606 • PRACOWNIA PROGRAMOWANIA',
     weather: 'ŁOMŻA • STUDIO METEO AT MANS',
     contracts: 'ŁOMŻA • BIURO KONTRAKTÓW ZSA',
     room603: 'ŁOMŻA • SALA 603 • STREFA SPECJALNA',
     schedule_live: 'ŁOMŻA • TABLICA DNIA AT MANS',
-    update_changelog: 'ZSA OS 9.4.1 • RAPORT PO AKTUALIZACJI',
+    update_changelog: 'ZSA OS 9.4.2 • RAPORT PO AKTUALIZACJI',
     secret_breach: 'SYGNAŁ PRZECHWYCONY • HAKER M.'
   };
 
@@ -675,7 +675,7 @@
       otsLead: 'Komisja egzaminacyjna analizuje ponad 400 arkuszy z użyciem 47 reguł !important w jednym pliku.'
     },
     {
-      title: 'PREMIERA mZSA LEGITYMACJI 9.4.1 W AT MANS ŁOMŻA: HOLOGRAM ŚWIECI JAŚNIEJ NIŻ PROJEKTOR W S. 100',
+      title: 'PREMIERA mZSA LEGITYMACJI 9.4.2 W AT MANS ŁOMŻA: HOLOGRAM ŚWIECI JAŚNIEJ NIŻ PROJEKTOR W S. 100',
       category: 'mZSA LEGITYMACJA',
       source: 'ZSA 24 • FIKCJA SATYRYCZNA',
       isFiction: true,
@@ -749,25 +749,25 @@
       sceneHint: 'studio',
       locationTag: 'ŁOMŻA • STUDIO GŁÓWNE ZSA 24',
       otsTopic: 'zsa',
-      otsLead: 'Dział Promocji ZSA potwierdza rekordową liczbę dobrowolnych instalacji ZSA OS 9.4.1 w Łomży.'
+      otsLead: 'Dział Promocji ZSA potwierdza rekordową liczbę dobrowolnych instalacji ZSA OS 9.4.2 w Łomży.'
     },
 
-    // --- SCENE 11: UPDATE CHANGELOG (ZSA OS 9.4.1) ---
+    // --- SCENE 11: UPDATE CHANGELOG (ZSA OS 9.4.2) ---
     {
-      title: 'BARDZO WAŻNA AKTUALIZACJA ZSA OS 9.4.1 ZAINSTALOWANA: RYGOR SALI 603 WZROSŁ O 14 PROCENT',
-      category: 'AKTUALIZACJA 9.4.1',
+      title: 'BARDZO WAŻNA AKTUALIZACJA ZSA OS 9.4.2 ZAINSTALOWANA: RYGOR SALI 603 WZROSŁ O 14 PROCENT',
+      category: 'AKTUALIZACJA 9.4.2',
       source: 'ZSA 24 • CENTRUM AKTUALIZACJI',
       isFiction: true,
       isLiveEvent: false,
       sceneHint: 'update_changelog',
-      locationTag: 'ZSA OS 9.4.1 • RAPORT PO AKTUALIZACJI',
+      locationTag: 'ZSA OS 9.4.2 • RAPORT PO AKTUALIZACJI',
       otsTopic: 'zsa',
       otsLead: 'Nowa łatka usprawniła liczenie punktów w Dzienniku, uszczelniła bufet oraz zoptymalizowała hologram mZSA.'
     },
 
     // --- SCENE 12: SECRET BREACH (HAKER M.) ---
     {
-      title: 'ZAKŁÓCENIA NA ANTENIE ZSA 24: TAJEMNICZY HAKER M. NADAJE SYGNAŁ Z WNĘTRZA RDZENIA ZSA OS 9.4.1',
+      title: 'ZAKŁÓCENIA NA ANTENIE ZSA 24: TAJEMNICZY HAKER M. NADAJE SYGNAŁ Z WNĘTRZA RDZENIA ZSA OS 9.4.2',
       category: 'PRZEŁAMANIE • HAKER M.',
       source: 'ZSA 24 • SYGNAŁ NIEZNANY',
       isFiction: true,
@@ -813,12 +813,12 @@
   let liveScheduleOverride = null; // Optional liveSchedule payload from C# state_update
   let librusState = null; // Optional state.librus { isConnected, className, weeklySchedule }
   let latestUpdateChangelog = {
-    version: 'ZSA OS 9.4.1',
+    version: 'ZSA OS 9.4.2',
     title: 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI',
     highlights: [
       'Zwiększono rygor Mister E. w Sali 603 o dodatkowe 14% bez zapowiedzi.',
       'Dodano automatyczną kalibrację ciszy przed kartkówkami z SQL w pracowni 308.',
-      'Zoptymalizowano hologram mZSA Legitymacji 9.4.1 — świeci mocniej niż rzutnik w s. 100.',
+      'Zoptymalizowano hologram mZSA Legitymacji 9.4.2 — świeci mocniej niż rzutnik w s. 100.',
       'Naprawiono rzadki błąd pozwalający zamknąć reklamę ZSA w 14. sekundzie.',
       'Zaktualizowano kurs pączka z różą w bufecie AT MANS oraz stabilność BufetFS.'
     ]
@@ -1327,7 +1327,7 @@
     if (!updHighlightsListEl) return;
     const changelog = latestUpdateChangelog || {};
     const title = (news && news.changelogTitle) || changelog.title || 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI';
-    const ver = (news && news.version) || changelog.version || 'ZSA OS 9.4.1';
+    const ver = (news && news.version) || changelog.version || 'ZSA OS 9.4.2';
     const rawList = (news && Array.isArray(news.highlights) && news.highlights.length > 0)
       ? news.highlights
       : (Array.isArray(changelog.highlights) && changelog.highlights.length > 0
@@ -1335,7 +1335,7 @@
         : [
           'Zwiększono rygor Mister E. w Sali 603 o dodatkowe 14%.',
           'Dodano inteligentne testy przed nadchodzącymi sprawdzianami z Terminarza.',
-          'Zoptymalizowano hologram mZSA Legitymacji 9.4.1 oraz silnik gier.'
+          'Zoptymalizowano hologram mZSA Legitymacji 9.4.2 oraz silnik gier.'
         ]);
 
     if (updHeadingEl) updHeadingEl.textContent = String(title).toUpperCase();
@@ -1344,7 +1344,7 @@
       updEngineerNoteEl.textContent = news.otsLead;
     }
 
-    const tags = ['WDROŻONO', 'RYGOR 603', 'KRYTYCZNE', 'ZSA 9.4.1', 'OPTYMALIZACJA'];
+    const tags = ['WDROŻONO', 'RYGOR 603', 'KRYTYCZNE', 'ZSA 9.4.2', 'OPTYMALIZACJA'];
     updHighlightsListEl.innerHTML = rawList.slice(0, 5).map((item, idx) => `
       <li class="upd-item">
         <span class="upd-num">0${idx + 1}</span>
@@ -1672,7 +1672,7 @@
       if (breachHeadlineEl) breachHeadlineEl.textContent = titleText;
       if (breachLeadEl) {
         breachLeadEl.textContent = currentNews.otsLead ||
-          'Sygnał Hakera M. przedarł się przez zaporę ZSA OS 9.4.1. Wciśnij CTRL+ALT+ENTER, jeśli odważysz się wejść do rdzenia.';
+          'Sygnał Hakera M. przedarł się przez zaporę ZSA OS 9.4.2. Wciśnij CTRL+ALT+ENTER, jeśli odważysz się wejść do rdzenia.';
       }
     }
 
@@ -2311,7 +2311,7 @@
       if (state.lastUpdateChangelog || state.pendingUpdateChangelog) {
         const cl = state.lastUpdateChangelog || state.pendingUpdateChangelog;
         latestUpdateChangelog = {
-          version: cl.version || cl.Version || 'ZSA OS 9.4.1',
+          version: cl.version || cl.Version || 'ZSA OS 9.4.2',
           title: cl.title || cl.Title || 'RAPORT PO BARDZO WAŻNEJ AKTUALIZACJI',
           highlights: cl.highlights || cl.Highlights || latestUpdateChangelog.highlights
         };

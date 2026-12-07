@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.1 — Przeglądarka ZSA Net 9.4.1 Start Portal (browser.js)
+ * ZSA OS 9.4.2 — Przeglądarka ZSA Net 9.4.2 Start Portal (browser.js)
  * DuckDuckGo/Google search, quick bookmarks, Free-tier ad slots + promo ZSA2026,
  * auto-switches to ad-free VIP TURBO layout when state.isPremium === true.
  */
@@ -17,7 +17,7 @@
   const DEFAULT_SPONSORS = [
     {
       badge: 'OFERTA ROCZNA -40%',
-      heading: 'ZSA Premium 9.4.1 — Koniec z 56 kbps!',
+      heading: 'ZSA Premium 9.4.2 — Koniec z 56 kbps!',
       body: 'Wyłącz reklamy w ZSA Net, przyspiesz otwieranie plików bez SpeedThrottle i usuń trolling w egzaminach INF.03/INF.04.',
       meta: 'KOD RABATOWY: ZSA2026 (-20%)',
       ctaText: 'Kup Premium (-40%)',
@@ -41,7 +41,7 @@
       app: 'market'
     },
     {
-      title: 'Centrum Trollingu 9.4.1',
+      title: 'Centrum Trollingu 9.4.2',
       desc: '12 trybów trollingu + 20 autorskich memów ZSA.',
       icon: 'flame',
       app: 'trolling'
@@ -175,7 +175,7 @@
 
   function renderSponsorCardHtml(slot) {
     const badge = slot.badge || 'SPONSOR ZSA';
-    const heading = slot.heading || slot.title || 'ZSA Premium 9.4.1';
+    const heading = slot.heading || slot.title || 'ZSA Premium 9.4.2';
     const body = slot.body || slot.text || 'Aktywuj ZSA Premium i korzystaj bez reklam.';
     const meta = slot.meta || (slot.promoCode ? `KOD: ${slot.promoCode}` : 'AT MANS');
     const ctaText = slot.ctaText || 'Sprawdź ofertę';

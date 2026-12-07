@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.1 — Animated Commercial Ads Engine (ads.js)
+ * ZSA OS 9.4.2 — Animated Commercial Ads Engine (ads.js)
  * 6 templates (incl. dedicated dark-terminal Haker M. transmission with CTRL+ALT+ENTER hint),
  * non-bypassable circular skip countdown, nonSkippable 10-ad troll mode,
  * isLongExamAd 25s upsell banner, promoCode copy & market/store/trolling CTA,
@@ -27,7 +27,7 @@
 
   const TEMPLATE_META = {
     video_promo: {
-      label: 'SPOT WIDEO HD • STUDIO ZSA 9.4.1',
+      label: 'SPOT WIDEO HD • STUDIO ZSA 9.4.2',
       counterPrefix: 'OGLĄDA TERAZ: ',
       counterBase: 148
     },
@@ -47,7 +47,7 @@
       counterBase: 995
     },
     merch_spotlight: {
-      label: 'SKLEP APLIKACJI • ZSA STORE 9.4.1',
+      label: 'SKLEP APLIKACJI • ZSA STORE 9.4.2',
       counterPrefix: 'POBRAŃ DZIŚ: ',
       counterBase: 92
     },
@@ -65,7 +65,7 @@
       heading: 'ZSA ULTRA — All-in-One (Wszystko w Jednej!)',
       body: '10 PC, 25 trollingów/5h, +25% ZSA Coins, wszystko z ZSA MAX oraz ZET Premium i przyszłe aplikacje ZSA Store PRO w cenie! Kod ZSA2026 daje -20%.',
       badge: 'NAJLEPSZA OFERTA!',
-      tag: 'ZSA OS 9.4.1 • ZSA ULTRA ALL-IN-ONE',
+      tag: 'ZSA OS 9.4.2 • ZSA ULTRA ALL-IN-ONE',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Aktywuj ULTRA (-40% rocznie)'
@@ -76,7 +76,7 @@
       heading: 'ZSA MAX — Immunitet, Windows i Cichy Veyon',
       body: '5 PC, 10 trollingów/5h, 40/tydz., pełny Immunitet, dostęp do Windows, brak blokady Torrentów i Masowy Trolling! Użyj kodu ZSA2026 (-20%).',
       badge: 'ZSA MAX • -40% ROCZNIE',
-      tag: 'ZSA OS 9.4.1 • ZSA MAX',
+      tag: 'ZSA OS 9.4.2 • ZSA MAX',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Sprawdź ZSA MAX'
@@ -87,7 +87,7 @@
       heading: 'ZET Premium — Transfer Bez Limitu 150 KB/s',
       body: 'Przesyłaj pliki PC ↔ PC i Telefon ↔ PC kodem 6-cyfrowym lub QR z pełną prędkością LAN! Tylko 9,99 zł/m lub W CENIE ZSA ULTRA All-in-One! Kod ZSA2026.',
       badge: 'ZSA STORE • ZET PREMIUM',
-      tag: 'ZSA STORE 9.4.1 • ZET PREMIUM',
+      tag: 'ZSA STORE 9.4.2 • ZET PREMIUM',
       promoCode: 'ZSA2026',
       ctaTarget: 'store',
       ctaText: 'Otwórz ZSA Store'
@@ -95,10 +95,10 @@
     {
       template: 'video_promo',
       topic: 'ZSA TROLLING',
-      heading: 'Centrum Trollingu ZSA 9.4.1',
+      heading: 'Centrum Trollingu ZSA 9.4.2',
       body: 'Wyślij znajomemu 1 FPS, Mega-Węża albo Piekielny Plan Lekcji! ZSA MAX (10/5h) lub ZSA ULTRA (25/5h + ALL PCs). Rabat -20% z kodem ZSA2026.',
       badge: 'CENTRUM TROLLINGU',
-      tag: 'ZSA OS 9.4.1 • TROLLING ENGINE',
+      tag: 'ZSA OS 9.4.2 • TROLLING ENGINE',
       promoCode: 'ZSA2026',
       ctaTarget: 'trolling',
       ctaText: 'Otwórz Centrum Trollingu'
@@ -109,7 +109,7 @@
       heading: 'Kawa ZSA Turbo 9120',
       body: 'Kawa tak mocna, że procesor sam kompiluje projekt INF.03/INF.04 bez ostrzeżeń. A na brak reklam użyj kodu ZSA2026 w ZSA Market!',
       badge: 'HIT BUFETU',
-      tag: 'ZSA OS 9.4.1 • ZSA CAFE',
+      tag: 'ZSA OS 9.4.2 • ZSA CAFE',
       promoCode: 'ZSA2026',
       ctaTarget: 'market',
       ctaText: 'Przejdź do ZSA Market'
@@ -162,7 +162,7 @@
     return String(text)
       .replace(/ZSendAnywhere\s+PRO/gi, 'ZET Premium')
       .replace(/ZSendAnywhere/gi, 'ZET')
-      .replace(/ZSA OS 9\.(0\.[01]|1\.[01])/gi, 'ZSA OS 9.4.1');
+      .replace(/ZSA OS 9\.(0\.[01]|1\.[01])/gi, 'ZSA OS 9.4.2');
   }
 
   function isHackerAd(ad) {
@@ -346,16 +346,16 @@
     if (templateLabelEl) {
       templateLabelEl.textContent = isNonSkippable
         ? 'REKLAMA OBOWIĄZKOWA (NIEPOMIJALNA) • ZSA TROLLING'
-        : (isLongExamAd ? 'REKLAMA EGZAMINACYJNA 25s • ZSA ADS 9.4.1' : meta.label);
+        : (isLongExamAd ? 'REKLAMA EGZAMINACYJNA 25s • ZSA ADS 9.4.2' : meta.label);
     }
     if (badgeEl) badgeEl.textContent = sanitizeBrandText(adData.badge) || 'REKLAMA ZSA';
     if (headlineEl) {
-      const headText = sanitizeBrandText(adData.heading) || 'ZSA OS 9.4.1';
+      const headText = sanitizeBrandText(adData.heading) || 'ZSA OS 9.4.2';
       headlineEl.textContent = headText;
       headlineEl.setAttribute('data-text', headText);
     }
     if (bodyTextEl) bodyTextEl.textContent = sanitizeBrandText(adData.body || adData.text) || 'Obejrzyj reklamę do końca.';
-    if (tagFooterEl) tagFooterEl.textContent = sanitizeBrandText(adData.tag || adData.topic) || 'ZSA OS 9.4.1 • WSZYSTKO MOŻLIWE';
+    if (tagFooterEl) tagFooterEl.textContent = sanitizeBrandText(adData.tag || adData.topic) || 'ZSA OS 9.4.2 • WSZYSTKO MOŻLIWE';
     if (visualWrap) visualWrap.innerHTML = getTemplateSvg(tpl);
 
     if (longExamBannerEl) {
@@ -396,7 +396,7 @@
     const mergedHacker = Object.assign({
       badge: 'SYGNAŁ PRZECHWYCONY',
       heading: 'HAKER M. // SŁYSZYSZ MNIE?',
-      body: 'ZSA OS 9.4.1 ukrywa rdzeń sali 603. Wciśnij CTRL + ALT + ENTER z dowolnego ekranu, zanim zamkną połączenie.',
+      body: 'ZSA OS 9.4.2 ukrywa rdzeń sali 603. Wciśnij CTRL + ALT + ENTER z dowolnego ekranu, zanim zamkną połączenie.',
       tag: HEX_FOOTERS[0]
     }, hackerAdData);
 
@@ -424,7 +424,7 @@
         badge: 'OFERTA SPECJALNA',
         heading: 'ZSA ULTRA All-in-One — Promocja Dnia',
         body: 'Aktywuj pełny pakiet ucznia AT MANS z ZSA MAX i ZET Premium bez zakłóceń...',
-        tag: 'ZSA OS 9.4.1 • PAKIET SZKOLNY'
+        tag: 'ZSA OS 9.4.2 • PAKIET SZKOLNY'
       });
 
       hijackTimeout = setTimeout(() => {
@@ -608,7 +608,7 @@
 
     window.ZsaBridge.on('ad_shake', () => {
       triggerShake();
-      showToast('Oglądaj uważnie! Reklama wspiera rozwój ZSA OS 9.4.1.');
+      showToast('Oglądaj uważnie! Reklama wspiera rozwój ZSA OS 9.4.2.');
     });
 
     window.ZsaBridge.on('ad_hover_pause', (payload) => {

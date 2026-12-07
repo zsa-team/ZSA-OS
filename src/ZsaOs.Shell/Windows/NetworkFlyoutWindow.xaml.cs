@@ -21,8 +21,11 @@ public partial class NetworkFlyoutWindow : Window
     private NetworkStatusSnapshot _latestSnapshot;
     private bool _actionBusy;
     private bool _suppressAutoClose;
+    private int _animGen;
+    private bool _isHiding;
 
     public DateTime LastHiddenUtc { get; private set; } = DateTime.MinValue;
+    public bool IsHiding => _isHiding;
 
     public NetworkFlyoutWindow(
         NetworkMonitorService monitor,
@@ -50,9 +53,7 @@ public partial class NetworkFlyoutWindow : Window
         Deactivated += (_, _) =>
         {
             if (_suppressAutoClose) return;
-            LastHiddenUtc = DateTime.UtcNow;
-            _monitor.SetFlyoutVisible(false);
-            Hide();
+            HideAnimated();
         };
 
         Closed += (_, _) =>
@@ -85,9 +86,20 @@ public partial class NetworkFlyoutWindow : Window
         UpdateLayout();
         PositionBottomRight();
 
-        if (!IsVisible)
+        bool wasHiding = _isHiding;
+        _isHiding = false;
+        _animGen++;
+        BeginAnimation(OpacityProperty, null);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Opacity = 1;
+        FlyoutSlideTransform.Y = 0;
+
+        if (!IsVisible || wasHiding)
         {
-            Show();
+            if (!IsVisible)
+            {
+                Show();
+            }
             PlayShowAnimation();
         }
         else
@@ -101,9 +113,49 @@ public partial class NetworkFlyoutWindow : Window
 
     public void HideFlyout()
     {
+        _monitor.SetFlyoutVisible(false);
+        HideAnimated();
+    }
+
+    public void HideAnimated()
+    {
+        if (!IsVisible || _isHiding) return;
         LastHiddenUtc = DateTime.UtcNow;
         _monitor.SetFlyoutVisible(false);
-        Hide();
+
+        int gen = ++_animGen;
+        if (!ZsaOs.Indeks.WindowMotion.Enabled)
+        {
+            BeginAnimation(OpacityProperty, null);
+            FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            FlyoutSlideTransform.Y = 0;
+            Hide();
+            return;
+        }
+
+        _isHiding = true;
+        BeginAnimation(OpacityProperty, null);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(130);
+        var fadeOut = new DoubleAnimation(Opacity, 0, duration) { EasingFunction = ease };
+        var slideDown = new DoubleAnimation(FlyoutSlideTransform.Y, 10, duration) { EasingFunction = ease };
+
+        fadeOut.Completed += (_, _) =>
+        {
+            if (gen != _animGen) return;
+            _isHiding = false;
+            BeginAnimation(OpacityProperty, null);
+            FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            Opacity = 1;
+            FlyoutSlideTransform.Y = 0;
+            Hide();
+        };
+
+        BeginAnimation(OpacityProperty, fadeOut);
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, slideDown);
     }
 
     private void OnMonitorStatusChanged(NetworkStatusSnapshot snapshot)
@@ -596,12 +648,17 @@ public partial class NetworkFlyoutWindow : Window
 
     private void PlayShowAnimation()
     {
+        _isHiding = false;
+        _animGen++;
         BeginAnimation(OpacityProperty, null);
         FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        Opacity = 1;
+        FlyoutSlideTransform.Y = 0;
         if (!ZsaOs.Indeks.WindowMotion.Enabled) return;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(190);
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, duration) { EasingFunction = ease });
     }
 }

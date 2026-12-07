@@ -77,17 +77,19 @@
                                 Margin="0,0,18,0"
                                 VerticalAlignment="Center">
                             <Grid>
-                                <Path x:Name="DesktopGlyph"
-                                      Data="M3,4 H21 V16 H3 Z M8,20 H16 M12,16 V20"
-                                      Stroke="#2648C7"
-                                      StrokeThickness="1.8"
-                                      StrokeStartLineCap="Square"
-                                      StrokeEndLineCap="Square"
-                                      Width="22"
-                                      Height="22"
-                                      Stretch="Uniform"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center" />
+                                <Viewbox x:Name="DesktopGlyph"
+                                         Width="26"
+                                         Height="18"
+                                         Stretch="Uniform"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center">
+                                    <Canvas Width="100" Height="70">
+                                        <Path Data="M 23,12 L 68,12 L 78,1 L 100,1 L 100,18 L 93,25 L 23,39 Z"
+                                              Fill="#2648C7" />
+                                        <Path Data="M 0,59 L 16,59 L 26,48 L 90,32 L 90,51 L 74,69 L 0,69 Z"
+                                              Fill="#2648C7" />
+                                    </Canvas>
+                                </Viewbox>
 
                                 <Path x:Name="IncognitoShieldGlyph"
                                       Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"
@@ -123,83 +125,56 @@
             </Border>
         </Grid>
 
-        <!-- LAYER 2: NATIVE WPF DESKTOP ENTRY REVEAL PORTAL CUTSCENE -->
+        <!-- LAYER 2: NATIVE WPF INDEKS DESKTOP ENTRY REVEAL -->
         <Grid x:Name="EntryRevealLayer"
               Visibility="Collapsed"
               Opacity="1"
-              Background="#0A0D16"
+              Background="#F5F2E8"
               RenderTransformOrigin="0.5,0.5">
             <Grid.RenderTransform>
                 <ScaleTransform x:Name="EntryRevealScale" ScaleX="1" ScaleY="1" />
             </Grid.RenderTransform>
 
-            <!-- Split Portal Curtains (subtle vertical parting during reveal) -->
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Border x:Name="EntryTopCurtain" Grid.Row="0" Background="#0A0D16">
-                    <Border.RenderTransform>
-                        <TranslateTransform x:Name="EntryTopCurtainTranslate" Y="0" />
-                    </Border.RenderTransform>
-                </Border>
-                <Border x:Name="EntryBottomCurtain" Grid.Row="1" Background="#0A0D16">
-                    <Border.RenderTransform>
-                        <TranslateTransform x:Name="EntryBottomCurtainTranslate" Y="0" />
-                    </Border.RenderTransform>
-                </Border>
-            </Grid>
-
-            <!-- Crisp Glowing Horizontal Cobalt Energy Line -->
-            <Border x:Name="EntryEnergyLine"
-                    Height="2"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Stretch"
-                    RenderTransformOrigin="0.5,0.5">
-                <Border.RenderTransform>
-                    <ScaleTransform x:Name="EntryEnergyLineScale" ScaleX="1" ScaleY="1" />
-                </Border.RenderTransform>
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                        <GradientStop Color="#002648C7" Offset="0.0" />
-                        <GradientStop Color="#CC2648C7" Offset="0.22" />
-                        <GradientStop Color="#FF6D96FF" Offset="0.50" />
-                        <GradientStop Color="#CC2648C7" Offset="0.78" />
-                        <GradientStop Color="#002648C7" Offset="1.0" />
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Border.Effect>
-                    <DropShadowEffect Color="#3B66FF" BlurRadius="22" ShadowDepth="0" Opacity="0.95" />
-                </Border.Effect>
-            </Border>
-
-            <!-- Centered Welcome Caption + ZSA OS 9.4.1 Badge -->
+            <!-- Centered Indeks Signature ZSA OS Mark + Hairline + Welcome -->
             <StackPanel x:Name="EntryCaptionStack"
                         HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Margin="0,0,0,92">
-                <Border HorizontalAlignment="Center"
-                        Background="#172347"
-                        BorderBrush="#3B66FF"
-                        BorderThickness="1"
-                        CornerRadius="0"
-                        Padding="12,4"
-                        Margin="0,0,0,14">
-                    <TextBlock x:Name="TxtEntryVersionBadge"
-                               Text="ZSA OS 9.4.1"
-                               FontFamily="Consolas, Cascadia Mono"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="#9EB8FF" />
-                </Border>
+                        VerticalAlignment="Center">
+                <Viewbox Width="96"
+                         Height="68"
+                         Stretch="Uniform"
+                         HorizontalAlignment="Center"
+                         Margin="0,0,0,22">
+                    <Canvas Width="100" Height="70">
+                        <Path x:Name="EntryLogoUpper"
+                              Data="M 23,12 L 68,12 L 78,1 L 100,1 L 100,18 L 93,25 L 23,39 Z"
+                              Fill="#2648C7" />
+                        <Path x:Name="EntryLogoLower"
+                              Data="M 0,59 L 16,59 L 26,48 L 90,32 L 90,51 L 74,69 L 0,69 Z"
+                              Fill="#2648C7" />
+                    </Canvas>
+                </Viewbox>
+
+                <Border x:Name="EntryHairline"
+                        Width="68"
+                        Height="1.5"
+                        Background="#2648C7"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,18" />
 
                 <TextBlock x:Name="TxtEntryWelcome"
-                           Text="WITAJ"
-                           FontSize="30"
-                           FontWeight="Bold"
-                           Foreground="#FCFAF3"
+                           Text="Witaj"
+                           FontSize="28"
+                           FontWeight="SemiBold"
+                           Foreground="#222421"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8" />
+
+                <TextBlock x:Name="TxtEntryVersionBadge"
+                           Text="ZSA OS 9.4.2"
+                           FontFamily="Consolas, Cascadia Mono"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="#6B6D65"
                            HorizontalAlignment="Center" />
             </StackPanel>
         </Grid>

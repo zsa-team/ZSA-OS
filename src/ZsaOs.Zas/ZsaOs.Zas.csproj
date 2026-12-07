@@ -9,8 +9,8 @@
     <RootNamespace>ZsaOs.Zas</RootNamespace>
     <ApplicationManifest>..\Indeks\app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\zas.ico</ApplicationIcon>
-    <Version>9.4.1</Version>
-    <Product>ZAS — ZSA Asystent 9.4.1</Product>
+    <Version>9.4.2</Version>
+    <Product>ZAS — ZSA Asystent 9.4.2</Product>
     <Company>ZSA OS</Company>
   </PropertyGroup>
   <ItemGroup>
