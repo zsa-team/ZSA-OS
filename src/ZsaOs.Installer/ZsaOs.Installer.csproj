@@ -11,11 +11,14 @@
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <Version>9.4.2</Version>
-    <AssemblyVersion>9.4.2.0</AssemblyVersion>
-    <FileVersion>9.4.2.0</FileVersion>
+    <Version>9.4.3</Version>
+    <AssemblyVersion>9.4.3.0</AssemblyVersion>
+    <FileVersion>9.4.3.0</FileVersion>
     <DefineConstants Condition="'$(ZsaEdition)' == 'demo'">$(DefineConstants);ZSA_DEMO_MODE</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZsaOs.Core.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Indeks\ZsaOs.Indeks.csproj" />
     <ProjectReference Include="..\ZsaOs.Core\ZsaOs.Core.csproj" />

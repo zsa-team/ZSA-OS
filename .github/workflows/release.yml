@@ -1,15 +1,12 @@
 name: Build & Publish ZSA OS Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v9.1.0)'
+        description: 'Release tag (e.g. v9.4.3)'
         required: true
-        default: 'v9.1.0'
+        default: 'v9.4.3'
       release_notes:
         description: 'Optional release notes summary'
         required: false
@@ -56,65 +53,61 @@ jobs:
         shell: pwsh
         run: ./tools/package-release.ps1 -OutputDirectory release-artifacts -IncludeUpdateAssets
 
-      - name: Build & Package ZAS standalone app (ZAS_Release.zip)
+      - name: Package Demo edition installer and offline archive
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $zasProject = "src/ZsaOs.Zas/ZsaOs.Zas.csproj"
-          $zasStage = Join-Path $PWD "release-staging/zas"
-          if (Test-Path $zasStage) { Remove-Item $zasStage -Recurse -Force }
-          dotnet publish $zasProject -c Release -r win-x64 --self-contained true `
-            -p:DebugType=none -p:DebugSymbols=false -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
-            -o $zasStage --nologo
-          if ($LASTEXITCODE -ne 0) { throw "Publish failed for ZsaOs.Zas" }
-          $zasZip = Join-Path $PWD "release-artifacts/ZAS_Release.zip"
-          if (Test-Path $zasZip) { Remove-Item $zasZip -Force }
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          [IO.Compression.ZipFile]::CreateFromDirectory($zasStage, $zasZip, [IO.Compression.CompressionLevel]::Optimal, $false)
-          $zasHash = (Get-FileHash -LiteralPath $zasZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          Add-Content -Path "release-artifacts/SHA256SUMS.txt" -Value "$zasHash  ZAS_Release.zip"
-          Remove-Item $zasStage -Recurse -Force
+        run: ./tools/package-release.ps1 -OutputDirectory release-artifacts -DemoEdition
 
       - name: Compute SHA-256 & Generate version.json
         id: version_meta
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            "${{ inputs.tag }}"
-          } else {
-            "${{ github.ref_name }}"
+          $tag = "${{ inputs.tag }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            throw "Release tag input is required."
           }
 
           $version = $tag.TrimStart('v', 'V')
+          $verParts = $version.Split('-')[0].Split('.')
+          $major = if ($verParts.Length -ge 1) { [int]$verParts[0] } else { 0 }
+          $minor = if ($verParts.Length -ge 2) { [int]$verParts[1] } else { 0 }
+          $patch = if ($verParts.Length -ge 3) { [int]$verParts[2] } else { 0 }
+          $build = ($major * 1000) + ($minor * 100) + $patch
+
           $repo = "${{ github.repository }}"
-          $zipPath = "release-artifacts/ZSA_OS_Release.zip"
-          $sha256 = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipPath = Join-Path $PWD "release-artifacts/ZSA_OS_Release.zip"
+          $zipInfo = Get-Item -LiteralPath $zipPath
+          $sha256 = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
           $downloadUrl = "https://github.com/$repo/releases/download/$tag/ZSA_OS_Release.zip"
           $publishedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-          $releaseNotes = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.release_notes }}") {
+          $releaseNotes = if (-not [string]::IsNullOrWhiteSpace("${{ inputs.release_notes }}")) {
             "${{ inputs.release_notes }}"
           } else {
-            "ZSA OS $version — Poprawki stabilności i błędów. Zawiera ZSA_OS_Release.zip, ZET_Release.zip, ZTV_Release.zip, ZAS_Release.zip oraz instalator ZSA_OS_Setup.exe."
+            "ZSA OS $version — Poprawki stabilności i błędów. Zawiera ZSA_OS_Release.zip, ZET_Release.zip, ZTV_Release.zip, ZAS_Release.zip, ZCORD_Release.zip, wydanie Demo oraz instalator ZSA_OS_Setup.exe."
           }
 
           $manifest = [ordered]@{
             version      = $version
+            build        = $build
             tag          = $tag
             downloadUrl  = $downloadUrl
             sha256       = $sha256
+            size         = [int64]$zipInfo.Length
             releaseNotes = $releaseNotes
             publishedAt  = $publishedAt
           }
 
-          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "release-artifacts/version.json" -Encoding UTF8
+          $manifestJson = $manifest | ConvertTo-Json -Depth 4
+          $versionJsonPath = Join-Path $PWD "release-artifacts/version.json"
+          [System.IO.File]::WriteAllText($versionJsonPath, $manifestJson, [System.Text.UTF8Encoding]::new($false))
+
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "build=$build" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "sha256=$sha256" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
           Write-Host "Generated version.json:"
-          Get-Content "release-artifacts/version.json"
+          Get-Content -LiteralPath $versionJsonPath -Encoding utf8
 
       - name: Create GitHub Release & Upload Artifacts
         uses: softprops/action-gh-release@v2
@@ -123,7 +116,7 @@ jobs:
           name: ZSA OS ${{ steps.version_meta.outputs.version }}
           generate_release_notes: true
           body: |
-            ## ZSA OS ${{ steps.version_meta.outputs.version }} — AT MANS Łomża Edition
+            ## ZSA OS ${{ steps.version_meta.outputs.version }}
 
             ### Pliki do pobrania
             - **`ZSA_OS_Setup.exe`** — pojedynczy, samodzielny instalator online/offline (automatycznie instaluje WebView2, sprawdza .NET 10, pobiera pakiet i weryfikuje SHA-256).
@@ -131,7 +124,11 @@ jobs:
             - **`ZET_Release.zip`** — samodzielny klient przesyłania plików.
             - **`ZTV_Release.zip`** — samodzielny odtwarzacz szkolnej telewizji ZSA 24.
             - **`ZAS_Release.zip`** — samodzielna aplikacja ZAS (pobierana na żądanie w ZSA Store).
-            - **`ZSA_OS_*_win-x64.zip`** — instalator z lokalnym pakietem systemu.
+            - **`ZCORD_Release.zip`** — samodzielny komunikator klasowy ZCord (pobierany na żądanie w ZSA Store).
+            - **`ZSA_OS_${{ steps.version_meta.outputs.version }}_win-x64.zip`** — instalator z lokalnym pakietem systemu (tryb offline).
+            - **`ZSA_OS_${{ steps.version_meta.outputs.version }}-demo_Setup.exe`** — instalator czystej szkolnej wersji prezentacyjnej Demo.
+            - **`ZSA_OS_${{ steps.version_meta.outputs.version }}-demo_win-x64.zip`** — pakiet offline wersji prezentacyjnej Demo.
+            - **`SHA256SUMS.txt`** — lista sum kontrolnych SHA-256 wszystkich artefaktów wydania.
             - **`version.json`** — manifest aktualizacji i suma kontrolna SHA-256.
 
             **SHA-256 (`ZSA_OS_Release.zip`):** `${{ steps.version_meta.outputs.sha256 }}`
@@ -141,6 +138,9 @@ jobs:
             release-artifacts/ZET_Release.zip
             release-artifacts/ZTV_Release.zip
             release-artifacts/ZAS_Release.zip
-            release-artifacts/ZSA_OS_*_win-x64.zip
+            release-artifacts/ZCORD_Release.zip
+            release-artifacts/ZSA_OS_${{ steps.version_meta.outputs.version }}_win-x64.zip
+            release-artifacts/ZSA_OS_${{ steps.version_meta.outputs.version }}-demo_Setup.exe
+            release-artifacts/ZSA_OS_${{ steps.version_meta.outputs.version }}-demo_win-x64.zip
             release-artifacts/SHA256SUMS.txt
             release-artifacts/version.json

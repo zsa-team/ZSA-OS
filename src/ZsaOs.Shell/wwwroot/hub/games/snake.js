@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.2 — ZSA LAN Snake RJ-45
+ * ZSA OS 9.4.3 — ZSA LAN Snake RJ-45
  * Classic snake styled as routing an orange Cat 6A Ethernet cable across a server rack grid.
  * Root-cause fixed: local startGame(), state-driven draw(), full listener cleanup,
  * 60-240Hz delta-time stepping, ready state (no instant death), mouse click restart, zero emojis.

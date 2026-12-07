@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.2 — Geometric SVG Icon System (zsa-icons.js)
+ * ZSA OS 9.4.3 — Geometric SVG Icon System (zsa-icons.js)
  * Crisp 24x24 vector icons (Lucide/Linear quality) replacing emoji clutter.
  * Usage:
  *   ZsaIcons.get('market', 18) -> '<svg ...>...</svg>'

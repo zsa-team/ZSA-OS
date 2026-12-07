@@ -6,7 +6,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Win32 Job Object wrapper for ZSA OS 9.4.2 Incognito 2.0.
+/// Win32 Job Object wrapper for ZSA OS 9.4.3 Incognito 2.0.
 /// Enforces JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE so every child/grandchild process
 /// launched inside the Incognito sandbox is guaranteed to be terminated cleanly
 /// on ExitAndWipeIncognito() or if ZSA_OS.exe exits unexpectedly.

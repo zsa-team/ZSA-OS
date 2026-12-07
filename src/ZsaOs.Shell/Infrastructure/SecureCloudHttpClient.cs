@@ -8,7 +8,7 @@ using System.Text;
 namespace ZsaOs.Shell.Infrastructure;
 
 /// <summary>
-/// Hardened cloud HTTP factory and HMAC-SHA256 request signer for ZSA OS 9.4.2.
+/// Hardened cloud HTTP factory and HMAC-SHA256 request signer for ZSA OS 9.4.3.
 /// Enforces TLS 1.2/1.3, optional proxy control, pinned billing host validation,
 /// and canonical per-device HMAC-SHA256 request signing.
 /// </summary>
@@ -36,7 +36,7 @@ public static class SecureCloudHttpClient
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(15)
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Shell/9.4.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Shell/9.4.3");
         return client;
     }
 
@@ -61,7 +61,7 @@ public static class SecureCloudHttpClient
     }
 
     /// <summary>
-    /// Builds an HttpRequestMessage signed with ZSA OS 9.4.2 canonical device HMAC-SHA256 headers:
+    /// Builds an HttpRequestMessage signed with ZSA OS 9.4.3 canonical device HMAC-SHA256 headers:
     /// X-ZSA-Device-Id, X-ZSA-Timestamp (Unix seconds), X-ZSA-Nonce (16B random hex),
     /// X-ZSA-Device-Token, and X-ZSA-Signature.
     /// </summary>

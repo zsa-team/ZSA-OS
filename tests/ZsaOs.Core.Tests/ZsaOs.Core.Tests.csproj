@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/ZsaOs.Zet/ZsaOs.Zet.csproj" />
     <ProjectReference Include="..\..\src\ZsaOs.Core\ZsaOs.Core.csproj" />
+    <ProjectReference Include="..\..\src\ZsaOs.Installer\ZsaOs.Installer.csproj" />
   </ItemGroup>
 </Project>

@@ -1,11 +1,11 @@
 /**
- * ZSA OS 9.4.2 — Pure Minimalist Indeks Boot Cutscene, Desktop Entry Cutscene,
+ * ZSA OS 9.4.3 — Pure Minimalist Indeks Boot Cutscene, Desktop Entry Cutscene,
  * Authentic Welcome Menu, Exam Engine & Free-Tier Trolling Engine (exam.js)
  */
 (function () {
   'use strict';
 
-  const APP_VERSION = '9.4.2';
+  const APP_VERSION = '9.4.3';
   const RESULT_RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 
   function icon(name, size) {
@@ -118,7 +118,7 @@
     'Posiadacze ZSA ULTRA właśnie nie muszą pisać tego testu...',
     'Użytkownicy ZSA MAX piją teraz kawę w bufecie, a Ty klikasz INF.03...',
     'Kod ZSA2026 daje -20% na ucieczkę przed egzaminem w ZSA Market!',
-    'ZSA Guardian 9.4.2 mierzy poziom stresu na Twojej myszce...'
+    'ZSA Guardian 9.4.3 mierzy poziom stresu na Twojej myszce...'
   ];
 
   const ULTRA_SKIP_DODGE_QUIPS = [
@@ -401,9 +401,9 @@
 
   const BOOT_LOG_LINES = [
     '[OK] Szyfrowana baza AES-256-GCM: aktywna',
-    '[OK] ZSA Guardian 9.4.2: gotowy',
+    '[OK] ZSA Guardian 9.4.3: gotowy',
     '[OK] Telemetria ZSA Cloud: połączono',
-    '[OK] Interfejs Indeks 9.4.2: załadowany',
+    '[OK] Interfejs Indeks 9.4.3: załadowany',
     '[OK] System gotowy do uruchomienia.'
   ];
 

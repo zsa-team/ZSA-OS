@@ -6,7 +6,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.4.2:
+/// Global low-level keyboard hook (WH_KEYBOARD_LL) for ZSA OS 9.4.3:
 /// 1) Admin Panel Shortcut &amp; Secret Chord:
 ///    - Ctrl + Shift + Alt + W (with or without Win, swallowing W &amp; masking Windows Office Key so Microsoft 365 never opens!)
 ///    - Ctrl + Shift + Alt + W + 6, 7, 6, 7 sequence (swallowing digits cleanly) -> opens 2FA AdminPanelWindow.

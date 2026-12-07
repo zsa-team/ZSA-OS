@@ -253,7 +253,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 @media(max-width:650px){ .indeks-store-card-top { flex-wrap:wrap; } }
 
 /* ============================================================================
-   ZSA OS 9.4.2 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
+   ZSA OS 9.4.3 — INDEKS 0PX PROFILE, VISIBLE TOGGLES, GATING & STORE 2.0
    ============================================================================ */
 
 /* 1. PROFIL: STRICT 0PX CORNERS EVERYWHERE (CARDS, INFO ROWS, SQUARE AVATARS) */
@@ -841,7 +841,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
-   ZSA OS 9.4.2 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
+   ZSA OS 9.4.3 — STRICT INDEKS (0PX): REVIEWS, TRIAL MODAL, TROLLING, PROFILE
    ============================================================================ */
 
 /* 1. STORE REVIEWS: SQUARE AVATARS, MY REVIEW BOX, ANONYMOUS TOGGLE */
@@ -1136,7 +1136,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
- * 5. ZSA OS 9.4.2 — COINS SHOP REDESIGN, ZCORD MARKET & SUBSCRIPTIONS UI
+ * 5. ZSA OS 9.4.3 — COINS SHOP REDESIGN, ZCORD MARKET & SUBSCRIPTIONS UI
  * ============================================================================ */
 
 @keyframes indeksSheenSweep {
@@ -1644,7 +1644,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
- * ZET PRO STANDALONE CARD — Flagship Indeks 0px Harmonization (9.4.2)
+ * ZET PRO STANDALONE CARD — Flagship Indeks 0px Harmonization (9.4.3)
  * ============================================================================ */
 #market-zsend-pro-card.zsend-addon-card {
   position: relative;
@@ -2220,7 +2220,7 @@ body.zsa-hub-app.compact-menu { --sidebar-width:54px; }
 }
 
 /* ============================================================================
- * 6. ZSA OS 9.4.2 — SMOOTHER HUB MODAL, TOAST & MICRO-INTERACTION MOTION
+ * 6. ZSA OS 9.4.3 — SMOOTHER HUB MODAL, TOAST & MICRO-INTERACTION MOTION
  * ============================================================================ */
 @keyframes zsaModalBackdropIn {
   from { opacity: 0; }

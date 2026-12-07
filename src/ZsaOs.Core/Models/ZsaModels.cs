@@ -5,9 +5,9 @@ namespace ZsaOs.Core.Models;
 
 public static class ZsaVersionInfo
 {
-    public const string AppVersion = "9.4.2";
-    public const string DisplayVersion = "ZSA OS 9.4.2";
-    public const int BuildNumber = 9402;
+    public const string AppVersion = "9.4.3";
+    public const string DisplayVersion = "ZSA OS 9.4.3";
+    public const int BuildNumber = 9403;
     public const string EditionName = "ZSA OS";
 }
 

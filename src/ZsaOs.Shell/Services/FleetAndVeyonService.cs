@@ -17,7 +17,7 @@ using ZsaOs.Shell.Infrastructure;
 namespace ZsaOs.Shell.Services;
 
 /// <summary>
-/// ZSA OS 9.4.2 Fleet Heartbeat + HMAC-SHA256 Signed Cloud Sync + Activity History Batcher + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
+/// ZSA OS 9.4.3 Fleet Heartbeat + HMAC-SHA256 Signed Cloud Sync + Activity History Batcher + Silent Teacher/Veyon Channel + Veyon Approval Watcher.
 /// - Auto-enrolls workstation via POST /api/fleet/enroll and signs cloud requests with HMAC-SHA256.
 /// - Sends 60-second heartbeat to {BillingServerUrl}/api/fleet/heartbeat and executes returned admin/teacher commands (incl. teacher_exam, download_decision).
 /// - Sends boot events, live exam progress, exam results, and security tamper alerts.
@@ -967,7 +967,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
             {
                 var webhookPayload = new
                 {
-                    content = $"[ZSA OS 9.4.2] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
+                    content = $"[ZSA OS 9.4.3] {stationDisplayName} ({snapshot.UserName}): {violationType} — {targetName}",
                     deviceId,
                     hostName = stationDisplayName,
                     stationDisplayName,
@@ -1132,7 +1132,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         try
         {
             var hwnd = Win32Native.GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return "ZSA OS 9.4.2";
+            if (hwnd == IntPtr.Zero) return "ZSA OS 9.4.3";
 
             Win32Native.GetWindowThreadProcessId(hwnd, out uint pid);
             string procName = "ZSA_OS";
@@ -1164,7 +1164,7 @@ public sealed partial class FleetAndVeyonService : IDisposable
         }
         catch
         {
-            return "ZSA OS 9.4.2";
+            return "ZSA OS 9.4.3";
         }
     }
 

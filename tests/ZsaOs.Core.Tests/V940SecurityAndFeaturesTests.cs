@@ -4,6 +4,7 @@ using Xunit;
 using ZsaOs.Core.Models;
 using ZsaOs.Core.Security;
 using ZsaOs.Core.Services;
+using ZsaOs.Installer.Services;
 
 namespace ZsaOs.Core.Tests;
 
@@ -50,27 +51,42 @@ public sealed class V940SecurityAndFeaturesTests : IDisposable
     }
 
     [Fact]
-    public void VersionInfo_OtaUserAgent_And_DemoEdition_AreV942_Build9402()
+    public void VersionInfo_OtaUserAgent_And_DemoEdition_AreV943_Build9403()
     {
-        Assert.Equal("9.4.2", ZsaVersionInfo.AppVersion);
-        Assert.Equal("ZSA OS 9.4.2", ZsaVersionInfo.DisplayVersion);
-        Assert.Equal(9402, ZsaVersionInfo.BuildNumber);
-        Assert.Equal("ZSA-OS-Updater/9.4.2", OtaUpdateService.UpdaterUserAgent);
+        Assert.Equal("9.4.3", ZsaVersionInfo.AppVersion);
+        Assert.Equal("ZSA OS 9.4.3", ZsaVersionInfo.DisplayVersion);
+        Assert.Equal(9403, ZsaVersionInfo.BuildNumber);
+        Assert.Equal("ZSA-OS-Updater/9.4.3", OtaUpdateService.UpdaterUserAgent);
 
         try
         {
             ZsaEdition.TestDemoOverride = false;
-            Assert.Equal("9.4.2", ZsaEdition.EffectiveVersion);
-            Assert.Equal("ZSA OS 9.4.2", ZsaEdition.EffectiveDisplayName);
+            Assert.Equal("9.4.3", ZsaEdition.EffectiveVersion);
+            Assert.Equal("ZSA OS 9.4.3", ZsaEdition.EffectiveDisplayName);
 
             ZsaEdition.TestDemoOverride = true;
-            Assert.Equal("9.4.2-demo", ZsaEdition.EffectiveVersion);
-            Assert.Equal("ZSA OS 9.4.2 Demo (Prezentacja)", ZsaEdition.EffectiveDisplayName);
+            Assert.Equal("9.4.3-demo", ZsaEdition.EffectiveVersion);
+            Assert.Equal("ZSA OS 9.4.3 Demo (Prezentacja)", ZsaEdition.EffectiveDisplayName);
         }
         finally
         {
             ZsaEdition.TestDemoOverride = null;
         }
+    }
+
+    [Theory]
+    [InlineData("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")]
+    [InlineData("  SHA256:ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789  ", "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")]
+    [InlineData("deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("sha256:short", null)]
+    [InlineData("md5:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", null)]
+    [InlineData("sha256:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", null)]
+    public void InstallerEngine_ExtractSha256FromGitHubDigest_ParsesAndValidatesHex(string? input, string? expected)
+    {
+        Assert.Equal(expected, InstallerEngine.ExtractSha256FromGitHubDigest(input));
     }
 
     [Fact]

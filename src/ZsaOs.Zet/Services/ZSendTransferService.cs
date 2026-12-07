@@ -68,7 +68,7 @@ public sealed class ZSendTransferService : IDisposable
         {
             Timeout = TimeSpan.FromMinutes(10)
         };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZET/9.4.2 (ZSA OS)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ZET/9.4.3 (ZSA OS)");
     }
 
     private sealed class UploadContent : HttpContent

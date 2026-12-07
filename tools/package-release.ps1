@@ -35,7 +35,7 @@ try {
     Publish-Project 'ZsaOs.Shell' $payload $false
     Publish-Project 'ZsaOs.Uninstaller' $payload $false
     if ($DemoEdition) {
-        [IO.File]::WriteAllText((Join-Path $payload 'demo_mode.flag'), "demo=true`nversion=9.4.2-demo`n")
+        [IO.File]::WriteAllText((Join-Path $payload 'demo_mode.flag'), "demo=true`nversion=9.4.3-demo`n")
     }
     $storeProducts = if ($DemoEdition) { @('Zet','Zas','Zcord') } else { @('Zet','Ztv','Zas','Zcord') }
     foreach ($product in $storeProducts) {

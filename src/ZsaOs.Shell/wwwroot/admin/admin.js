@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.2 — Admin Panel 2FA, Panel Awaryjny, Vault/Optimizer, Test Launcher & Fleet Control Controller (admin.js)
+ * ZSA OS 9.4.3 — Admin Panel 2FA, Panel Awaryjny, Vault/Optimizer, Test Launcher & Fleet Control Controller (admin.js)
  * Zero embedded secrets or QR codes for Admin.
  * Communicates strictly with C# WebView2 host via window.ZsaBridge.
  */
@@ -227,7 +227,7 @@
     el.setOptimizeKillOneDrive = document.getElementById('set-optimize-kill-onedrive');
     el.setAllowSystemProxy = document.getElementById('set-allow-system-proxy');
 
-    // Testy / Demo, Test Launcher & Blocklist Reports (v9.4.2)
+    // Testy / Demo, Test Launcher & Blocklist Reports (v9.4.3)
     el.testLauncherForm = document.getElementById('admin-test-launcher-form');
     el.adminTestSubject = document.getElementById('admin-test-subject');
     el.adminTestQcount = document.getElementById('admin-test-qcount');
@@ -802,7 +802,7 @@
     if (el.btnOptimizePc) {
       el.btnOptimizePc.onclick = () => {
         window.ZsaBridge.send('admin_optimize_pc', {});
-        addLog('Uruchomiono Optymalizator PC ZSA OS 9.4.2.', true);
+        addLog('Uruchomiono Optymalizator PC ZSA OS 9.4.3.', true);
         showToast('Optymalizowanie systemu Windows...', false);
       };
     }
@@ -844,11 +844,11 @@
           timerSecondsPerQuestion: timerSecondsPerQuestion
         });
         addLog(`Uruchomiono test: ${subject} (${questionCount} pyt., timer: ${timerSecondsPerQuestion > 0 ? timerSecondsPerQuestion + 's' : 'brak'})`, true);
-        showToast('Uruchamianie testu ZSA OS 9.4.2...', false);
+        showToast('Uruchamianie testu ZSA OS 9.4.3...', false);
       };
     }
 
-    // Testy / Demo & Blocklist Reports bindings (v9.4.2)
+    // Testy / Demo & Blocklist Reports bindings (v9.4.3)
     if (el.btnAdminDemoList) {
       el.btnAdminDemoList.forEach(btn => {
         btn.onclick = () => {
@@ -904,7 +904,7 @@
       el.btnEmgRestartShell.onclick = () => {
         window.ZsaBridge.send('admin_restart_shell', {});
         addLog('Panel Awaryjny: Restart powłoki ZSA OS.', true);
-        showToast('Restartowanie powłoki ZSA OS 9.4.2...', false);
+        showToast('Restartowanie powłoki ZSA OS 9.4.3...', false);
       };
     }
 

@@ -236,6 +236,8 @@ public partial class TaskViewWindow : Window
     {
         _allowClose = true;
         _isTaskViewOpen = false;
+        _animGeneration++;
+        _captureGeneration++;
         if (_transitionOverlay is not null)
         {
             try { _transitionOverlay.ForceClose(); } catch { }
@@ -336,7 +338,7 @@ public partial class TaskViewWindow : Window
 
         fadeOut.Completed += (_, _) =>
         {
-            if (gen != _animGeneration) return;
+            if (_allowClose || gen != _animGeneration) return;
             Hide();
         };
 
@@ -747,8 +749,10 @@ public partial class TaskViewWindow : Window
 
     private void OnExternalIncognitoStateChanged(bool active)
     {
+        if (_allowClose || Dispatcher.HasShutdownStarted) return;
         Dispatcher.BeginInvoke(() =>
         {
+            if (_allowClose) return;
             if (!active)
             {
                 var inc = _desktops.FirstOrDefault(d => d.IsIncognito);

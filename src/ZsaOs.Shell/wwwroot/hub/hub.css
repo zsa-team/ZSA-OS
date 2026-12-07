@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZSA OS 9.4.2 — Application Hub Stylesheet (hub.css)
+   ZSA OS 9.4.3 — Application Hub Stylesheet (hub.css)
    Modern OS surface hierarchy, hairline borders, intentional accents,
    generous layout rhythm, and crisp typography.
    ========================================================================== */
@@ -3048,7 +3048,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 
 /* ==========================================================================
-   ZSA OS 9.4.2 ADDITIONS — Sidebar Profile Class, Game Control Bar,
+   ZSA OS 9.4.3 ADDITIONS — Sidebar Profile Class, Game Control Bar,
    Librus Unlinked/Terminarz, Event Gablotka, Wymówki, Fiszkownik 3D, Settings v7
    ========================================================================== */
 
@@ -4246,7 +4246,7 @@ canvas.game-canvas {
 }
 
 /* ==========================================================================
-   ZSA OS 9.4.2 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
+   ZSA OS 9.4.3 ADDITIONS — Market 8.0, ZSA Pay, Centrum Trollingu,
    Eksplorator Plików, Menedżer Zadań, Urządzenia, Kwarantanna, HellSchedule
    ========================================================================== */
 
@@ -6059,7 +6059,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   TAB 0: PROFIL (KONTO ZSA OS 9.4.2 — AVATAR, 2FA, SUBSKRYPCJA)
+   TAB 0: PROFIL (KONTO ZSA OS 9.4.3 — AVATAR, 2FA, SUBSKRYPCJA)
    ========================================================================== */
 .profile-avatar img {
   width: 100%;
@@ -6639,7 +6639,7 @@ canvas.game-canvas {
 
 
 /* ==========================================================================
-   ZSA OS 9.4.2 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
+   ZSA OS 9.4.3 — ZSA STORE TAB & ZSENDANYWHERE PRO ADDON STYLES
    ========================================================================== */
 .tier-ribbon-max {
   background: #7c3aed;

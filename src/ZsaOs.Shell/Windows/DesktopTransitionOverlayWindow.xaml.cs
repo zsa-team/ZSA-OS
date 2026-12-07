@@ -46,6 +46,8 @@ public partial class DesktopTransitionOverlayWindow : Window
     public void ForceClose()
     {
         _allowClose = true;
+        _animGeneration++;
+        CancelAllAnimations();
         InvokePendingMidpointSafe();
         Close();
     }
@@ -106,7 +108,7 @@ public partial class DesktopTransitionOverlayWindow : Window
 
         cardMoveIn.Completed += (_, _) =>
         {
-            if (gen != _animGeneration) return;
+            if (_allowClose || gen != _animGeneration) return;
 
             InvokePendingMidpointSafe();
 
@@ -119,7 +121,7 @@ public partial class DesktopTransitionOverlayWindow : Window
 
             cardFadeOut.Completed += (_, _) =>
             {
-                if (gen != _animGeneration) return;
+                if (_allowClose || gen != _animGeneration) return;
                 DesktopSwitchLayer.Visibility = Visibility.Collapsed;
                 Hide();
             };
@@ -168,7 +170,7 @@ public partial class DesktopTransitionOverlayWindow : Window
         TxtEntryWelcome.Text = string.IsNullOrEmpty(cleanUser)
             ? "Witaj"
             : $"Witaj, {cleanUser}";
-        TxtEntryVersionBadge.Text = isDemo ? "ZSA OS 9.4.2 Demo" : "ZSA OS 9.4.2";
+        TxtEntryVersionBadge.Text = isDemo ? "ZSA OS 9.4.3 Demo" : "ZSA OS 9.4.3";
 
         EntryRevealLayer.Opacity = 1.0;
         EntryRevealScale.ScaleX = 1.0;
@@ -214,7 +216,7 @@ public partial class DesktopTransitionOverlayWindow : Window
 
         layerFadeOut.Completed += (_, _) =>
         {
-            if (gen != _animGeneration) return;
+            if (_allowClose || gen != _animGeneration) return;
             EntryRevealLayer.Visibility = Visibility.Collapsed;
             Hide();
         };

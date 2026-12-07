@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Unified 24x24 Fluent/Linear Vector Icon Geometries (ZSA OS 9.4.2) -->
+    <!-- Unified 24x24 Fluent/Linear Vector Icon Geometries (ZSA OS 9.4.3) -->
 
     <!-- Brand & Navigation -->
     <Geometry x:Key="IconSearch">M 11,4 A 7,7 0 1 1 10.99,4 Z M 16.2,16.2 L 20.5,20.5</Geometry>

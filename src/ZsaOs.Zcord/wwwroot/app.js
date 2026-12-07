@@ -1,4 +1,4 @@
-/* ZCord — ZSA OS 9.4.2 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
+/* ZCord — ZSA OS 9.4.3 Real-Time Messenger (Indeks Editorial, Zero-XSS, WebCrypto AES-256-GCM E2EE) */
 (function () {
   "use strict";
 
@@ -1415,7 +1415,7 @@
     const html = [
       '<div class="promo-feed-header">' +
       '<span class="eyebrow-tag tag-ad">KANAŁ OBOWIĄZKOWY · PLAN ZCORD FREE</span>' +
-      "<h2>Oficjalne oferty ZSA OS 9.4.2</h2>" +
+      "<h2>Oficjalne oferty ZSA OS 9.4.3</h2>" +
       "<p>Ten kanał finansuje darmowe serwery szkolnego komunikatora ZCord. Przejdź na <strong>ZCord Plus (7,99 zł/m)</strong>, aby natychmiast go ukryć i zyskać 0s slowmode, ankiety oraz 2 000 znaków.</p>" +
       "</div>"
     ];

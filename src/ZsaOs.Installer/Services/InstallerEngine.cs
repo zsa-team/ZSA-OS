@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -40,7 +41,7 @@ public sealed class InstallerEngine
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Installer/9.4.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZSA-OS-Installer/9.4.3");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -73,7 +74,7 @@ public sealed class InstallerEngine
         options.StationDisplayName = stationDisplayName;
 
         var isDemo = ZsaEdition.IsDemoPresentation;
-        var versionLabel = isDemo ? "ZSA OS 9.4.2 Demo" : "ZSA OS 9.4.2";
+        var versionLabel = isDemo ? "ZSA OS 9.4.3 Demo" : "ZSA OS 9.4.3";
 
         Report(progress, 4, $"Przygotowywanie środowiska {versionLabel}...",
             isDemo
@@ -98,14 +99,18 @@ public sealed class InstallerEngine
             "Zapisano oryginalną tapetę, ikony, kursory, dźwięki i wpisy rejestru.");
         await Task.Delay(300, cancellationToken);
 
-        // Step C: Local offline payload OR GitHub Release download + SHA-256 verification + extraction
-        Report(progress, 34, $"Wdrażanie pakietu {versionLabel} (Build 9402)...",
+        // Step C: Stop running ZSA OS processes, then deploy local offline payload OR GitHub Release + SHA-256
+        Report(progress, 32, "Zamykanie aktywnych procesów ZSA OS...",
+            "Sprawdzanie uruchomionych instancji ZSA_OS i ZSA_OS_Uninstaller przed aktualizacją plików...");
+        await Task.Run(() => StopRunningZsaProcesses(progress), cancellationToken);
+
+        Report(progress, 34, $"Wdrażanie pakietu {versionLabel} (Build 9403)...",
             "Sprawdzanie lokalnego pakietu offline lub pobieranie najnowszego wydania z GitHub...");
         await InstallPayloadAsync(repo, progress, cancellationToken);
         var demoFlagPath = Path.Combine(InstallDirectory, ZsaEdition.DemoFlagFileName);
         if (isDemo)
         {
-            File.WriteAllText(demoFlagPath, "demo=true\nversion=9.4.2-demo\n");
+            File.WriteAllText(demoFlagPath, "demo=true\nversion=9.4.3-demo\n");
         }
         else if (File.Exists(demoFlagPath))
         {
@@ -113,10 +118,10 @@ public sealed class InstallerEngine
         }
         await Task.Delay(300, cancellationToken);
 
-        Report(progress, 66, "Konfigurowanie modułu ZSA Guardian 9.4.2 i Kwarantanny...",
+        Report(progress, 66, "Konfigurowanie modułu ZSA Guardian 9.4.3 i Kwarantanny...",
             options.EnableGuardian
-                ? "Konfigurowanie zapory anty-AI (ZSA Guardian 9.4.2), blokady Torrent, skanera Pobranych i ochrony pracowni..."
-                : "ZSA Guardian 9.4.2 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
+                ? "Konfigurowanie zapory anty-AI (ZSA Guardian 9.4.3), blokady Torrent, skanera Pobranych i ochrony pracowni..."
+                : "ZSA Guardian 9.4.3 wyłączony przez użytkownika (możesz włączyć później w Ustawieniach).");
         await Task.Delay(350, cancellationToken);
 
         Report(progress, 76, "Nakładanie motywu ZSA OS na Windows...",
@@ -128,18 +133,18 @@ public sealed class InstallerEngine
 
         Report(progress, 84,
             isDemo
-                ? "Konfigurowanie ZSA Store i przeglądarki ZSA Net 9.4.2..."
-                : "Konfigurowanie ZSA Market, Centrum Trollingu i ZSA Net 9.4.2...",
+                ? "Konfigurowanie ZSA Store i przeglądarki ZSA Net 9.4.3..."
+                : "Konfigurowanie ZSA Market, Centrum Trollingu i ZSA Net 9.4.3...",
             isDemo
-                ? "Konfigurowanie modułów edukacyjnych, ZSA Net 9.4.2 i trybu prezentacyjnego..."
+                ? "Konfigurowanie modułów edukacyjnych, ZSA Net 9.4.3 i trybu prezentacyjnego..."
                 : (installMarketAndGames
                     ? "Zatowarowanie ZSA Market, Centrum Trollingu i instalacja 5 legalnych gier ZSA..."
                     : "Konfigurowanie podstawowego modułu ZSA Market..."));
         await Task.Delay(300, cancellationToken);
 
-        // Step D: Shortcuts (Desktop & Start Menu ZSA OS 9.4.2 ONLY — no Desktop uninstaller shortcut)
-        Report(progress, 90, "Tworzenie skrótów ZSA OS 9.4.2 na Pulpicie i w Menu Start...",
-            "Tworzenie skrótów „ZSA OS 9.4.2” oraz czyszczenie starszych skrótów (deinstalator dostępny przez Panel Admina 2FA i Ustawienia Windows)...");
+        // Step D: Shortcuts (Desktop & Start Menu ZSA OS 9.4.3 ONLY — no Desktop uninstaller shortcut)
+        Report(progress, 90, "Tworzenie skrótów ZSA OS 9.4.3 na Pulpicie i w Menu Start...",
+            "Tworzenie skrótów „ZSA OS 9.4.3” oraz czyszczenie starszych skrótów (deinstalator dostępny przez Panel Admina 2FA i Ustawienia Windows)...");
         await Task.Run(() => CreateShortcuts(installShell, installNewsTv), cancellationToken);
 
         Report(progress, 96, "Zapisywanie profilu Dziennika ZSA...",
@@ -150,7 +155,7 @@ public sealed class InstallerEngine
         await Task.Delay(300, cancellationToken);
 
         Report(progress, 100, $"Instalacja {versionLabel} zakończona pomyślnie",
-            $"Gotowe! System {versionLabel} (Build 9402) jest gotowy do uruchomienia.");
+            $"Gotowe! System {versionLabel} (Build 9403) jest gotowy do uruchomienia.");
     }
 
     public bool TryLaunchZsaOs(out string? errorMessage)
@@ -175,7 +180,7 @@ public sealed class InstallerEngine
         }
         catch (Exception ex)
         {
-            errorMessage = $"Nie udało się uruchomić ZSA OS 9.4.2: {ex.Message}";
+            errorMessage = $"Nie udało się uruchomić ZSA OS 9.4.3: {ex.Message}";
             return false;
         }
     }
@@ -351,6 +356,80 @@ public sealed class InstallerEngine
         }
     }
 
+    private static void StopRunningZsaProcesses(IProgress<InstallProgressReport> progress)
+    {
+        int currentPid = Environment.ProcessId;
+        var processNames = new[] { "ZSA_OS", "ZSA_OS_Uninstaller" };
+        int stoppedCount = 0;
+
+        foreach (var procName in processNames)
+        {
+            Process[] matches;
+            try
+            {
+                matches = Process.GetProcessesByName(procName);
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var proc in matches)
+            {
+                try
+                {
+                    if (proc.Id == currentPid || proc.HasExited)
+                    {
+                        continue;
+                    }
+
+                    bool exited = false;
+                    try
+                    {
+                        if (proc.CloseMainWindow())
+                        {
+                            exited = proc.WaitForExit(1500);
+                        }
+                    }
+                    catch
+                    {
+                        // Process may have no main window or already exited
+                    }
+
+                    if (!exited && !proc.HasExited)
+                    {
+                        try
+                        {
+                            proc.Kill(entireProcessTree: false);
+                            proc.WaitForExit(3000);
+                        }
+                        catch
+                        {
+                            // Best effort
+                        }
+                    }
+
+                    stoppedCount++;
+                }
+                catch
+                {
+                    // Process already exited or inaccessible
+                }
+                finally
+                {
+                    proc.Dispose();
+                }
+            }
+        }
+
+        if (stoppedCount > 0)
+        {
+            Report(progress, 33, "Zatrzymano uruchomione procesy ZSA OS",
+                $"Zamknięto {stoppedCount} aktywny(ch) proces(ów) ZSA OS przed nadpisaniem plików.");
+            Thread.Sleep(150);
+        }
+    }
+
     private async Task InstallPayloadAsync(
         string githubRepo,
         IProgress<InstallProgressReport> progress,
@@ -365,8 +444,8 @@ public sealed class InstallerEngine
             Report(progress, 42, "Tryb offline: kopiowanie lokalnego folderu payload/...",
                 $"Wykryto lokalny pakiet offline: {payloadDir}");
             int copied = await Task.Run(() => CopyDirectoryRecursive(payloadDir, InstallDirectory, skipOptionalStoreApps: true), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.4.2 skopiowane (tryb offline)",
-                $"Skopiowano {copied} plików pakietu ZSA OS 9.4.2 do {InstallDirectory}.");
+            Report(progress, 60, "Pliki ZSA OS 9.4.3 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.4.3 do {InstallDirectory}.");
             return;
         }
 
@@ -377,12 +456,12 @@ public sealed class InstallerEngine
             Report(progress, 42, "Tryb offline: kopiowanie plików obok instalatora...",
                 $"Wykryto lokalny plik ZSA_OS.exe w {baseDir}");
             int copied = await Task.Run(() => CopyDirectoryRecursive(baseDir, InstallDirectory, skipSetupFiles: true, skipOptionalStoreApps: true), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.4.2 skopiowane (tryb offline)",
-                $"Skopiowano {copied} plików pakietu ZSA OS 9.4.2 do {InstallDirectory}.");
+            Report(progress, 60, "Pliki ZSA OS 9.4.3 skopiowane (tryb offline)",
+                $"Skopiowano {copied} plików pakietu ZSA OS 9.4.3 do {InstallDirectory}.");
             return;
         }
 
-        // 3. Online mode: fetch latest release from GitHub API
+        // 3. Online mode: CDN-first manifest + GitHub API fallback + SHA-256 verification
         try
         {
             await DownloadAndExtractFromGitHubAsync(githubRepo, progress, cancellationToken);
@@ -394,29 +473,62 @@ public sealed class InstallerEngine
             Report(progress, 44, "Tryb deweloperski: kopiowanie lokalnej kompilacji...",
                 $"Nie pobrano wydania online z GitHub ({ex.Message}) — używam lokalnych binariów dev z src/.");
             int copied = await Task.Run(() => CopyDevBuildOutputs(baseDir, progress), cancellationToken);
-            Report(progress, 60, "Pliki ZSA OS 9.4.2 skopiowane (tryb dev)",
+            Report(progress, 60, "Pliki ZSA OS 9.4.3 skopiowane (tryb dev)",
                 copied > 0
-                    ? $"Skopiowano {copied} plików deweloperskich ZSA OS 9.4.2 do {InstallDirectory}."
+                    ? $"Skopiowano {copied} plików deweloperskich ZSA OS 9.4.3 do {InstallDirectory}."
                     : "Tryb deweloperski: nie wykryto skompilowanego ZSA_OS.exe — zastosowano samą konfigurację.");
         }
     }
 
-    private async Task DownloadAndExtractFromGitHubAsync(
-        string githubRepo,
-        IProgress<InstallProgressReport> progress,
+    internal static string? ExtractSha256FromGitHubDigest(string? digest)
+    {
+        if (string.IsNullOrWhiteSpace(digest))
+        {
+            return null;
+        }
+
+        var trimmed = digest.Trim();
+        if (trimmed.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed["sha256:".Length..].Trim();
+        }
+
+        if (trimmed.Length != 64)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < trimmed.Length; i++)
+        {
+            char c = trimmed[i];
+            bool isHex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!isHex)
+            {
+                return null;
+            }
+        }
+
+        return trimmed.ToLowerInvariant();
+    }
+
+    private sealed record GitHubReleaseAssetMeta(
+        string TagName,
+        string? ZipDownloadUrl,
+        string? VersionJsonUrl,
+        string? AuthoritativeZipSha256);
+
+    private static async Task<GitHubReleaseAssetMeta?> TryFetchReleaseMetaFromApiAsync(
+        string cleanRepo,
         CancellationToken cancellationToken)
     {
-        var cleanRepo = githubRepo.Trim().Trim('/');
         var apiUrl = $"https://api.github.com/repos/{cleanRepo}/releases/latest";
+        using var req = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+        req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
 
-        Report(progress, 36, $"Łączenie z GitHub ({cleanRepo})...",
-            $"Pobieranie metadanych najnowszego wydania z {apiUrl}");
-
-        using var releaseResponse = await SharedHttpClient.GetAsync(apiUrl, cancellationToken);
+        using var releaseResponse = await SharedHttpClient.SendAsync(req, cancellationToken);
         if (!releaseResponse.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException(
-                $"GitHub API zwrócił status {(int)releaseResponse.StatusCode} ({releaseResponse.ReasonPhrase}) dla repozytorium {cleanRepo}.");
+            return null;
         }
 
         var releaseJson = await releaseResponse.Content.ReadAsStringAsync(cancellationToken);
@@ -426,6 +538,7 @@ public sealed class InstallerEngine
         var tagName = root.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() ?? "latest" : "latest";
         string? zipDownloadUrl = null;
         string? versionJsonUrl = null;
+        string? authoritativeDigest = null;
 
         if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
         {
@@ -441,6 +554,10 @@ public sealed class InstallerEngine
                 if (string.Equals(name, "ZSA_OS_Release.zip", StringComparison.OrdinalIgnoreCase))
                 {
                     zipDownloadUrl = url;
+                    if (asset.TryGetProperty("digest", out var digestProp))
+                    {
+                        authoritativeDigest = ExtractSha256FromGitHubDigest(digestProp.GetString());
+                    }
                 }
                 else if (string.Equals(name, "version.json", StringComparison.OrdinalIgnoreCase))
                 {
@@ -449,34 +566,160 @@ public sealed class InstallerEngine
             }
         }
 
-        if (string.IsNullOrWhiteSpace(zipDownloadUrl))
+        return new GitHubReleaseAssetMeta(tagName, zipDownloadUrl, versionJsonUrl, authoritativeDigest);
+    }
+
+    private async Task DownloadAndExtractFromGitHubAsync(
+        string githubRepo,
+        IProgress<InstallProgressReport> progress,
+        CancellationToken cancellationToken)
+    {
+        var cleanRepo = githubRepo.Trim().Trim('/');
+        string tagName = "latest";
+        string? zipDownloadUrl = null;
+        string? expectedSha256 = null;
+        string? apiAssetDigest = null;
+
+        // Step 1 (CDN-First, zero GitHub API rate limit!): fetch latest/download/version.json directly
+        var cdnManifestUrl = $"https://github.com/{cleanRepo}/releases/latest/download/version.json?ts={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+        Report(progress, 36, $"Łączenie z GitHub CDN ({cleanRepo})...",
+            $"Pobieranie manifestu najnowszego wydania z {cdnManifestUrl}");
+
+        try
         {
-            throw new InvalidOperationException(
-                $"Wydanie {tagName} w repozytorium {cleanRepo} nie zawiera pliku ZSA_OS_Release.zip.");
+            using var cdnReq = new HttpRequestMessage(HttpMethod.Get, cdnManifestUrl);
+            cdnReq.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+            using var cdnResp = await SharedHttpClient.SendAsync(cdnReq, cancellationToken);
+            if (cdnResp.IsSuccessStatusCode)
+            {
+                var cdnJson = await cdnResp.Content.ReadAsStringAsync(cancellationToken);
+                using var cdnDoc = JsonDocument.Parse(cdnJson);
+                var cdnRoot = cdnDoc.RootElement;
+                if (cdnRoot.ValueKind == JsonValueKind.Object)
+                {
+                    var cdnVersion = cdnRoot.TryGetProperty("version", out var vProp) ? vProp.GetString()?.Trim() : null;
+                    var cdnTag = cdnRoot.TryGetProperty("tag", out var tProp) ? tProp.GetString()?.Trim() : null;
+                    var cdnDownload = cdnRoot.TryGetProperty("downloadUrl", out var dProp) ? dProp.GetString()?.Trim() : null;
+                    var cdnSha = cdnRoot.TryGetProperty("sha256", out var sProp) ? ExtractSha256FromGitHubDigest(sProp.GetString()) : null;
+
+                    if (!string.IsNullOrWhiteSpace(cdnDownload) &&
+                        Uri.TryCreate(cdnDownload, UriKind.Absolute, out var parsedUri) &&
+                        (parsedUri.Scheme == Uri.UriSchemeHttps || parsedUri.Scheme == Uri.UriSchemeHttp))
+                    {
+                        zipDownloadUrl = cdnDownload;
+                        expectedSha256 = cdnSha;
+                        tagName = !string.IsNullOrWhiteSpace(cdnTag)
+                            ? cdnTag
+                            : (!string.IsNullOrWhiteSpace(cdnVersion) ? $"v{cdnVersion.TrimStart('v', 'V')}" : "latest");
+
+                        Report(progress, 38, $"Znaleziono wydanie {tagName} (CDN)",
+                            !string.IsNullOrWhiteSpace(expectedSha256)
+                                ? $"Pobrano manifest version.json z GitHub CDN (SHA-256: {expectedSha256[..16]}...)."
+                                : $"Znaleziono wydanie {tagName} przez GitHub CDN.");
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Fall through to GitHub Releases REST API fallback
         }
 
-        string? expectedSha256 = null;
-        if (!string.IsNullOrWhiteSpace(versionJsonUrl))
+        // Step 2 (API Fallback): only if CDN version.json failed or lacked downloadUrl
+        if (string.IsNullOrWhiteSpace(zipDownloadUrl))
         {
-            try
-            {
-                var versionJson = await SharedHttpClient.GetStringAsync(versionJsonUrl, cancellationToken);
-                using var versionDoc = JsonDocument.Parse(versionJson);
-                if (versionDoc.RootElement.TryGetProperty("sha256", out var shaProp))
-                {
-                    expectedSha256 = shaProp.GetString()?.Trim().ToLowerInvariant();
-                }
+            var apiUrl = $"https://api.github.com/repos/{cleanRepo}/releases/latest";
+            Report(progress, 37, $"Łączenie z GitHub API ({cleanRepo})...",
+                $"Manifest CDN niedostępny — pobieranie metadanych najnowszego wydania z {apiUrl}");
 
-                Report(progress, 38, $"Znaleziono wydanie {tagName}",
-                    !string.IsNullOrWhiteSpace(expectedSha256)
-                        ? $"Pobrano manifest version.json (SHA-256: {expectedSha256[..Math.Min(16, expectedSha256.Length)]}...)."
-                        : $"Znaleziono wydanie {tagName} na GitHub.");
-            }
-            catch
+            using var apiReq = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+            apiReq.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+            using var releaseResponse = await SharedHttpClient.SendAsync(apiReq, cancellationToken);
+            if (!releaseResponse.IsSuccessStatusCode)
             {
-                Report(progress, 38, $"Znaleziono wydanie {tagName}",
-                    "Nie udało się odczytać version.json — pomijam wstępną sumę SHA-256.");
+                throw new InvalidOperationException(
+                    $"GitHub API zwrócił status {(int)releaseResponse.StatusCode} ({releaseResponse.ReasonPhrase}) dla repozytorium {cleanRepo}.");
             }
+
+            var releaseJson = await releaseResponse.Content.ReadAsStringAsync(cancellationToken);
+            using var releaseDoc = JsonDocument.Parse(releaseJson);
+            var root = releaseDoc.RootElement;
+
+            tagName = root.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() ?? "latest" : "latest";
+            string? versionJsonUrl = null;
+
+            if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in assetsProp.EnumerateArray())
+                {
+                    var name = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                    var url = asset.TryGetProperty("browser_download_url", out var urlProp) ? urlProp.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+                    {
+                        continue;
+                    }
+
+                    if (string.Equals(name, "ZSA_OS_Release.zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        zipDownloadUrl = url;
+                        if (asset.TryGetProperty("digest", out var digestProp))
+                        {
+                            apiAssetDigest = ExtractSha256FromGitHubDigest(digestProp.GetString());
+                        }
+                    }
+                    else if (string.Equals(name, "version.json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        versionJsonUrl = url;
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(zipDownloadUrl))
+            {
+                throw new InvalidOperationException(
+                    $"Wydanie {tagName} w repozytorium {cleanRepo} nie zawiera pliku ZSA_OS_Release.zip.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(versionJsonUrl))
+            {
+                try
+                {
+                    using var verReq = new HttpRequestMessage(HttpMethod.Get, versionJsonUrl);
+                    verReq.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+                    using var verResp = await SharedHttpClient.SendAsync(verReq, cancellationToken);
+                    if (verResp.IsSuccessStatusCode)
+                    {
+                        var versionJson = await verResp.Content.ReadAsStringAsync(cancellationToken);
+                        using var versionDoc = JsonDocument.Parse(versionJson);
+                        if (versionDoc.RootElement.TryGetProperty("sha256", out var shaProp))
+                        {
+                            expectedSha256 = ExtractSha256FromGitHubDigest(shaProp.GetString());
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Fall back to GitHub native asset.digest below
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(expectedSha256) && !string.IsNullOrWhiteSpace(apiAssetDigest))
+            {
+                expectedSha256 = apiAssetDigest;
+            }
+
+            Report(progress, 38, $"Znaleziono wydanie {tagName}",
+                !string.IsNullOrWhiteSpace(expectedSha256)
+                    ? $"Pobrano metadane wydania {tagName} (SHA-256: {expectedSha256[..Math.Min(16, expectedSha256.Length)]}...)."
+                    : $"Znaleziono wydanie {tagName} na GitHub.");
         }
 
         var tempZipPath = Path.Combine(Path.GetTempPath(), $"ZSA_OS_Release_{Guid.NewGuid():N}.zip");
@@ -515,15 +758,45 @@ public sealed class InstallerEngine
                 var actualSha256 = await ComputeSha256HexAsync(tempZipPath, cancellationToken);
                 if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidDataException(
-                        $"Niezgodność sumy kontrolnej SHA-256! Oczekiwano: {expectedSha256}, otrzymano: {actualSha256}.");
-                }
+                    // Step 3 (Stale-CDN Self-Healing): verify against GitHub's authoritative asset.digest before failing
+                    var authoritativeDigest = apiAssetDigest;
+                    if (string.IsNullOrWhiteSpace(authoritativeDigest))
+                    {
+                        try
+                        {
+                            var apiMeta = await TryFetchReleaseMetaFromApiAsync(cleanRepo, cancellationToken);
+                            authoritativeDigest = apiMeta?.AuthoritativeZipSha256;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch
+                        {
+                            // Keep authoritativeDigest null and throw strict mismatch below
+                        }
+                    }
 
-                Report(progress, 57, "Suma kontrolna SHA-256 zweryfikowana",
-                    $"Integralność pakietu potwierdzona (SHA-256 OK: {actualSha256[..16]}...).");
+                    if (!string.IsNullOrWhiteSpace(authoritativeDigest) &&
+                        string.Equals(actualSha256, authoritativeDigest, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Report(progress, 57, "Suma kontrolna SHA-256 zweryfikowana (GitHub API)",
+                            $"Uwaga: manifest version.json w CDN był nieaktualny (cache), ale pobrany plik dokładnie zgadza się z autorytatywną sumą SHA-256 GitHub asset.digest ({actualSha256[..16]}...).");
+                    }
+                    else
+                    {
+                        throw new InvalidDataException(
+                            $"Niezgodność sumy kontrolnej SHA-256! Oczekiwano: {expectedSha256}, otrzymano: {actualSha256}.");
+                    }
+                }
+                else
+                {
+                    Report(progress, 57, "Suma kontrolna SHA-256 zweryfikowana",
+                        $"Integralność pakietu potwierdzona (SHA-256 OK: {actualSha256[..16]}...).");
+                }
             }
 
-            Report(progress, 58, "Rozpakowywanie pakietu ZSA OS 9.4.2...",
+            Report(progress, 58, "Rozpakowywanie pakietu ZSA OS 9.4.3...",
                 $"Rozpakowywanie ZSA_OS_Release.zip do {InstallDirectory} (bez preinstalacji ZET/ZTV/ZAS/ZCord — pobierane na żądanie w ZSA Store)...");
             await Task.Run(() => ExtractReleaseArchiveExcludingStoreApps(tempZipPath, InstallDirectory), cancellationToken);
 
@@ -666,7 +939,7 @@ public sealed class InstallerEngine
     {
         var desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var programsDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        var startMenuDir = Path.Combine(programsDir, "ZSA OS 9.4.2");
+        var startMenuDir = Path.Combine(programsDir, "ZSA OS 9.4.3");
         Directory.CreateDirectory(startMenuDir);
 
         // Clean up legacy shortcuts (including any old Desktop "Przywróć zwykły Windows.lnk")
@@ -676,20 +949,20 @@ public sealed class InstallerEngine
         var appIcon = Path.Combine(InstallDirectory, "assets", "icons", "app.ico");
 
         var shellDesc = installNewsTv
-            ? "Uruchom ZSA OS 9.4.2 (ZSA 24 TV + Powłoka)"
-            : "Uruchom ZSA OS 9.4.2";
+            ? "Uruchom ZSA OS 9.4.3 (ZSA 24 TV + Powłoka)"
+            : "Uruchom ZSA OS 9.4.3";
 
         if (installShell)
         {
             CreateShortcutViaPowerShell(
-                Path.Combine(desktopDir, "ZSA OS 9.4.2.lnk"),
+                Path.Combine(desktopDir, "ZSA OS 9.4.3.lnk"),
                 shellExe,
                 InstallDirectory,
                 shellDesc,
                 File.Exists(appIcon) ? appIcon : shellExe);
 
             CreateShortcutViaPowerShell(
-                Path.Combine(startMenuDir, "ZSA OS 9.4.2.lnk"),
+                Path.Combine(startMenuDir, "ZSA OS 9.4.3.lnk"),
                 shellExe,
                 InstallDirectory,
                 shellDesc,
@@ -702,7 +975,7 @@ public sealed class InstallerEngine
 
     private static void CleanupLegacyShortcuts(string desktopDir, string programsDir)
     {
-        var legacyVersions = new[] { "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "9.0.1", "9.1.0", "9.1.1", "9.1.2", "9.2.0", "9.3.0", "9.3.1", "9.4.0", "9.4.1" };
+        var legacyVersions = new[] { "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "9.0.1", "9.1.0", "9.1.1", "9.1.2", "9.2.0", "9.3.0", "9.3.1", "9.4.0", "9.4.1", "9.4.2" };
         var staleFiles = new List<string>
         {
             Path.Combine(desktopDir, "Przywróć zwykły Windows.lnk")
@@ -807,7 +1080,24 @@ public sealed class InstallerEngine
                 Directory.CreateDirectory(parentDir);
             }
 
-            entry.ExtractToFile(targetPath, overwrite: true);
+            ExtractEntryWithRetry(entry, targetPath);
+        }
+    }
+
+    private static void ExtractEntryWithRetry(ZipArchiveEntry entry, string targetPath)
+    {
+        const int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                entry.ExtractToFile(targetPath, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < maxAttempts)
+            {
+                Thread.Sleep(250);
+            }
         }
     }
 

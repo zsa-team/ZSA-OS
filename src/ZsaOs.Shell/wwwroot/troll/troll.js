@@ -1,5 +1,5 @@
 /**
- * ZSA OS 9.4.2 — ZSA Trolling Overlay Engine (troll.js)
+ * ZSA OS 9.4.3 — ZSA Trolling Overlay Engine (troll.js)
  * Handles troll_init & troll_frame for ALL overlay troll modes:
  * - fps_1: Frozen desktop canvas updated via troll_frame once per second + 1 FPS HUD
  * - meme_5m: Full-screen meme image + timer + ZSA ULTRA immunity CTA
@@ -194,8 +194,8 @@
       ctx.textAlign = 'center';
       ctx.fillText(
         state.trollId === 'fps_1' ? 'ZSA 1 FPS CAPTURE BUFFER • OCZEKIWANIE NA KLATKĘ...' :
-        state.trollId === 'upside_down' ? 'TRYB DO GÓRY NOGAMI (180°) • ZSA OS 9.4.2' :
-        'TRYB CZARNO-BIAŁY NOIR • ZSA OS 9.4.2',
+        state.trollId === 'upside_down' ? 'TRYB DO GÓRY NOGAMI (180°) • ZSA OS 9.4.3' :
+        'TRYB CZARNO-BIAŁY NOIR • ZSA OS 9.4.3',
         canvas.width / 2,
         canvas.height / 2
       );
@@ -234,7 +234,7 @@
   function initMemeMode(payload) {
     if (dom.viewMeme) dom.viewMeme.classList.remove('hidden');
     if (dom.memeHudSender) dom.memeHudSender.textContent = `OD: ${state.senderLabel}`;
-    if (dom.memeTitle) dom.memeTitle.textContent = payload.memeTitle || 'OFICJALNY MEM ZSA OS 9.4.2';
+    if (dom.memeTitle) dom.memeTitle.textContent = payload.memeTitle || 'OFICJALNY MEM ZSA OS 9.4.3';
     if (dom.memeCaption) dom.memeCaption.textContent = payload.memeCaption || 'Aktywuj ZSA ULTRA, aby zablokować ataki memowe na 100%!';
 
     if (dom.memeImage) {

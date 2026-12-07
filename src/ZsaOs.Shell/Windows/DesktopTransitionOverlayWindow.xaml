@@ -170,7 +170,7 @@
                            Margin="0,0,0,8" />
 
                 <TextBlock x:Name="TxtEntryVersionBadge"
-                           Text="ZSA OS 9.4.2"
+                           Text="ZSA OS 9.4.3"
                            FontFamily="Consolas, Cascadia Mono"
                            FontSize="11"
                            FontWeight="SemiBold"

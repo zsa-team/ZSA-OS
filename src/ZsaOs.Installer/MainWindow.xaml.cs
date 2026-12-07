@@ -56,23 +56,23 @@ public partial class MainWindow : Window
         var isDemo = ZsaEdition.IsDemoPresentation;
         if (isDemo)
         {
-            const string demoTitle = "ZSA OS 9.4.2 Demo — Wersja Prezentacyjna";
+            const string demoTitle = "ZSA OS 9.4.3 Demo — Wersja Prezentacyjna";
             Title = $"Instalator {demoTitle}";
             SplashTitleText.Text = demoTitle;
-            SplashSubtitleText.Text = "ZSA OS • Build 9402 (Prezentacja)";
+            SplashSubtitleText.Text = "ZSA OS • Build 9403 (Prezentacja)";
             WelcomeHeadingText.Text = demoTitle;
         }
 
         EulaTextBlock.Text = isDemo
-            ? "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) — ZSA OS 9.4.2 DEMO (WERSJA PREZENTACYJNA)\n" +
-              "ZSA OS • Wersja dokumentu: 9.4.2-demo (Build 9402 — wydanie szkolne prezentacyjne)\n\n" +
+            ? "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) — ZSA OS 9.4.3 DEMO (WERSJA PREZENTACYJNA)\n" +
+              "ZSA OS • Wersja dokumentu: 9.4.3-demo (Build 9403 — wydanie szkolne prezentacyjne)\n\n" +
               "UWAGA — PRZECZYTAJ UWAŻNIE PRZED INSTALACJĄ:\n" +
-              "Kliknięcie pola „Akceptuję warunki umowy licencyjnej” oraz przycisku „Dalej” oznacza dobrowolną akceptację niniejszych zasad korzystania z edukacyjnego środowiska pracowni komputerowej ZSA OS 9.4.2 Demo.\n\n" +
+              "Kliknięcie pola „Akceptuję warunki umowy licencyjnej” oraz przycisku „Dalej” oznacza dobrowolną akceptację niniejszych zasad korzystania z edukacyjnego środowiska pracowni komputerowej ZSA OS 9.4.3 Demo.\n\n" +
               "§1. CHARAKTER OPROGRAMOWANIA I MODYFIKACJA ŚRODOWISKA WINDOWS\n" +
-              "1. ZSA OS 9.4.2 Demo — Wersja Prezentacyjna jest edukacyjnym środowiskiem pracowni komputerowej (powłoką szkolną) dla systemu Microsoft Windows.\n" +
-              "2. Użytkownik wyraża zgodę na to, aby instalator oraz oprogramowanie ZSA OS 9.4.2 dokonywały odwracalnych zmian w bieżącym profilu użytkownika Windows: ustawienia tapety, ikon, kursorów, dźwięków, paska zadań podczas pracy powłoki, instalacji wymaganych składników Microsoft (WebView2 Runtime / .NET Desktop Runtime) oraz opcjonalnego autostartu po zalogowaniu.\n\n" +
-              "§2. BEZPIECZEŃSTWO PRACOWNI (ZSA GUARDIAN 9.4.2) I SKANOWANIE POBRAŃ\n" +
-              "1. Moduł ZSA Guardian 9.4.2 wspiera bezpieczeństwo pracowni komputerowej poprzez kontrolę uruchamianych aplikacji, 3-etapową weryfikację pobieranych plików (lista zatwierdzonych sum SHA-256, analiza zagrożeń oraz Windows Defender) i izolację nieautoryzowanych plików w Kwarantannie.\n" +
+              "1. ZSA OS 9.4.3 Demo — Wersja Prezentacyjna jest edukacyjnym środowiskiem pracowni komputerowej (powłoką szkolną) dla systemu Microsoft Windows.\n" +
+              "2. Użytkownik wyraża zgodę na to, aby instalator oraz oprogramowanie ZSA OS 9.4.3 dokonywały odwracalnych zmian w bieżącym profilu użytkownika Windows: ustawienia tapety, ikon, kursorów, dźwięków, paska zadań podczas pracy powłoki, instalacji wymaganych składników Microsoft (WebView2 Runtime / .NET Desktop Runtime) oraz opcjonalnego autostartu po zalogowaniu.\n\n" +
+              "§2. BEZPIECZEŃSTWO PRACOWNI (ZSA GUARDIAN 9.4.3) I SKANOWANIE POBRAŃ\n" +
+              "1. Moduł ZSA Guardian 9.4.3 wspiera bezpieczeństwo pracowni komputerowej poprzez kontrolę uruchamianych aplikacji, 3-etapową weryfikację pobieranych plików (lista zatwierdzonych sum SHA-256, analiza zagrożeń oraz Windows Defender) i izolację nieautoryzowanych plików w Kwarantannie.\n" +
               "2. W wersji prezentacyjnej wyłączone są elementy rozrywkowe, reklamy oraz komunikaty promocyjne — środowisko działa w czystym trybie szkolnym i pokazowym.\n\n" +
               "§3. PRYWATNOŚĆ, KONTO SZKOLNE I OCHRONA DANYCH (RODO)\n" +
               "1. Podstawowe informacje techniczne stanowiska (numer sali, identyfikator stanowiska, status ochrony pracowni) służą wyłącznie do zarządzania pracownią przez nauczyciela i synchronizacji profilu ucznia.\n" +
@@ -80,19 +80,19 @@ public partial class MainWindow : Window
               "3. Sesja konta szkolnego wylogowuje się automatycznie po 40 minutach bezczynności oraz przy blokadzie ekranu (Win+L).\n\n" +
               "§4. GWARANCJA BEZPIECZEŃSTWA I 100% ODWRACALNOŚCI\n" +
               "1. Instalator NIE formatuje dysku i NIE usuwa plików osobistych użytkownika. Przed instalacją zapisywana jest pełna kopia zapasowa ustawień Windows w %LOCALAPPDATA%\\ZSA_OS\\backup\\.\n" +
-              "2. Pełne odinstalowanie ZSA OS 9.4.2 i przywrócenie standardowych ustawień Windows jest możliwe w dowolnym momencie poprzez Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe) lub Panel Administratora.\n\n" +
+              "2. Pełne odinstalowanie ZSA OS 9.4.3 i przywrócenie standardowych ustawień Windows jest możliwe w dowolnym momencie poprzez Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe) lub Panel Administratora.\n\n" +
               "§5. POSTANOWIENIA KOŃCOWE\n" +
               "1. Oprogramowanie jest dostarczane w stanie „AS IS” do celów edukacyjnych i prezentacyjnych.\n" +
-              "2. Instalując ZSA OS 9.4.2 Demo, Użytkownik potwierdza zapoznanie się z powyższymi zasadami i wyraża na nie zgodę."
-            : "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) I REGULAMIN KORZYSTANIA Z ZSA OS 9.4.2\n" +
-              "ZSA OS • Wersja dokumentu: 9.4.2 (Build 9402 — obowiązuje od chwili instalacji)\n\n" +
+              "2. Instalując ZSA OS 9.4.3 Demo, Użytkownik potwierdza zapoznanie się z powyższymi zasadami i wyraża na nie zgodę."
+            : "UMOWA LICENCYJNA UŻYTKOWNIKA KOŃCOWEGO (EULA) I REGULAMIN KORZYSTANIA Z ZSA OS 9.4.3\n" +
+              "ZSA OS • Wersja dokumentu: 9.4.3 (Build 9403 — obowiązuje od chwili instalacji)\n\n" +
               "UWAGA — PRZECZYTAJ UWAŻNIE PRZED INSTALACJĄ:\n" +
               "Kliknięcie pola „Akceptuję warunki umowy licencyjnej” oraz przycisku „Dalej” oznacza pełną, dobrowolną i bezwarunkową akceptację wszystkich poniższych postanowień. Jeżeli nie wyrażasz zgody na którykolwiek punkt niniejszej Umowy, przerwij instalację i nie korzystaj z oprogramowania ZSA OS.\n\n" +
               "§1. CHARAKTER OPROGRAMOWANIA I ZGODA NA MODYFIKACJĘ ŚRODOWISKA WINDOWS\n" +
-              "1. ZSA OS 9.4.2 jest nakładką edukacyjno-rozrywkową (powłoką pracowni komputerowej) przeznaczoną dla systemu Microsoft Windows.\n" +
-              "2. Użytkownik wyraża wyraźną i nieodwołalną zgodę na to, aby instalator oraz oprogramowanie ZSA OS 9.4.2 dokonywały zmian w bieżącym profilu systemu Windows, w szczególności: zmiany tapety pulpitu, ikon, kursorów, schematu dźwięków, ukrycia standardowego paska zadań podczas działania powłoki, instalacji wymaganych składników Microsoft (WebView2 Runtime / .NET Desktop Runtime) oraz dodania automatycznego uruchamiania (Harmonogram Zadań Windows ONLOGON oraz rejestr HKCU\\Run) w celu startu systemu natychmiast po zalogowaniu.\n\n" +
-              "§2. OCHRONA PRACOWNI (ZSA GUARDIAN 9.4.2), KWARANTANNA I TRYB KIOSK\n" +
-              "1. Użytkownik przyjmuje do wiadomości i wyraża zgodę, że w trakcie działania ZSA OS 9.4.2 (poza aktywną subskrypcją ZSA ULTRA oraz sesją Administratora) moduł ZSA Guardian 9.4.2 oraz Kiosk Guard mogą:\n" +
+              "1. ZSA OS 9.4.3 jest nakładką edukacyjno-rozrywkową (powłoką pracowni komputerowej) przeznaczoną dla systemu Microsoft Windows.\n" +
+              "2. Użytkownik wyraża wyraźną i nieodwołalną zgodę na to, aby instalator oraz oprogramowanie ZSA OS 9.4.3 dokonywały zmian w bieżącym profilu systemu Windows, w szczególności: zmiany tapety pulpitu, ikon, kursorów, schematu dźwięków, ukrycia standardowego paska zadań podczas działania powłoki, instalacji wymaganych składników Microsoft (WebView2 Runtime / .NET Desktop Runtime) oraz dodania automatycznego uruchamiania (Harmonogram Zadań Windows ONLOGON oraz rejestr HKCU\\Run) w celu startu systemu natychmiast po zalogowaniu.\n\n" +
+              "§2. OCHRONA PRACOWNI (ZSA GUARDIAN 9.4.3), KWARANTANNA I TRYB KIOSK\n" +
+              "1. Użytkownik przyjmuje do wiadomości i wyraża zgodę, że w trakcie działania ZSA OS 9.4.3 (poza aktywną subskrypcją ZSA ULTRA oraz sesją Administratora) moduł ZSA Guardian 9.4.3 oraz Kiosk Guard mogą:\n" +
               "   a) zamykać karty przeglądarek, gry, narzędzia AI, klientów Torrent oraz programy służące do obchodzenia, modyfikacji lub usuwania zabezpieczeń systemu (w tym przekierowywać skrót Ctrl+Shift+Esc do wbudowanego Menedżera Zadań ZSA oraz blokować wybrane skróty klawiszowe takie jak Win, Alt+Tab, Alt+F4),\n" +
               "   b) skanować pobierane pliki i przenosić podejrzane lub nieautoryzowane instalatory do izolowanej Kwarantanny ZSA,\n" +
               "   c) naliczać punkty, ostrzeżenia, wyświetlać obowiązkowe egzaminy, komunikaty dyscyplinarne, Kontrakt Lojalnościowy ZSA oraz okresowe bloki reklamowe i zdarzenia losowe (w tym losowanie restartu co 10 minut w wersji Free).\n\n" +
@@ -107,15 +107,15 @@ public partial class MainWindow : Window
               "1. Użytkownik wyraża zgodę na automatyczne sprawdzanie, pobieranie (z weryfikacją sumy kontrolnej SHA-256) i instalowanie nowych wersji ZSA OS z repozytorium GitHub.\n" +
               "2. Po wykryciu aktualizacji system uruchamia 30-sekundowe odliczanie w celu zapisania otwartych plików, po czym aktualizuje pliki programu i wykonuje automatyczne ponowne uruchomienie komputera.\n\n" +
               "§6. WYŁĄCZENIE ODPOWIEDZIALNOŚCI („AS IS”) I ZRZECZENIE SIĘ ROSZCZEŃ\n" +
-              "1. Oprogramowanie ZSA OS 9.4.2 jest dostarczane w stanie „TAKIM, W JAKIM JEST” („AS IS”), bez jakichkolwiek gwarancji wyraźnych lub dorozumianych.\n" +
+              "1. Oprogramowanie ZSA OS 9.4.3 jest dostarczane w stanie „TAKIM, W JAKIM JEST” („AS IS”), bez jakichkolwiek gwarancji wyraźnych lub dorozumianych.\n" +
               "2. Autorzy i administratorzy ZSA OS nie ponoszą odpowiedzialności za ewentualną utratę niezapisanych danych, przerwy w pracy, zamknięcie zablokowanych aplikacji lub restarty komputera wynikające z działania funkcji systemu, na które Użytkownik wyraził niniejszym świadomą zgodę.\n" +
               "3. Wszelkie roszczenia związane z celowym działaniem opisanych powyżej funkcji edukacyjnych, zabezpieczających, aktualizacyjnych i rozrywkowych zostają wyłączone w najszerszym zakresie dopuszczalnym przez prawo polskie.\n\n" +
               "§7. GWARANCJA BEZPIECZEŃSTWA I 100% ODWRACALNOŚCI\n" +
               "1. Instalator NIE formatuje dysku i NIE usuwa plików osobistych użytkownika. Przed wprowadzeniem zmian tworzona jest pełna kopia zapasowa ustawień Windows w %LOCALAPPDATA%\\ZSA_OS\\backup\\.\n" +
-              "2. Całkowite odinstalowanie ZSA OS 9.4.2 i przywrócenie pierwotnego wyglądu oraz ustawień Windows jest możliwe w dowolnym momencie przez Panel Administratora (skrót Ctrl+Shift+Alt+W + 6-7-6-7 + weryfikacja 2FA Google Authenticator) lub przez Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe).\n\n" +
+              "2. Całkowite odinstalowanie ZSA OS 9.4.3 i przywrócenie pierwotnego wyglądu oraz ustawień Windows jest możliwe w dowolnym momencie przez Panel Administratora (skrót Ctrl+Shift+Alt+W + 6-7-6-7 + weryfikacja 2FA Google Authenticator) lub przez Ustawienia Windows → Zainstalowane aplikacje (ZSA_OS_Uninstaller.exe).\n\n" +
               "§8. OCHRONA DANYCH (RODO) I POSTANOWIENIA KOŃCOWE\n" +
               "1. Przetwarzanie danych technicznych ogranicza się wyłącznie do niezbędnego minimum potrzebnego do synchronizacji profilu, licencji i bezpieczeństwa pracowni (zgodnie z zasadą minimalizacji danych RODO). Użytkownik może w każdej chwili wylogować konto, odłączyć urządzenia lub usunąć aplikację.\n" +
-              "2. Instalując i uruchamiając ZSA OS 9.4.2, Użytkownik oświadcza, że zapoznał się z powyższą Umową, zrozumiał wszystkie opisane funkcje oraz wyraża na nie pełną i dobrowolną zgodę.";
+              "2. Instalując i uruchamiając ZSA OS 9.4.3, Użytkownik oświadcza, że zapoznał się z powyższą Umową, zrozumiał wszystkie opisane funkcje oraz wyraża na nie pełną i dobrowolną zgodę.";
     }
 
     private void StationIdentity_TextChanged(object sender, TextChangedEventArgs e)
@@ -155,7 +155,7 @@ public partial class MainWindow : Window
         if (_isInstalling)
         {
             MessageBox.Show(
-                "Trwa instalacja ZSA OS 9.4.2. Poczekaj chwilę na zakończenie kopiowania i zapisania kopii zapasowej.",
+                "Trwa instalacja ZSA OS 9.4.3. Poczekaj chwilę na zakończenie kopiowania i zapisania kopii zapasowej.",
                 "Instalacja w toku",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -165,7 +165,7 @@ public partial class MainWindow : Window
         if (_currentStep < 5)
         {
             var confirm = MessageBox.Show(
-                "Czy na pewno chcesz przerwać instalację ZSA OS 9.4.2 i pozostać przy standardowym Windowsie?",
+                "Czy na pewno chcesz przerwać instalację ZSA OS 9.4.3 i pozostać przy standardowym Windowsie?",
                 "Przerwać instalację?",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -283,7 +283,7 @@ public partial class MainWindow : Window
             {
                 if (!_engine.TryLaunchZsaOs(out var error) && !string.IsNullOrWhiteSpace(error))
                 {
-                    MessageBox.Show(error, "ZSA OS 9.4.2", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(error, "ZSA OS 9.4.3", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
 
@@ -373,7 +373,7 @@ public partial class MainWindow : Window
             InstallHeadlineText.Text = "Instalacja przerwana";
             InstallLogList.Items.Add($"[BŁĄD] {ex.Message}");
             MessageBox.Show(
-                $"Wystąpił błąd podczas instalacji ZSA OS 9.4.2:\n{ex.Message}",
+                $"Wystąpił błąd podczas instalacji ZSA OS 9.4.3:\n{ex.Message}",
                 "Błąd instalacji",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -394,7 +394,7 @@ public partial class MainWindow : Window
 
         var modulesList = enabledModules.Count > 0
             ? string.Join(", ", enabledModules)
-            : "Podstawowa konfiguracja ZSA OS 9.4.2";
+            : "Podstawowa konfiguracja ZSA OS 9.4.3";
 
         InstalledSummaryText.Text =
             $"Profil ucznia „{studentName}” ({stationDisplayName}) jest gotowy. Zainstalowane komponenty ({enabledModules.Count}): {modulesList}.";

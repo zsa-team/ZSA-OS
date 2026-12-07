@@ -12,7 +12,7 @@ public sealed record SystemOptimizationReport(
     string Summary);
 
 /// <summary>
-/// Safe system optimizer for ZSA OS 9.4.2.
+/// Safe system optimizer for ZSA OS 9.4.3.
 /// Detects weak school PCs (<= 4 logical CPUs or <= 8 GB RAM), optionally stops a strictly
 /// allowlisted set of consumer Windows bloatware processes (NEVER system/shell/dev processes),
 /// trims ZSA Shell working set via EmptyWorkingSet/SetProcessWorkingSetSize, and raises Shell priority.

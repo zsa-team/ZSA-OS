@@ -23,6 +23,8 @@ public partial class NetworkFlyoutWindow : Window
     private bool _suppressAutoClose;
     private int _animGen;
     private bool _isHiding;
+    private volatile bool _isClosed;
+    private volatile bool _isFlyoutVisible;
 
     public DateTime LastHiddenUtc { get; private set; } = DateTime.MinValue;
     public bool IsHiding => _isHiding;
@@ -58,6 +60,9 @@ public partial class NetworkFlyoutWindow : Window
 
         Closed += (_, _) =>
         {
+            _isClosed = true;
+            _isFlyoutVisible = false;
+            _animGen++;
             _monitor.StatusChanged -= OnMonitorStatusChanged;
             _monitor.SetFlyoutVisible(false);
         };
@@ -107,6 +112,7 @@ public partial class NetworkFlyoutWindow : Window
             PositionBottomRight();
         }
 
+        _isFlyoutVisible = true;
         Activate();
         RenderSparkline(_latestSnapshot);
     }
@@ -119,7 +125,8 @@ public partial class NetworkFlyoutWindow : Window
 
     public void HideAnimated()
     {
-        if (!IsVisible || _isHiding) return;
+        if (_isClosed || !IsVisible || _isHiding) return;
+        _isFlyoutVisible = false;
         LastHiddenUtc = DateTime.UtcNow;
         _monitor.SetFlyoutVisible(false);
 
@@ -145,7 +152,7 @@ public partial class NetworkFlyoutWindow : Window
 
         fadeOut.Completed += (_, _) =>
         {
-            if (gen != _animGen) return;
+            if (_isClosed || gen != _animGen) return;
             _isHiding = false;
             BeginAnimation(OpacityProperty, null);
             FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
@@ -161,11 +168,11 @@ public partial class NetworkFlyoutWindow : Window
     private void OnMonitorStatusChanged(NetworkStatusSnapshot snapshot)
     {
         _latestSnapshot = snapshot;
-        if (!IsVisible) return;
+        if (_isClosed || !_isFlyoutVisible || Dispatcher.HasShutdownStarted) return;
 
         Dispatcher.BeginInvoke(() =>
         {
-            if (!IsVisible) return;
+            if (_isClosed || !IsVisible) return;
             RenderSnapshot(snapshot);
         });
     }
@@ -492,13 +499,18 @@ public partial class NetworkFlyoutWindow : Window
         {
             _onPlaySound?.Invoke("coin");
             var updated = await _monitor.RefreshNowAsync(scanNearbyWifi: true);
+            if (_isClosed) return;
             _latestSnapshot = updated;
             RenderSnapshot(updated);
             ShowFeedback("Odświeżono stan sieci oraz listę pobliskich sieci Wi-Fi.", null, isError: false);
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowFeedback($"Błąd odświeżania sieci: {ex.Message}", null, isError: true);
+        }
         finally
         {
-            SetBusy(false);
+            if (!_isClosed) SetBusy(false);
         }
     }
 
@@ -512,6 +524,7 @@ public partial class NetworkFlyoutWindow : Window
         try
         {
             var (ok, msg) = await _monitor.ConnectWifiAsync(ssid);
+            if (_isClosed) return;
             _onPlaySound?.Invoke(ok ? "pass" : "fail");
             ShowFeedback(msg, null, isError: !ok);
             if (ok)
@@ -519,9 +532,13 @@ public partial class NetworkFlyoutWindow : Window
                 _onRecordNotification?.Invoke("SIEĆ", "Połączenie Wi-Fi", msg);
             }
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowFeedback($"Błąd połączenia Wi-Fi: {ex.Message}", null, isError: true);
+        }
         finally
         {
-            SetBusy(false);
+            if (!_isClosed) SetBusy(false);
         }
     }
 
@@ -532,12 +549,17 @@ public partial class NetworkFlyoutWindow : Window
         try
         {
             var (ok, msg) = await _monitor.DisconnectWifiAsync();
+            if (_isClosed) return;
             _onPlaySound?.Invoke(ok ? "coin" : "fail");
             ShowFeedback(msg, null, isError: !ok);
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowFeedback($"Błąd rozłączania Wi-Fi: {ex.Message}", null, isError: true);
+        }
         finally
         {
-            SetBusy(false);
+            if (!_isClosed) SetBusy(false);
         }
     }
 
@@ -549,6 +571,7 @@ public partial class NetworkFlyoutWindow : Window
         try
         {
             var (ok, msg) = await _monitor.FlushDnsAsync();
+            if (_isClosed) return;
             _onPlaySound?.Invoke(ok ? "pass" : "fail");
             ShowFeedback(msg, null, isError: !ok);
             if (ok)
@@ -556,9 +579,13 @@ public partial class NetworkFlyoutWindow : Window
                 _onRecordNotification?.Invoke("SIEĆ", "Wyczyszczono DNS", msg);
             }
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowFeedback($"Błąd czyszczenia DNS: {ex.Message}", null, isError: true);
+        }
         finally
         {
-            SetBusy(false);
+            if (!_isClosed) SetBusy(false);
         }
     }
 
@@ -570,13 +597,18 @@ public partial class NetworkFlyoutWindow : Window
         try
         {
             var res = await _monitor.RunDiagnosticsAsync();
+            if (_isClosed) return;
             _onPlaySound?.Invoke(res.Success ? "pass" : "fail");
             ShowFeedback(res.Summary, string.Join(Environment.NewLine, res.Steps), isError: !res.Success);
             _onRecordNotification?.Invoke("SIEĆ", "Diagnostyka sieci", res.Summary);
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowFeedback($"Błąd diagnostyki sieci: {ex.Message}", null, isError: true);
+        }
         finally
         {
-            SetBusy(false);
+            if (!_isClosed) SetBusy(false);
         }
     }
 

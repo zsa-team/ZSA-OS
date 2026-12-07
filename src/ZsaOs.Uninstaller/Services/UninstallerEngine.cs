@@ -244,6 +244,7 @@ public sealed class UninstallerEngine
             .Append("ZSA OS 9.4.0")
             .Append("ZSA OS 9.4.1")
             .Append("ZSA OS 9.4.2")
+            .Append("ZSA OS 9.4.3")
             .ToArray();
         var shortcutPaths = new List<string>
         {

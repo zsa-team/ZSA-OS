@@ -73,6 +73,8 @@ public partial class TrayFlyoutWindow : Window
     private bool _brightnessProbed;
     private int _animGen;
     private bool _isHiding;
+    private volatile bool _isClosed;
+    private volatile bool _isFlyoutVisible;
 
     private int _renderedCalendarDay = -1;
     private int _renderedCalendarMonth = -1;
@@ -174,6 +176,9 @@ public partial class TrayFlyoutWindow : Window
 
         Closed += (_, _) =>
         {
+            _isClosed = true;
+            _isFlyoutVisible = false;
+            _animGen++;
             _liveTimer.Stop();
             _brightnessDebounceTimer.Stop();
             if (_networkMonitor is not null)
@@ -268,6 +273,7 @@ public partial class TrayFlyoutWindow : Window
             PositionBottomRight();
         }
 
+        _isFlyoutVisible = true;
         Activate();
         if (_activeMode == "network" && _latestNetworkSnapshot is not null)
         {
@@ -468,7 +474,8 @@ public partial class TrayFlyoutWindow : Window
 
     public void HideAnimated()
     {
-        if (!IsVisible || _isHiding) return;
+        if (_isClosed || !IsVisible || _isHiding) return;
+        _isFlyoutVisible = false;
         LastHiddenUtc = DateTime.UtcNow;
         _liveTimer.Stop();
         _networkMonitor?.SetFlyoutVisible(false);
@@ -495,7 +502,7 @@ public partial class TrayFlyoutWindow : Window
 
         fadeOut.Completed += (_, _) =>
         {
-            if (gen != _animGen) return;
+            if (_isClosed || gen != _animGen) return;
             _isHiding = false;
             BeginAnimation(OpacityProperty, null);
             FlyoutSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
@@ -535,11 +542,11 @@ public partial class TrayFlyoutWindow : Window
     private void OnNetworkStatusChanged(NetworkStatusSnapshot snapshot)
     {
         _latestNetworkSnapshot = snapshot;
-        if (!IsVisible || _activeMode != "network") return;
+        if (_isClosed || !_isFlyoutVisible || _activeMode != "network" || Dispatcher.HasShutdownStarted) return;
 
         Dispatcher.BeginInvoke(() =>
         {
-            if (!IsVisible || _activeMode != "network") return;
+            if (_isClosed || !IsVisible || _activeMode != "network") return;
             RenderNetworkSnapshot(snapshot);
         });
     }
@@ -782,12 +789,17 @@ public partial class TrayFlyoutWindow : Window
         try
         {
             var snap = await _networkMonitor.RefreshNowAsync(scanNearbyWifi: true);
+            if (_isClosed) return;
             _latestNetworkSnapshot = snap;
             RenderNetworkSnapshot(snap);
         }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowNetDiagText($"Błąd odświeżania sieci: {ex.Message}");
+        }
         finally
         {
-            BtnNetRefresh.IsEnabled = true;
+            if (!_isClosed) BtnNetRefresh.IsEnabled = true;
             _netActionBusy = false;
         }
     }
@@ -800,9 +812,14 @@ public partial class TrayFlyoutWindow : Window
         try
         {
             var (ok, msg) = await _networkMonitor.ConnectWifiAsync(ssid);
+            if (_isClosed) return;
             ShowNetDiagText(msg);
             _onPlaySound?.Invoke(ok ? "notify" : "error");
             _onRecordNotification?.Invoke("SIEĆ", ok ? "Połączono z Wi-Fi" : "Błąd Wi-Fi", msg);
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowNetDiagText($"Błąd połączenia Wi-Fi: {ex.Message}");
         }
         finally
         {
@@ -818,7 +835,11 @@ public partial class TrayFlyoutWindow : Window
         try
         {
             var (_, msg) = await _networkMonitor.DisconnectWifiAsync();
-            ShowNetDiagText(msg);
+            if (!_isClosed) ShowNetDiagText(msg);
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowNetDiagText($"Błąd rozłączania Wi-Fi: {ex.Message}");
         }
         finally
         {
@@ -835,11 +856,15 @@ public partial class TrayFlyoutWindow : Window
         try
         {
             var res = await _networkMonitor.RunDiagnosticsAsync();
-            ShowNetDiagText($"{res.Summary}\n{string.Join("\n", res.Steps)}");
+            if (!_isClosed) ShowNetDiagText($"{res.Summary}\n{string.Join("\n", res.Steps)}");
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowNetDiagText($"Błąd diagnostyki sieci: {ex.Message}");
         }
         finally
         {
-            BtnNetDiag.IsEnabled = true;
+            if (!_isClosed) BtnNetDiag.IsEnabled = true;
             _netActionBusy = false;
         }
     }
@@ -852,11 +877,15 @@ public partial class TrayFlyoutWindow : Window
         try
         {
             var (_, msg) = await _networkMonitor.FlushDnsAsync();
-            ShowNetDiagText(msg);
+            if (!_isClosed) ShowNetDiagText(msg);
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosed) ShowNetDiagText($"Błąd czyszczenia DNS: {ex.Message}");
         }
         finally
         {
-            BtnNetFlushDns.IsEnabled = true;
+            if (!_isClosed) BtnNetFlushDns.IsEnabled = true;
             _netActionBusy = false;
         }
     }
@@ -899,28 +928,38 @@ public partial class TrayFlyoutWindow : Window
 
     private async Task ProbeBrightnessAsync()
     {
-        var status = await _hardware.GetBrightnessAsync();
-        await Dispatcher.InvokeAsync(() =>
+        try
         {
-            if (!status.IsSupported)
-            {
-                BrightnessRow.Visibility = Visibility.Collapsed;
-                return;
-            }
+            var status = await _hardware.GetBrightnessAsync();
+            if (_isClosed || Dispatcher.HasShutdownStarted) return;
 
-            _suppressSliderEvents = true;
-            try
+            await Dispatcher.InvokeAsync(() =>
             {
-                BrightnessRow.Visibility = Visibility.Visible;
-                BrightnessSlider.Value = status.LevelPercent;
-                TxtBrightnessVal.Text = $"{status.LevelPercent}%";
-            }
-            finally
-            {
-                _suppressSliderEvents = false;
-            }
-            PositionBottomRight();
-        });
+                if (_isClosed) return;
+                if (!status.IsSupported)
+                {
+                    BrightnessRow.Visibility = Visibility.Collapsed;
+                    return;
+                }
+
+                _suppressSliderEvents = true;
+                try
+                {
+                    BrightnessRow.Visibility = Visibility.Visible;
+                    BrightnessSlider.Value = status.LevelPercent;
+                    TxtBrightnessVal.Text = $"{status.LevelPercent}%";
+                }
+                finally
+                {
+                    _suppressSliderEvents = false;
+                }
+                PositionBottomRight();
+            });
+        }
+        catch
+        {
+            // Non-fatal: WMI brightness unavailable or window shutting down
+        }
     }
 
     private void OnMasterVolumeSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1238,7 +1277,7 @@ public partial class TrayFlyoutWindow : Window
         {
             dayLessons.TryGetValue(slot.Number, out var lesson);
             bool isActive = slot.Number == activeLessonNumber;
-            bool isRoom603 = lesson is not null && (lesson.IsSubstitution || lesson.Room.Contains("603", StringComparison.OrdinalIgnoreCase));
+            bool isRoom603 = lesson is not null && (lesson.IsSubstitution || lesson.Room?.Contains("603", StringComparison.OrdinalIgnoreCase) == true);
 
             var rowBorder = new Border
             {

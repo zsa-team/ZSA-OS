@@ -33,7 +33,7 @@ public sealed record ExamProgressPayload(
 public partial class BootExamWindow : Window
 {
     private static readonly System.Drawing.Color IndeksPaperColor = System.Drawing.Color.FromArgb(255, 245, 242, 232);
-    private const string UiVersion = "9.4.2";
+    private const string UiVersion = "9.4.3";
 
     private readonly int _questionCount;
     private readonly string? _forcedSubject;
@@ -336,6 +336,7 @@ public partial class BootExamWindow : Window
 
     public void PushState(ZsaStateSnapshot snapshot)
     {
+        if (_closed || !_webViewReady) return;
         WebViewHostHelper.PostMessage(WebView, "state_update", WebViewHostHelper.BuildFrontendStatePayload(snapshot));
     }
 
@@ -344,7 +345,7 @@ public partial class BootExamWindow : Window
         void Send()
         {
             _pendingBootOtaStatus = (stage, message, percent);
-            if (!_webViewReady) return;
+            if (_closed || !_webViewReady) return;
             WebViewHostHelper.PostMessage(WebView, "boot_ota_status", new
             {
                 stage,
@@ -353,6 +354,7 @@ public partial class BootExamWindow : Window
             });
         }
 
+        if (_closed || Dispatcher.HasShutdownStarted) return;
         if (!Dispatcher.CheckAccess())
         {
             Dispatcher.BeginInvoke(Send);
@@ -365,11 +367,13 @@ public partial class BootExamWindow : Window
 
     public void GrantHint()
     {
+        if (_closed || !_webViewReady) return;
         WebViewHostHelper.PostMessage(WebView, "exam_hint_granted", new { });
     }
 
     public void GrantSkip()
     {
+        if (_closed || !_webViewReady) return;
         WebViewHostHelper.PostMessage(WebView, "exam_skip_granted", new { });
     }
 
@@ -444,17 +448,30 @@ public partial class BootExamWindow : Window
                 break;
 
             case "exam_request_hint_ad":
-                _onRequestHintAd(() => Dispatcher.Invoke(GrantHint));
+                _onRequestHintAd(() =>
+                {
+                    if (!_closed && !Dispatcher.HasShutdownStarted)
+                    {
+                        Dispatcher.BeginInvoke(GrantHint);
+                    }
+                });
                 break;
 
             case "exam_request_skip_ad":
+                Action grantSkipSafe = () =>
+                {
+                    if (!_closed && !Dispatcher.HasShutdownStarted)
+                    {
+                        Dispatcher.BeginInvoke(GrantSkip);
+                    }
+                };
                 if (_onRequestSkipAd is not null)
                 {
-                    _onRequestSkipAd(() => Dispatcher.Invoke(GrantSkip));
+                    _onRequestSkipAd(grantSkipSafe);
                 }
                 else
                 {
-                    _onRequestHintAd(() => Dispatcher.Invoke(GrantSkip));
+                    _onRequestHintAd(grantSkipSafe);
                 }
                 break;
 

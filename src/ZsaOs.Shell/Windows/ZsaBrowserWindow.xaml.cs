@@ -197,8 +197,8 @@ public partial class ZsaBrowserWindow : Window
         }
         catch (Exception ex)
         {
-            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.4.2.", ex);
-            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.4.2.");
+            ZsaLogger.LogError("ZsaBrowser", "Nie udało się zainicjalizować przeglądarki ZSA Net 9.4.3.", ex);
+            ShowToast("Błąd inicjalizacji silnika WebView2 w ZSA Net 9.4.3.");
         }
     }
 
@@ -537,7 +537,7 @@ public partial class ZsaBrowserWindow : Window
 
         if (isDemo)
         {
-            TierBadgeText.Text = "ZSA OS 9.4.2 DEMO";
+            TierBadgeText.Text = "ZSA OS 9.4.3 DEMO";
             TierBadgeText.Foreground = blueBrush;
             TierBadge.Background = tintBrush;
             TierBadge.BorderBrush = blueBrush;
