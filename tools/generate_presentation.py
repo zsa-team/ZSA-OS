@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -59,7 +59,7 @@ M_LEFT = 0.65
 M_RIGHT = 0.65
 CONTENT_W = SLIDE_W - M_LEFT - M_RIGHT  # 12.033"
 
-TOTAL_SLIDES = 12
+TOTAL_SLIDES = 15
 
 
 # =============================================================================
@@ -336,7 +336,12 @@ def add_arrow_shape(
     direction: str = "down",
     fill: RGBColor = C_COBALT,
 ):
-    shape_type = MSO_SHAPE.DOWN_ARROW if direction == "down" else MSO_SHAPE.UP_DOWN_ARROW
+    if direction == "down":
+        shape_type = MSO_SHAPE.DOWN_ARROW
+    elif direction == "right":
+        shape_type = MSO_SHAPE.RIGHT_ARROW
+    else:
+        shape_type = MSO_SHAPE.UP_DOWN_ARROW
     shp = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
     disable_shadow(shp)
     shp.fill.solid()
@@ -1441,7 +1446,7 @@ def build_slide_06(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 7 — BEZPIECZEŃSTWO BAZY DANYCH (LOKALNEJ I CHMUROWEJ)
+# SLAJD 7 — LOGOWANIE PRZEZ LIBRUS I WERYFIKACJA DANYCH (ZERO-KNOWLEDGE)
 # =============================================================================
 
 def build_slide_07(prs: Presentation, logo_bytes: bytes) -> None:
@@ -1449,7 +1454,229 @@ def build_slide_07(prs: Presentation, logo_bytes: bytes) -> None:
     add_slide_chrome(
         slide,
         7,
-        "07 // OCHRONA BAZ DANYCH",
+        "07 // LOGOWANIE LIBRUS I WERYFIKACJA",
+        "Logowanie przez Librus i weryfikacja danych",
+        "ZERO-KNOWLEDGE",
+        logo_bytes,
+        badge_fill=C_EMERALD_TINT,
+        badge_color=C_EMERALD,
+    )
+
+    # Górny diagram 4-etapowego przepływu uwierzytelniania
+    steps = [
+        (
+            "KROK 01",
+            "Oficjalny portal Librus",
+            C_COBALT,
+            "Otwiera się portal.librus.pl w izolowanym Microsoft WebView2 (DevTools wyłączone, bezpośredni HTTPS z Librus).",
+        ),
+        (
+            "KROK 02",
+            "Zero dostępu do hasła",
+            C_EMERALD,
+            "Uczeń wpisuje login i hasło wyłącznie na stronie Librus — ZSA OS nigdy nie odczytuje ani nie zapisuje hasła czy ciasteczek sesji.",
+        ),
+        (
+            "KROK 03",
+            "Weryfikacja domeny",
+            C_INK,
+            "Odczyt read-only rusza dopiero na synergia.librus.pl (bez /loguj, /oauth, /wyloguj) i jednorazowym requestId (GUID).",
+        ),
+        (
+            "KROK 04",
+            "Pseudonimizacja i 2FA",
+            C_EMERALD,
+            "Lokalnie generowany jest jednostronny librusHash (SHA-256) dla chmury + opcjonalne 2FA TOTP (RFC 6238).",
+        ),
+    ]
+
+    gap = 0.34
+    step_w = (CONTENT_W - 3 * gap) / 4.0  # 2.753"
+    step_y = 1.44
+    step_h = 2.04
+
+    for idx, (tag, heading, accent, desc) in enumerate(steps):
+        sx = M_LEFT + idx * (step_w + gap)
+        add_card(slide, sx, step_y, step_w, step_h, top_accent=accent, top_accent_pt=3.8)
+        add_pill(
+            slide,
+            sx + 0.16,
+            step_y + 0.14,
+            0.96,
+            0.24,
+            text=tag,
+            fill=accent,
+            text_color=C_WHITE,
+            border=None,
+            font_size=8.4,
+        )
+        add_textbox(
+            slide,
+            sx + 0.16,
+            step_y + 0.44,
+            step_w - 0.32,
+            0.30,
+            text=heading,
+            font_name=FONT_SANS,
+            font_size=12.4,
+            bold=True,
+            color=C_INK,
+            margin_lr=0.0,
+        )
+        add_hline(slide, sx + 0.16, step_y + 0.78, step_w - 0.32, color=C_RULE_SOFT, pt=0.7)
+        add_textbox(
+            slide,
+            sx + 0.16,
+            step_y + 0.86,
+            step_w - 0.32,
+            1.10,
+            text=desc,
+            font_name=FONT_SANS,
+            font_size=9.9,
+            color=C_MUTED,
+            line_spacing=1.14,
+            margin_lr=0.0,
+        )
+        if idx < len(steps) - 1:
+            add_arrow_shape(
+                slide,
+                sx + step_w + 0.06,
+                step_y + step_h / 2.0 - 0.11,
+                0.22,
+                0.22,
+                direction="right",
+                fill=C_COBALT,
+            )
+
+    # Dwie dolne karty szczegółowe
+    card_gap = 0.28
+    cw = (CONTENT_W - card_gap) / 2.0  # 5.876"
+    cy = 3.68
+    ch = 2.42
+
+    # Lewa karta — Jak przebiega uwierzytelnianie?
+    lx = M_LEFT
+    add_card(slide, lx, cy, cw, ch, top_accent=C_COBALT, top_accent_pt=4.0)
+    add_textbox(
+        slide,
+        lx + 0.22,
+        cy + 0.15,
+        cw - 0.44,
+        0.22,
+        text="ZERO-KNOWLEDGE AUTH",
+        font_name=FONT_MONO,
+        font_size=8.8,
+        bold=True,
+        color=C_COBALT,
+        margin_lr=0.0,
+    )
+    add_textbox(
+        slide,
+        lx + 0.22,
+        cy + 0.38,
+        cw - 0.44,
+        0.34,
+        text="Jak przebiega uwierzytelnianie?",
+        font_name=FONT_SANS,
+        font_size=15.0,
+        bold=True,
+        color=C_INK,
+        margin_lr=0.0,
+    )
+    add_hline(slide, lx + 0.22, cy + 0.76, cw - 0.44, color=C_RULE_SOFT, pt=0.8)
+    add_bullets(
+        slide,
+        lx + 0.22,
+        cy + 0.84,
+        cw - 0.44,
+        1.48,
+        [
+            ("Izolowany WebView2: ", "połączenie HTTPS idzie bezpośrednio do portal.librus.pl z trwale wyłączonymi DevTools."),
+            ("Zero przechwytu poświadczeń: ", "login, hasło i ciasteczka sesji nigdy nie są odczytywane ani zapisywane przez ZSA OS."),
+            ("Dodatkowe 2FA ucznia: ", "opcjonalny kod TOTP (RFC 6238) oraz 4 kody zapasowe przechowywane wyłącznie jako skróty SHA-256."),
+        ],
+        bullet_color=C_COBALT,
+        font_size=10.8,
+        line_spacing=1.15,
+        space_after_pt=5.0,
+    )
+
+    # Prawa karta — Jak weryfikowane i chronione są dane?
+    rx = lx + cw + card_gap
+    add_card(slide, rx, cy, cw, ch, top_accent=C_EMERALD, top_accent_pt=4.0)
+    add_textbox(
+        slide,
+        rx + 0.22,
+        cy + 0.15,
+        cw - 0.44,
+        0.22,
+        text="READ-ONLY & MINIMALIZACJA RODO",
+        font_name=FONT_MONO,
+        font_size=8.8,
+        bold=True,
+        color=C_EMERALD,
+        margin_lr=0.0,
+    )
+    add_textbox(
+        slide,
+        rx + 0.22,
+        cy + 0.38,
+        cw - 0.44,
+        0.34,
+        text="Jak weryfikowane i chronione są dane?",
+        font_name=FONT_SANS,
+        font_size=15.0,
+        bold=True,
+        color=C_INK,
+        margin_lr=0.0,
+    )
+    add_hline(slide, rx + 0.22, cy + 0.76, cw - 0.44, color=C_RULE_SOFT, pt=0.8)
+    add_bullets(
+        slide,
+        rx + 0.22,
+        cy + 0.84,
+        cw - 0.44,
+        1.48,
+        [
+            ("Ścisła weryfikacja adresu: ", "synchronizacja działa tylko na synergia.librus.pl (wykluczone /loguj, /oauth, /wyloguj) z jednorazowym GUID."),
+            ("Zakres minimalny (RODO): ", "odczyt read-only pobiera wyłącznie klasę, plan lekcji i terminarz — bez ocen i nazwisk nauczycieli."),
+            ("Pseudonimowy klucz chmury: ", "konto w chmurze reprezentuje jednostronny skrót librusHash (SHA-256), bez danych jawnych."),
+        ],
+        bullet_color=C_EMERALD,
+        font_size=10.8,
+        line_spacing=1.15,
+        space_after_pt=5.0,
+    )
+
+    # Dolny pasek standardów prywatności
+    add_card(slide, M_LEFT, 6.24, CONTENT_W, 0.50, fill=C_INK, border=C_INK)
+    add_textbox(
+        slide,
+        M_LEFT + 0.20,
+        6.29,
+        CONTENT_W - 0.40,
+        0.40,
+        text="ZERO-KNOWLEDGE   •   READ-ONLY   •   WEBVIEW2 (NO DEVTOOLS)   •   GUID REQUEST-ID   •   SHA-256 LIBRUSHASH   •   TOTP RFC 6238   •   RODO",
+        font_name=FONT_MONO,
+        font_size=8.8,
+        bold=True,
+        color=C_EMERALD_TINT,
+        align=PP_ALIGN.CENTER,
+        valign=MSO_ANCHOR.MIDDLE,
+        margin_lr=0.0,
+    )
+
+
+# =============================================================================
+# SLAJD 8 — BEZPIECZEŃSTWO BAZY DANYCH (LOKALNEJ I CHMUROWEJ)
+# =============================================================================
+
+def build_slide_08(prs: Presentation, logo_bytes: bytes) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_slide_chrome(
+        slide,
+        8,
+        "08 // OCHRONA BAZ DANYCH",
         "Bezpieczeństwo bazy danych: lokalnej i chmurowej",
         "AES-256-GCM",
         logo_bytes,
@@ -1505,36 +1732,38 @@ def build_slide_07(prs: Presentation, logo_bytes: bytes) -> None:
             "Każda próba podmiany, cofnięcia wersji lub edycji pliku generuje natychmiastowy alert bezpieczeństwa w panelu /teacher.",
         ),
     ]
-    sub_y = top_y + 1.08
+    sub_y = top_y + 1.06
     for title, desc in local_items:
-        add_card(slide, lx + 0.24, sub_y, col_w - 0.48, 0.96, fill=C_PAPER, border=C_RULE_SOFT, left_accent=C_COBALT, left_accent_pt=3.0)
+        add_card(slide, lx + 0.24, sub_y, col_w - 0.48, 0.98, fill=C_PAPER, border=C_RULE_SOFT, left_accent=C_COBALT, left_accent_pt=3.0)
         add_textbox(
             slide,
             lx + 0.40,
-            sub_y + 0.08,
+            sub_y + 0.06,
             col_w - 0.72,
-            0.26,
+            0.25,
             text=title,
             font_name=FONT_SANS,
-            font_size=12.2,
+            font_size=12.0,
             bold=True,
             color=C_INK,
             margin_lr=0.0,
+            margin_tb=0.01,
         )
         add_textbox(
             slide,
             lx + 0.40,
-            sub_y + 0.35,
+            sub_y + 0.32,
             col_w - 0.72,
-            0.54,
+            0.60,
             text=desc,
             font_name=FONT_SANS,
-            font_size=10.8,
+            font_size=10.4,
             color=C_MUTED,
-            line_spacing=1.15,
+            line_spacing=1.14,
             margin_lr=0.0,
+            margin_tb=0.01,
         )
-        sub_y += 1.06
+        sub_y += 1.07
 
     # Prawa kolumna — Baza chmurowa Cloudflare D1
     rx = M_LEFT + col_w + gap
@@ -1579,36 +1808,38 @@ def build_slide_07(prs: Presentation, logo_bytes: bytes) -> None:
             "Baza Cloudflare D1 nie ma publicznego portu ani bezpośredniego połączenia z komputerów uczniowskich — dostęp ma wyłącznie kod Workerów.",
         ),
     ]
-    sub_y = top_y + 1.08
+    sub_y = top_y + 1.06
     for title, desc in cloud_items:
-        add_card(slide, rx + 0.24, sub_y, col_w - 0.48, 0.96, fill=C_PAPER, border=C_RULE_SOFT, left_accent=C_EMERALD, left_accent_pt=3.0)
+        add_card(slide, rx + 0.24, sub_y, col_w - 0.48, 0.98, fill=C_PAPER, border=C_RULE_SOFT, left_accent=C_EMERALD, left_accent_pt=3.0)
         add_textbox(
             slide,
             rx + 0.40,
-            sub_y + 0.08,
+            sub_y + 0.06,
             col_w - 0.72,
-            0.26,
+            0.25,
             text=title,
             font_name=FONT_SANS,
-            font_size=12.2,
+            font_size=12.0,
             bold=True,
             color=C_INK,
             margin_lr=0.0,
+            margin_tb=0.01,
         )
         add_textbox(
             slide,
             rx + 0.40,
-            sub_y + 0.35,
+            sub_y + 0.32,
             col_w - 0.72,
-            0.54,
+            0.60,
             text=desc,
             font_name=FONT_SANS,
-            font_size=10.8,
+            font_size=10.4,
             color=C_MUTED,
-            line_spacing=1.15,
+            line_spacing=1.14,
             margin_lr=0.0,
+            margin_tb=0.01,
         )
-        sub_y += 1.06
+        sub_y += 1.07
 
     # Dolny ciemny pasek ze standardami kryptograficznymi
     add_card(slide, M_LEFT, 6.02, CONTENT_W, 0.68, fill=C_INK, border=C_INK)
@@ -1630,15 +1861,145 @@ def build_slide_07(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 8 — CZY KAŻDY MOŻE WYSŁAĆ COŚ DO BAZY? (NIE — 4 BARIERY)
+# SLAJD 9 — ARCHITEKTURA SERWERÓW (CO, GDZIE PRZECHOWUJEMY I JAK CHRONIMY)
 # =============================================================================
 
-def build_slide_08(prs: Presentation, logo_bytes: bytes) -> None:
+def build_slide_09(prs: Presentation, logo_bytes: bytes) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_slide_chrome(
         slide,
-        8,
-        "08 // INTEGRALNOŚĆ I ODPORNOŚĆ API",
+        9,
+        "09 // ARCHITEKTURA SERWERÓW",
+        "Architektura serwerów: gdzie i jak chronimy dane",
+        "CLOUDFLARE EDGE",
+        logo_bytes,
+    )
+
+    services = [
+        (
+            "BRAMA API EDGE",
+            1.58,
+            "Cloudflare Workers (zsa-os-billing-v8)",
+            C_COBALT,
+            [
+                ("Bezserwerowa brama HTTPS: ", "TLS 1.2/1.3, przypięty host PinnedCloudHost w kliencie, ścisły CORS i limit 64 KB dla ładunków JSON."),
+                ("Zero sekretów w kodzie: ", "wyłącznie szyfrowane Wrangler Secrets — klucze prywatne ECDSA oraz sekrety TOTP i Stripe."),
+            ],
+            "TLS 1.2/1.3  •  PINNED HOST  •  CORS + 64 KB JSON  •  WRANGLER SECRETS",
+        ),
+        (
+            "BAZA RELACYJNA D1",
+            1.78,
+            "Cloudflare D1 SQLite (ZSA_DB)",
+            C_EMERALD,
+            [
+                ("Pseudonimizowany zakres: ", "profile account:<librusHash>, statusy stanowisk (fleet:*), aktywność 24h (TTL 86400s), testy, alerty, apelacje i audyt /admin."),
+                ("Szyfrowanie at-rest: ", "wrażliwe rekordy chronione AES-256-GCM (ENC1:, losowe 12B IV + 128-bit tag, klucz HKDF-SHA256)."),
+            ],
+            "ENC1: AES-256-GCM  •  12B IV + 128-BIT TAG  •  HKDF-SHA256  •  TTL 86400S",
+        ),
+        (
+            "PAMIĘĆ ULOTNA KV",
+            1.68,
+            "Cloudflare KV (ZSA_KV)",
+            C_INK,
+            [
+                ("Tymczasowy bufor ZET: ", "większe pliki binarne (>500 KB do 24 MB) z automatycznym kasowaniem TTL (15 min Free / 24h PRO)."),
+                ("Ochrona sesji i anty-abuse: ", "blokady brute-force (5 błędów = 15 min), anti-replay TOTP i lista unieważnionych tokenów (revoked_token:*)."),
+            ],
+            "ZET >500 KB–24 MB  •  AUTO-TTL 15M/24H  •  BRUTE-FORCE 5/15M  •  REVOCATION",
+        ),
+        (
+            "OTA CDN + PŁATNOŚCI",
+            1.92,
+            "GitHub Releases CDN + Stripe PCI-DSS",
+            C_COBALT,
+            [
+                ("Aktualizacje OTA (CDN-first): ", "dystrybucja bez limitu API w pracowni z kryptograficzną weryfikacją SHA-256 (version.json + asset.digest)."),
+                ("Zewnętrzny operator płatności: ", "obsługa transakcji przez certyfikowany Stripe PCI-DSS — ZSA OS nigdy nie widzi danych kart."),
+            ],
+            "CDN-FIRST OTA  •  SHA-256 DIGEST  •  STRIPE PCI-DSS  •  ZERO DANYCH KART",
+        ),
+    ]
+
+    gap_x = 0.27
+    gap_y = 0.24
+    cw = (CONTENT_W - gap_x) / 2.0  # 5.881"
+    ch = 2.50
+    start_y = 1.46
+
+    for idx, (pill_txt, pill_w, title, accent, bullets, spec) in enumerate(services):
+        r = idx // 2
+        c = idx % 2
+        cx = M_LEFT + c * (cw + gap_x)
+        cy = start_y + r * (ch + gap_y)
+
+        add_card(slide, cx, cy, cw, ch, top_accent=accent, top_accent_pt=3.8)
+        add_pill(
+            slide,
+            cx + 0.22,
+            cy + 0.16,
+            pill_w,
+            0.25,
+            text=pill_txt,
+            fill=C_COBALT_TINT if accent == C_COBALT else (C_EMERALD_TINT if accent == C_EMERALD else C_PAPER),
+            text_color=accent,
+            border=accent,
+            font_size=8.3,
+        )
+        add_textbox(
+            slide,
+            cx + 0.22,
+            cy + 0.46,
+            cw - 0.44,
+            0.34,
+            text=title,
+            font_name=FONT_SANS,
+            font_size=14.6,
+            bold=True,
+            color=C_INK,
+            margin_lr=0.0,
+        )
+        add_bullets(
+            slide,
+            cx + 0.22,
+            cy + 0.84,
+            cw - 0.44,
+            1.26,
+            bullets,
+            bullet_color=accent,
+            font_size=10.7,
+            line_spacing=1.15,
+            space_after_pt=5.0,
+        )
+        add_rect(slide, cx + 0.01, cy + ch - 0.34, cw - 0.02, 0.33, fill=C_PAPER, border=None)
+        add_hline(slide, cx + 0.01, cy + ch - 0.34, cw - 0.02, color=C_RULE_SOFT, pt=0.7)
+        add_textbox(
+            slide,
+            cx + 0.22,
+            cy + ch - 0.32,
+            cw - 0.44,
+            0.29,
+            text=spec,
+            font_name=FONT_MONO,
+            font_size=8.1,
+            bold=True,
+            color=C_MUTED,
+            valign=MSO_ANCHOR.MIDDLE,
+            margin_lr=0.0,
+        )
+
+
+# =============================================================================
+# SLAJD 10 — CZY KAŻDY MOŻE WYSŁAĆ COŚ DO BAZY? (NIE — 4 BARIERY)
+# =============================================================================
+
+def build_slide_10(prs: Presentation, logo_bytes: bytes) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_slide_chrome(
+        slide,
+        10,
+        "10 // INTEGRALNOŚĆ I ODPORNOŚĆ API",
         "Czy każdy użytkownik może wysłać coś do bazy?",
         "ZERO INJECTION",
         logo_bytes,
@@ -1790,15 +2151,15 @@ def build_slide_08(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 9 — EKOSYSTEM APLIKACJI ZSA (SIATKA 2×2)
+# SLAJD 11 — EKOSYSTEM APLIKACJI ZSA (SIATKA 2×2)
 # =============================================================================
 
-def build_slide_09(prs: Presentation, logo_bytes: bytes) -> None:
+def build_slide_11(prs: Presentation, logo_bytes: bytes) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_slide_chrome(
         slide,
-        9,
-        "09 // EKOSYSTEM APLIKACJI",
+        11,
+        "11 // EKOSYSTEM APLIKACJI",
         "Ekosystem aplikacji ZSA w jednej platformie",
         "4 APLIKACJE",
         logo_bytes,
@@ -1934,15 +2295,15 @@ def build_slide_09(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 10 — MODEL SUBSKRYPCJI I TRYB WDROŻENIA DLA SZKOŁY
+# SLAJD 12 — MODEL SUBSKRYPCJI I TRYB WDROŻENIA DLA SZKOŁY
 # =============================================================================
 
-def build_slide_10(prs: Presentation, logo_bytes: bytes) -> None:
+def build_slide_12(prs: Presentation, logo_bytes: bytes) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_slide_chrome(
         slide,
-        10,
-        "10 // SUBSKRYPCJE I TRYB SZKOLNY",
+        12,
+        "12 // SUBSKRYPCJE I TRYB SZKOLNY",
         "Model subskrypcji oraz czysty tryb wdrożenia dla szkoły",
         "ELASTYCZNE PLANY",
         logo_bytes,
@@ -2143,15 +2504,15 @@ def build_slide_10(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 11 — JĘZYKI PROGRAMOWANIA I STOS TECHNOLOGICZNY
+# SLAJD 13 — JĘZYKI PROGRAMOWANIA I STOS TECHNOLOGICZNY
 # =============================================================================
 
-def build_slide_11(prs: Presentation, logo_bytes: bytes) -> None:
+def build_slide_13(prs: Presentation, logo_bytes: bytes) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_slide_chrome(
         slide,
-        11,
-        "11 // STOS TECHNOLOGICZNY",
+        13,
+        "13 // STOS TECHNOLOGICZNY",
         "Języki programowania i zastosowane technologie",
         "TECH STACK",
         logo_bytes,
@@ -2286,15 +2647,160 @@ def build_slide_11(prs: Presentation, logo_bytes: bytes) -> None:
 
 
 # =============================================================================
-# SLAJD 12 — LICENCJONOWANIE, WDROŻENIE I ROZWÓJ (PODSUMOWANIE)
+# SLAJD 14 — SZCZEGÓŁY TECHNICZNE POD MASKĄ ZSA OS
 # =============================================================================
 
-def build_slide_12(prs: Presentation, logo_bytes: bytes) -> None:
+def build_slide_14(prs: Presentation, logo_bytes: bytes) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_slide_chrome(
         slide,
-        12,
-        "12 // LICENCJONOWANIE I PODSUMOWANIE",
+        14,
+        "14 // INŻYNIERIA SYSTEMU",
+        "Szczegóły techniczne pod maską ZSA OS",
+        "DEEP TECH",
+        logo_bytes,
+    )
+
+    deep_cards = [
+        (
+            "01",
+            "SEJF LOKALNY",
+            "Sejf ZSA_VAULT_V2 (state.zsadb)",
+            C_COBALT,
+            [
+                ("Efemeryczny klucz i AEAD: ", "unikalny losowy klucz 256-bit przy każdym zapisie + AES-256-GCM z AAD (plik + odcisk sprzętowy PC + epoka)."),
+                ("Ochrona systemu i pamięci: ", "pieczęć Windows DPAPI, rejestr Anti-Rollback oraz natychmiastowe zerowanie pamięci (ZeroMemory)."),
+            ],
+            "ZSA_VAULT_V2  •  256-BIT PER-WRITE  •  DPAPI + AAD  •  ZEROMEMORY",
+        ),
+        (
+            "02",
+            "PROTOKÓŁ SIECIOWY",
+            "SecureCloudHttpClient (HMAC + TLS)",
+            C_EMERALD,
+            [
+                ("Kanoniczny podpis żądania: ", "HMAC-SHA256(METHOD + PATH + TIMESTAMP ±5m + NONCE 16B + SHA256(BODY)) dla każdego wywołania z PC."),
+                ("Utwardzony transport: ", "wymuszony TLS 1.2/1.3 na przypiętym hoście oraz opcjonalna blokada systemowego proxy (ochrona przed MITM)."),
+            ],
+            "HMAC-SHA256  •  NONCE 16B  •  WINDOW ±5M  •  TLS 1.2/1.3  •  ANTI-MITM",
+        ),
+        (
+            "03",
+            "NATYWNE WIN32 API",
+            "Integracja Win32 — zero zmian w Windows",
+            C_INK,
+            [
+                ("Powłoka i podglądy okien: ", "SPI_SETWORKAREA rezerwuje przestrzeń ZsaBar, a PrintWindow dostarcza żywe podglądy w Alt+Tab i Win+Tab."),
+                ("Piaskownica i kontrola skrótów: ", "Job Objects (KILL_ON_JOB_CLOSE dla Incognito 2.0) oraz hak WH_KEYBOARD_LL z awaryjnym wyjściem 2FA."),
+            ],
+            "SPI_SETWORKAREA  •  PRINTWINDOW  •  JOB OBJECTS  •  WH_KEYBOARD_LL",
+        ),
+        (
+            "04",
+            "JAKOŚĆ I NIEZAWODNOŚĆ",
+            "Testy automatyczne i niezawodne OTA",
+            C_COBALT,
+            [
+                ("Pokrycie testami: ", "269 testów automatycznych (xUnit) weryfikujących kryptografię, polityki bezpieczeństwa i logikę rdzenia."),
+                ("Bezpieczne aktualizacje i setup: ", "atomowe OTA (detached self-updater z 5× retry), zamykanie starszej instancji i pełny backup Windows."),
+            ],
+            "269 TESTÓW XUNIT  •  DETACHED OTA 5× RETRY  •  AUTO-BACKUP WINDOWS",
+        ),
+    ]
+
+    gap_x = 0.27
+    gap_y = 0.24
+    cw = (CONTENT_W - gap_x) / 2.0  # 5.881"
+    ch = 2.50
+    start_y = 1.46
+
+    for idx, (code, tag, title, accent, bullets, spec) in enumerate(deep_cards):
+        r = idx // 2
+        c = idx % 2
+        cx = M_LEFT + c * (cw + gap_x)
+        cy = start_y + r * (ch + gap_y)
+
+        add_card(slide, cx, cy, cw, ch, top_accent=accent, top_accent_pt=3.8)
+
+        # Geometryczny numer modułu
+        code_box = add_rect(slide, cx + 0.22, cy + 0.18, 0.52, 0.52, fill=accent, border=None)
+        tf_c = code_box.text_frame
+        tf_c.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p_c = tf_c.paragraphs[0]
+        p_c.alignment = PP_ALIGN.CENTER
+        r_c = p_c.add_run()
+        r_c.text = code
+        r_c.font.name = FONT_MONO
+        r_c.font.size = Pt(13.0)
+        r_c.font.bold = True
+        r_c.font.color.rgb = C_WHITE
+
+        add_textbox(
+            slide,
+            cx + 0.86,
+            cy + 0.16,
+            cw - 1.08,
+            0.22,
+            text=tag,
+            font_name=FONT_MONO,
+            font_size=8.6,
+            bold=True,
+            color=accent,
+            margin_lr=0.0,
+        )
+        add_textbox(
+            slide,
+            cx + 0.86,
+            cy + 0.39,
+            cw - 1.08,
+            0.34,
+            text=title,
+            font_name=FONT_SANS,
+            font_size=14.4,
+            bold=True,
+            color=C_INK,
+            margin_lr=0.0,
+        )
+        add_bullets(
+            slide,
+            cx + 0.22,
+            cy + 0.84,
+            cw - 0.44,
+            1.26,
+            bullets,
+            bullet_color=accent,
+            font_size=10.7,
+            line_spacing=1.15,
+            space_after_pt=5.0,
+        )
+        add_rect(slide, cx + 0.01, cy + ch - 0.34, cw - 0.02, 0.33, fill=C_PAPER, border=None)
+        add_hline(slide, cx + 0.01, cy + ch - 0.34, cw - 0.02, color=C_RULE_SOFT, pt=0.7)
+        add_textbox(
+            slide,
+            cx + 0.22,
+            cy + ch - 0.32,
+            cw - 0.44,
+            0.29,
+            text=spec,
+            font_name=FONT_MONO,
+            font_size=8.1,
+            bold=True,
+            color=C_MUTED,
+            valign=MSO_ANCHOR.MIDDLE,
+            margin_lr=0.0,
+        )
+
+
+# =============================================================================
+# SLAJD 15 — LICENCJONOWANIE, WDROŻENIE I ROZWÓJ (PODSUMOWANIE)
+# =============================================================================
+
+def build_slide_15(prs: Presentation, logo_bytes: bytes) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_slide_chrome(
+        slide,
+        15,
+        "15 // LICENCJONOWANIE I PODSUMOWANIE",
         "Licencjonowanie, wdrożenie i dalszy rozwój",
         "PODSUMOWANIE",
         logo_bytes,
@@ -2486,12 +2992,150 @@ def build_presentation(output_path: Path) -> None:
         build_slide_10,
         build_slide_11,
         build_slide_12,
+        build_slide_13,
+        build_slide_14,
+        build_slide_15,
     ]
     for fn in builders:
         fn(prs, logo_cobalt)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(output_path))
+
+
+_TT_FONT_CACHE: dict[tuple[str, bool, bool, int], ImageFont.FreeTypeFont] = {}
+_AUDIT_DPI = 288.0  # 4x 72pt for high-precision TrueType width measurement
+
+
+def _load_tt_font(font_name: str, bold: bool, italic: bool, size_pt: float) -> ImageFont.FreeTypeFont:
+    size_px = max(8, int(round(size_pt * (_AUDIT_DPI / 72.0))))
+    key = (font_name.lower(), bold, italic, size_px)
+    if key in _TT_FONT_CACHE:
+        return _TT_FONT_CACHE[key]
+
+    fonts_dir = Path("C:/Windows/Fonts")
+    fname = font_name.lower()
+    if "consolas" in fname:
+        if bold and italic:
+            candidates = ["consolaz.ttf", "consolab.ttf", "consola.ttf"]
+        elif bold:
+            candidates = ["consolab.ttf", "consola.ttf"]
+        elif italic:
+            candidates = ["consolai.ttf", "consola.ttf"]
+        else:
+            candidates = ["consola.ttf"]
+    else:
+        if bold and italic:
+            candidates = ["segoeuiz.ttf", "segoeuib.ttf", "segoeui.ttf"]
+        elif bold:
+            candidates = ["segoeuib.ttf", "segoeui.ttf"]
+        elif italic:
+            candidates = ["segoeuii.ttf", "segoeui.ttf"]
+        else:
+            candidates = ["segoeui.ttf"]
+
+    chosen: Path | None = None
+    for cand in candidates:
+        p = fonts_dir / cand
+        if p.exists():
+            chosen = p
+            break
+    assert chosen is not None, f"Nie znaleziono czcionki TrueType dla {font_name} w {fonts_dir}"
+    fnt = ImageFont.truetype(str(chosen), size=size_px)
+    _TT_FONT_CACHE[key] = fnt
+    return fnt
+
+
+def _measure_text_frame_tt(shape) -> tuple[bool, float, float, float, float]:
+    """
+    Mierzy dokładny układ tekstu z użyciem metryk TrueType (PIL ImageFont).
+    Zwraca: (word_wrap, max_line_w_in, avail_w_in, total_h_in, avail_h_in).
+    """
+    tf = shape.text_frame
+    w_in = shape.width / 914400.0
+    h_in = shape.height / 914400.0
+    ml = (tf.margin_left / 914400.0) if tf.margin_left is not None else 0.1
+    mr = (tf.margin_right / 914400.0) if tf.margin_right is not None else 0.1
+    mt = (tf.margin_top / 914400.0) if tf.margin_top is not None else 0.05
+    mb = (tf.margin_bottom / 914400.0) if tf.margin_bottom is not None else 0.05
+
+    avail_w = max(0.05, w_in - ml - mr)
+    avail_h = max(0.05, h_in - mt - mb)
+    wrap = tf.word_wrap is not False
+
+    max_line_w = 0.0
+    total_h_pt = 0.0
+
+    for p_idx, p in enumerate(tf.paragraphs):
+        runs = list(p.runs)
+        if not runs:
+            continue
+        p_ls = p.line_spacing if isinstance(p.line_spacing, (int, float)) else 1.0
+        p_sb = (p.space_before.pt if p.space_before is not None else 0.0) if p_idx > 0 else 0.0
+        p_sa = (p.space_after.pt if p.space_after is not None else 0.0) if p_idx < len(tf.paragraphs) - 1 else 0.0
+
+        # Budujemy strumień tokenów (fragment, width_in, size_pt, is_newline)
+        tokens: list[tuple[str, float, float, bool]] = []
+        p_max_pt = 0.0
+        for r in runs:
+            txt = r.text or ""
+            if not txt:
+                continue
+            r_name = r.font.name or FONT_SANS
+            r_pt = r.font.size.pt if r.font.size is not None else 12.0
+            r_bold = bool(r.font.bold)
+            r_italic = bool(r.font.italic)
+            p_max_pt = max(p_max_pt, r_pt)
+            fnt = _load_tt_font(r_name, r_bold, r_italic, r_pt)
+
+            parts = txt.split("\n")
+            for pi, part in enumerate(parts):
+                if pi > 0:
+                    tokens.append(("\n", 0.0, r_pt, True))
+                if not wrap:
+                    w_px = fnt.getlength(part)
+                    tokens.append((part, w_px / _AUDIT_DPI, r_pt, False))
+                else:
+                    # Podział z zachowaniem spacji
+                    buf = ""
+                    for ch in part:
+                        buf += ch
+                        if ch in (" ", "\t"):
+                            w_px = fnt.getlength(buf)
+                            tokens.append((buf, w_px / _AUDIT_DPI, r_pt, False))
+                            buf = ""
+                    if buf:
+                        w_px = fnt.getlength(buf)
+                        tokens.append((buf, w_px / _AUDIT_DPI, r_pt, False))
+
+        if not tokens:
+            continue
+
+        line_count = 1
+        cur_w = 0.0
+        for tok, tw, _tpt, is_nl in tokens:
+            if is_nl:
+                max_line_w = max(max_line_w, cur_w)
+                line_count += 1
+                cur_w = 0.0
+                continue
+            if not wrap:
+                cur_w += tw
+                continue
+            if cur_w > 0.0 and cur_w + tw > avail_w + 0.005:
+                max_line_w = max(max_line_w, cur_w)
+                line_count += 1
+                cur_w = tw if tok.strip() else 0.0
+            else:
+                cur_w += tw
+        max_line_w = max(max_line_w, cur_w)
+
+        # Naturalna wysokość linii PowerPoint/Segoe UI ~ 1.18 * em-size * line_spacing
+        line_h_pt = p_max_pt * 1.18 * p_ls
+        total_h_pt += p_sb + line_count * line_h_pt + p_sa
+
+    total_h_in = total_h_pt / 72.0
+    return wrap, max_line_w, avail_w, total_h_in, avail_h
 
 
 def verify_presentation(pptx_path: Path) -> dict[str, object]:
@@ -2506,10 +3150,14 @@ def verify_presentation(pptx_path: Path) -> dict[str, object]:
     forbidden_substrings = ["AT MANS", "Łomża Edition", "Ã", "Å", "Ä™", "Ä‡", "Ĺ‚", "â€"]
     slide_summaries: list[str] = []
     out_of_bounds: list[str] = []
+    pill_clips: list[str] = []
+    text_overflows: list[str] = []
+    text_overlaps: list[str] = []
     total_shapes = 0
 
     for idx, slide in enumerate(prs.slides, start=1):
         texts: list[str] = []
+        text_boxes: list[tuple[str, float, float, float, float, str]] = []
         for shape in slide.shapes:
             total_shapes += 1
             left = shape.left / 914400.0
@@ -2518,26 +3166,59 @@ def verify_presentation(pptx_path: Path) -> dict[str, object]:
             bottom = (shape.top + shape.height) / 914400.0
             if left < -0.01 or top < -0.01 or right > SLIDE_W + 0.02 or bottom > SLIDE_H + 0.02:
                 out_of_bounds.append(
-                    f"Slajd {idx} ({shape.name}): [{left:.2f}, {top:.2f}] -> [{right:.2f}, {bottom:.2f}]"
+                    f"Slajd {idx:02d} ({shape.name}): [{left:.2f}, {top:.2f}] -> [{right:.2f}, {bottom:.2f}]"
                 )
             if shape.has_text_frame:
                 txt = shape.text_frame.text.strip()
                 if txt:
                     texts.append(txt)
+                    snippet = txt.replace("\n", " ")[:48]
+                    text_boxes.append((shape.name, left, top, right, bottom, snippet))
+                    wrap, max_lw, avail_w, tot_h, avail_h = _measure_text_frame_tt(shape)
+                    if not wrap and max_lw > avail_w + 0.02:
+                        pill_clips.append(
+                            f"Slajd {idx:02d} pill '{snippet}': szerokość {max_lw:.3f}\" > dostępna {avail_w:.3f}\""
+                        )
+                    if wrap and tot_h > avail_h + 0.05:
+                        text_overflows.append(
+                            f"Slajd {idx:02d} box '{snippet}': wysokość {tot_h:.3f}\" > dostępna {avail_h:.3f}\""
+                        )
+
+        # Weryfikacja nakładania się bloków tekstowych
+        for i in range(len(text_boxes)):
+            n1, l1, t1, r1, b1, s1 = text_boxes[i]
+            for j in range(i + 1, len(text_boxes)):
+                n2, l2, t2, r2, b2, s2 = text_boxes[j]
+                ix = min(r1, r2) - max(l1, l2)
+                iy = min(b1, b2) - max(t1, t2)
+                if ix > 0.02 and iy > 0.02:
+                    text_overlaps.append(
+                        f"Slajd {idx:02d} nakładanie ({ix:.2f}\"x{iy:.2f}\"): '{s1}' <-> '{s2}'"
+                    )
 
         joined = "\n".join(texts)
         assert len(texts) >= 4, f"Slajd {idx} ma zbyt mało treści ({len(texts)} bloków)."
+        expected_footer = f"{idx:02d} / {TOTAL_SLIDES:02d}"
+        assert expected_footer in joined, f"Slajd {idx} nie zawiera numeru stopki '{expected_footer}'"
         for bad in forbidden_substrings:
             assert bad.lower() not in joined.lower(), f"Wykryto niedozwolony ciąg '{bad}' na slajdzie {idx}"
         slide_summaries.append(f"Slajd {idx:02d}: {len(texts)} bloków tekstu, {len(slide.shapes)} kształtów")
 
     assert not out_of_bounds, "Elementy poza granicami slajdu:\n" + "\n".join(out_of_bounds)
+    assert not pill_clips, "Przycięte etykiety (pill clips):\n" + "\n".join(pill_clips)
+    assert not text_overflows, "Przepełnienie tekstu (text overflows):\n" + "\n".join(text_overflows)
+    assert not text_overlaps, "Nakładające się pola tekstowe:\n" + "\n".join(text_overlaps)
+
     return {
         "slides": len(prs.slides),
         "dimensions": f'{w_in:.3f}" x {h_in:.3f}"',
         "total_shapes": total_shapes,
         "size_bytes": pptx_path.stat().st_size,
         "summaries": slide_summaries,
+        "out_of_bounds": len(out_of_bounds),
+        "pill_clips": len(pill_clips),
+        "text_overflows": len(text_overflows),
+        "text_overlaps": len(text_overlaps),
     }
 
 
@@ -2560,6 +3241,12 @@ def main() -> int:
     print(f"Wygenerowano: {docs_output} ({res_docs['size_bytes']} B)")
     print(f"Kopia główna: {root_copy} ({res_root['size_bytes']} B)")
     print(f"Wymiary: {res_docs['dimensions']} | Slajdy: {res_docs['slides']} | Kształty: {res_docs['total_shapes']}")
+    print(
+        f"Audyt TrueType: out_of_bounds={res_docs['out_of_bounds']} | "
+        f"pill_clips={res_docs['pill_clips']} | "
+        f"text_overflows={res_docs['text_overflows']} | "
+        f"text_overlaps={res_docs['text_overlaps']}"
+    )
     for line in res_docs["summaries"]:  # type: ignore[union-attr]
         print("  ", line)
     return 0
